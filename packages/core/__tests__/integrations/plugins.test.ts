@@ -80,6 +80,21 @@ describe('uninstallPlugin', () => {
     expect(existsSync(skillFile())).toBe(true);
   });
 
+  it('reports a failed IDE CLI uninstall after removing the skills', async () => {
+    // Arrange
+    await installPlugin('claude', '/project');
+    vi.mocked(mockIntegration.detectPlugin).mockResolvedValueOnce(true);
+    vi.mocked(mockIntegration.detectPlugin).mockResolvedValueOnce(false);
+    vi.mocked(mockIntegration.uninstallPlugin).mockRejectedValueOnce(new Error('cli failed'));
+
+    // Act
+    const result = uninstallPlugin('claude', '/project');
+
+    // Assert
+    await expect(result).rejects.toThrow('cli failed');
+    expect(existsSync(skillFile())).toBe(false);
+  });
+
   it('removes skills when CLI plugin is not detected and no other IDE has it', async () => {
     await installPlugin('claude', '/project');
 
@@ -139,6 +154,15 @@ describe('when the IDE cannot install plugins through its CLI', () => {
   it('fails when the skills download fails, even if the CLI step succeeded', async () => {
     skillsDownloadFails();
     await expect(installPlugin('cursor', '/project')).rejects.toThrow();
+  });
+
+  it('fails naming the skills that could not be downloaded', async () => {
+    const [failing] = SKILL_NAMES;
+    server.use(http.get(`${SKILLS_RAW_BASE_URL}/${failing}/SKILL.md`, () => HttpResponse.error()));
+
+    await expect(installPlugin('cursor', '/project')).rejects.toThrow(
+      `Could not download Confidence skills: ${failing}`,
+    );
   });
 
   it('updates skills locally without calling the IDE CLI', async () => {

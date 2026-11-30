@@ -41,11 +41,13 @@ export async function uninstallPlugin(
 ): Promise<void> {
   const integration = getIntegration(ide);
 
+  let cliError: unknown;
   if (integration.supportsPluginCli && (await integration.detectPlugin(projectDir))) {
     try {
       await integration.uninstallPlugin(projectDir, scope);
-    } catch {
+    } catch (err) {
       cliFailed('uninstall', ide);
+      cliError = err;
     }
   }
 
@@ -53,6 +55,8 @@ export async function uninstallPlugin(
   if (others.length === 0) {
     await removeSkills(getSkillsDir());
   }
+
+  if (cliError) throw cliError;
 }
 
 /**
@@ -72,13 +76,10 @@ async function deliverSkills(opts: {
   ]);
 
   const cliOk = cliResult.status === 'fulfilled';
-  const localOk = localResult.status === 'fulfilled' && localResult.value;
+  const localOk = localResult.status === 'fulfilled';
 
   if (!cliOk) cliFailed(step, integration.id);
   if (localOk || (cliOk && integration.supportsPluginCli)) return;
 
-  if (!cliOk) throw cliResult.reason;
-  throw localResult.status === 'rejected'
-    ? localResult.reason
-    : new Error('Could not download Confidence skills.');
+  throw cliOk ? localResult.reason : cliResult.reason;
 }

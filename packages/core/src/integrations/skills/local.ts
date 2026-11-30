@@ -19,22 +19,26 @@ export async function removeSkills(skillsDir: string): Promise<void> {
   );
 }
 
-export async function downloadSkills(skillsDir: string, force = false): Promise<boolean> {
+async function downloadSkill(skillsDir: string, name: string, force: boolean): Promise<void> {
+  const destDir = join(skillsDir, name);
+  const destFile = join(destDir, 'SKILL.md');
+  if (existsSync(destFile) && !force) return;
+
+  const res = await fetch(`${skillsBaseUrl()}/${name}/SKILL.md`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+  await mkdir(destDir, { recursive: true });
+  await writeFile(destFile, await res.text(), 'utf-8');
+}
+
+/** Downloads every skill; throws listing the skills that could not be downloaded. */
+export async function downloadSkills(skillsDir: string, force = false): Promise<void> {
   const results = await Promise.allSettled(
-    SKILL_NAMES.map(async (name) => {
-      const destDir = join(skillsDir, name);
-      const destFile = join(destDir, 'SKILL.md');
-      if (existsSync(destFile) && !force) return true;
-
-      const res = await fetch(`${skillsBaseUrl()}/${name}/SKILL.md`);
-      if (!res.ok) return false;
-
-      const content = await res.text();
-      await mkdir(destDir, { recursive: true });
-      await writeFile(destFile, content, 'utf-8');
-      return true;
-    }),
+    SKILL_NAMES.map((name) => downloadSkill(skillsDir, name, force)),
   );
 
-  return results.some((r) => r.status === 'fulfilled' && r.value);
+  const failed = SKILL_NAMES.filter((_, i) => results[i].status === 'rejected');
+  if (failed.length > 0) {
+    throw new Error(`Could not download Confidence skills: ${failed.join(', ')}`);
+  }
 }
