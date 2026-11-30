@@ -120,13 +120,9 @@ function createTelemetryClient(opts: TelemetryOptions): TelemetryClient {
   }
 
   async function doTrack(event: TelemetryEvent): Promise<void> {
-    try {
-      if (failed) return;
-      if (!(await ensureKey())) return;
-      await publish(event);
-    } catch {
-      // Don't surface telemetry errors.
-    }
+    if (failed) return;
+    if (!(await ensureKey())) return;
+    await publish(event);
   }
 
   void ensureKey();
