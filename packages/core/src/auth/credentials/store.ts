@@ -14,6 +14,7 @@ export type Credentials = {
   accessToken: string;
   refreshToken?: string;
   organization?: string;
+  clientId?: string;
 };
 
 export function ensureDir(dir: string): void {

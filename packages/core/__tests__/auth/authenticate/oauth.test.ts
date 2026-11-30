@@ -2,7 +2,9 @@ import { execFile } from 'node:child_process';
 import { http, HttpResponse, passthrough } from 'msw';
 import { server } from '@spotify-confidence/testing';
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { authenticate, AUTH_CALLBACK_PORT } from '@auth/authenticate/index.js';
+import { authenticate, refreshAccessToken, AUTH_CALLBACK_PORT } from '@auth/authenticate/index.js';
+import { AUTH_CLIENT_ID_LOGIN, AUTH_CLIENT_ID_SIGNUP } from '@auth/authenticate/constants.js';
+import { readCredentials } from '@auth/credentials/index.js';
 
 vi.mock('node:child_process', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:child_process')>();
@@ -19,16 +21,17 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-function useTokenHandler(claims: Record<string, unknown>) {
+function useTokenHandler(claims: Record<string, unknown>, requests: URLSearchParams[] = []) {
   server.use(
-    http.post('https://auth.confidence.dev/oauth/token', () =>
-      HttpResponse.json({
+    http.post('https://auth.confidence.dev/oauth/token', async ({ request }) => {
+      requests.push(new URLSearchParams(await request.text()));
+      return HttpResponse.json({
         access_token: buildTestJwt(claims),
         refresh_token: 'test-refresh-token',
         token_type: 'Bearer',
         expires_in: 86400,
-      }),
-    ),
+      });
+    }),
   );
 }
 
@@ -135,5 +138,40 @@ describe('authenticate', () => {
       expect(retryUrl).toContain('/authorize?');
       expect(retryUrl).not.toContain('organization=');
     });
+  });
+});
+
+describe('refreshAccessToken', () => {
+  it.each([
+    ['signup', AUTH_CLIENT_ID_SIGNUP],
+    ['login', AUTH_CLIENT_ID_LOGIN],
+  ] as const)('refreshes %s sessions with the client that issued them', async (mode, clientId) => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    const requests: URLSearchParams[] = [];
+    useTokenHandler({ org_id: 'org_123' }, requests);
+    await completeAuth(mode);
+
+    // Act
+    await refreshAccessToken();
+
+    // Assert
+    expect(readCredentials()?.clientId).toBe(clientId);
+    expect(requests.at(-1)?.get('grant_type')).toBe('refresh_token');
+    expect(requests.at(-1)?.get('client_id')).toBe(clientId);
+  });
+
+  it('falls back to the login client for credentials without a stored client', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('with-refresh');
+    const requests: URLSearchParams[] = [];
+    useTokenHandler({ org_id: 'org_123' }, requests);
+
+    // Act
+    await refreshAccessToken();
+
+    // Assert
+    expect(requests.at(-1)?.get('client_id')).toBe(AUTH_CLIENT_ID_LOGIN);
+    expect(readCredentials()?.clientId).toBe(AUTH_CLIENT_ID_LOGIN);
   });
 });

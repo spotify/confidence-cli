@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import type { AuthMode } from '@spotify-confidence/shared-kernel';
 import { env } from '../../system/env.js';
 import { readCredentials, writeCredentials } from '../credentials/index.js';
 import { extractRegion, extractOrganization, extractWorkspace } from '../jwt.js';
@@ -22,9 +23,22 @@ export type AuthResult = {
   workspace?: string;
 };
 
-function persistTokens(accessToken: string, refreshToken?: string, profile?: string): void {
-  const organization = extractOrganization(accessToken);
-  writeCredentials({ accessToken, refreshToken, organization }, profile);
+function persistTokens(opts: {
+  accessToken: string;
+  refreshToken?: string;
+  clientId: string;
+  profile?: string;
+}): void {
+  const organization = extractOrganization(opts.accessToken);
+  writeCredentials(
+    {
+      accessToken: opts.accessToken,
+      refreshToken: opts.refreshToken,
+      organization,
+      clientId: opts.clientId,
+    },
+    opts.profile,
+  );
 }
 
 function resolveOrganization(profile?: string): string | undefined {
@@ -40,9 +54,10 @@ export async function refreshAccessToken(profile?: string): Promise<AuthResult> 
     throw new Error('No refresh token available', { cause: SESSION_EXPIRED_ERR });
   }
 
+  const clientId = creds.clientId ?? AUTH_CLIENT_ID_LOGIN;
   const body = new URLSearchParams({
     grant_type: 'refresh_token',
-    client_id: AUTH_CLIENT_ID_LOGIN,
+    client_id: clientId,
     refresh_token: creds.refreshToken,
   });
 
@@ -58,7 +73,12 @@ export async function refreshAccessToken(profile?: string): Promise<AuthResult> 
   }
 
   const data = (await response.json()) as TokenResponse;
-  persistTokens(data.access_token, data.refresh_token, profile);
+  persistTokens({
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token,
+    clientId,
+    profile,
+  });
 
   const region = extractRegion(data.access_token);
   const workspace = extractWorkspace(data.access_token);
@@ -71,7 +91,7 @@ export async function refreshAccessToken(profile?: string): Promise<AuthResult> 
 }
 
 export function authenticate(opts: {
-  mode: 'signup' | 'login';
+  mode: AuthMode;
   signal?: AbortSignal;
   profile?: string;
   onUrl?: (url: string) => void;
@@ -120,7 +140,12 @@ export function authenticate(opts: {
         const tokenResponse = await exchangeCode({ code, clientId, verifier, redirectUri });
         const { access_token, refresh_token } = tokenResponse;
 
-        persistTokens(access_token, refresh_token, opts.profile);
+        persistTokens({
+          accessToken: access_token,
+          refreshToken: refresh_token,
+          clientId,
+          profile: opts.profile,
+        });
 
         const region = extractRegion(access_token);
         const workspace = extractWorkspace(access_token);

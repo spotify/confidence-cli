@@ -6,7 +6,12 @@ export {
   AUTH_CALLBACK_PORT,
   type AuthResult,
 } from './authenticate/index.js';
-export { ensureDir, loadPersistedToken, clearTokens } from './credentials/index.js';
+export {
+  ensureDir,
+  loadPersistedToken,
+  readCredentials,
+  clearTokens,
+} from './credentials/index.js';
 export {
   decodeJwtPayload,
   extractOrganization,
