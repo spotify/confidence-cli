@@ -12,7 +12,9 @@ Structure, constraints, and conventions for IDE integrations in `packages/core/s
 
 Each supported IDE (Claude Code, Cursor, Codex) is a self-contained `IdeIntegration` object in its own subdirectory. This eliminates per-IDE `switch` statements and makes adding a new IDE a single-directory change.
 
-Every IDE implements the `IdeIntegration` interface: `id`, `name`, `onboardingNeedsFullFsAccess`, `mcpToolName()`, `skillInvocation()`, `launchChat()`, `runOnboarding()`, `detectPlugins()`, `installPlugins()`, `detectMcpStatuses()`, `connectMcpServer()`. See the type definition in `types.ts` for the full contract.
+Every IDE implements the `IdeIntegration` interface: `id`, `name`, `onboardingNeedsFullFsAccess`, `mcpToolName()`, `skillInvocation()`, `supportsPluginCli`, `launchChat()`, `runOnboarding()`, `detectPlugins()`, `installPlugins()`, `detectMcpStatuses()`, `connectMcpServer()`. See the type definition in `types.ts` for the full contract.
+
+IDEs whose CLI cannot install plugins set `supportsPluginCli: false` instead of throwing; `skills/plugin.ts` then delivers skills locally only. `connectMcpServer` receives only `{ serverName, projectDir, accessToken }` — look up url/type/headers with `getMcpServer()` / `mcpServerHeaders()` from `mcp/servers.ts`.
 
 Thin orchestrators (`chat.ts`) resolve the strategy via `getIntegration(ide)` and delegate. They take narrow parameter objects, never quickstart wizard state; prompt text is built by the caller.
 
@@ -23,7 +25,7 @@ Thin orchestrators (`chat.ts`) resolve the strategy via `getIntegration(ide)` an
 | `claude/`               | Claude Code integration (paths, plugins, mcp, chat, onboarding, prepare)                         |
 | `cursor/`               | Cursor integration (same file structure)                                                         |
 | `codex/`                | Codex integration (same file structure)                                                          |
-| `mcp/`                  | Shared MCP server definitions, config, preference                                                |
+| `mcp/`                  | Shared MCP server definitions (`servers.ts`), preference                                         |
 | `skills/`               | Skill file management (local installation, plugin-based delivery)                                |
 | `chat.ts`               | Orchestrator — resolves IDE strategy and delegates chat launch                                   |
 | `registry.ts`           | `INTEGRATIONS` array and `getIntegration()` lookup                                               |
@@ -33,6 +35,8 @@ Thin orchestrators (`chat.ts`) resolve the strategy via `getIntegration(ide)` an
 | `onboarding-process.ts` | Shared onboarding runner (spawn, line parsing, status dispatch) — IDEs supply args + line parser |
 | `json-config.ts`        | Read/write helpers for JSON config files                                                         |
 | `version.ts`            | IDE version detection                                                                            |
+| `cli-version.ts`        | `checkCli()` — shared IDE CLI presence / minimum-version check used by `prepare.ts`              |
+| `errors.ts`             | `ProcessExitError` and spawn/onboarding error helpers                                            |
 | `utils.ts`              | Shared integration helpers                                                                       |
 
 ## Hard Constraints
