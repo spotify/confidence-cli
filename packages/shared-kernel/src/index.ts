@@ -1,5 +1,6 @@
 export type {
   AuthState,
+  Credentials,
   IdeId,
   JsonObject,
   OnboardingGoal,

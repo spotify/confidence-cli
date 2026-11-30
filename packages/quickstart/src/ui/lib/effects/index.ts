@@ -5,7 +5,6 @@ import type { WizardEffects } from './types.js';
 export { realEffects } from './real.js';
 export type {
   McpDetection,
-  McpPreference,
   OnboardingRunCallbacks,
   OnboardingRunInput,
   WizardEffects,

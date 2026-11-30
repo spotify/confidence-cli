@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { ensureDir, getConfigDir } from '../../system/config-dir.js';
 
-type McpPreference = 'connected' | 'skipped';
+export type McpPreference = 'connected' | 'skipped';
 
 function preferencePath(): string {
   return join(getConfigDir(), 'mcp_preference');

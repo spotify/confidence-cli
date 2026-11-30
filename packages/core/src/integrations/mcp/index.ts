@@ -9,4 +9,9 @@ export {
   getMcpServers,
   verifyMcpServer,
 } from './servers.js';
-export { loadMcpPreference, persistMcpPreference, clearMcpPreference } from './preference.js';
+export {
+  loadMcpPreference,
+  persistMcpPreference,
+  clearMcpPreference,
+  type McpPreference,
+} from './preference.js';

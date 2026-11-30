@@ -1,6 +1,7 @@
 import type {
   CheckResult,
   McpConnectOpts,
+  McpPreference,
   McpServerName,
   McpServerStatus,
   McpStatusMap,
@@ -11,8 +12,6 @@ import type {
   IdeId,
   OnboardingGoal,
 } from '@spotify-confidence/shared-kernel';
-
-export type McpPreference = 'connected' | 'skipped';
 
 export type McpDetection = {
   statuses: McpStatusMap;

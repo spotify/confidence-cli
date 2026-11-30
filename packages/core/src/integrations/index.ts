@@ -24,6 +24,7 @@ export {
   loadMcpPreference,
   persistMcpPreference,
   clearMcpPreference,
+  type McpPreference,
 } from './mcp/index.js';
 export {
   detectInstalledPlugins,

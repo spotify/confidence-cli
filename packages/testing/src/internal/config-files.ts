@@ -1,15 +1,10 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CONFIG_FILE, CREDENTIALS_FILE } from '@spotify-confidence/shared-kernel';
+import { CONFIG_FILE, CREDENTIALS_FILE, type Credentials } from '@spotify-confidence/shared-kernel';
 
 const FILE_CONFIG = { encoding: 'utf-8', mode: 0o600 } as const;
 
 export const TEST_REFRESH_TOKEN = 'test-refresh-token';
-
-export type Credentials = {
-  accessToken: string;
-  refreshToken?: string;
-};
 
 export function writeCredentials(configDir: string, creds: Credentials): void {
   mkdirSync(configDir, { recursive: true });

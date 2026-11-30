@@ -18,6 +18,13 @@ export type DetectedProvider = {
   skillName: string;
 };
 
+/** Contents of the persisted `credentials.json`. */
+export type Credentials = {
+  accessToken: string;
+  refreshToken?: string;
+  organization?: string;
+};
+
 export type AuthState = {
   status: 'idle' | 'pending' | 'authenticated' | 'failed';
   token?: string;
