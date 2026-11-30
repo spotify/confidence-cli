@@ -5,12 +5,19 @@ import { skillsBaseUrl } from '../../constants.js';
 import { getConfigDir } from '../../system/config-dir.js';
 import { SKILL_NAMES } from './const.js';
 
+const SKILL_FILE = 'SKILL.md';
+
+/** Path of a skill's SKILL.md inside a skills directory. */
+export function skillFilePath(skillsDir: string, name: string): string {
+  return join(skillsDir, name, SKILL_FILE);
+}
+
 export function getSkillsDir(): string {
   return join(getConfigDir(), 'skills');
 }
 
 export function hasSkills(): boolean {
-  return SKILL_NAMES.some((name) => existsSync(join(getSkillsDir(), name, 'SKILL.md')));
+  return SKILL_NAMES.some((name) => existsSync(skillFilePath(getSkillsDir(), name)));
 }
 
 export async function removeSkills(skillsDir: string): Promise<void> {
@@ -21,10 +28,10 @@ export async function removeSkills(skillsDir: string): Promise<void> {
 
 async function downloadSkill(skillsDir: string, name: string, force: boolean): Promise<void> {
   const destDir = join(skillsDir, name);
-  const destFile = join(destDir, 'SKILL.md');
+  const destFile = skillFilePath(skillsDir, name);
   if (existsSync(destFile) && !force) return;
 
-  const res = await fetch(`${skillsBaseUrl()}/${name}/SKILL.md`);
+  const res = await fetch(`${skillsBaseUrl()}/${name}/${SKILL_FILE}`);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
   await mkdir(destDir, { recursive: true });

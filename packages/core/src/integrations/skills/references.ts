@@ -1,9 +1,8 @@
-import { join } from 'node:path';
 import type { SkillName } from './const.js';
-import { getSkillsDir } from './local.js';
+import { getSkillsDir, skillFilePath } from './local.js';
 
 export function skillPath(skillName: SkillName): string {
-  return join(getSkillsDir(), skillName, 'SKILL.md');
+  return skillFilePath(getSkillsDir(), skillName);
 }
 
 export function referenceInstruction(skillName: SkillName): string {
