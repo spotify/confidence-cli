@@ -2,12 +2,12 @@ import { existsSync, realpathSync, readFileSync } from 'node:fs';
 import { normalize } from 'node:path';
 import { parseBearerToken } from '../../../auth/bearer.js';
 import { resolveGitRoot } from '../../../system/fs.js';
-import { onlyKnownServerNames } from '../../mcp/config.js';
 import {
   type McpServerName,
   type McpStatusMap,
   detectMcpStatuses as detectShared,
 } from '../../mcp/servers.js';
+import { onlyKnownServerNames } from '../../mcp/servers.js';
 import { globalConfigPath } from '../paths.js';
 
 type McpServerEntry = { headers?: Record<string, string> };

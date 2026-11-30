@@ -4,7 +4,8 @@ import { spawn } from '../exec/exec.js';
 import { ONBOARDING_TIMEOUT_MS } from './constants.js';
 import type { OnboardingCallbacks, OnboardingOpts } from './types.js';
 import { ProcessExitError } from './errors.js';
-import { isStatusLine, normalizeStatusLine, spawnErrorMessage, tokenEnv } from './utils.js';
+import { spawnErrorMessage } from './errors.js';
+import { isStatusLine, normalizeStatusLine, tokenEnv } from './utils.js';
 
 type OnboardingProcessOpts = {
   bin: string;

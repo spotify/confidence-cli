@@ -1,5 +1,5 @@
 import { execFile } from '../../../exec/exec.js';
-import { isBinaryMissing } from '../../utils.js';
+import { isBinaryMissing } from '../../errors.js';
 import type { McpConnectOpts, McpDisconnectOpts } from '../../types.js';
 import { getMcpServer, mcpServerHeaders } from '../../mcp/servers.js';
 import { writeMcpEntry, removeMcpEntry } from './config.js';

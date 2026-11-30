@@ -30,8 +30,7 @@ function persistTokens(accessToken: string, refreshToken?: string, profile?: str
 function resolveOrganization(profile?: string): string | undefined {
   const override = env('CONFIDENCE_ORGANIZATION');
   if (override) return override;
-  const creds = readCredentials(profile);
-  return creds?.organization ?? undefined;
+  return readCredentials(profile)?.organization;
 }
 
 export async function refreshAccessToken(profile?: string): Promise<AuthResult> {

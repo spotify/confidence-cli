@@ -34,7 +34,7 @@ export function parseToolJson<T>(result: CallToolResult): T {
   return JSON.parse(text) as T;
 }
 
-export function readMcpText(result: CallToolResult): string {
+function readMcpText(result: CallToolResult): string {
   return unwrapPotentiallyJsonEncodedString(joinTextBlocks(result));
 }
 

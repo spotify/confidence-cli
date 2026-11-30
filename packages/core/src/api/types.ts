@@ -21,11 +21,6 @@ export type ApiFailure = {
 
 export type ApiResponse<T> = ApiSuccess<T> | ApiFailure;
 
-export type PaginatedList<T> = {
-  items: T[];
-  nextPageToken?: string;
-};
-
 export type ApiRequestOptions = {
   token: string;
   region: Region;

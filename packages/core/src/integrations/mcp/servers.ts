@@ -30,6 +30,10 @@ export function getMcpServer(name: McpServerName): McpServer {
   };
 }
 
+export function onlyKnownServerNames(names: string[]): McpServerName[] {
+  return MCP_SERVER_NAMES.filter((name) => names.includes(name));
+}
+
 export function getMcpServers(): McpServer[] {
   return MCP_SERVER_NAMES.map(getMcpServer);
 }

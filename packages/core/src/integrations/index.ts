@@ -27,7 +27,6 @@ export {
 } from './mcp/index.js';
 export {
   detectInstalledPlugins,
-  prepareIde,
   installPlugin,
   uninstallPlugin,
   updatePlugin,

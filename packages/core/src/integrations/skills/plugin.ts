@@ -11,10 +11,6 @@ export async function detectInstalledPlugins(projectDir: string): Promise<IdeId[
   return results.filter((id): id is IdeId => id !== null);
 }
 
-export function prepareIde(ide: IdeId): Promise<void> {
-  return getIntegration(ide).prepare();
-}
-
 export function installPlugin(ide: IdeId, projectDir: string, scope?: PluginScope): Promise<void> {
   const integration = getIntegration(ide);
   return deliverSkills({

@@ -19,15 +19,17 @@ export function extractRegion(token: string): Region {
 
 export function extractOrganization(token: string): string | undefined {
   const payload = decodeJwtPayload(token);
-  const organization =
+  return (
     (payload.org_id as string | undefined) ??
-    (payload[JWT_CLAIMS.organization] as string | undefined);
-  return organization ?? undefined;
+    (payload[JWT_CLAIMS.organization] as string | undefined)
+  );
 }
 
 export function extractWorkspace(token: string): string | undefined {
   const payload = decodeJwtPayload(token);
-  return (payload[JWT_CLAIMS.accountName] as string) ?? (payload.email as string) ?? undefined;
+  return (
+    (payload[JWT_CLAIMS.accountName] as string | undefined) ?? (payload.email as string | undefined)
+  );
 }
 
 export function isValidToken(token: string): boolean {

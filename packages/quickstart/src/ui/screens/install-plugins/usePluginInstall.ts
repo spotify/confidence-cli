@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { IdeId } from '@spotify-confidence/shared-kernel';
-import { prepareIde, installPlugin, updatePlugin, track } from '@spotify-confidence/core';
+import { getIntegration, installPlugin, updatePlugin, track } from '@spotify-confidence/core';
 import { $session, store } from '../../store.js';
 import { useInitialDetection } from './useInitialDetection.js';
 import { pluginInstallFailed, pluginIdeRestoredFromConfig } from './telemetry-events.js';
@@ -48,7 +48,8 @@ export function usePluginInstall(): PluginInstallState {
 
       const action = isDetected ? updatePlugin : installPlugin;
 
-      prepareIde(ide)
+      getIntegration(ide)
+        .prepare()
         .then(() => action(ide, $session.get().projectDir))
         .then(() => {
           store.setPluginTargets([ide]);
