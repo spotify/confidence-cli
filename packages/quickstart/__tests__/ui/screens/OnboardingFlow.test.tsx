@@ -12,7 +12,7 @@ import {
 } from '../testing-framework/index.js';
 import { createConfigDir } from '@spotify-confidence/testing/scaffold';
 import { OnboardProjectScreen } from '@ui/screens/onboard-project/index.js';
-import { ScreenId } from '@spotify-confidence/core';
+import { ScreenId } from '@ui/lib/session.js';
 
 vi.mock('cross-spawn', async (importOriginal) => {
   const actual = await importOriginal<typeof import('cross-spawn')>();

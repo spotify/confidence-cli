@@ -1,7 +1,7 @@
 import { Box, Static, Text } from 'ink';
-import type { DebugEntry, ScreenId } from '@spotify-confidence/core';
 import { useSession } from '../store.js';
 import { Colors } from '../styles.js';
+import type { DebugEntry, ScreenId } from '../lib/session.js';
 
 type ScreenLabel = (screen: ScreenId) => string;
 

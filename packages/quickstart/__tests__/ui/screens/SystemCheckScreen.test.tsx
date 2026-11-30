@@ -1,6 +1,6 @@
 import { act, renderScreen, renderApp, ENTER, waitFor } from '../testing-framework/index.js';
 import { SystemCheckScreen } from '@ui/screens/system-check/index.js';
-import { ScreenId } from '@spotify-confidence/core';
+import { ScreenId } from '@ui/lib/session.js';
 
 const mockRunAllChecks = vi.fn();
 

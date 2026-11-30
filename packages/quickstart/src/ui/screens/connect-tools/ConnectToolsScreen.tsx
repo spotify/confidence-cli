@@ -6,12 +6,7 @@ import { PromptPanel } from '../../components/PromptPanel.js';
 import { MainLayout } from '../../components/MainLayout.js';
 import { TaskList } from '../../components/TaskList.js';
 import { useWizardTasks } from '../../hooks/useWizardTasks.js';
-import {
-  CONFIDENCE_DOCS_URL,
-  ScreenId,
-  track,
-  type McpServerStatus,
-} from '@spotify-confidence/core';
+import { CONFIDENCE_DOCS_URL, track, type McpServerStatus } from '@spotify-confidence/core';
 import { useAutoAdvance } from '../../hooks/useAutoAdvance.js';
 import { useIsNarrow } from '../../hooks/useIsNarrow.js';
 import { useIsShort } from '../../hooks/useIsShort.js';
@@ -20,6 +15,7 @@ import { $session } from '../../store.js';
 import { useMcpConnect } from './useMcpConnect.js';
 import { toolsConnected } from './log-messages.js';
 import * as te from './telemetry-events.js';
+import { ScreenId } from '../../lib/session.js';
 
 const STATUS_ICON: Record<McpServerStatus, { icon: string; color: string }> = {
   'not-installed': { icon: Icons.dash, color: Colors.muted },

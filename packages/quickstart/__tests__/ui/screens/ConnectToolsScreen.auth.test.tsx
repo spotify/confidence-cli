@@ -11,7 +11,7 @@ import {
   ENTER,
 } from '../testing-framework/index.js';
 import { ConnectToolsScreen } from '@ui/screens/connect-tools/index.js';
-import { ScreenId, persistMcpPreference, clearMcpPreference } from '@spotify-confidence/core';
+import { persistMcpPreference, clearMcpPreference } from '@spotify-confidence/core';
 import { MCP_BASE_URL, type IdeId } from '@spotify-confidence/shared-kernel';
 import { mcpUnreachable, server } from '@spotify-confidence/testing';
 import {
@@ -19,6 +19,7 @@ import {
   writeCursorMcpConfig,
   writeCodexConfig,
 } from '@spotify-confidence/testing/scaffold';
+import { ScreenId } from '@ui/lib/session.js';
 
 vi.mock('node:child_process', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:child_process')>();

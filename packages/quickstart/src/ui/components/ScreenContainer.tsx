@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { Box } from 'ink';
-import type { ScreenId } from '@spotify-confidence/core';
 import { useSession } from '../store.js';
 import { DebugLog } from './DebugLog.js';
 import { TitleBar } from './TitleBar.js';
 import { useTerminalSize } from '../hooks/useTerminalSize.js';
+import type { ScreenId } from '../lib/session.js';
 
 type ScreenContainerProps = {
   screens: Record<ScreenId, { element: ReactNode; label: string }>;

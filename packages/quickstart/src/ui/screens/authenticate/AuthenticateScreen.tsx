@@ -3,7 +3,7 @@ import { Spinner } from '@inkjs/ui';
 import { Colors, Icons } from '../../styles.js';
 import { MainLayout } from '../../components/MainLayout.js';
 import { TaskList } from '../../components/TaskList.js';
-import { ScreenId, track } from '@spotify-confidence/core';
+import { track } from '@spotify-confidence/core';
 import { useAutoAdvance } from '../../hooks/useAutoAdvance.js';
 import { useLogger } from '../../hooks/useLog.js';
 import { useQuit } from '../../hooks/useQuit.js';
@@ -13,6 +13,7 @@ import { useAuthFlow } from './useAuthFlow.js';
 import { authCompleted } from './log-messages.js';
 import * as te from './telemetry-events.js';
 import { BottomPrompt } from './components/index.js';
+import { ScreenId } from '../../lib/session.js';
 
 export function AuthenticateScreen() {
   const log = useLogger(ScreenId.Authenticate);

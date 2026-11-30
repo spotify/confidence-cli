@@ -9,7 +9,7 @@ import {
 } from '../testing-framework/index.js';
 import { createConfigDir } from '@spotify-confidence/testing/scaffold';
 import { InstallPluginsScreen } from '@ui/screens/install-plugins/index.js';
-import { ScreenId } from '@spotify-confidence/core';
+import { ScreenId } from '@ui/lib/session.js';
 
 vi.mock('@spotify-confidence/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@spotify-confidence/core')>()),

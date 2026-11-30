@@ -1,4 +1,4 @@
-import { ScreenId } from '@spotify-confidence/core';
+import { ScreenId } from './lib/session.js';
 
 export const SCREEN_TRANSITIONS = {
   [ScreenId.Welcome]: {

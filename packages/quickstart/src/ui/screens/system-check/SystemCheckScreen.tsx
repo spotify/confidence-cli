@@ -5,7 +5,7 @@ import { Colors, Icons } from '../../styles.js';
 import { PromptPanel } from '../../components/PromptPanel.js';
 import { MainLayout } from '../../components/MainLayout.js';
 import { TaskList } from '../../components/TaskList.js';
-import { ScreenId, track } from '@spotify-confidence/core';
+import { track } from '@spotify-confidence/core';
 import { useLogger } from '../../hooks/useLog.js';
 import { useQuit } from '../../hooks/useQuit.js';
 import { useNavigation } from '../../hooks/useNavigation.js';
@@ -14,6 +14,7 @@ import { useSystemCheck } from './useSystemCheck.js';
 import { systemCheckPassed, systemCheckQuit } from './log-messages.js';
 import * as te from './telemetry-events.js';
 import { FAIL_OPTIONS } from './actions.js';
+import { ScreenId } from '../../lib/session.js';
 
 export function SystemCheckScreen() {
   const navigate = useNavigation(ScreenId.SystemCheck);

@@ -5,6 +5,7 @@ import { PromptPanel } from '../../components/PromptPanel.js';
 import {
   CONFIDENCE_DASHBOARD_URL,
   CONFIDENCE_DOCS_URL,
+  getIntegration,
   launchChatSession,
   track,
 } from '@spotify-confidence/core';
@@ -18,6 +19,7 @@ import { useScreenDescription } from './useScreenDescription.js';
 import { useSkippedOnboarding } from './useSkippedOnboarding.js';
 import { useIdeIdName } from './useIdeIdName.js';
 import { ideOrDefault } from '../../lib/ide-config.js';
+import { buildChatPrompt } from './chat-prompt.js';
 
 const MAX_SHOWN_CHANGES = 5;
 
@@ -96,7 +98,19 @@ export function DoneScreen() {
           track(doneActionSelected(value));
           if (value === 'chat') {
             const s = $session.get();
-            launchChatSession(s, ideOrDefault(s.ide));
+            const ide = ideOrDefault(s.ide);
+            launchChatSession({
+              ide,
+              systemPrompt: buildChatPrompt({
+                codeChanges: s.codeChanges,
+                reportFile: s.reportFile,
+                connectedMcps: s.connectedMcps,
+                pluginInstalled: s.pluginTargets.length > 0,
+                skillInvocation: getIntegration(ide).skillInvocation,
+              }),
+              projectDir: s.projectDir,
+              token: s.authState.token,
+            });
             exit();
           } else {
             exit();

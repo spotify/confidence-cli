@@ -4,7 +4,7 @@ import { useTipRotation } from './useTipRotation.js';
 import { useWizardTasks } from '../../hooks/useWizardTasks.js';
 import { useTerminalSize } from '../../hooks/useTerminalSize.js';
 import { tipsFitInViewport } from './layout-budget.js';
-import { ScreenId, track } from '@spotify-confidence/core';
+import { track } from '@spotify-confidence/core';
 import { useAutoAdvance } from '../../hooks/useAutoAdvance.js';
 import { useLogger } from '../../hooks/useLog.js';
 import { useNavigation } from '../../hooks/useNavigation.js';
@@ -18,6 +18,7 @@ import {
   OnboardingBottomPrompt,
   MAX_VISIBLE_STATUS,
 } from './components/index.js';
+import { ScreenId } from '../../lib/session.js';
 
 export function OnboardProjectScreen() {
   const session = useSession();

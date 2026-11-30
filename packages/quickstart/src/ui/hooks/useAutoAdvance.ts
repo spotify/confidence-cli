@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
-import type { ScreenId } from '@spotify-confidence/core';
 import type { EventsFor } from '../screen-transitions.js';
 import { useNavigation } from './useNavigation.js';
+import type { ScreenId } from '../lib/session.js';
 
 type AutoAdvanceOptions<S extends ScreenId> = {
   screen: S;

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useSession, store } from '../../store.js';
 import type { OnboardingPhase } from './useOnboardingProcess.js';
-import { isDirectoryEmpty, type WizardSession } from '@spotify-confidence/core';
+import { isDirectoryEmpty } from '@spotify-confidence/core';
+import type { WizardSession } from '../../lib/session.js';
 
 export type InitialOnboarding = {
   phase: OnboardingPhase;

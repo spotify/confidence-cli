@@ -1,13 +1,14 @@
 import { Box, Text } from 'ink';
 import { Colors, HAlign, VAlign } from '../../styles.js';
 import { PromptPanel } from '../../components/PromptPanel.js';
-import { ScreenId, track } from '@spotify-confidence/core';
+import { track } from '@spotify-confidence/core';
 import { useIsNarrow } from '../../hooks/useIsNarrow.js';
 import { useNavigation } from '../../hooks/useNavigation.js';
 import { useSession, store } from '../../store.js';
 import { useIsShort } from '../../hooks/useIsShort.js';
 import { findSdk, SDK_PROMPT_OPTIONS } from '../../lib/sdk-options.js';
 import { frameworkSelected } from './telemetry-events.js';
+import { ScreenId } from '../../lib/session.js';
 
 export function SelectFrameworkScreen() {
   const session = useSession();

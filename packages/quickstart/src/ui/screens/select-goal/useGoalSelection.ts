@@ -3,7 +3,7 @@ import {
   type GoalDescriptor,
   type OnboardingGoal,
 } from '@spotify-confidence/shared-kernel';
-import { ScreenId, track } from '@spotify-confidence/core';
+import { track } from '@spotify-confidence/core';
 import { useNavigation } from '../../hooks/useNavigation.js';
 import { useAutoAdvance } from '../../hooks/useAutoAdvance.js';
 import { useLogger } from '../../hooks/useLog.js';
@@ -11,6 +11,7 @@ import { incompatibleGoals } from '../../lib/goals.js';
 import { store, useSession } from '../../store.js';
 import { goalsChosen, goalsIncompatible } from './log-messages.js';
 import * as te from './telemetry-events.js';
+import { ScreenId } from '../../lib/session.js';
 
 export type GoalSelection = {
   framework: string | null;

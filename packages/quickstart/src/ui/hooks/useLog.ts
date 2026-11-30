@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
-import type { ScreenId } from '@spotify-confidence/core';
 import type { LogMessage } from '../lib/log-messages.js';
 import { log } from '../lib/logger.js';
+import type { ScreenId } from '../lib/session.js';
 
 export function useLogger(screen: ScreenId) {
   return useCallback(

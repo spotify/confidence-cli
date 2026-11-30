@@ -1,5 +1,5 @@
-import { ScreenId } from '@spotify-confidence/core';
 import { $session, store } from './store.js';
+import { ScreenId } from './lib/session.js';
 
 export type TransitionMap = Record<ScreenId, Record<string, ScreenId>>;
 

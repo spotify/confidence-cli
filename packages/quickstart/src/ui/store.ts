@@ -1,16 +1,20 @@
 import { atom } from 'nanostores';
 import { useStore } from '@nanostores/react';
-import type { IdeId, OnboardingGoal, DetectedProvider } from '@spotify-confidence/shared-kernel';
+import type {
+  AuthState,
+  IdeId,
+  OnboardingGoal,
+  DetectedProvider,
+} from '@spotify-confidence/shared-kernel';
+import type { CheckResult } from '@spotify-confidence/core';
+import { readSavedIde } from './lib/ide-config.js';
 import {
   type WizardSession,
-  type CheckResult,
-  type AuthState,
   type DebugEntry,
   type FrameworkSource,
   ScreenId,
   createSession,
-} from '@spotify-confidence/core';
-import { readSavedIde } from './lib/ide-config.js';
+} from './lib/session.js';
 
 export type StoreOptions = {
   dryRun?: boolean;

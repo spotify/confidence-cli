@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ScreenId, type TelemetryCompletion } from '@spotify-confidence/core';
+import { type TelemetryCompletion } from '@spotify-confidence/core';
 import { WelcomeScreen } from './screens/welcome/index.js';
 import { AboutScreen } from './screens/about/index.js';
 import { SelectFrameworkScreen } from './screens/select-framework/index.js';
@@ -10,6 +10,7 @@ import { ConnectToolsScreen } from './screens/connect-tools/index.js';
 import { SelectGoalScreen } from './screens/select-goal/index.js';
 import { OnboardProjectScreen } from './screens/onboard-project/index.js';
 import { DoneScreen } from './screens/done/index.js';
+import { ScreenId } from './lib/session.js';
 
 export type ScreenEntry = {
   element: ReactNode;

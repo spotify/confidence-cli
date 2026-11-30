@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { $session } from '../store.js';
-import { getTelemetry, type ScreenId, type TelemetryCompletion } from '@spotify-confidence/core';
+import { getTelemetry, type TelemetryCompletion } from '@spotify-confidence/core';
 import { screenEntered } from '../lib/telemetry-events.js';
+import type { ScreenId } from '../lib/session.js';
 
 export function useTelemetry(completionFor: (screen: ScreenId) => TelemetryCompletion): void {
   const prevScreenRef = useRef($session.get().currentScreen);

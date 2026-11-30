@@ -1,7 +1,7 @@
 import { getGoal, type OnboardingGoal } from '@spotify-confidence/shared-kernel';
-import type { WizardSession } from '@spotify-confidence/core';
 import { capitalize } from '@spotify-confidence/core';
 import { goalFeatures, goalNames, incompatibleGoals } from '../../lib/goals.js';
+import type { WizardSession } from '../../lib/session.js';
 
 function goalList(goals: OnboardingGoal[]): string {
   return goalNames(goals.map(getGoal));

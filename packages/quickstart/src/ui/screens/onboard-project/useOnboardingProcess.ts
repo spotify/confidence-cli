@@ -3,7 +3,6 @@ import { type ChildProcess } from 'node:child_process';
 import { buildOnboardingPrompt, REPORT_FILENAME } from '@features/onboarding/index.js';
 import {
   detectFramework,
-  ScreenId,
   getIntegration,
   extractCodeChanges,
   ProcessExitError,
@@ -26,6 +25,7 @@ import {
   onboardingStdout,
 } from './log-messages.js';
 import { onboardingFailed } from './telemetry-events.js';
+import { ScreenId } from '../../lib/session.js';
 
 export type OnboardingPhase =
   'confirm' | 'detecting' | 'choose-sdk' | 'onboarding' | 'done' | 'error';

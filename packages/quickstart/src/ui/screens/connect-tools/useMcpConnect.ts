@@ -11,13 +11,13 @@ import {
   MCP_SERVERS,
   getIntegration,
   isValidToken,
-  ScreenId,
 } from '@spotify-confidence/core';
 import { useLogger } from '../../hooks/useLog.js';
 import { ideOrDefault } from '../../lib/ide-config.js';
 import { mcpDetected, mcpRegistered, mcpVerified } from './log-messages.js';
 import { useSession, $session, store } from '../../store.js';
 import { useInitialMcpDetection } from './useInitialMcpDetection.js';
+import { ScreenId } from '../../lib/session.js';
 
 export type McpPhase =
   | 'detecting'

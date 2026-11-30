@@ -14,7 +14,7 @@ Structural rules, domain boundaries, and constraints for the Confidence CLI mono
 | ------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `packages/shared-kernel/` | No        | Cross-domain types, `endpoints.ts`, `goals.ts`, helpers (`noop`, `isDefined`, `isWindows`). Breaks circular deps between core and testing |
 | `packages/eslint-config/` | No        | Shared ESLint config (base + react presets)                                                                                               |
-| `packages/core/`          | No        | Shared infrastructure (api, auth, config, session, telemetry, exec, system, sdk, mcp, frameworks, integrations, providers)                |
+| `packages/core/`          | No        | Shared infrastructure (api, auth, config, telemetry, exec, system, sdk, mcp, frameworks, integrations, providers)                         |
 | `packages/testing/`       | No        | Test infrastructure (sub-paths: `/auth`, `/scaffold`, `/env`, `/terminal`, `/msw`, `/e2e`)                                                |
 | `packages/quickstart/`    | Yes       | TUI wizard — `@spotify-confidence/quickstart`                                                                                             |
 | `packages/cli/`           | Yes       | CLI — `@spotify-confidence/cli`                                                                                                           |
@@ -74,7 +74,7 @@ The TUI is a generic wizard shell. Confidence-specific domain logic belongs in t
 
 ### Screen identification
 
-Always use `ScreenId` enum values from `@spotify-confidence/core`. Never use raw strings.
+Always use `ScreenId` enum values from `packages/quickstart/src/ui/lib/session.ts`. Never use raw strings.
 
 ### State mutations
 

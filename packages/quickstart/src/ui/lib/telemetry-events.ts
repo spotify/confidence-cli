@@ -1,4 +1,5 @@
-import { type TelemetryEvent, type ScreenId } from '@spotify-confidence/core';
+import { type TelemetryEvent } from '@spotify-confidence/core';
+import type { ScreenId } from './session.js';
 
 export function screenEntered(
   screen: ScreenId,

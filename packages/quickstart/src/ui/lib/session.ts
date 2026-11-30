@@ -1,69 +1,46 @@
 import { randomUUID } from 'node:crypto';
+
+import type { CheckResult } from '@spotify-confidence/core';
 import type {
   AuthState,
+  DetectedProvider,
   IdeId,
   OnboardingGoal,
-  DetectedProvider,
 } from '@spotify-confidence/shared-kernel';
-import type { CheckResult } from '../system/check-result.js';
 
 export type WizardSession = {
-  /** Unique identifier for this wizard run. */
   sessionId: string;
-  /** Screen the wizard is currently displaying. */
   currentScreen: ScreenId;
-  /**
-   * Detected or user-selected framework identifier.
-   * @example "react", "nextjs", "node"
-   */
+  /** e.g. "react", "nextjs", "node" */
   framework: string | null;
-  /** How the framework value was obtained — auto-detected or manually selected. */
   frameworkSource: FrameworkSource | null;
-  /** Screens the user has already passed through in this session. */
   completedScreens: Set<ScreenId>;
-  /** Chronological log of user interactions, used by the debug overlay. */
+  /** Shown by the debug overlay. */
   debugLog: DebugEntry[];
   /** When true, all side effects (auth, installs, onboarding) are simulated. */
   dryRun: boolean;
   /** When true, the debug log overlay is visible. */
   debug: boolean;
-  /** Absolute path to the project being onboarded. */
   projectDir: string;
-  /**
-   * Results of prerequisite checks keyed by check name.
-   * @example { "node": { name: "node", found: true, version: "24.1.0" } }
-   */
+  /** Keyed by check name. */
   systemChecks: Record<string, CheckResult>;
-  /** Current authentication state and credentials. */
   authState: AuthState;
-  /** IDE the user chose for the onboarding flow. */
   ide: IdeId | null;
   /** IDEs that received plugin installations during this session. */
   pluginTargets: IdeId[];
-  /**
-   * MCP server names that were successfully connected.
-   * @see {@link ScreenId.ConnectTools}
-   */
   connectedMcps: string[];
   /** Whether the project directory was empty at the start of onboarding. */
   isEmptyProject: boolean;
   /** Competing feature-flag providers found in the project's dependencies. */
   detectedProviders: DetectedProvider[];
-  /** Goals the user selected for the onboarding session. */
   onboardingGoals: OnboardingGoal[];
   /** Whether onboarding goals were provided via CLI flags at session creation. */
   goalsPreset: boolean;
   /** Latest status line emitted by the onboarding process. */
   onboardingStatus: string;
-  /**
-   * Path to the generated quickstart report, relative to the project dir.
-   * @example "CONFIDENCE_QUICKSTART.md"
-   */
+  /** Relative to the project dir, e.g. "CONFIDENCE_QUICKSTART.md". */
   reportFile: string | null;
-  /**
-   * Human-readable summaries of files created or modified during onboarding.
-   * @example ["Added @spotify-confidence/sdk", "Created confidence.config.ts"]
-   */
+  /** Summaries of files created or modified during onboarding. */
   codeChanges: string[];
 };
 
@@ -74,8 +51,6 @@ export type DebugEntry = {
   input: string;
   output: string;
 };
-
-export type { AuthState } from '@spotify-confidence/shared-kernel';
 
 export enum ScreenId {
   Welcome = 'welcome',

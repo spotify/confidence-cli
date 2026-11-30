@@ -1,7 +1,7 @@
 import { renderScreen, waitFor } from '../testing-framework/index.js';
 import { DoneScreen } from '@ui/screens/done/index.js';
-import { ScreenId } from '@spotify-confidence/core';
 import { store } from '@ui/store.js';
+import { ScreenId } from '@ui/lib/session.js';
 
 vi.mock('@spotify-confidence/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@spotify-confidence/core')>()),

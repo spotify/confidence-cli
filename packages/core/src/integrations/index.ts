@@ -10,7 +10,7 @@ export { getIntegrations, getIntegration } from './registry.js';
 export { ProcessExitError } from './errors.js';
 export { extractCodeChanges } from './utils.js';
 
-export { launchChatSession } from './chat.js';
+export { launchChatSession, type ChatSessionOpts } from './chat.js';
 export {
   type McpServer,
   type McpServerName,
@@ -31,7 +31,7 @@ export {
   uninstallPlugin,
   updatePlugin,
   hasSkills,
-  skillInvocation,
+  SKILL_NAMES,
   referenceInstruction,
   followInstruction,
 } from './skills/index.js';

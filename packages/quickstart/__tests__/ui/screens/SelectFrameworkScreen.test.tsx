@@ -9,7 +9,7 @@ import {
   waitFor,
 } from '../testing-framework/index.js';
 import { SelectFrameworkScreen } from '@ui/screens/select-framework/index.js';
-import { ScreenId } from '@spotify-confidence/core';
+import { ScreenId } from '@ui/lib/session.js';
 
 describe('SelectFrameworkScreen', () => {
   it('renders title', async () => {

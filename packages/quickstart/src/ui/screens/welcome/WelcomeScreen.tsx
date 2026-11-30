@@ -1,7 +1,7 @@
 import { Box, Text } from 'ink';
 import { Colors, HAlign, Icons, VAlign } from '../../styles.js';
 import { PromptPanel } from '../../components/PromptPanel.js';
-import { ScreenId, track, isTelemetryEnabled } from '@spotify-confidence/core';
+import { track, isTelemetryEnabled } from '@spotify-confidence/core';
 import { hasIncompatibleFramework } from '../../lib/goals.js';
 import { findSdk } from '../../lib/sdk-options.js';
 import { useLogger } from '../../hooks/useLog.js';
@@ -15,6 +15,7 @@ import { welcomeMenuSelect } from './log-messages.js';
 import { welcomeMenuSelected } from './telemetry-events.js';
 import { MENU_OPTIONS, MENU_OPTIONS_NO_START, type MenuAction } from './actions.js';
 import { tagline, intro, steps } from './content.js';
+import { ScreenId } from '../../lib/session.js';
 
 export function WelcomeScreen() {
   const session = useSession();

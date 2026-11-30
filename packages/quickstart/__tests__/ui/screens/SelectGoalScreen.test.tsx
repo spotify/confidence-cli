@@ -7,7 +7,7 @@ import {
   SPACE,
   waitFor,
 } from '../testing-framework/index.js';
-import { ScreenId } from '@spotify-confidence/core';
+import { ScreenId } from '@ui/lib/session.js';
 
 describe('SelectGoalScreen', () => {
   describe('goal selection', () => {

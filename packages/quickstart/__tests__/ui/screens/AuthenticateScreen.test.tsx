@@ -10,7 +10,7 @@ import {
   waitFor,
 } from '../testing-framework/index.js';
 import { AuthenticateScreen } from '@ui/screens/authenticate/index.js';
-import { ScreenId } from '@spotify-confidence/core';
+import { ScreenId } from '@ui/lib/session.js';
 
 // Mocking `authenticate` because it opens
 // a real browser and starts a local HTTP server.

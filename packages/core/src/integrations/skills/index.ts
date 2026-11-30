@@ -7,4 +7,4 @@ export {
   uninstallPlugin,
   updatePlugin,
 } from './plugin.js';
-export { skillInvocation, referenceInstruction, followInstruction } from './references.js';
+export { referenceInstruction, followInstruction } from './references.js';

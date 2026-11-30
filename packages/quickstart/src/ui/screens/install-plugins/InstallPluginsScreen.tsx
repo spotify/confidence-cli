@@ -1,4 +1,4 @@
-import { ScreenId, track } from '@spotify-confidence/core';
+import { track } from '@spotify-confidence/core';
 import type { IdeId } from '@spotify-confidence/shared-kernel';
 
 import { MainLayout } from '../../components/MainLayout.js';
@@ -17,6 +17,7 @@ import {
 import * as te from './telemetry-events.js';
 import { type ErrorAction } from './actions.js';
 import { BottomPrompt, MainContent } from './components/index.js';
+import { ScreenId } from '../../lib/session.js';
 
 export function InstallPluginsScreen() {
   const log = useLogger(ScreenId.InstallPlugins);

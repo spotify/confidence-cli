@@ -14,7 +14,7 @@ Each supported IDE (Claude Code, Cursor, Codex) is a self-contained `IdeIntegrat
 
 Every IDE implements the `IdeIntegration` interface: `id`, `name`, `onboardingNeedsFullFsAccess`, `mcpToolName()`, `skillInvocation()`, `launchChat()`, `runOnboarding()`, `detectPlugins()`, `installPlugins()`, `detectMcpStatuses()`, `connectMcpServer()`. See the type definition in `types.ts` for the full contract.
 
-Thin orchestrators (`chat.ts`) resolve the strategy via `getIntegration(ide)` and delegate.
+Thin orchestrators (`chat.ts`) resolve the strategy via `getIntegration(ide)` and delegate. They take narrow parameter objects, never quickstart wizard state; prompt text is built by the caller.
 
 ## Module Structure
 
