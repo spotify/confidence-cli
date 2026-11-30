@@ -13,7 +13,7 @@ import {
 } from './constants.js';
 import { generatePKCE } from './pkce.js';
 import { openBrowser } from '../../system/browser.js';
-import { exchangeCode, refreshTokens, buildAuthUrl } from './exchange.js';
+import { exchangeCode, refreshTokens, buildAuthUrl, type TokenResponse } from './exchange.js';
 
 export type AuthResult = {
   accessToken: string;
@@ -25,6 +25,15 @@ export type AuthResult = {
 function persistTokens(accessToken: string, refreshToken?: string, profile?: string): void {
   const organization = extractOrganization(accessToken);
   writeCredentials({ accessToken, refreshToken, organization }, profile);
+}
+
+function toAuthResult(data: TokenResponse): AuthResult {
+  return {
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token,
+    region: extractRegion(data.access_token),
+    workspace: extractWorkspace(data.access_token),
+  };
 }
 
 function resolveOrganization(profile?: string): string | undefined {
@@ -44,15 +53,7 @@ export async function refreshAccessToken(profile?: string): Promise<AuthResult> 
     refreshToken: creds.refreshToken,
   });
   persistTokens(data.access_token, data.refresh_token, profile);
-
-  const region = extractRegion(data.access_token);
-  const workspace = extractWorkspace(data.access_token);
-  return {
-    accessToken: data.access_token,
-    refreshToken: data.refresh_token,
-    region,
-    workspace,
-  };
+  return toAuthResult(data);
 }
 
 export function authenticate(opts: {
@@ -104,18 +105,14 @@ export function authenticate(opts: {
       }
 
       try {
-        const tokenResponse = await exchangeCode({ code, clientId, verifier, redirectUri });
-        const { access_token, refresh_token } = tokenResponse;
-
-        persistTokens(access_token, refresh_token, opts.profile);
-
-        const region = extractRegion(access_token);
-        const workspace = extractWorkspace(access_token);
+        const data = await exchangeCode({ code, clientId, verifier, redirectUri });
+        persistTokens(data.access_token, data.refresh_token, opts.profile);
+        const result = toAuthResult(data);
 
         res.writeHead(200, { 'Content-Type': 'text/html' });
         res.end(successPage);
         server.close();
-        resolve({ accessToken: access_token, refreshToken: refresh_token, region, workspace });
+        resolve(result);
       } catch (err) {
         res.writeHead(200, { 'Content-Type': 'text/html' });
         res.end(exchangeErrorPage);
