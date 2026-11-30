@@ -7,6 +7,8 @@ import {
   prepareAuthTokens,
   buildTestJwt,
   ENTER,
+  ARROW_DOWN,
+  ESCAPE,
   waitFor,
 } from '../testing-framework/index.js';
 import { AuthenticateScreen } from '@ui/screens/authenticate/index.js';
@@ -78,6 +80,137 @@ describe('AuthenticateScreen', () => {
 
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Authenticated');
+      });
+    });
+  });
+
+  describe('when creating a new account', () => {
+    it('offers a sign-up option next to log in', async () => {
+      using _auth = prepareAuthTokens('none');
+      using sut = renderScreen(<AuthenticateScreen />, testOpts);
+
+      await waitFor(() => {
+        expect(sut.lastFrame()).toContain('Create a new Confidence account');
+      });
+    });
+
+    it('starts the browser flow in signup mode and shows sign-up copy', async () => {
+      // Arrange
+      using _auth = prepareAuthTokens('none');
+      const { authenticate } = await import('@spotify-confidence/core');
+      vi.mocked(authenticate).mockClear();
+      vi.mocked(authenticate).mockReturnValueOnce(new Promise(() => {}));
+      using sut = renderScreen(<AuthenticateScreen />, testOpts);
+      await waitFor(() => {
+        expect(sut.lastFrame()).toContain('Create a new Confidence account');
+      });
+
+      // Act
+      sut.stdin.write(ARROW_DOWN);
+      sut.stdin.write(ENTER);
+
+      // Assert
+      await waitFor(() => {
+        expect(vi.mocked(authenticate)).toHaveBeenCalledWith(
+          expect.objectContaining({ mode: 'signup' }),
+        );
+        expect(sut.lastFrame()).toContain('Create your Confidence account');
+        expect(sut.lastFrame()).toContain('Waiting for browser sign-up');
+        expect(sut.lastFrame()).toContain('Create Confidence account');
+        expect(sut.lastFrame()).not.toContain('Log in to Confidence');
+      });
+    });
+
+    it('keeps the sign-up step label on the following screen', async () => {
+      // Arrange
+      using _auth = prepareAuthTokens('none');
+      using project = createProjectDir();
+      using sut = renderApp({
+        screen: ScreenId.Authenticate,
+        dir: project.path,
+        ide: 'cursor',
+      });
+      await waitFor(() => {
+        expect(sut.lastFrame()).toContain('Create a new Confidence account');
+      });
+
+      // Act
+      sut.stdin.write(ARROW_DOWN);
+      sut.stdin.write(ENTER);
+
+      // Assert
+      await waitFor(() => {
+        expect(sut.lastFrame()).toContain('Select agent to set up');
+        expect(sut.lastFrame()).toContain('Create Confidence account');
+        expect(sut.lastFrame()).not.toContain('Log in to Confidence');
+      });
+    });
+
+    it('goes back to log-in labels after cancelling sign-up', async () => {
+      // Arrange
+      using _auth = prepareAuthTokens('none');
+      const { authenticate } = await import('@spotify-confidence/core');
+      vi.mocked(authenticate).mockImplementationOnce(
+        ({ signal }) =>
+          new Promise((_, reject) =>
+            signal?.addEventListener('abort', () => reject(new Error('Authentication cancelled'))),
+          ),
+      );
+      using sut = renderScreen(<AuthenticateScreen />, testOpts);
+      await waitFor(() => {
+        expect(sut.lastFrame()).toContain('Create a new Confidence account');
+      });
+      sut.stdin.write(ARROW_DOWN);
+      sut.stdin.write(ENTER);
+      await waitFor(() => {
+        expect(sut.lastFrame()).toContain('Waiting for browser sign-up');
+      });
+
+      // Act
+      sut.stdin.write(ESCAPE);
+
+      // Assert
+      await waitFor(() => {
+        expect(sut.lastFrame()).toContain('Log in to Confidence');
+        expect(sut.lastFrame()).not.toContain('Create Confidence account');
+      });
+    });
+
+    it('shows account-created state after sign-up', async () => {
+      using _auth = prepareAuthTokens('none');
+      using sut = renderScreen(<AuthenticateScreen />, testOpts);
+      await waitFor(() => {
+        expect(sut.lastFrame()).toContain('Create a new Confidence account');
+      });
+
+      sut.stdin.write(ARROW_DOWN);
+      sut.stdin.write(ENTER);
+
+      await waitFor(() => {
+        expect(sut.lastFrame()).toContain('Account created. Authenticated as test@example.com');
+      });
+    });
+
+    it('can be chosen instead of an existing account', async () => {
+      // Arrange
+      using _auth = prepareAuthTokens();
+      const { authenticate } = await import('@spotify-confidence/core');
+      vi.mocked(authenticate).mockClear();
+      using sut = renderScreen(<AuthenticateScreen />, testOpts);
+      await waitFor(() => {
+        expect(sut.lastFrame()).toContain('Create a new account');
+      });
+
+      // Act
+      sut.stdin.write(ARROW_DOWN);
+      sut.stdin.write(ARROW_DOWN);
+      sut.stdin.write(ENTER);
+
+      // Assert
+      await waitFor(() => {
+        expect(vi.mocked(authenticate)).toHaveBeenCalledWith(
+          expect.objectContaining({ mode: 'signup' }),
+        );
       });
     });
   });

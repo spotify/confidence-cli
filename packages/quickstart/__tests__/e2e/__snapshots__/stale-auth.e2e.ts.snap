@@ -60,11 +60,12 @@ exports[`when auth token is stale > falls back to sign-in when choosing existing
 
 
  ──────────────────────────────────────────────────────────────────────────────────────────────────
- We'll open your browser to log in. Continue?
+ We'll open your browser. How do you want to continue?
 
  ❯ Log in to a Confidence account
+   Create a new Confidence account
 
- enter confirm                                                                               vX.Y.Z"
+ ↑↓ navigate   enter confirm                                                                 vX.Y.Z"
 `;
 
 exports[`when auth token is stale > prompts user to sign in again instead of using the expired token > auth-expired 1`] = `
@@ -81,11 +82,12 @@ exports[`when auth token is stale > prompts user to sign in again instead of usi
 
 
  ──────────────────────────────────────────────────────────────────────────────────────────────────
- We'll open your browser to log in. Continue?
+ We'll open your browser. How do you want to continue?
 
  ❯ Log in to a Confidence account
+   Create a new Confidence account
 
- enter confirm                                                                               vX.Y.Z"
+ ↑↓ navigate   enter confirm                                                                 vX.Y.Z"
 `;
 
 exports[`when auth token is stale > refreshes and authenticates when choosing existing account > auth-refreshed 1`] = `
@@ -129,6 +131,7 @@ exports[`when auth token is stale > shows "Use existing account" when the token 
 
  ❯ Use existing account
    Log in to a different account
+   Create a new account
 
  ↑↓ navigate   enter confirm                                                                 vX.Y.Z"
 `;
@@ -147,11 +150,12 @@ exports[`when auth token is stale > treats a malformed token as invalid and prom
 
 
  ──────────────────────────────────────────────────────────────────────────────────────────────────
- We'll open your browser to log in. Continue?
+ We'll open your browser. How do you want to continue?
 
  ❯ Log in to a Confidence account
+   Create a new Confidence account
 
- enter confirm                                                                               vX.Y.Z"
+ ↑↓ navigate   enter confirm                                                                 vX.Y.Z"
 `;
 
 exports[`when auth token is stale > treats a near-expiry token as valid > auth-near-expiry 1`] = `
@@ -172,6 +176,7 @@ exports[`when auth token is stale > treats a near-expiry token as valid > auth-n
 
  ❯ Use existing account
    Log in to a different account
+   Create a new account
 
  ↑↓ navigate   enter confirm                                                                 vX.Y.Z"
 `;

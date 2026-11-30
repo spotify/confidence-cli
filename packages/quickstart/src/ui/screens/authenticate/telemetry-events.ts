@@ -1,19 +1,25 @@
 import type { TelemetryEvent } from '@spotify-confidence/core';
+import type { AuthMode } from '@spotify-confidence/shared-kernel';
 
-export function authCompleted(): TelemetryEvent {
-  return { step: 'authenticate.result', action: 'completed', sentiment: 'positive' };
+function resultStep(mode: AuthMode): string {
+  return mode === 'signup' ? 'authenticate.signup.result' : 'authenticate.result';
 }
 
-export function authFailed(): TelemetryEvent {
-  return { step: 'authenticate.result', action: 'failed', sentiment: 'frustrated' };
+export function authCompleted(mode: AuthMode = 'login'): TelemetryEvent {
+  return { step: resultStep(mode), action: 'completed', sentiment: 'positive' };
+}
+
+export function authFailed(mode: AuthMode): TelemetryEvent {
+  return { step: resultStep(mode), action: 'failed', sentiment: 'frustrated' };
 }
 
 export function authExistingConfirmed(): TelemetryEvent {
   return { step: 'authenticate.existing', action: 'confirmed' };
 }
 
-export function authBrowserStarted(): TelemetryEvent {
-  return { step: 'authenticate.browser', action: 'started' };
+export function authBrowserStarted(mode: AuthMode): TelemetryEvent {
+  const step = mode === 'signup' ? 'authenticate.signup.browser' : 'authenticate.browser';
+  return { step, action: 'started' };
 }
 
 export function authRetried(): TelemetryEvent {

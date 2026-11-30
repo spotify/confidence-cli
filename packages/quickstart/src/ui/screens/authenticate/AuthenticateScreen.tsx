@@ -15,8 +15,18 @@ import { BottomPrompt } from './components/index.js';
 
 export function AuthenticateScreen() {
   const log = useLogger(ScreenId.Authenticate);
-  const { phase, error, notice, workspace, startAuth, cancelAuth, confirmExisting, resetToChoose } =
-    useAuthFlow();
+  const {
+    phase,
+    error,
+    notice,
+    workspace,
+    mode,
+    startAuth,
+    cancelAuth,
+    confirmExisting,
+    resetToChoose,
+  } = useAuthFlow();
+  const isSignup = mode === 'signup';
 
   useAutoAdvance({
     screen: ScreenId.Authenticate,
@@ -25,7 +35,7 @@ export function AuthenticateScreen() {
     onAdvance() {
       const auth = $session.get().authState;
       log(authCompleted(workspace, auth.region));
-      track(te.authCompleted());
+      track(te.authCompleted(mode));
     },
   });
 
@@ -38,12 +48,14 @@ export function AuthenticateScreen() {
     <Box flexDirection="column">
       <Box marginBottom={1}>
         <Text color={Colors.primary} bold>
-          Log in to Confidence
+          {isSignup ? 'Create your Confidence account' : 'Log in to Confidence'}
         </Text>
       </Box>
       <Box marginBottom={1}>
         <Text color={Colors.muted}>
-          Log in so the wizard can create flags and set up your project.
+          {isSignup
+            ? 'Create an account so the wizard can create flags and set up your project.'
+            : 'Log in so the wizard can create flags and set up your project.'}
         </Text>
       </Box>
 
@@ -57,10 +69,14 @@ export function AuthenticateScreen() {
 
       {phase === 'waiting-browser' && (
         <Box flexDirection="column">
-          <Spinner label="Waiting for browser login..." />
+          <Spinner
+            label={isSignup ? 'Waiting for browser sign-up...' : 'Waiting for browser login...'}
+          />
           <Box marginTop={1}>
             <Text color={Colors.muted}>
-              Finish signing in in your browser. This will update when you're done.
+              {isSignup
+                ? "Finish creating your account in your browser. This will update when you're done."
+                : "Finish signing in in your browser. This will update when you're done."}
             </Text>
           </Box>
         </Box>
@@ -70,7 +86,10 @@ export function AuthenticateScreen() {
         <Box flexDirection="column">
           <Box gap={1}>
             <Text color={Colors.success}>{Icons.check}</Text>
-            <Text>Authenticated{workspace ? ` as ${workspace}` : ''}</Text>
+            <Text>
+              {isSignup ? 'Account created. Authenticated' : 'Authenticated'}
+              {workspace ? ` as ${workspace}` : ''}
+            </Text>
           </Box>
           <Box marginTop={1}>
             <Text color={Colors.success}>Continuing...</Text>
@@ -98,9 +117,9 @@ export function AuthenticateScreen() {
             track(te.authExistingConfirmed());
             confirmExisting();
           }}
-          onLogin={() => {
-            track(te.authBrowserStarted());
-            startAuth('login');
+          onStart={(nextMode) => {
+            track(te.authBrowserStarted(nextMode));
+            startAuth(nextMode);
           }}
           onRetry={() => {
             track(te.authRetried());

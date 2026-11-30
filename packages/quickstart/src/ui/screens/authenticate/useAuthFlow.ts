@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { authenticate, refreshAccessToken, track } from '@spotify-confidence/core';
-import { $session, store } from '../../store.js';
+import type { AuthMode } from '@spotify-confidence/shared-kernel';
+import { $session, store, useSession } from '../../store.js';
 import { useInitialAuth } from './useInitialAuth.js';
 import { authFailed, authRefreshFailed } from './telemetry-events.js';
 
@@ -12,7 +13,8 @@ export type AuthFlowState = {
   error: string | null;
   notice: string | null;
   workspace: string | null;
-  startAuth: (mode: 'signup' | 'login') => void;
+  mode: AuthMode;
+  startAuth: (mode: AuthMode) => void;
   cancelAuth: () => void;
   confirmExisting: () => void;
   resetToChoose: () => void;
@@ -24,23 +26,26 @@ export function useAuthFlow(): AuthFlowState {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [workspace, setWorkspace] = useState<string | null>(initial.workspace);
+  const mode: AuthMode = useSession().authState.mode ?? 'login';
   const abortRef = useRef<AbortController | null>(null);
 
-  function startAuth(mode: 'signup' | 'login') {
+  function startAuth(mode: AuthMode) {
+    store.setAuthState({ status: 'pending', mode });
     setPhase('waiting-browser');
     setError(null);
     setNotice(null);
 
-    if ($session.get().dryRun) return startDryRunAuth();
+    if ($session.get().dryRun) return startDryRunAuth(mode);
     startRealAuth(mode);
   }
 
-  function startDryRunAuth() {
+  function startDryRunAuth(mode: AuthMode) {
     const timer = setTimeout(() => {
       store.setAuthState({
         status: 'authenticated',
         region: 'EU',
         workspace: 'demo@example.com',
+        mode,
       });
       setWorkspace('demo@example.com');
       setPhase('authenticated');
@@ -48,12 +53,13 @@ export function useAuthFlow(): AuthFlowState {
     abortRef.current = {
       abort: () => {
         clearTimeout(timer);
+        store.setAuthState({ status: 'idle' });
         setPhase('choose-action');
       },
     } as unknown as AbortController;
   }
 
-  function startRealAuth(mode: 'signup' | 'login') {
+  function startRealAuth(mode: AuthMode) {
     const controller = new AbortController();
     abortRef.current = controller;
 
@@ -65,6 +71,7 @@ export function useAuthFlow(): AuthFlowState {
           refreshToken: result.refreshToken,
           region: result.region,
           workspace: result.workspace,
+          mode,
         });
         setWorkspace(result.workspace ?? null);
         setPhase('authenticated');
@@ -72,12 +79,13 @@ export function useAuthFlow(): AuthFlowState {
       .catch((err) => {
         const msg = err instanceof Error ? err.message : 'Authentication failed';
         if (msg === 'Authentication cancelled') {
+          store.setAuthState({ status: 'idle' });
           setPhase('choose-action');
           return;
         }
         setError(msg);
-        store.setAuthState({ status: 'failed', error: msg });
-        track(authFailed());
+        store.setAuthState({ status: 'failed', error: msg, mode });
+        track(authFailed(mode));
         setPhase('failed');
       })
       .finally(() => {
@@ -125,6 +133,7 @@ export function useAuthFlow(): AuthFlowState {
   function resetToChoose() {
     setPhase('choose-action');
     setNotice(null);
+    store.setAuthState({ status: 'idle' });
   }
 
   return {
@@ -132,6 +141,7 @@ export function useAuthFlow(): AuthFlowState {
     error,
     notice,
     workspace,
+    mode,
     startAuth,
     cancelAuth,
     confirmExisting,
