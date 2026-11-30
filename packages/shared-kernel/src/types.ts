@@ -4,7 +4,9 @@ export type IdeId = 'claude' | 'cursor' | 'codex';
 
 export type OnboardingGoal = 'feature-flags' | 'session-recordings' | 'event-tracking';
 
-export type Region = 'EU' | 'US';
+export const REGIONS = ['EU', 'US'] as const;
+
+export type Region = (typeof REGIONS)[number];
 
 export type PluginScope = 'project' | 'local' | 'global';
 

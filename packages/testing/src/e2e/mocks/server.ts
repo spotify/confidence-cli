@@ -1,6 +1,10 @@
 import { createServer, type Server } from 'node:http';
 import { buildTestJwt } from '../../auth/index.js';
-import { AUTH_TOKEN_PATH, TELEMETRY_PUBLISH_PATH } from '@spotify-confidence/shared-kernel';
+import {
+  AUTH_TOKEN_PATH,
+  MCP_SERVER_PATHS,
+  TELEMETRY_PUBLISH_PATH,
+} from '@spotify-confidence/shared-kernel';
 import { TEST_REFRESH_TOKEN } from '../../internal/config-files.js';
 import { buildMockEnv, TELEMETRY_KEY_PATH } from '../env.js';
 
@@ -72,12 +76,8 @@ export function startMockServer(): Promise<MockServer> {
           return;
         }
 
-        if (req.method === 'POST' && url.pathname === '/mcp/flags') {
-          res.end(JSON.stringify({ status: 'ok' }));
-          return;
-        }
-
-        if (req.method === 'POST' && url.pathname === '/mcp/docs') {
+        const mcpPaths: string[] = Object.values(MCP_SERVER_PATHS);
+        if (req.method === 'POST' && mcpPaths.includes(url.pathname)) {
           res.end(JSON.stringify({ status: 'ok' }));
           return;
         }

@@ -1,17 +1,19 @@
 import { http, HttpResponse } from 'msw';
-import { MCP_BASE_URL } from '@spotify-confidence/shared-kernel';
+import { MCP_BASE_URL, MCP_SERVER_PATHS } from '@spotify-confidence/shared-kernel';
 
-const MCP_SERVERS = ['flags', 'docs'] as const;
+type McpServerName = keyof typeof MCP_SERVER_PATHS;
 
-type McpServer = (typeof MCP_SERVERS)[number];
+const SERVER_NAMES = Object.keys(MCP_SERVER_PATHS) as McpServerName[];
 
-export const mcpHandlers = MCP_SERVERS.map((name) =>
-  http.post(`${MCP_BASE_URL}/mcp/${name}`, () => HttpResponse.json({ status: 'ok' })),
+export function mcpServerUrl(name: McpServerName): string {
+  return `${MCP_BASE_URL}${MCP_SERVER_PATHS[name]}`;
+}
+
+export const mcpHandlers = SERVER_NAMES.map((name) =>
+  http.post(mcpServerUrl(name), () => HttpResponse.json({ status: 'ok' })),
 );
 
 /** Makes the given MCP servers (default: all) fail with a network error. */
-export function mcpUnreachable(servers: readonly McpServer[] = MCP_SERVERS) {
-  return servers.map((name) =>
-    http.post(`${MCP_BASE_URL}/mcp/${name}`, () => HttpResponse.error()),
-  );
+export function mcpUnreachable(servers: readonly McpServerName[] = SERVER_NAMES) {
+  return servers.map((name) => http.post(mcpServerUrl(name), () => HttpResponse.error()));
 }

@@ -1,18 +1,6 @@
-type EnvKey =
-  | 'NODE_ENV'
-  | 'CI'
-  | 'DEBUG'
-  | 'CONFIDENCE_TOKEN'
-  | 'CONFIDENCE_CONFIG_DIR'
-  | 'CONFIDENCE_TELEMETRY'
-  | 'CONFIDENCE_AUTH_DOMAIN'
-  | 'CONFIDENCE_AUTH_URL'
-  | 'CONFIDENCE_ORGANIZATION'
-  | 'CONFIDENCE_SKILLS_URL'
-  | 'CONFIDENCE_MCP_URL'
-  | 'CONFIDENCE_TELEMETRY_KEY_URL'
-  | 'CONFIDENCE_TELEMETRY_EVENTS_URL'
-  | 'CONFIDENCE_API_BASE_URL';
+import { ENV_VARS } from '@spotify-confidence/shared-kernel';
+
+type EnvKey = 'NODE_ENV' | 'CI' | 'DEBUG' | (typeof ENV_VARS)[keyof typeof ENV_VARS];
 
 export function env(key: EnvKey): string | undefined;
 export function env(key: EnvKey, defaultValue: string): string;

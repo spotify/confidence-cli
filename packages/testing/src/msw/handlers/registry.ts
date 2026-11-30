@@ -1,6 +1,5 @@
 import { http, HttpResponse } from 'msw';
-
-const NPM_REGISTRY_URL = 'https://registry.npmjs.org/@spotify-confidence/cli/latest';
+import { NPM_REGISTRY_LATEST_URL as NPM_REGISTRY_URL } from '@spotify-confidence/shared-kernel';
 
 export function registryReturns(version: string) {
   return http.get(NPM_REGISTRY_URL, () => HttpResponse.json({ version }));

@@ -1,7 +1,7 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
-import { CONFIG_DIR_ENV } from '@spotify-confidence/shared-kernel';
+import { CONFIG_DIR_ENV, ENV_VARS } from '@spotify-confidence/shared-kernel';
 import { TEST_REFRESH_TOKEN, writeConfig, writeCredentials } from '../internal/config-files.js';
 import { TerminalSession } from './terminal/index.js';
 import { createProjectDir, type ProjectType } from '../scaffold/index.js';
@@ -73,7 +73,7 @@ export function createSession({
   }
 
   if (token) {
-    sessionEnv.CONFIDENCE_TOKEN ??= token;
+    sessionEnv[ENV_VARS.token] ??= token;
   }
 
   const session = new TerminalSession({

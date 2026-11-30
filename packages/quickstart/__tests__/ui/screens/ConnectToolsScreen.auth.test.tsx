@@ -12,8 +12,8 @@ import {
 } from '../testing-framework/index.js';
 import { ConnectToolsScreen } from '@ui/screens/connect-tools/index.js';
 import { persistMcpPreference, clearMcpPreference } from '@spotify-confidence/core';
-import { MCP_BASE_URL, type IdeId } from '@spotify-confidence/shared-kernel';
-import { mcpUnreachable, server } from '@spotify-confidence/testing';
+import type { IdeId } from '@spotify-confidence/shared-kernel';
+import { mcpServerUrl, mcpUnreachable, server } from '@spotify-confidence/testing';
 import {
   writeClaudeGlobalConfig,
   writeCursorMcpConfig,
@@ -139,8 +139,8 @@ describe('ConnectToolsScreen', () => {
     it('shows auth-expired for codex', async () => {
       // Arrange
       server.use(
-        http.post(`${MCP_BASE_URL}/mcp/flags`, () => new HttpResponse(null, { status: 401 })),
-        http.post(`${MCP_BASE_URL}/mcp/docs`, () => new HttpResponse(null, { status: 401 })),
+        http.post(mcpServerUrl('confidence-flags'), () => new HttpResponse(null, { status: 401 })),
+        http.post(mcpServerUrl('confidence-docs'), () => new HttpResponse(null, { status: 401 })),
       );
 
       using project = createProjectDir();
@@ -166,8 +166,8 @@ describe('ConnectToolsScreen', () => {
     it('shows auth-expired after connect attempt', async () => {
       // Arrange
       server.use(
-        http.post(`${MCP_BASE_URL}/mcp/flags`, () => new HttpResponse(null, { status: 401 })),
-        http.post(`${MCP_BASE_URL}/mcp/docs`, () => new HttpResponse(null, { status: 401 })),
+        http.post(mcpServerUrl('confidence-flags'), () => new HttpResponse(null, { status: 401 })),
+        http.post(mcpServerUrl('confidence-docs'), () => new HttpResponse(null, { status: 401 })),
       );
 
       using project = createProjectDir();
@@ -203,8 +203,8 @@ function seedMcpRegistration(projectDir: string, opts?: SeedMcpOpts) {
 
   const headers = opts?.token ? { Authorization: `Bearer ${opts.token}` } : undefined;
   const servers = {
-    'confidence-flags': { type: 'http', url: `${MCP_BASE_URL}/mcp/flags`, headers },
-    'confidence-docs': { type: 'http', url: `${MCP_BASE_URL}/mcp/docs`, headers },
+    'confidence-flags': { type: 'http', url: mcpServerUrl('confidence-flags'), headers },
+    'confidence-docs': { type: 'http', url: mcpServerUrl('confidence-docs'), headers },
   };
   const codexHeaders = opts?.token
     ? `\nhttp_headers = { "Authorization" = "Bearer ${opts.token}" }`
@@ -214,7 +214,7 @@ function seedMcpRegistration(projectDir: string, opts?: SeedMcpOpts) {
   writeCursorMcpConfig(projectDir, { mcpServers: servers });
   writeCodexConfig(
     projectDir,
-    `[mcp_servers.confidence-flags]\nurl = "https://mcp.confidence.dev/mcp/flags"${codexHeaders}\n\n[mcp_servers.confidence-docs]\nurl = "https://mcp.confidence.dev/mcp/docs"${codexHeaders}\n`,
+    `[mcp_servers.confidence-flags]\nurl = "${mcpServerUrl('confidence-flags')}"${codexHeaders}\n\n[mcp_servers.confidence-docs]\nurl = "${mcpServerUrl('confidence-docs')}"${codexHeaders}\n`,
   );
 
   return {

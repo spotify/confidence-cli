@@ -1,4 +1,8 @@
-import { TELEMETRY_KEY_URL, TELEMETRY_PUBLISH_PATH } from '@spotify-confidence/shared-kernel';
+import {
+  ENV_VARS,
+  TELEMETRY_KEY_URL,
+  TELEMETRY_PUBLISH_PATH,
+} from '@spotify-confidence/shared-kernel';
 
 export const TELEMETRY_KEY_PATH = new URL(TELEMETRY_KEY_URL).pathname;
 
@@ -24,10 +28,10 @@ export const E2E_BASE_ENV: Record<string, string> = {
  */
 export function buildMockEnv(baseUrl: string): Record<string, string> {
   return {
-    CONFIDENCE_AUTH_URL: baseUrl,
-    CONFIDENCE_MCP_URL: baseUrl,
-    CONFIDENCE_SKILLS_URL: `${baseUrl}/skills`,
-    CONFIDENCE_TELEMETRY_KEY_URL: `${baseUrl}${TELEMETRY_KEY_PATH}`,
-    CONFIDENCE_TELEMETRY_EVENTS_URL: `${baseUrl}${TELEMETRY_PUBLISH_PATH}`,
+    [ENV_VARS.authUrl]: baseUrl,
+    [ENV_VARS.mcpUrl]: baseUrl,
+    [ENV_VARS.skillsUrl]: `${baseUrl}/skills`,
+    [ENV_VARS.telemetryKeyUrl]: `${baseUrl}${TELEMETRY_KEY_PATH}`,
+    [ENV_VARS.telemetryEventsUrl]: `${baseUrl}${TELEMETRY_PUBLISH_PATH}`,
   };
 }

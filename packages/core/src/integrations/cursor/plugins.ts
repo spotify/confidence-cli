@@ -1,5 +1,5 @@
 import { execFile } from '../../exec/exec.js';
-import { PLUGIN_REPO_URL } from '../../constants.js';
+import { PLUGIN_REPO_URL } from '@spotify-confidence/shared-kernel';
 
 export async function detectPlugin(_projectDir: string): Promise<boolean> {
   return false;

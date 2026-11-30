@@ -1,9 +1,9 @@
 import { http, HttpResponse } from 'msw';
-import { regionalUrl } from '@spotify-confidence/shared-kernel';
+import { REGIONS, regionalUrl } from '@spotify-confidence/shared-kernel';
 
 const unknownFlag = { name: 'flags/unknown', flagId: 'unknown' };
 
-export const flagsHandlers = (['EU', 'US'] as const).flatMap((region) => {
+export const flagsHandlers = REGIONS.flatMap((region) => {
   const base = regionalUrl('flags', region);
   return [
     http.get(`${base}/v1/flags`, () => HttpResponse.json({ flags: [] })),

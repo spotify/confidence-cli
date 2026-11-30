@@ -112,7 +112,7 @@ describe('ConnectToolsScreen', () => {
     }, 10000);
 
     it('shows partial failure status', async () => {
-      server.use(...mcpUnreachable(['docs']));
+      server.use(...mcpUnreachable(['confidence-docs']));
 
       using project = createProjectDir();
       using _home = isolateHome(project.path);
