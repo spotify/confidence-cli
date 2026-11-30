@@ -26,10 +26,11 @@ describe('fail', () => {
   });
 
   it('writes to stderr and sets exitCode to 1', () => {
-    vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    const spy = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
 
     fail('fatal error');
 
+    expect(spy).toHaveBeenCalledWith('fatal error\n');
     expect(process.exitCode).toBe(1);
   });
 });

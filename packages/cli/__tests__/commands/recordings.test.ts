@@ -1,18 +1,14 @@
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import type { CallToolResult } from '@spotify-confidence/core';
 import { recordingsCommand } from '@commands/recordings.js';
 import { captureOutput } from '../helpers/capture.js';
+import { mockMcpCallTool } from '../helpers/mock-mcp.js';
 import { textResult, jsonResult } from '../helpers/mcp-result.js';
+import { itRequiresLogin } from '../helpers/requires-login.js';
 import { createRunner } from '../helpers/run-command.js';
 
-const mockMcpCallTool = vi.fn<(...args: unknown[]) => Promise<CallToolResult>>();
-
 vi.mock('@spotify-confidence/core', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
-  return {
-    ...actual,
-    mcpCallTool: (...args: unknown[]) => mockMcpCallTool(...args),
-  };
+  const { mockCoreMcp } = await import('../helpers/mock-mcp.js');
+  return mockCoreMcp(importOriginal);
 });
 
 const run = createRunner(recordingsCommand);
@@ -85,15 +81,6 @@ describe('recordings policy list', () => {
     await run(['recordings', 'policy', 'list', '--output', 'table']);
 
     expect(output.stdout).toContain('--page-token next123');
-  });
-
-  it('fails when not logged in', async () => {
-    using _auth = prepareAuthTokens('none');
-    using output = captureOutput();
-
-    await run(['recordings', 'policy', 'list']);
-
-    expect(output.stderr).toContain('Not logged in');
   });
 });
 
@@ -305,15 +292,6 @@ describe('recordings targeting-key show', () => {
     expect(output.stdout).toContain('page_url');
     expect(output.stdout).toContain('no');
   });
-
-  it('fails when not logged in', async () => {
-    using _auth = prepareAuthTokens('none');
-    using output = captureOutput();
-
-    await run(['recordings', 'targeting-key', 'show', 'my-app']);
-
-    expect(output.stderr).toContain('Not logged in');
-  });
 });
 
 describe('recordings targeting-key add', () => {
@@ -437,4 +415,11 @@ describe('dry-run', () => {
     expect(parsed.fieldType).toBe('string');
     expect(mockMcpCallTool).not.toHaveBeenCalled();
   });
+});
+
+describe('authentication', () => {
+  itRequiresLogin(run, [
+    ['recordings', 'policy', 'list'],
+    ['recordings', 'targeting-key', 'show', 'my-app'],
+  ]);
 });

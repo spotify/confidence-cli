@@ -1,19 +1,15 @@
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { createProjectDir, writeJsonFile } from '@spotify-confidence/testing/scaffold';
-import type { CallToolResult } from '@spotify-confidence/core';
 import { warehouseCommand } from '@commands/warehouse.js';
 import { captureOutput } from '../helpers/capture.js';
+import { mockMcpCallTool } from '../helpers/mock-mcp.js';
 import { textResult, jsonResult } from '../helpers/mcp-result.js';
+import { itRequiresLogin } from '../helpers/requires-login.js';
 import { createRunner } from '../helpers/run-command.js';
 
-const mockMcpCallTool = vi.fn<(...args: unknown[]) => Promise<CallToolResult>>();
-
 vi.mock('@spotify-confidence/core', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
-  return {
-    ...actual,
-    mcpCallTool: (...args: unknown[]) => mockMcpCallTool(...args),
-  };
+  const { mockCoreMcp } = await import('../helpers/mock-mcp.js');
+  return mockCoreMcp(importOriginal);
 });
 
 const run = createRunner(warehouseCommand);
@@ -124,15 +120,6 @@ describe('warehouse validate', () => {
       'validateWarehouseConfig',
       expect.objectContaining({ warehouseType: 'snowflake', configJson: '{"account":"abc"}' }),
     );
-  });
-
-  it('fails when not logged in', async () => {
-    using _auth = prepareAuthTokens('none');
-    using output = captureOutput();
-
-    await run(['warehouse', 'validate', '--warehouse-type', 'bigquery', '--config-json', '{}']);
-
-    expect(output.stderr).toContain('Not logged in');
   });
 });
 
@@ -353,31 +340,6 @@ describe('warehouse assignment-table create', () => {
       }),
     );
   });
-
-  it('fails when not logged in', async () => {
-    using _auth = prepareAuthTokens('none');
-    using output = captureOutput();
-
-    await run([
-      'warehouse',
-      'assignment-table',
-      'create',
-      '--display-name',
-      'Test',
-      '--sql',
-      'SELECT 1',
-      '--entity-column',
-      'a',
-      '--timestamp-column',
-      'b',
-      '--exposure-key-column',
-      'c',
-      '--variant-key-column',
-      'd',
-    ]);
-
-    expect(output.stderr).toContain('Not logged in');
-  });
 });
 
 describe('warehouse crypto-key create', () => {
@@ -524,4 +486,27 @@ describe('dry-run', () => {
     expect(parsed.cryptoKeyId).toBe('key-123');
     expect(mockMcpCallTool).not.toHaveBeenCalled();
   });
+});
+
+describe('authentication', () => {
+  itRequiresLogin(run, [
+    ['warehouse', 'validate', '--warehouse-type', 'bigquery', '--config-json', '{}'],
+    [
+      'warehouse',
+      'assignment-table',
+      'create',
+      '--display-name',
+      'Test',
+      '--sql',
+      'SELECT 1',
+      '--entity-column',
+      'a',
+      '--timestamp-column',
+      'b',
+      '--exposure-key-column',
+      'c',
+      '--variant-key-column',
+      'd',
+    ],
+  ]);
 });

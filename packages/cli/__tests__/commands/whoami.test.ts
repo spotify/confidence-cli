@@ -38,10 +38,10 @@ describe('whoami', () => {
 
   it('never triggers a browser login', async () => {
     using _auth = prepareAuthTokens('expired');
-    using _output = captureOutput();
+    using output = captureOutput();
 
     await run(['whoami']);
 
-    expect(_output.stdout).not.toContain('Opening browser');
+    expect(output.stdout).not.toContain('Opening browser');
   });
 });

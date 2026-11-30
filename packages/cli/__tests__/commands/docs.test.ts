@@ -1,18 +1,14 @@
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import type { CallToolResult } from '@spotify-confidence/core';
 import { docsCommand } from '@commands/docs.js';
 import { captureOutput } from '../helpers/capture.js';
+import { mockMcpCallTool } from '../helpers/mock-mcp.js';
 import { textResult, jsonResult } from '../helpers/mcp-result.js';
+import { itRequiresLogin } from '../helpers/requires-login.js';
 import { createRunner } from '../helpers/run-command.js';
 
-const mockMcpCallTool = vi.fn<(...args: unknown[]) => Promise<CallToolResult>>();
-
 vi.mock('@spotify-confidence/core', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
-  return {
-    ...actual,
-    mcpCallTool: (...args: unknown[]) => mockMcpCallTool(...args),
-  };
+  const { mockCoreMcp } = await import('../helpers/mock-mcp.js');
+  return mockCoreMcp(importOriginal);
 });
 
 const run = createRunner(docsCommand);
@@ -71,15 +67,6 @@ describe('docs search', () => {
       expect.objectContaining({ pageToken: 'abc123' }),
     );
   });
-
-  it('fails when not logged in', async () => {
-    using _auth = prepareAuthTokens('none');
-    using output = captureOutput();
-
-    await run(['docs', 'search', 'flags']);
-
-    expect(output.stderr).toContain('Not logged in');
-  });
 });
 
 describe('docs grep', () => {
@@ -118,15 +105,6 @@ describe('docs grep', () => {
 
     const parsed = JSON.parse(output.stdout);
     expect(parsed.data.matches).toHaveLength(2);
-  });
-
-  it('fails when not logged in', async () => {
-    using _auth = prepareAuthTokens('none');
-    using output = captureOutput();
-
-    await run(['docs', 'grep', 'flag']);
-
-    expect(output.stderr).toContain('Not logged in');
   });
 });
 
@@ -184,13 +162,12 @@ describe('docs read', () => {
     const parsed = JSON.parse(output.stdout);
     expect(parsed.data.title).toBe('Flags');
   });
+});
 
-  it('fails when not logged in', async () => {
-    using _auth = prepareAuthTokens('none');
-    using output = captureOutput();
-
-    await run(['docs', 'read', 'flags/introduction']);
-
-    expect(output.stderr).toContain('Not logged in');
-  });
+describe('authentication', () => {
+  itRequiresLogin(run, [
+    ['docs', 'search', 'flags'],
+    ['docs', 'grep', 'flag'],
+    ['docs', 'read', 'flags/introduction'],
+  ]);
 });

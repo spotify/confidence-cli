@@ -9,38 +9,47 @@ import { captureOutput } from '../helpers/capture.js';
 import { createRunner } from '../helpers/run-command.js';
 
 const mockExecFile = vi.fn<(...args: unknown[]) => Promise<{ stdout: string; stderr: string }>>();
-const mockDetectPM = vi.fn<() => string>();
 
 vi.mock('@spotify-confidence/core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
   return { ...actual, execFile: (...args: unknown[]) => mockExecFile(...args) };
 });
 
-vi.mock('../../src/features/update/detect-pm.js', () => ({
-  detectPackageManager: () => mockDetectPM(),
-}));
-
 vi.mock('@meta', () => ({
   APP_NAME: 'confidence',
   CLI_VERSION: '1.0.0',
 }));
 
-vi.mock('ora', () => {
-  const spinner = {
-    start: vi.fn().mockReturnThis(),
-    stop: vi.fn().mockReturnThis(),
-    succeed: vi.fn().mockReturnThis(),
-    fail: vi.fn().mockReturnThis(),
-  };
-  return { default: () => spinner };
-});
-
 const run = createRunner(updateCommand);
+
+const INSTALL_PATHS = {
+  npm: '/usr/local/lib/node_modules/@spotify-confidence/cli/bin/cli.js',
+  yarn: '/home/user/.config/yarn/global/node_modules/@spotify-confidence/cli/bin/cli.js',
+} as const;
+
+let savedArgv: string[];
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockDetectPM.mockReturnValue('npm');
+  savedArgv = process.argv;
+  vi.stubEnv('npm_config_user_agent', '');
+  vi.stubEnv('npm_command', '');
+  vi.stubEnv('npm_execpath', '');
+  installedWith('npm');
 });
+
+afterEach(() => {
+  process.argv = savedArgv;
+  vi.unstubAllEnvs();
+});
+
+function installedWith(pm: keyof typeof INSTALL_PATHS) {
+  process.argv = [process.argv[0], INSTALL_PATHS[pm]];
+}
+
+function runViaNpx() {
+  vi.stubEnv('npm_command', 'exec');
+}
 
 function registryReturns(version: string) {
   server.use(registryReturnsHandler(version));
@@ -54,7 +63,6 @@ describe('--dry-run', () => {
   it('prints payload and skips the update when a newer version is available', async () => {
     using output = captureOutput();
     registryReturns('2.0.0');
-    mockDetectPM.mockReturnValue('npm');
 
     await run(['update', '--dry-run']);
 
@@ -73,13 +81,12 @@ describe('update', () => {
 
     await run(['update']);
 
-    expect(output.stderr).toBe('');
+    expect(output.stderr + output.stdout).toContain('Already up to date (v1.0.0)');
   });
 
   it('runs the install command for the detected package manager', async () => {
     using _output = captureOutput();
     registryReturns('2.0.0');
-    mockDetectPM.mockReturnValue('npm');
     mockExecFile.mockResolvedValueOnce({ stdout: '', stderr: '' });
 
     await run(['update']);
@@ -94,7 +101,7 @@ describe('update', () => {
   it('advises npx users to run the latest version manually', async () => {
     using output = captureOutput();
     registryReturns('2.0.0');
-    mockDetectPM.mockReturnValue('npx');
+    runViaNpx();
 
     await run(['update']);
 
@@ -115,7 +122,7 @@ describe('update', () => {
   it('advises Yarn Berry users to reinstall with npm', async () => {
     using output = captureOutput();
     registryReturns('2.0.0');
-    mockDetectPM.mockReturnValue('yarn');
+    installedWith('yarn');
     mockExecFile.mockResolvedValueOnce({ stdout: '4.1.0\n', stderr: '' });
 
     await run(['update']);
@@ -128,7 +135,7 @@ describe('update', () => {
   it('runs yarn global add for Yarn Classic', async () => {
     using _output = captureOutput();
     registryReturns('2.0.0');
-    mockDetectPM.mockReturnValue('yarn');
+    installedWith('yarn');
     mockExecFile.mockResolvedValueOnce({ stdout: '1.22.19\n', stderr: '' });
     mockExecFile.mockResolvedValueOnce({ stdout: '', stderr: '' });
 

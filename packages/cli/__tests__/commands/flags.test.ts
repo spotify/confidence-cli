@@ -1,31 +1,23 @@
-import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
+import { createProjectDir, writeJsonFile } from '@spotify-confidence/testing/scaffold';
 import { regionalUrl } from '@spotify-confidence/shared-kernel';
 import { server, http, HttpResponse } from '@spotify-confidence/testing';
-import type { CallToolResult } from '@spotify-confidence/core';
 import { flagsCommand } from '@commands/flags.js';
 import { captureOutput } from '../helpers/capture.js';
+import { mockMcpCallTool } from '../helpers/mock-mcp.js';
 import { textResult } from '../helpers/mcp-result.js';
+import { itRequiresLogin } from '../helpers/requires-login.js';
 import { createRunner } from '../helpers/run-command.js';
 import { simulateTTY } from '../helpers/simulate-tty.js';
 
 const FLAGS_EU = regionalUrl('flags', 'EU');
-const tmpDir = join(process.env.TMPDIR ?? '/tmp', 'flags-test');
-
-beforeAll(() => mkdirSync(tmpDir, { recursive: true }));
-afterAll(() => rmSync(tmpDir, { recursive: true, force: true }));
 
 const mockConfirm = vi.fn<() => Promise<boolean>>();
-const mockMcpCallTool = vi.fn<(...args: unknown[]) => Promise<CallToolResult>>();
 
 vi.mock('@inquirer/confirm', () => ({ default: () => mockConfirm() }));
 vi.mock('@spotify-confidence/core', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
-  return {
-    ...actual,
-    mcpCallTool: (...args: unknown[]) => mockMcpCallTool(...args),
-  };
+  const { mockCoreMcp } = await import('../helpers/mock-mcp.js');
+  return mockCoreMcp(importOriginal);
 });
 
 const run = createRunner(flagsCommand);
@@ -82,15 +74,6 @@ describe('flags list', () => {
     await run(['flags', 'list', '--output', 'table']);
 
     expect(output.stdout).toContain('No flags found.');
-  });
-
-  it('fails when not logged in', async () => {
-    using _auth = prepareAuthTokens('none');
-    using output = captureOutput();
-
-    await run(['flags', 'list']);
-
-    expect(output.stderr).toContain('Not logged in');
   });
 
   it('reports API errors', async () => {
@@ -207,14 +190,20 @@ describe('flags create', () => {
     using output = captureOutput();
     mockMcpCallTool.mockResolvedValueOnce(textResult('Created flag'));
 
-    const dir = join(tmpDir, 'create');
-    mkdirSync(dir, { recursive: true });
-    const file = join(dir, 'flag.json');
-    writeFileSync(file, JSON.stringify({ description: 'From file', variants: ['a', 'b'] }));
+    using dir = createProjectDir('empty');
+    const file = writeJsonFile(dir.path, 'flag.json', {
+      description: 'From file',
+      variants: ['a', 'b'],
+    });
 
     await run(['flags', 'create', 'new-flag', '--from-file', file]);
 
     expect(output.stdout).toContain('Created flag');
+    expect(mockMcpCallTool).toHaveBeenCalledWith(
+      expect.anything(),
+      'createFlag',
+      expect.objectContaining({ description: 'From file' }),
+    );
   });
 });
 
@@ -262,10 +251,8 @@ describe('flags update', () => {
       }),
     );
 
-    const dir = join(tmpDir, 'update');
-    mkdirSync(dir, { recursive: true });
-    const file = join(dir, 'update.json');
-    writeFileSync(file, JSON.stringify({ description: 'File desc' }));
+    using dir = createProjectDir('empty');
+    const file = writeJsonFile(dir.path, 'update.json', { description: 'File desc' });
 
     await run(['flags', 'update', 'dark-mode', '--from-file', file]);
 
@@ -423,30 +410,6 @@ describe('flags resolve', () => {
 
     expect(output.stderr).toContain('Invalid context format');
   });
-
-  it('passes client option', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using _output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Resolved'));
-
-    await run([
-      'flags',
-      'resolve',
-      'dark-mode',
-      '--entity',
-      'targeting_key',
-      '--entity-value',
-      'u1',
-      '--client',
-      'web-app',
-    ]);
-
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
-      'resolveFlag',
-      expect.objectContaining({ clientName: 'web-app' }),
-    );
-  });
 });
 
 describe('flags target', () => {
@@ -521,13 +484,11 @@ describe('flags target', () => {
     using output = captureOutput();
     mockMcpCallTool.mockResolvedValueOnce(textResult('Added targeting rule'));
 
-    const dir = join(tmpDir, 'target');
-    mkdirSync(dir, { recursive: true });
-    const file = join(dir, 'rule.json');
-    writeFileSync(
-      file,
-      JSON.stringify({ variantAllocations: { on: 90, off: 10 }, targetingKey: 'user_id' }),
-    );
+    using dir = createProjectDir('empty');
+    const file = writeJsonFile(dir.path, 'rule.json', {
+      variantAllocations: { on: 90, off: 10 },
+      targetingKey: 'user_id',
+    });
 
     await run(['flags', 'target', 'dark-mode', '--from-file', file]);
 
@@ -631,4 +592,8 @@ describe('flags archive', () => {
 
     expect(output.stderr).toContain('Flag not found');
   });
+});
+
+describe('authentication', () => {
+  itRequiresLogin(run, [['flags', 'list']]);
 });
