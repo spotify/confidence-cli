@@ -1,8 +1,4 @@
-const FEATURE_TO_GOAL: Record<string, string> = {
-  flags: 'feature-flags',
-  events: 'event-tracking',
-  recordings: 'session-recordings',
-};
+import { ONBOARDING_FEATURES, goalsFromFeatures } from '@spotify-confidence/shared-kernel';
 
 export const QUICKSTART_BUILDER = {
   dir: {
@@ -18,7 +14,7 @@ export const QUICKSTART_BUILDER = {
   features: {
     type: 'string' as const,
     array: true,
-    choices: ['flags', 'events', 'recordings'] as const,
+    choices: ONBOARDING_FEATURES,
     describe: 'Pre-select onboarding features',
   },
 } as const;
@@ -32,7 +28,7 @@ export async function launchQuickstart(
   const dir = argv.dir as string | undefined;
   const noTelemetry = argv.telemetry === false;
   const features = (argv.features as string[] | undefined) ?? defaults?.features;
-  const goals = features?.map((f) => FEATURE_TO_GOAL[f]).filter(Boolean);
+  const goals = features && goalsFromFeatures(features);
 
   if (noTelemetry) {
     process.env.CONFIDENCE_TELEMETRY = 'false';
