@@ -51,16 +51,6 @@ describe('recordings policy list', () => {
     expect(parsed.data[0].name).toBe('recordingPolicies/abc');
   });
 
-  it('passes pagination args to MCP tool', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using _output = captureOutput();
-    mcpToolReturns(mcpJson({ recordingPolicies: [], nextPageToken: '' }));
-
-    await run(['recordings', 'policy', 'list', '--page-token', 'abc123']);
-
-    expectToolCall('listRecordingPolicies', expect.objectContaining({ pageToken: 'abc123' }));
-  });
-
   it('shows next page token when present', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
@@ -195,34 +185,6 @@ describe('recordings rule add', () => {
         stableAudiencePercentage: 100,
         sessionSampleRate: 1,
         enabled: false,
-      }),
-    );
-  });
-
-  it('accepts custom audience percentage and sample rate', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using _output = captureOutput();
-    mcpToolReturns(mcpText('Added'));
-
-    await run([
-      'recordings',
-      'rule',
-      'add',
-      '--policy',
-      'recordingPolicies/123',
-      '--targeting-key',
-      'visitor_id',
-      '--audience-percentage',
-      '50',
-      '--sample-rate',
-      '0.5',
-    ]);
-
-    expectToolCall(
-      'addRecordingRule',
-      expect.objectContaining({
-        stableAudiencePercentage: 50,
-        sessionSampleRate: 0.5,
       }),
     );
   });

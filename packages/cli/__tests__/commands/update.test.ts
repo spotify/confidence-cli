@@ -27,7 +27,6 @@ const INSTALL_PATHS = {
 let savedArgv: string[];
 
 beforeEach(() => {
-  vi.clearAllMocks();
   savedArgv = process.argv;
   vi.stubEnv('npm_config_user_agent', '');
   vi.stubEnv('npm_command', '');

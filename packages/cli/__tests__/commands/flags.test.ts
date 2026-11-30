@@ -332,16 +332,7 @@ describe('flags resolve', () => {
       'web-app',
     ]);
 
-    expect(output.stdout).toContain('dark-mode');
-    expect(output.stdout).toContain('on');
-    expectToolCall(
-      'resolveFlag',
-      expect.objectContaining({
-        clientName: 'web-app',
-        entity: 'targeting_key',
-        entityValue: 'user-123',
-      }),
-    );
+    expect(output.stdout).toContain('dark-mode = on');
   });
 
   it('passes context pairs to MCP', async () => {

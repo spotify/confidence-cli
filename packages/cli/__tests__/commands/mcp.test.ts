@@ -27,10 +27,6 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => {
   };
 });
 
-beforeEach(() => {
-  vi.clearAllMocks();
-});
-
 describe('mcp list', () => {
   it('outputs available servers as JSON', async () => {
     using output = captureOutput();

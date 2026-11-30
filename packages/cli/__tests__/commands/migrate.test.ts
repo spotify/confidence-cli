@@ -38,10 +38,6 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => {
   };
 });
 
-beforeEach(() => {
-  vi.clearAllMocks();
-});
-
 describe('migrate detect', () => {
   it('outputs detected providers as JSON', async () => {
     using output = captureOutput();

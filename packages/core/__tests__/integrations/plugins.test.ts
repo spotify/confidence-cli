@@ -18,7 +18,6 @@ vi.mock('../../src/integrations/registry.js', () => ({
 let config: ReturnType<typeof createConfigDir>;
 
 beforeEach(() => {
-  vi.clearAllMocks();
   config = createConfigDir();
 });
 

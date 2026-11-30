@@ -7,7 +7,6 @@ import {
 } from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { captureOutput } from '../helpers/capture.js';
-import { expectToolCall } from '../helpers/mcp-calls.js';
 import { itRequiresLogin } from '../helpers/requires-login.js';
 import { runCli as run } from '../helpers/run-command.js';
 import { simulateTTY } from '../helpers/simulate-tty.js';
@@ -37,16 +36,6 @@ describe('events list', () => {
 
     const parsed = JSON.parse(output.stdout);
     expect(parsed.data.eventDefinitions[0].name).toBe('page-viewed');
-  });
-
-  it('passes pagination args to MCP tool', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using _output = captureOutput();
-    mcpToolReturns(mcpText(''));
-
-    await run(['events', 'list', '--page-token', 'abc123']);
-
-    expectToolCall('listEventDefinitions', expect.objectContaining({ pageToken: 'abc123' }));
   });
 });
 

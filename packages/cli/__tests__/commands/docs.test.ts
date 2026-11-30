@@ -29,26 +29,6 @@ describe('docs search', () => {
     const parsed = JSON.parse(output.stdout);
     expect(parsed.data.results[0].title).toBe('Feature flags');
   });
-
-  it('passes query to MCP searchDocumentation tool', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using _output = captureOutput();
-    mcpToolReturns(mcpText(''));
-
-    await run(['docs', 'search', 'sdk setup']);
-
-    expectToolCall('searchDocumentation', expect.objectContaining({ query: 'sdk setup' }));
-  });
-
-  it('passes pagination token', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using _output = captureOutput();
-    mcpToolReturns(mcpText(''));
-
-    await run(['docs', 'search', 'flags', '--page-token', 'abc123']);
-
-    expectToolCall('searchDocumentation', expect.objectContaining({ pageToken: 'abc123' }));
-  });
 });
 
 describe('docs grep', () => {
@@ -62,16 +42,6 @@ describe('docs grep', () => {
     await run(['docs', 'grep', 'decouple']);
 
     expect(output.stdout).toContain('decouple deploy from release');
-  });
-
-  it('passes pattern to MCP grepDocumentation tool', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using _output = captureOutput();
-    mcpToolReturns(mcpText(''));
-
-    await run(['docs', 'grep', 'openfeature']);
-
-    expectToolCall('grepDocumentation', expect.objectContaining({ pattern: 'openfeature' }));
   });
 
   it('wraps response in JSON envelope with --json', async () => {

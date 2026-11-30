@@ -22,10 +22,6 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => {
   };
 });
 
-beforeEach(() => {
-  vi.clearAllMocks();
-});
-
 describe('--dry-run', () => {
   it('prints payload and skips install', async () => {
     using _auth = prepareAuthTokens('none');
