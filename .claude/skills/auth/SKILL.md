@@ -1,7 +1,7 @@
 ---
 name: auth
 description: OAuth2 PKCE authentication flow with Confidence via Auth0
-version: '0.2'
+version: '0.3'
 ---
 
 # Authentication Skill
@@ -52,11 +52,23 @@ The auth flow is implemented in `packages/core/src/auth/authenticate.ts` using N
 
 Tokens are stored in the Confidence config directory (`$CONFIDENCE_CONFIG_DIR` or `~/.config/confidence/`):
 
-| File               | Content                                       |
-| ------------------ | --------------------------------------------- |
-| `credentials.json` | JWT access token, refresh token, organization |
+| File               | Content                                                  |
+| ------------------ | -------------------------------------------------------- |
+| `credentials.json` | JWT access token, refresh token, organization, client ID |
 
 The `CONFIDENCE_TOKEN` env var overrides persisted tokens when present.
+
+## Token Refresh
+
+Refresh tokens are bound to the Auth0 client that issued them, so `refreshAccessToken()` must use the same client. The issuing client is persisted as `clientId` in `credentials.json` on every token write (login, signup and refresh). Credentials written before this field existed have no `clientId`; refresh falls back to the login client and persists it, upgrading the file in place.
+
+## Sign-up
+
+Signup uses the signup client ID and never passes a remembered organization.
+
+- **CLI:** `confidence signup` runs the browser flow in signup mode. If credentials already exist it asks before replacing them; without a TTY it fails unless `--force` is passed. `--dry-run` prints the planned action without opening a browser. Only saved credentials count as "already signed in"; if `CONFIDENCE_TOKEN` is set, signup still runs but warns that the env var keeps overriding the new credentials.
+- **Wizard:** the Authenticate screen offers "Create a new Confidence account" next to log in (log in stays the default). The chosen flow is stored as `authState.mode` in the wizard session, so the screen copy and the task-list label ("Create Confidence account") stay consistent across later screens. Cancelling, retrying or a failed refresh resets it to `idle`.
+- **Telemetry:** login keeps the original `authenticate.browser` / `authenticate.result` steps so existing dashboards are unaffected; signup emits separate `authenticate.signup.browser` / `authenticate.signup.result` steps to measure conversion.
 
 ## Remembered Workspace
 
