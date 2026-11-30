@@ -1,4 +1,4 @@
-import type { Region } from '@spotify-confidence/shared-kernel';
+import { JWT_CLAIMS, type Region } from '@spotify-confidence/shared-kernel';
 
 export function decodeJwtPayload(token: string): Record<string, unknown> {
   const parts = token.split('.');
@@ -9,7 +9,7 @@ export function decodeJwtPayload(token: string): Record<string, unknown> {
 
 export function extractRegion(token: string): Region {
   const payload = decodeJwtPayload(token);
-  const region = payload['https://confidence.dev/region'];
+  const region = payload[JWT_CLAIMS.region];
   return region === 'US' ? 'US' : 'EU';
 }
 
@@ -17,7 +17,7 @@ export function extractOrganization(token: string): string | undefined {
   const payload = decodeJwtPayload(token);
   const organization =
     (payload.org_id as string | undefined) ??
-    (payload['https://confidence.dev/org_login_id'] as string | undefined);
+    (payload[JWT_CLAIMS.organization] as string | undefined);
   return organization ?? undefined;
 }
 
@@ -34,9 +34,7 @@ export function validateToken(token: string): {
     }
     const region = extractRegion(token);
     const workspace =
-      (payload['https://confidence.dev/account_name'] as string) ??
-      (payload.email as string) ??
-      undefined;
+      (payload[JWT_CLAIMS.accountName] as string) ?? (payload.email as string) ?? undefined;
     return { valid: true, region, workspace };
   } catch {
     return { valid: false };

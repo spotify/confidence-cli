@@ -2,7 +2,8 @@ import { execFile } from 'node:child_process';
 import { http, HttpResponse, passthrough } from 'msw';
 import { server } from '@spotify-confidence/testing';
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { authenticate, AUTH_CALLBACK_PORT } from '@auth/authenticate/index.js';
+import { AUTH_CALLBACK_PORT } from '@spotify-confidence/shared-kernel';
+import { authenticate } from '@auth/authenticate/index.js';
 
 vi.mock('node:child_process', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:child_process')>();

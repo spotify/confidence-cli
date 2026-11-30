@@ -1,16 +1,15 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import type { Region } from '@spotify-confidence/shared-kernel';
+import {
+  AUTH_CALLBACK_PORT,
+  AUTH_TOKEN_PATH,
+  type Region,
+} from '@spotify-confidence/shared-kernel';
 import { env } from '../../system/env.js';
 import { readCredentials, writeCredentials } from '../credentials/index.js';
 import { extractRegion, extractOrganization, validateToken } from '../jwt.js';
 import { AuthCancelledError } from '../errors.js';
 import { successPage, errorPage, exchangeErrorPage } from '../callback-pages.js';
-import {
-  AUTH_BASE_URL,
-  AUTH_CLIENT_ID_SIGNUP,
-  AUTH_CLIENT_ID_LOGIN,
-  AUTH_CALLBACK_PORT,
-} from './constants.js';
+import { AUTH_BASE_URL, AUTH_CLIENT_ID_SIGNUP, AUTH_CLIENT_ID_LOGIN } from './constants.js';
 import { generatePKCE } from './pkce.js';
 import { openBrowser } from '../../system/browser.js';
 import { exchangeCode, buildAuthUrl, type TokenResponse } from './exchange.js';
@@ -46,7 +45,7 @@ export async function refreshAccessToken(profile?: string): Promise<AuthResult> 
     refresh_token: creds.refreshToken,
   });
 
-  const response = await fetch(`${AUTH_BASE_URL}/oauth/token`, {
+  const response = await fetch(`${AUTH_BASE_URL}${AUTH_TOKEN_PATH}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: body.toString(),

@@ -1,4 +1,5 @@
-import { AUTH_BASE_URL, AUTH_SCOPE, AUTH_AUDIENCE } from './constants.js';
+import { AUTH_AUDIENCE, AUTH_TOKEN_PATH } from '@spotify-confidence/shared-kernel';
+import { AUTH_BASE_URL, AUTH_SCOPE } from './constants.js';
 
 export type TokenResponse = {
   access_token: string;
@@ -21,7 +22,7 @@ export async function exchangeCode(opts: {
     redirect_uri: opts.redirectUri,
   });
 
-  const response = await fetch(`${AUTH_BASE_URL}/oauth/token`, {
+  const response = await fetch(`${AUTH_BASE_URL}${AUTH_TOKEN_PATH}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: body.toString(),

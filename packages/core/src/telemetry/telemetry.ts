@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import type { Region } from '@spotify-confidence/shared-kernel';
-import { regionalUrl } from '../constants.js';
+import {
+  regionalUrl,
+  TELEMETRY_KEY_URL as DEFAULT_TELEMETRY_KEY_URL,
+  TELEMETRY_PUBLISH_PATH,
+  type Region,
+} from '@spotify-confidence/shared-kernel';
 import { env, isCI } from '../system/env.js';
 
-const TELEMETRY_KEY_URL = env(
-  'CONFIDENCE_TELEMETRY_KEY_URL',
-  'https://onboarding.confidence.dev/v1/agentTelemetryKey:acquire',
-);
+const TELEMETRY_KEY_URL = env('CONFIDENCE_TELEMETRY_KEY_URL', DEFAULT_TELEMETRY_KEY_URL);
 
 const TELEMETRY_EVENTS_URL_OVERRIDE = env('CONFIDENCE_TELEMETRY_EVENTS_URL');
 
@@ -44,7 +45,7 @@ function eventsUrl(region: Region): string {
   if (TELEMETRY_EVENTS_URL_OVERRIDE) {
     return TELEMETRY_EVENTS_URL_OVERRIDE.replace('{region}', region.toLowerCase());
   }
-  return `${regionalUrl('events', region)}/v1/events:publish`;
+  return `${regionalUrl('events', region)}${TELEMETRY_PUBLISH_PATH}`;
 }
 
 function createTelemetryClient(opts: TelemetryOptions): TelemetryClient {

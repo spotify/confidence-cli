@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { CONFIG_FILE } from '@spotify-confidence/shared-kernel';
 import { ensureDir, getConfigDir } from '../system/config-dir.js';
 
 type ConfigKey = 'project' | 'environment' | 'output' | 'profile' | 'ide';
@@ -9,7 +10,7 @@ type Config = Partial<Record<ConfigKey, string>>;
 const VALID_KEYS: readonly ConfigKey[] = ['project', 'environment', 'output', 'profile', 'ide'];
 
 function configPath(): string {
-  return join(getConfigDir(), 'config.json');
+  return join(getConfigDir(), CONFIG_FILE);
 }
 
 export function readConfig(): Config {

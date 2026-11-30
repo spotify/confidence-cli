@@ -1,5 +1,5 @@
+import { regionalUrl } from '@spotify-confidence/shared-kernel';
 import { bearerAuthorization } from '../auth/bearer.js';
-import { regionalUrl } from '../constants.js';
 import { env } from '../system/env.js';
 import type { ApiResponse, ApiError, ApiRequestOptions, Region } from './types.js';
 
