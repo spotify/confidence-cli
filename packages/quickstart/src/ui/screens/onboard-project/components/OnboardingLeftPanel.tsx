@@ -1,14 +1,14 @@
 import { Box, Text } from 'ink';
 import { Spinner } from '@inkjs/ui';
 import { Colors, Emoji, Icons } from '../../../styles.js';
-import { StatusFeed } from '../../../components/StatusFeed.js';
-import { TipCard } from '../../../components/TipCard.js';
+import { StatusFeed } from './StatusFeed.js';
+import { TipCard } from './TipCard.js';
 import { getGoal, type IdeId, type OnboardingGoal } from '@spotify-confidence/shared-kernel';
 import { getIntegration } from '@spotify-confidence/core';
 import { ideOrDefault } from '../../../lib/ide-config.js';
 import type { OnboardingPhase } from '../useOnboardingProcess.js';
-import type { StatusLine } from '../../../lib/status-line.js';
-import type { Tip } from '../../../lib/tips.js';
+import type { StatusLine } from '../status-line.js';
+import type { Tip } from '../tips.js';
 
 export const MAX_VISIBLE_STATUS = 3;
 

@@ -15,7 +15,7 @@ import { ideOrDefault } from '../../lib/ide-config.js';
 import { $session, store, isStaleSession } from '../../store.js';
 import { useInitialOnboarding } from './useInitialOnboarding.js';
 
-import type { StatusLine } from '../../lib/status-line.js';
+import type { StatusLine } from './status-line.js';
 import {
   onboardingDryRun,
   onboardingExitError,
