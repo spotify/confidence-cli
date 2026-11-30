@@ -50,7 +50,10 @@ async function connectAllServers(opts: {
 }): Promise<void> {
   const servers = getMcpServers();
 
-  const token = await tryResolveAuth(opts.profile, { forceLogin: opts.forceNewToken });
+  const token = await tryResolveAuth(opts.profile, {
+    forceLogin: opts.forceNewToken,
+    loginWhenNonInteractive: true,
+  });
   if (!token) return;
 
   const spinner = ora(opts.spinnerLabel).start();

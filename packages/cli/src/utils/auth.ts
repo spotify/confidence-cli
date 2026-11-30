@@ -72,12 +72,13 @@ function loginPrompt(expired: boolean): string {
 
 /**
  * Returns a usable token: the stored one (refreshed if needed), or a fresh one from a
- * browser login when interactive. `forceLogin` skips the stored token. Reports any
- * failure itself and returns null, so callers only need to stop.
+ * browser login when interactive (or always, with `loginWhenNonInteractive`).
+ * `forceLogin` skips the stored token. Reports any failure itself and returns null,
+ * so callers only need to stop.
  */
 export async function tryResolveAuth(
   profile?: string,
-  opts?: { forceLogin?: boolean },
+  opts?: { forceLogin?: boolean; loginWhenNonInteractive?: boolean },
 ): Promise<string | null> {
   try {
     if (opts?.forceLogin) {
@@ -90,7 +91,9 @@ export async function tryResolveAuth(
 
     const loaded = await tryLoadAuthToken(profile);
     if (loaded.token) return loaded.token;
-    if (!isInteractive()) return failNotAuthenticated(loaded.expired);
+    if (!isInteractive() && !opts?.loginWhenNonInteractive) {
+      return failNotAuthenticated(loaded.expired);
+    }
 
     const result = await browserLogin({ profile, prompt: loginPrompt(loaded.expired) });
     return result.accessToken;

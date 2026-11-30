@@ -1,7 +1,6 @@
 import { resolve } from 'node:path';
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { captureOutput } from '../helpers/capture.js';
-import { simulateTTY } from '../helpers/simulate-tty.js';
 import { createMockIntegration } from '../helpers/mock-integration.js';
 import { runCli as run } from '../helpers/run-command.js';
 
@@ -174,7 +173,6 @@ describe('--dry-run', () => {
 describe('--profile', () => {
   it('forwards profile to authenticate during install', async () => {
     using _auth = prepareAuthTokens('none');
-    using _tty = simulateTTY(true);
     using _output = captureOutput();
 
     await run(['mcp', 'install', '--ide', 'claude', '--profile', 'staging']);

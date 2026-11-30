@@ -1,6 +1,5 @@
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { captureOutput } from '../helpers/capture.js';
-import { simulateTTY } from '../helpers/simulate-tty.js';
 import { createMockIntegration } from '../helpers/mock-integration.js';
 import { runCli as run } from '../helpers/run-command.js';
 
@@ -109,7 +108,6 @@ describe('warehouse setup', () => {
 
   it('fails when the browser login fails', async () => {
     using _auth = prepareAuthTokens('none');
-    using _tty = simulateTTY(true);
     using output = captureOutput();
     mockAuthenticate.mockRejectedValueOnce(new Error('Authentication timed out'));
 

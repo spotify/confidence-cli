@@ -29,7 +29,9 @@ export async function launchSkillChat(
     return;
   }
 
-  const token = await tryResolveAuth(argv.profile as string | undefined);
+  const token = await tryResolveAuth(argv.profile as string | undefined, {
+    loginWhenNonInteractive: true,
+  });
   if (!token) return;
 
   integration.launchChat({ userPrompt, cwd: projectDir, token });
