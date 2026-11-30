@@ -1,9 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { AUTH_CALLBACK_PORT } from './env.js';
+import { AUTH_CALLBACK_PORT } from '@spotify-confidence/shared-kernel';
+import { DEFAULT_TIMEOUT, pollUntil } from '../internal/timing.js';
 import { ONBOARDING_INVOCATION_FILE } from './mocks/index.js';
-
-const DEFAULT_TIMEOUT = 15_000;
 
 /**
  * Simulates the browser-side OAuth callback that the wizard waits for
@@ -24,18 +23,18 @@ const DEFAULT_TIMEOUT = 15_000;
  * ```
  */
 export async function simulateAuthCallback(): Promise<void> {
-  const deadline = Date.now() + DEFAULT_TIMEOUT;
-  let backoff = 50;
-
-  while (Date.now() < deadline) {
-    try {
-      await fetch(`http://localhost:${AUTH_CALLBACK_PORT}/callback?code=test-auth-code`);
-      return;
-    } catch {
-      await new Promise((resolve) => setTimeout(resolve, backoff));
-      backoff = Math.min(backoff * 2, 500);
-    }
-  }
+  const accepted = await pollUntil(
+    async () => {
+      try {
+        await fetch(`http://localhost:${AUTH_CALLBACK_PORT}/callback?code=test-auth-code`);
+        return true;
+      } catch {
+        return undefined;
+      }
+    },
+    { initial: 50, max: 500 },
+  );
+  if (accepted) return;
   throw new Error(`Auth callback server not ready after ${DEFAULT_TIMEOUT / 1000}s`);
 }
 

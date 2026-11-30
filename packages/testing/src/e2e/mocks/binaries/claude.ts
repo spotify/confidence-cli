@@ -1,3 +1,4 @@
+import { CHAT_PROMPT_FILE, ONBOARDING_INVOCATION_FILE } from './files.js';
 import { streamEventsSnippet } from './streaming.js';
 
 export const CLAUDE_SCRIPT = `#!/usr/bin/env node
@@ -22,13 +23,13 @@ if (args[0] === 'plugin') {
 if (args.includes('--append-system-prompt')) {
   const idx = args.indexOf('--append-system-prompt');
   const prompt = args[idx + 1] || '';
-  fs.writeFileSync(path.join(process.cwd(), '.e2e-chat-prompt'), prompt, 'utf-8');
+  fs.writeFileSync(path.join(process.cwd(), '${CHAT_PROMPT_FILE}'), prompt, 'utf-8');
   process.exit(0);
 }
 
 if (args.includes('--print')) {
   fs.writeFileSync(
-    path.join(process.cwd(), '.e2e-onboarding-invocation'),
+    path.join(process.cwd(), '${ONBOARDING_INVOCATION_FILE}'),
     JSON.stringify({ command: 'claude', args, prompt: args[args.length - 1] }),
     'utf-8'
   );

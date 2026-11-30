@@ -1,3 +1,4 @@
+import { CHAT_PROMPT_FILE, ONBOARDING_INVOCATION_FILE } from './files.js';
 import { streamEventsSnippet } from './streaming.js';
 
 export const CODEX_SCRIPT = `#!/usr/bin/env node
@@ -29,7 +30,7 @@ if (args[0] === 'exec') {
   process.stdin.on('data', (chunk) => { input += chunk; });
   process.stdin.on('end', () => {
     fs.writeFileSync(
-      path.join(process.cwd(), '.e2e-onboarding-invocation'),
+      path.join(process.cwd(), '${ONBOARDING_INVOCATION_FILE}'),
       JSON.stringify({ command: 'codex', args, prompt: input }),
       'utf-8'
     );
@@ -40,7 +41,7 @@ ${streamEventsSnippet('codex')}
 
 if (args[0] === '-C') {
   const prompt = args[2] || '';
-  fs.writeFileSync(path.join(process.cwd(), '.e2e-chat-prompt'), prompt, 'utf-8');
+  fs.writeFileSync(path.join(process.cwd(), '${CHAT_PROMPT_FILE}'), prompt, 'utf-8');
   process.exit(0);
 }
 `;

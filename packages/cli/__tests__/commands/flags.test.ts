@@ -1,13 +1,16 @@
 import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { server, http, HttpResponse, FLAGS_EU_BASE } from '@spotify-confidence/testing';
+import { regionalUrl } from '@spotify-confidence/shared-kernel';
+import { server, http, HttpResponse } from '@spotify-confidence/testing';
 import type { CallToolResult } from '@spotify-confidence/core';
 import { flagsCommand } from '@commands/flags.js';
 import { captureOutput } from '../helpers/capture.js';
 import { textResult } from '../helpers/mcp-result.js';
 import { createRunner } from '../helpers/run-command.js';
 import { simulateTTY } from '../helpers/simulate-tty.js';
+
+const FLAGS_EU = regionalUrl('flags', 'EU');
 const tmpDir = join(process.env.TMPDIR ?? '/tmp', 'flags-test');
 
 beforeAll(() => mkdirSync(tmpDir, { recursive: true }));
@@ -32,7 +35,7 @@ describe('flags list', () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     server.use(
-      http.get(`${FLAGS_EU_BASE}/v1/flags`, () => {
+      http.get(`${FLAGS_EU}/v1/flags`, () => {
         return HttpResponse.json({
           flags: [
             {
@@ -58,7 +61,7 @@ describe('flags list', () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     server.use(
-      http.get(`${FLAGS_EU_BASE}/v1/flags`, () => {
+      http.get(`${FLAGS_EU}/v1/flags`, () => {
         return HttpResponse.json({
           flags: [{ name: 'flags/dark-mode', flagId: 'dark-mode', enabled: true, variants: [] }],
         });
@@ -94,7 +97,7 @@ describe('flags list', () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     server.use(
-      http.get(`${FLAGS_EU_BASE}/v1/flags`, () => {
+      http.get(`${FLAGS_EU}/v1/flags`, () => {
         return HttpResponse.json({ code: 500, message: 'Internal server error' }, { status: 500 });
       }),
     );
@@ -110,7 +113,7 @@ describe('flags get', () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     server.use(
-      http.get(`${FLAGS_EU_BASE}/v1/flags/dark-mode`, () => {
+      http.get(`${FLAGS_EU}/v1/flags/dark-mode`, () => {
         return HttpResponse.json({
           name: 'flags/dark-mode',
           flagId: 'dark-mode',
@@ -136,7 +139,7 @@ describe('flags get', () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     server.use(
-      http.get(`${FLAGS_EU_BASE}/v1/flags/dark-mode`, () => {
+      http.get(`${FLAGS_EU}/v1/flags/dark-mode`, () => {
         return HttpResponse.json({ name: 'flags/dark-mode', flagId: 'dark-mode', enabled: true });
       }),
     );
@@ -151,7 +154,7 @@ describe('flags get', () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     server.use(
-      http.get(`${FLAGS_EU_BASE}/v1/flags/missing`, () => {
+      http.get(`${FLAGS_EU}/v1/flags/missing`, () => {
         return HttpResponse.json({ code: 404, message: 'Flag not found' }, { status: 404 });
       }),
     );
@@ -220,7 +223,7 @@ describe('flags update', () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     server.use(
-      http.patch(`${FLAGS_EU_BASE}/v1/flags/dark-mode`, () => {
+      http.patch(`${FLAGS_EU}/v1/flags/dark-mode`, () => {
         return HttpResponse.json({
           name: 'flags/dark-mode',
           flagId: 'dark-mode',
@@ -249,7 +252,7 @@ describe('flags update', () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     server.use(
-      http.patch(`${FLAGS_EU_BASE}/v1/flags/dark-mode`, () => {
+      http.patch(`${FLAGS_EU}/v1/flags/dark-mode`, () => {
         return HttpResponse.json({
           name: 'flags/dark-mode',
           flagId: 'dark-mode',
@@ -451,7 +454,7 @@ describe('flags target', () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     server.use(
-      http.get(`${FLAGS_EU_BASE}/v1/flags/dark-mode`, () => {
+      http.get(`${FLAGS_EU}/v1/flags/dark-mode`, () => {
         return HttpResponse.json({
           name: 'flags/dark-mode',
           flagId: 'dark-mode',
@@ -476,7 +479,7 @@ describe('flags target', () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     server.use(
-      http.get(`${FLAGS_EU_BASE}/v1/flags/dark-mode`, () => {
+      http.get(`${FLAGS_EU}/v1/flags/dark-mode`, () => {
         return HttpResponse.json({ name: 'flags/dark-mode', flagId: 'dark-mode', rules: [] });
       }),
     );
@@ -559,7 +562,7 @@ describe('flags archive', () => {
     using output = captureOutput();
     mockConfirm.mockResolvedValueOnce(true);
     server.use(
-      http.post(`${FLAGS_EU_BASE}/v1/flags/dark-mode\\:archive`, () => {
+      http.post(`${FLAGS_EU}/v1/flags/dark-mode\\:archive`, () => {
         return HttpResponse.json({ name: 'flags/dark-mode', archived: true });
       }),
     );
@@ -584,7 +587,7 @@ describe('flags archive', () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     server.use(
-      http.post(`${FLAGS_EU_BASE}/v1/flags/dark-mode\\:archive`, () => {
+      http.post(`${FLAGS_EU}/v1/flags/dark-mode\\:archive`, () => {
         return HttpResponse.json({ name: 'flags/dark-mode', archived: true });
       }),
     );
@@ -619,7 +622,7 @@ describe('flags archive', () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     server.use(
-      http.post(`${FLAGS_EU_BASE}/v1/flags/dark-mode\\:archive`, () => {
+      http.post(`${FLAGS_EU}/v1/flags/dark-mode\\:archive`, () => {
         return HttpResponse.json({ code: 404, message: 'Flag not found' }, { status: 404 });
       }),
     );

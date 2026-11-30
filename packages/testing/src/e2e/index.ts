@@ -8,7 +8,6 @@ export {
   CHAT_PROMPT_FILE,
   ONBOARDING_INVOCATION_FILE,
 } from './mocks/index.js';
-export { AUTH_CALLBACK_PORT } from './env.js';
 export { simulateAuthCallback, readInvocation, type Invocation } from './utils.js';
 export {
   navigatePastWelcome,

@@ -1,38 +1,16 @@
 import { http, HttpResponse } from 'msw';
+import { regionalUrl } from '@spotify-confidence/shared-kernel';
 
-export const FLAGS_EU_BASE = 'https://flags.eu.confidence.dev';
-export const FLAGS_US_BASE = 'https://flags.us.confidence.dev';
+const unknownFlag = { name: 'flags/unknown', flagId: 'unknown' };
 
-export const flagsHandlers = [
-  http.get(`${FLAGS_EU_BASE}/v1/flags`, () => {
-    return HttpResponse.json({ flags: [] });
-  }),
-
-  http.get(`${FLAGS_EU_BASE}/v1/flags/:flagId`, () => {
-    return HttpResponse.json({ name: 'flags/unknown', flagId: 'unknown' });
-  }),
-
-  http.patch(`${FLAGS_EU_BASE}/v1/flags/:flagId`, () => {
-    return HttpResponse.json({ name: 'flags/unknown', flagId: 'unknown' });
-  }),
-
-  http.post(`${FLAGS_EU_BASE}/v1/flags/:flagId\\:archive`, () => {
-    return HttpResponse.json({ name: 'flags/unknown', archived: true });
-  }),
-
-  http.get(`${FLAGS_US_BASE}/v1/flags`, () => {
-    return HttpResponse.json({ flags: [] });
-  }),
-
-  http.get(`${FLAGS_US_BASE}/v1/flags/:flagId`, () => {
-    return HttpResponse.json({ name: 'flags/unknown', flagId: 'unknown' });
-  }),
-
-  http.patch(`${FLAGS_US_BASE}/v1/flags/:flagId`, () => {
-    return HttpResponse.json({ name: 'flags/unknown', flagId: 'unknown' });
-  }),
-
-  http.post(`${FLAGS_US_BASE}/v1/flags/:flagId\\:archive`, () => {
-    return HttpResponse.json({ name: 'flags/unknown', archived: true });
-  }),
-];
+export const flagsHandlers = (['EU', 'US'] as const).flatMap((region) => {
+  const base = regionalUrl('flags', region);
+  return [
+    http.get(`${base}/v1/flags`, () => HttpResponse.json({ flags: [] })),
+    http.get(`${base}/v1/flags/:flagId`, () => HttpResponse.json(unknownFlag)),
+    http.patch(`${base}/v1/flags/:flagId`, () => HttpResponse.json(unknownFlag)),
+    http.post(`${base}/v1/flags/:flagId\\:archive`, () =>
+      HttpResponse.json({ name: 'flags/unknown', archived: true }),
+    ),
+  ];
+});

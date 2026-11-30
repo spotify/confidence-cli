@@ -1,4 +1,6 @@
-export const AUTH_CALLBACK_PORT = 8084;
+import { TELEMETRY_KEY_URL, TELEMETRY_PUBLISH_PATH } from '@spotify-confidence/shared-kernel';
+
+export const TELEMETRY_KEY_PATH = new URL(TELEMETRY_KEY_URL).pathname;
 
 /**
  * Baseline environment variables injected into every e2e terminal session.
@@ -25,7 +27,7 @@ export function buildMockEnv(baseUrl: string): Record<string, string> {
     CONFIDENCE_AUTH_URL: baseUrl,
     CONFIDENCE_MCP_URL: baseUrl,
     CONFIDENCE_SKILLS_URL: `${baseUrl}/skills`,
-    CONFIDENCE_TELEMETRY_KEY_URL: `${baseUrl}/v1/agentTelemetryKey:acquire`,
-    CONFIDENCE_TELEMETRY_EVENTS_URL: `${baseUrl}/v1/events:publish`,
+    CONFIDENCE_TELEMETRY_KEY_URL: `${baseUrl}${TELEMETRY_KEY_PATH}`,
+    CONFIDENCE_TELEMETRY_EVENTS_URL: `${baseUrl}${TELEMETRY_PUBLISH_PATH}`,
   };
 }

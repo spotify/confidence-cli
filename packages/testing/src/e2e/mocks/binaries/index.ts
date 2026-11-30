@@ -5,11 +5,7 @@ import { CURSOR_SCRIPT } from './cursor.js';
 import { CODEX_SCRIPT } from './codex.js';
 import { writeMockBinary, writeMockOpenStub } from './fs.js';
 
-/** Filename the mock IDE binary writes the chat prompt to. */
-export const CHAT_PROMPT_FILE = '.e2e-chat-prompt';
-
-/** Filename the mock IDE binary writes the onboarding invocation JSON to. */
-export const ONBOARDING_INVOCATION_FILE = '.e2e-onboarding-invocation';
+export { CHAT_PROMPT_FILE, ONBOARDING_INVOCATION_FILE } from './files.js';
 
 /**
  * Creates a directory of executable mock IDE binaries (`claude`, `cursor`,

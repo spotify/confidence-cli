@@ -1,6 +1,8 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
+import { CONFIG_DIR_ENV } from '@spotify-confidence/shared-kernel';
+import { TEST_REFRESH_TOKEN, writeConfig, writeCredentials } from '../internal/config-files.js';
 import { TerminalSession } from './terminal/index.js';
 import { createProjectDir, type ProjectType } from '../scaffold/index.js';
 
@@ -23,7 +25,7 @@ import { createProjectDir, type ProjectType } from '../scaffold/index.js';
  *   wizard finds it on startup.
  * @param options.refreshToken - Refresh token written alongside the auth
  *   token. Pass `null` to simulate a missing refresh token.
- *   @defaultValue `'e2e-refresh-token'`
+ *   @defaultValue `'test-refresh-token'`
  * @param options.config - Pre-seed Confidence config values (e.g. `{ ide: 'cursor' }`).
  *   Written to `config.json` in the session's config directory.
  * @param options.systemPath - Override `PATH` to control which system
@@ -44,7 +46,7 @@ export function createSession({
   extraArgs = [],
   env = {},
   token,
-  refreshToken = 'e2e-refresh-token',
+  refreshToken = TEST_REFRESH_TOKEN,
   config,
   systemPath,
 }: {
@@ -67,7 +69,7 @@ export function createSession({
   if (token || config) {
     const configDir = mkdtempSync(join(tmpdir(), 'e2e-config-'));
     seedConfigDir(configDir, { token, refreshToken, config });
-    sessionEnv.CONFIDENCE_CONFIG_DIR = configDir;
+    sessionEnv[CONFIG_DIR_ENV] = configDir;
   }
 
   if (token) {
@@ -94,12 +96,11 @@ function seedConfigDir(
   },
 ): void {
   if (opts.token) {
-    const credentials: Record<string, string> = { accessToken: opts.token };
-    if (opts.refreshToken) credentials.refreshToken = opts.refreshToken;
-    writeFileSync(join(dir, 'credentials.json'), JSON.stringify(credentials), 'utf-8');
+    writeCredentials(dir, {
+      accessToken: opts.token,
+      ...(opts.refreshToken ? { refreshToken: opts.refreshToken } : {}),
+    });
   }
 
-  if (opts.config) {
-    writeFileSync(join(dir, 'config.json'), JSON.stringify(opts.config), 'utf-8');
-  }
+  if (opts.config) writeConfig(dir, opts.config);
 }

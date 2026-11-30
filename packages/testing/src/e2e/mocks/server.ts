@@ -1,6 +1,8 @@
 import { createServer, type Server } from 'node:http';
 import { buildTestJwt } from '../../auth/index.js';
-import { buildMockEnv } from '../env.js';
+import { AUTH_TOKEN_PATH, TELEMETRY_PUBLISH_PATH } from '@spotify-confidence/shared-kernel';
+import { TEST_REFRESH_TOKEN } from '../../internal/config-files.js';
+import { buildMockEnv, TELEMETRY_KEY_PATH } from '../env.js';
 
 /**
  * A running mock HTTP server that stubs every Confidence backend
@@ -58,11 +60,11 @@ export function startMockServer(): Promise<MockServer> {
       req.on('end', () => {
         res.setHeader('Content-Type', 'application/json');
 
-        if (req.method === 'POST' && url.pathname === '/oauth/token') {
+        if (req.method === 'POST' && url.pathname === AUTH_TOKEN_PATH) {
           res.end(
             JSON.stringify({
               access_token: testJwt,
-              refresh_token: 'test-refresh-token',
+              refresh_token: TEST_REFRESH_TOKEN,
               token_type: 'Bearer',
               expires_in: 86400,
             }),
@@ -87,12 +89,12 @@ export function startMockServer(): Promise<MockServer> {
           return;
         }
 
-        if (req.method === 'POST' && url.pathname.includes('agentTelemetryKey')) {
+        if (req.method === 'POST' && url.pathname === TELEMETRY_KEY_PATH) {
           res.end(JSON.stringify({ clientSecret: 'test-telemetry-key' }));
           return;
         }
 
-        if (req.method === 'POST' && url.pathname.includes('events:publish')) {
+        if (req.method === 'POST' && url.pathname === TELEMETRY_PUBLISH_PATH) {
           res.end(JSON.stringify({}));
           return;
         }

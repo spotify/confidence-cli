@@ -1,10 +1,10 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { CONFIG_DIR_ENV, CONFIG_FILE } from '@spotify-confidence/shared-kernel';
+import { writeConfig } from '../internal/config-files.js';
 
 type ConfigValues = Record<string, string>;
-
-const FILE_CONFIG = { encoding: 'utf-8', mode: 0o600 } as const;
 
 /**
  * Creates an isolated config directory and sets `CONFIDENCE_CONFIG_DIR`
@@ -19,26 +19,23 @@ const FILE_CONFIG = { encoding: 'utf-8', mode: 0o600 } as const;
  */
 export function createConfigDir(initial?: ConfigValues) {
   const dir = mkdtempSync(join(tmpdir(), 'confidence-config-test-'));
-  const prev = process.env['CONFIDENCE_CONFIG_DIR'];
-  process.env['CONFIDENCE_CONFIG_DIR'] = dir;
+  const prev = process.env[CONFIG_DIR_ENV];
+  process.env[CONFIG_DIR_ENV] = dir;
 
-  if (initial) {
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, 'config.json'), JSON.stringify(initial, null, 2), FILE_CONFIG);
-  }
+  if (initial) writeConfig(dir, initial);
 
   return {
     path: dir,
     readConfig(): ConfigValues {
       try {
-        return JSON.parse(readFileSync(join(dir, 'config.json'), 'utf-8'));
+        return JSON.parse(readFileSync(join(dir, CONFIG_FILE), 'utf-8'));
       } catch {
         return {};
       }
     },
     [Symbol.dispose]() {
-      if (prev === undefined) delete process.env['CONFIDENCE_CONFIG_DIR'];
-      else process.env['CONFIDENCE_CONFIG_DIR'] = prev;
+      if (prev === undefined) delete process.env[CONFIG_DIR_ENV];
+      else process.env[CONFIG_DIR_ENV] = prev;
       try {
         rmSync(dir, { recursive: true, force: true });
       } catch {

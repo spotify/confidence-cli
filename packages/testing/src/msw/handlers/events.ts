@@ -1,14 +1,8 @@
 import { http, HttpResponse } from 'msw';
+import { regionalUrl, TELEMETRY_PUBLISH_PATH } from '@spotify-confidence/shared-kernel';
 
-export const EVENTS_EU_BASE = 'https://events.eu.confidence.dev';
-export const EVENTS_US_BASE = 'https://events.us.confidence.dev';
-
-export const eventsHandlers = [
-  http.post(`${EVENTS_EU_BASE}/v1/events\\:publish`, () => {
-    return HttpResponse.json({});
-  }),
-
-  http.post(`${EVENTS_US_BASE}/v1/events\\:publish`, () => {
-    return HttpResponse.json({});
-  }),
-];
+export const eventsHandlers = (['EU', 'US'] as const).map((region) =>
+  http.post(`${regionalUrl('events', region)}${TELEMETRY_PUBLISH_PATH}`, () =>
+    HttpResponse.json({}),
+  ),
+);

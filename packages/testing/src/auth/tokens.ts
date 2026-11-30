@@ -1,11 +1,11 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { noop } from '@spotify-confidence/shared-kernel';
-import { buildTestJwt } from './jwt.js';
+import { CONFIG_DIR_ENV, noop } from '@spotify-confidence/shared-kernel';
+import { TEST_REFRESH_TOKEN, writeCredentials } from '../internal/config-files.js';
+import { buildExpiredJwt, buildTestJwt } from './jwt.js';
 import type { TokenType } from './types.js';
 
-const FILE_CONFIG = { encoding: 'utf-8', mode: 0o600 } as const;
 const DEFAULT_EMAIL = 'existing@example.com';
 
 const SCAFFOLDS: Record<TokenType, (dir: string) => void> = {
@@ -14,29 +14,12 @@ const SCAFFOLDS: Record<TokenType, (dir: string) => void> = {
   'with-refresh': (dir) =>
     writeCredentials(dir, {
       accessToken: buildTestJwt({ email: DEFAULT_EMAIL }),
-      refreshToken: 'test-refresh-token',
+      refreshToken: TEST_REFRESH_TOKEN,
     }),
-  expired: (dir) =>
-    writeCredentials(dir, {
-      accessToken: buildTestJwt({ exp: Math.floor(Date.now() / 1000) - 3600 }),
-    }),
+  expired: (dir) => writeCredentials(dir, { accessToken: buildExpiredJwt() }),
   stale: (dir) =>
-    writeCredentials(dir, {
-      accessToken: buildTestJwt({ exp: Math.floor(Date.now() / 1000) - 3600 }),
-      refreshToken: 'test-refresh-token',
-    }),
+    writeCredentials(dir, { accessToken: buildExpiredJwt(), refreshToken: TEST_REFRESH_TOKEN }),
 };
-
-type Credentials = {
-  accessToken: string;
-  refreshToken?: string;
-  organization?: string;
-};
-
-function writeCredentials(configDir: string, creds: Credentials): void {
-  mkdirSync(configDir, { recursive: true });
-  writeFileSync(join(configDir, 'credentials.json'), JSON.stringify(creds, null, 2), FILE_CONFIG);
-}
 
 /**
  * Creates an isolated config directory with the requested credential
@@ -56,13 +39,13 @@ function writeCredentials(configDir: string, creds: Credentials): void {
  */
 export function prepareAuthTokens(type: TokenType = 'valid') {
   const configDir = mkdtempSync(join(tmpdir(), 'confidence-auth-test-'));
-  process.env['CONFIDENCE_CONFIG_DIR'] = configDir;
+  process.env[CONFIG_DIR_ENV] = configDir;
 
   SCAFFOLDS[type](configDir);
 
   return {
     [Symbol.dispose]() {
-      delete process.env['CONFIDENCE_CONFIG_DIR'];
+      delete process.env[CONFIG_DIR_ENV];
       try {
         rmSync(configDir, { recursive: true, force: true });
       } catch {
