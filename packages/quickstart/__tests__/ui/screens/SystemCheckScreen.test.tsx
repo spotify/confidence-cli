@@ -1,4 +1,4 @@
-import { renderScreen, renderApp, ENTER, waitFor } from '../testing-framework/index.js';
+import { act, renderScreen, renderApp, ENTER, waitFor } from '../testing-framework/index.js';
 import { SystemCheckScreen } from '@ui/screens/system-check/index.js';
 import { ScreenId } from '@spotify-confidence/core';
 
@@ -84,7 +84,7 @@ describe('SystemCheckScreen', () => {
         expect(sut.lastFrame()).toContain('Retry');
       });
 
-      sut.stdin.write(ENTER);
+      await act(() => sut.stdin.write(ENTER));
 
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('All checks passed');

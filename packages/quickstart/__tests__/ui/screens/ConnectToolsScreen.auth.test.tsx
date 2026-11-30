@@ -12,18 +12,25 @@ import {
 } from '../testing-framework/index.js';
 import { ConnectToolsScreen } from '@ui/screens/connect-tools/index.js';
 import { ScreenId, persistMcpPreference, clearMcpPreference } from '@spotify-confidence/core';
-import type { IdeId } from '@spotify-confidence/shared-kernel';
-import { server } from '@spotify-confidence/testing';
+import { MCP_BASE_URL, type IdeId } from '@spotify-confidence/shared-kernel';
+import { mcpUnreachable, server } from '@spotify-confidence/testing';
 import {
   writeClaudeGlobalConfig,
   writeCursorMcpConfig,
   writeCodexConfig,
 } from '@spotify-confidence/testing/scaffold';
 
-vi.mock('../../../../core/src/exec/exec.js', () => ({
-  execFile: vi.fn().mockResolvedValue({ stdout: '', stderr: '' }),
-  spawn: vi.fn(),
-}));
+vi.mock('node:child_process', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:child_process')>();
+  return {
+    ...actual,
+    execFile: vi.fn((...args: unknown[]) => {
+      const callback = args.at(-1) as (err: null, out: { stdout: string; stderr: string }) => void;
+      callback(null, { stdout: '', stderr: '' });
+    }),
+  };
+});
+vi.mock('cross-spawn', () => ({ default: vi.fn() }));
 
 type IntegrationTestCase = {
   ide: IdeId;
@@ -33,10 +40,7 @@ describe('ConnectToolsScreen', () => {
   describe('when MCP auth is stale', () => {
     it('shows ask-install prompt instead of auto-reconnecting', async () => {
       // Arrange
-      server.use(
-        http.post('https://mcp.confidence.dev/mcp/flags', () => HttpResponse.error()),
-        http.post('https://mcp.confidence.dev/mcp/docs', () => HttpResponse.error()),
-      );
+      server.use(...mcpUnreachable());
 
       using project = createProjectDir();
       using _home = isolateHome(project.path);
@@ -134,14 +138,8 @@ describe('ConnectToolsScreen', () => {
     it('shows auth-expired for codex', async () => {
       // Arrange
       server.use(
-        http.post(
-          'https://mcp.confidence.dev/mcp/flags',
-          () => new HttpResponse(null, { status: 401 }),
-        ),
-        http.post(
-          'https://mcp.confidence.dev/mcp/docs',
-          () => new HttpResponse(null, { status: 401 }),
-        ),
+        http.post(`${MCP_BASE_URL}/mcp/flags`, () => new HttpResponse(null, { status: 401 })),
+        http.post(`${MCP_BASE_URL}/mcp/docs`, () => new HttpResponse(null, { status: 401 })),
       );
 
       using project = createProjectDir();
@@ -167,14 +165,8 @@ describe('ConnectToolsScreen', () => {
     it('shows auth-expired after connect attempt', async () => {
       // Arrange
       server.use(
-        http.post(
-          'https://mcp.confidence.dev/mcp/flags',
-          () => new HttpResponse(null, { status: 401 }),
-        ),
-        http.post(
-          'https://mcp.confidence.dev/mcp/docs',
-          () => new HttpResponse(null, { status: 401 }),
-        ),
+        http.post(`${MCP_BASE_URL}/mcp/flags`, () => new HttpResponse(null, { status: 401 })),
+        http.post(`${MCP_BASE_URL}/mcp/docs`, () => new HttpResponse(null, { status: 401 })),
       );
 
       using project = createProjectDir();
@@ -210,8 +202,8 @@ function seedMcpRegistration(projectDir: string, opts?: SeedMcpOpts) {
 
   const headers = opts?.token ? { Authorization: `Bearer ${opts.token}` } : undefined;
   const servers = {
-    'confidence-flags': { type: 'http', url: 'https://mcp.confidence.dev/mcp/flags', headers },
-    'confidence-docs': { type: 'http', url: 'https://mcp.confidence.dev/mcp/docs', headers },
+    'confidence-flags': { type: 'http', url: `${MCP_BASE_URL}/mcp/flags`, headers },
+    'confidence-docs': { type: 'http', url: `${MCP_BASE_URL}/mcp/docs`, headers },
   };
   const codexHeaders = opts?.token
     ? `\nhttp_headers = { "Authorization" = "Bearer ${opts.token}" }`

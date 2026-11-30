@@ -74,7 +74,7 @@ describe('WelcomeScreen', () => {
       expect(sut.lastFrame()).toContain('Change framework');
     });
 
-    sut.stdin.write(ARROW_DOWN + ENTER);
+    await act(() => sut.stdin.write(ARROW_DOWN + ENTER));
 
     await waitFor(() => {
       expect(sut.lastFrame()).toContain('Select Framework');
@@ -85,7 +85,7 @@ describe('WelcomeScreen', () => {
     using project = createProjectDir();
     using sut = renderApp({ dir: project.path });
 
-    sut.stdin.write(ARROW_DOWN + ARROW_DOWN + ENTER);
+    await act(() => sut.stdin.write(ARROW_DOWN + ARROW_DOWN + ENTER));
 
     await waitFor(() => {
       expect(sut.lastFrame()).toContain('About Confidence');

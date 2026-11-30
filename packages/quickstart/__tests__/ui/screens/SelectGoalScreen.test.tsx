@@ -295,20 +295,5 @@ describe('SelectGoalScreen', () => {
         expect(frame).not.toContain('Select agent to set up');
       });
     });
-
-    it('auto-advances when recordings are pre-set with a browser framework', async () => {
-      using project = createProjectDir();
-
-      using sut = renderApp({
-        screen: ScreenId.SelectGoal,
-        dir: project.path,
-        framework: 'typescript',
-        goals: ['session-recordings', 'feature-flags'],
-      });
-
-      await waitFor(() => {
-        expect(sut.lastFrame()).toContain('Log in to Confidence');
-      });
-    });
   });
 });

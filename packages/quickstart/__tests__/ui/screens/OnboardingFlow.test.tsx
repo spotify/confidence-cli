@@ -1,5 +1,6 @@
 import crossSpawn from 'cross-spawn';
 import {
+  act,
   renderApp,
   renderScreen,
   createProjectDir,
@@ -57,7 +58,7 @@ describe('Onboarding flow', () => {
         expect(sut.lastFrame()).toContain('Start onboarding?');
       });
 
-      sut.stdin.write(ARROW_DOWN + ENTER);
+      await act(() => sut.stdin.write(ARROW_DOWN + ENTER));
 
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Onboarding skipped');
@@ -80,7 +81,7 @@ describe('Onboarding flow', () => {
         expect(sut.lastFrame()).toContain('Start onboarding?');
       });
 
-      sut.stdin.write(ENTER);
+      await act(() => sut.stdin.write(ENTER));
 
       await waitFor(() => {
         expect(sut.lastFrame()).not.toContain('Start onboarding?');
@@ -105,7 +106,7 @@ describe('Onboarding flow', () => {
         expect(sut.lastFrame()).toContain('Start onboarding?');
       });
 
-      sut.stdin.write(ENTER);
+      await act(() => sut.stdin.write(ENTER));
 
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Creating feature flag example');
@@ -133,7 +134,7 @@ describe('Onboarding flow', () => {
         expect(sut.lastFrame()).toContain('Start onboarding?');
       });
 
-      sut.stdin.write(ENTER);
+      await act(() => sut.stdin.write(ENTER));
 
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Confidence is ready');
@@ -157,7 +158,7 @@ describe('Onboarding flow', () => {
         expect(sut.lastFrame()).toContain('Start onboarding?');
       });
 
-      sut.stdin.write(ENTER);
+      await act(() => sut.stdin.write(ENTER));
 
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Something went wrong during onboarding');
@@ -181,7 +182,7 @@ describe('Onboarding flow', () => {
         expect(sut.lastFrame()).toContain('Start onboarding?');
       });
 
-      sut.stdin.write(ENTER);
+      await act(() => sut.stdin.write(ENTER));
 
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('spawn claude ENOENT');
@@ -202,13 +203,13 @@ describe('Onboarding flow', () => {
         expect(sut.lastFrame()).toContain('Start onboarding?');
       });
 
-      sut.stdin.write(ENTER);
+      await act(() => sut.stdin.write(ENTER));
 
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('usually takes');
       });
 
-      sut.stdin.write(ESCAPE);
+      await act(() => sut.stdin.write(ESCAPE));
 
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Onboarding skipped');
@@ -230,7 +231,7 @@ describe('Onboarding flow', () => {
         expect(sut.lastFrame()).toContain('Start onboarding?');
       });
 
-      sut.stdin.write(ENTER);
+      await act(() => sut.stdin.write(ENTER));
 
       await waitFor(() => {
         const frame = sut.lastFrame()!;
@@ -254,7 +255,7 @@ describe('Onboarding flow', () => {
         expect(sut.lastFrame()).toContain('Start onboarding?');
       });
 
-      sut.stdin.write(ENTER);
+      await act(() => sut.stdin.write(ENTER));
 
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('3–5 min per feature');
@@ -274,7 +275,7 @@ describe('Onboarding flow', () => {
         expect(sut.lastFrame()).toContain('Start onboarding?');
       });
 
-      sut.stdin.write(ENTER);
+      await act(() => sut.stdin.write(ENTER));
 
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Project appears to be empty');

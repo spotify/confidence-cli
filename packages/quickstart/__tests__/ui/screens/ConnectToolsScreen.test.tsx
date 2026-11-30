@@ -1,4 +1,3 @@
-import { http, HttpResponse } from 'msw';
 import {
   act,
   renderScreen,
@@ -12,12 +11,19 @@ import {
 } from '../testing-framework/index.js';
 import { ConnectToolsScreen } from '@ui/screens/connect-tools/index.js';
 import { ScreenId } from '@spotify-confidence/core';
-import { server } from '@spotify-confidence/testing';
+import { mcpUnreachable, server } from '@spotify-confidence/testing';
 
-vi.mock('../../../../core/src/exec/exec.js', () => ({
-  execFile: vi.fn().mockResolvedValue({ stdout: '', stderr: '' }),
-  spawn: vi.fn(),
-}));
+vi.mock('node:child_process', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:child_process')>();
+  return {
+    ...actual,
+    execFile: vi.fn((...args: unknown[]) => {
+      const callback = args.at(-1) as (err: null, out: { stdout: string; stderr: string }) => void;
+      callback(null, { stdout: '', stderr: '' });
+    }),
+  };
+});
+vi.mock('cross-spawn', () => ({ default: vi.fn() }));
 
 describe('ConnectToolsScreen', () => {
   it('renders title', async () => {
@@ -84,10 +90,7 @@ describe('ConnectToolsScreen', () => {
 
   describe('when connection fails', () => {
     it('shows failure message when all servers fail', async () => {
-      server.use(
-        http.post('https://mcp.confidence.dev/mcp/flags', () => HttpResponse.error()),
-        http.post('https://mcp.confidence.dev/mcp/docs', () => HttpResponse.error()),
-      );
+      server.use(...mcpUnreachable());
 
       using project = createProjectDir();
       using _home = isolateHome(project.path);
@@ -109,7 +112,7 @@ describe('ConnectToolsScreen', () => {
     }, 10000);
 
     it('shows partial failure status', async () => {
-      server.use(http.post('https://mcp.confidence.dev/mcp/docs', () => HttpResponse.error()));
+      server.use(...mcpUnreachable(['docs']));
 
       using project = createProjectDir();
       using _home = isolateHome(project.path);

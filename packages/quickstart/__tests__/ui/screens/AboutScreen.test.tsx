@@ -1,4 +1,5 @@
 import {
+  act,
   renderScreen,
   renderApp,
   createProjectDir,
@@ -36,7 +37,7 @@ describe('AboutScreen', () => {
     using project = createProjectDir();
     using sut = renderApp({ screen: ScreenId.About, dir: project.path });
 
-    sut.stdin.write(ENTER);
+    await act(() => sut.stdin.write(ENTER));
 
     await waitFor(() => {
       expect(sut.lastFrame()).toContain('Confidence Quickstart');
@@ -47,7 +48,7 @@ describe('AboutScreen', () => {
     using project = createProjectDir();
     using sut = renderApp({ screen: ScreenId.About, dir: project.path });
 
-    sut.stdin.write(ESCAPE);
+    await act(() => sut.stdin.write(ESCAPE));
 
     await waitFor(() => {
       expect(sut.lastFrame()).toContain('Confidence Quickstart');
