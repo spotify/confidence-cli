@@ -25,6 +25,7 @@ Requires Node.js 24+.
 ## Quick Start
 
 ```bash
+confidence signup          # Create a new account (or `login` if you have one)
 confidence login           # Sign in via browser OAuth
 confidence flags setup     # Set up feature flags in your project
 confidence events list     # List all event definitions
@@ -38,6 +39,7 @@ confidence quickstart      # Launch the interactive setup wizard
 | Command             | Description                                      |
 | ------------------- | ------------------------------------------------ |
 | `confidence login`  | Sign in to Confidence via browser OAuth          |
+| `confidence signup` | Create a new Confidence account via browser      |
 | `confidence logout` | Clear stored credentials                         |
 | `confidence whoami` | Show current user, org, region, and token expiry |
 

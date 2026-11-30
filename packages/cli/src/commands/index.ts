@@ -1,4 +1,5 @@
 export { loginCommand } from './login.js';
+export { signupCommand } from './signup.js';
 export { logoutCommand } from './logout.js';
 export { whoamiCommand } from './whoami.js';
 export { configCommand } from './config.js';

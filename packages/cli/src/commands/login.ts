@@ -1,5 +1,5 @@
 import { authenticate } from '@spotify-confidence/core';
-import { message, fail } from '@output/print.js';
+import { message, fail, hint } from '@output/print.js';
 
 export const loginCommand = {
   command: 'login',
@@ -18,6 +18,7 @@ export const loginCommand = {
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Authentication failed';
       fail(`Login failed: ${msg}`);
+      hint('No account yet? Run `confidence signup` to create one.');
     }
   },
 };

@@ -8,6 +8,7 @@ import { APP_NAME, CLI_VERSION } from '@meta';
 import { debugMiddleware, flushTelemetry, telemetryMiddleware } from '@utils/index.js';
 import {
   loginCommand,
+  signupCommand,
   logoutCommand,
   whoamiCommand,
   configCommand,
@@ -64,6 +65,7 @@ const cli = yargs(hideBin(process.argv))
   .middleware(debugMiddleware)
   .middleware(telemetryMiddleware)
   .command(loginCommand)
+  .command(signupCommand)
   .command(logoutCommand)
   .command(whoamiCommand)
   .command(configCommand)
