@@ -4,6 +4,7 @@ declare module '@spotify-confidence/quickstart' {
     debug?: boolean;
     dir?: string;
     goals?: string[];
+    telemetry?: boolean;
   };
 
   function startTui(opts?: StoreOptions): Promise<void>;

@@ -26,14 +26,11 @@ export async function launchQuickstart(
   const dryRun = Boolean(argv['dry-run'] ?? argv.dryRun);
   const debug = Boolean(argv.debug);
   const dir = argv.dir as string | undefined;
-  const noTelemetry = argv.telemetry === false;
   const features = (argv.features as string[] | undefined) ?? defaults?.features;
   const goals = features && goalsFromFeatures(features);
 
-  if (noTelemetry) {
-    process.env.CONFIDENCE_TELEMETRY = 'false';
-  }
+  const telemetry = argv.telemetry !== false;
 
   const { startTui } = await import('@spotify-confidence/quickstart');
-  await startTui({ dryRun, debug, dir, goals });
+  await startTui({ dryRun, debug, dir, goals, telemetry });
 }

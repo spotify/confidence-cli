@@ -10,14 +10,11 @@ export const defaultCommand: Command = {
     const dryRun = Boolean(args['dry-run'] ?? args.dryRun);
     const debug = Boolean(args.debug);
     const dir = args.dir as string | undefined;
-    const noTelemetry = args.telemetry === false;
     const features = args.features as string[] | undefined;
     const goals = features && goalsFromFeatures(features);
 
-    if (noTelemetry) {
-      process.env.CONFIDENCE_TELEMETRY = 'false';
-    }
+    const telemetry = args.telemetry !== false;
 
-    await startTui({ dryRun, debug, dir, goals });
+    await startTui({ dryRun, debug, dir, goals, telemetry });
   },
 };

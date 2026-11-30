@@ -33,6 +33,8 @@ export type TelemetryOptions = {
   source: string;
   sessionId?: string;
   region?: Region;
+  /** `false` opts out regardless of the environment (e.g. `--no-telemetry`). */
+  enabled?: boolean;
 };
 
 export type TelemetryClient = {
@@ -155,7 +157,11 @@ function createNoopClient(): TelemetryClient {
   };
 }
 
+let optedOut = false;
+
 export function isTelemetryEnabled(): boolean {
+  if (optedOut) return false;
+
   const explicit = env('CONFIDENCE_TELEMETRY');
   if (explicit === 'true') return true;
   if (explicit === 'false') return false;
@@ -169,6 +175,7 @@ export function isTelemetryEnabled(): boolean {
 let client: TelemetryClient = createNoopClient();
 
 export function initTelemetry(opts: TelemetryOptions): void {
+  if (opts.enabled === false) optedOut = true;
   if (!isTelemetryEnabled()) return;
   client = createTelemetryClient(opts);
 }
@@ -186,5 +193,6 @@ export async function flush(): Promise<void> {
 }
 
 export function resetTelemetry(): void {
+  optedOut = false;
   client = createNoopClient();
 }
