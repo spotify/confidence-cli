@@ -1,5 +1,5 @@
 import { execFile } from '../../exec/exec.js';
-import { extractVersion, isAtLeast } from '../version.js';
+import { extractVersion, isAtLeast } from '../../utils/semver.js';
 
 const MIN_VERSION = [2, 1, 212];
 

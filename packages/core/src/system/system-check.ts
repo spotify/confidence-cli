@@ -1,13 +1,10 @@
-import { execFile } from 'node:child_process';
+import { execFile } from '../exec/exec.js';
+import { extractVersionString } from '../utils/semver.js';
 import type { CheckResult } from './check-result.js';
 
-function run(cmd: string, args: string[]): Promise<string> {
-  return new Promise((resolve, reject) => {
-    execFile(cmd, args, { timeout: 5000 }, (err, stdout) => {
-      if (err) return reject(err);
-      resolve(stdout.trim());
-    });
-  });
+async function run(cmd: string, args: string[]): Promise<string> {
+  const { stdout } = await execFile(cmd, args, { timeout: 5000 });
+  return stdout.trim();
 }
 
 export async function checkNode(): Promise<CheckResult> {
@@ -22,8 +19,7 @@ export async function checkNode(): Promise<CheckResult> {
 export async function checkGit(): Promise<CheckResult> {
   try {
     const version = await run('git', ['--version']);
-    const match = version.match(/(\d+\.\d+\.\d+)/);
-    return { name: 'Git', found: true, version: match?.[1] ?? version };
+    return { name: 'Git', found: true, version: extractVersionString(version) ?? version };
   } catch {
     return { name: 'Git', found: false };
   }

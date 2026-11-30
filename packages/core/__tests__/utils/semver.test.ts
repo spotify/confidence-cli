@@ -1,4 +1,4 @@
-import { extractVersion, isAtLeast } from '@integrations/version.js';
+import { extractVersion, isAtLeast } from '../../src/utils/semver.js';
 
 describe('extractVersion', () => {
   it('extracts semver from plain version string', () => {
