@@ -1,33 +1,27 @@
-import { useSession } from '../store.js';
 import type { ReactNode } from 'react';
 import { Box } from 'ink';
-import { ScreenId } from '@spotify-confidence/core';
-import { DebugLog } from '../components/DebugLog.js';
-import { TitleBar } from '../components/TitleBar.js';
+import type { ScreenId } from '@spotify-confidence/core';
+import { useSession } from '../store.js';
+import { DebugLog } from './DebugLog.js';
+import { TitleBar } from './TitleBar.js';
 import { useTerminalSize } from '../hooks/useTerminalSize.js';
 
-type ScreenMap = {
-  [key: string]: ReactNode;
-};
-
 type ScreenContainerProps = {
-  screens: ScreenMap;
+  screens: Record<ScreenId, { element: ReactNode; label: string }>;
 };
 
 export function ScreenContainer({ screens }: ScreenContainerProps) {
   const session = useSession();
   const { rows } = useTerminalSize();
 
-  const screenId = session.currentScreen;
-  const screen = screens[screenId] ?? screens[ScreenId.Welcome];
   return (
     <>
-      <DebugLog />
+      <DebugLog labelFor={(screen) => screens[screen].label} />
 
       <Box flexDirection="column" height={rows}>
         <TitleBar />
         <Box flexDirection="column" flexGrow={1} paddingX={1} paddingY={1}>
-          {screen}
+          {screens[session.currentScreen].element}
         </Box>
       </Box>
     </>

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ScreenId } from '@spotify-confidence/core';
+import { ScreenId, type TelemetryCompletion } from '@spotify-confidence/core';
 import { WelcomeScreen } from './screens/welcome/index.js';
 import { AboutScreen } from './screens/about/index.js';
 import { SelectFrameworkScreen } from './screens/select-framework/index.js';
@@ -11,17 +11,55 @@ import { SelectGoalScreen } from './screens/select-goal/index.js';
 import { OnboardProjectScreen } from './screens/onboard-project/index.js';
 import { DoneScreen } from './screens/done/index.js';
 
-export function createScreens(): Record<string, ReactNode> {
+export type ScreenEntry = {
+  element: ReactNode;
+  /** Shown in the debug log. */
+  label: string;
+  /** Funnel stage reported when the screen is entered. */
+  completion: TelemetryCompletion;
+};
+
+export type ScreenRegistry = Record<ScreenId, ScreenEntry>;
+
+export function createScreens(): ScreenRegistry {
   return {
-    [ScreenId.Welcome]: <WelcomeScreen />,
-    [ScreenId.About]: <AboutScreen />,
-    [ScreenId.SelectFramework]: <SelectFrameworkScreen />,
-    [ScreenId.SystemCheck]: <SystemCheckScreen />,
-    [ScreenId.InstallPlugins]: <InstallPluginsScreen />,
-    [ScreenId.Authenticate]: <AuthenticateScreen />,
-    [ScreenId.ConnectTools]: <ConnectToolsScreen />,
-    [ScreenId.SelectGoal]: <SelectGoalScreen />,
-    [ScreenId.OnboardProject]: <OnboardProjectScreen />,
-    [ScreenId.Done]: <DoneScreen />,
+    [ScreenId.Welcome]: { element: <WelcomeScreen />, label: 'Welcome', completion: 'starting' },
+    [ScreenId.About]: { element: <AboutScreen />, label: 'About', completion: 'in_progress' },
+    [ScreenId.SelectFramework]: {
+      element: <SelectFrameworkScreen />,
+      label: 'Select Framework',
+      completion: 'in_progress',
+    },
+    [ScreenId.SystemCheck]: {
+      element: <SystemCheckScreen />,
+      label: 'Check System',
+      completion: 'in_progress',
+    },
+    [ScreenId.InstallPlugins]: {
+      element: <InstallPluginsScreen />,
+      label: 'Install Plugins',
+      completion: 'in_progress',
+    },
+    [ScreenId.Authenticate]: {
+      element: <AuthenticateScreen />,
+      label: 'Sign In',
+      completion: 'in_progress',
+    },
+    [ScreenId.ConnectTools]: {
+      element: <ConnectToolsScreen />,
+      label: 'Connect Tools',
+      completion: 'in_progress',
+    },
+    [ScreenId.SelectGoal]: {
+      element: <SelectGoalScreen />,
+      label: 'Select Goal',
+      completion: 'in_progress',
+    },
+    [ScreenId.OnboardProject]: {
+      element: <OnboardProjectScreen />,
+      label: 'Onboard Project',
+      completion: 'completing',
+    },
+    [ScreenId.Done]: { element: <DoneScreen />, label: 'Done', completion: 'done' },
   };
 }
