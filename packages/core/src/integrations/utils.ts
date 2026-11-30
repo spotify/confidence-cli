@@ -1,3 +1,4 @@
+import { ENV_VARS } from '@spotify-confidence/shared-kernel';
 import { STATUS_PREFIX } from './constants.js';
 
 type StatusLine = `STATUS: ${string}`;
@@ -78,7 +79,7 @@ export function formatOnboardingError(bin: string, stderr: string, code: number 
 }
 
 export function tokenEnv(token: string | undefined): NodeJS.ProcessEnv | undefined {
-  return token ? { ...globalThis.process.env, CONFIDENCE_ACCESS_TOKEN: token } : undefined;
+  return token ? { ...globalThis.process.env, [ENV_VARS.accessToken]: token } : undefined;
 }
 
 export function parseJson<T>(text: string): T | null {

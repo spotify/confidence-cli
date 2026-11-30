@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { SKILLS_BASE_URL } from '../../constants.js';
+import { skillsBaseUrl } from '../../constants.js';
 import { getConfigDir } from '../../system/config-dir.js';
 import { SKILL_NAMES } from './const.js';
 
@@ -26,7 +26,7 @@ export async function downloadSkills(skillsDir: string, force = false): Promise<
       const destFile = join(destDir, 'SKILL.md');
       if (existsSync(destFile) && !force) return true;
 
-      const res = await fetch(`${SKILLS_BASE_URL}/${name}/SKILL.md`);
+      const res = await fetch(`${skillsBaseUrl()}/${name}/SKILL.md`);
       if (!res.ok) return false;
 
       const content = await res.text();

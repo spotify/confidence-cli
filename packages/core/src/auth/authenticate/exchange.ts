@@ -1,5 +1,5 @@
 import { AUTH_AUDIENCE, AUTH_TOKEN_PATH } from '@spotify-confidence/shared-kernel';
-import { AUTH_BASE_URL, AUTH_SCOPE, SESSION_EXPIRED_ERR } from './constants.js';
+import { authBaseUrl, AUTH_SCOPE, SESSION_EXPIRED_ERR } from './constants.js';
 
 export type TokenResponse = {
   access_token: string;
@@ -9,7 +9,7 @@ export type TokenResponse = {
 };
 
 function postToken(params: Record<string, string>, signal?: AbortSignal): Promise<Response> {
-  return fetch(`${AUTH_BASE_URL}${AUTH_TOKEN_PATH}`, {
+  return fetch(`${authBaseUrl()}${AUTH_TOKEN_PATH}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams(params).toString(),
@@ -73,5 +73,5 @@ export function buildAuthUrl(opts: {
   if (opts.organization) {
     params.set('organization', opts.organization);
   }
-  return `${AUTH_BASE_URL}/authorize?${params.toString()}`;
+  return `${authBaseUrl()}/authorize?${params.toString()}`;
 }

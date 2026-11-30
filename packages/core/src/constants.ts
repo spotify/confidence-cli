@@ -8,4 +8,6 @@ export const CONFIDENCE_DASHBOARD_URL = 'https://app.confidence.spotify.com';
 export const PLUGIN_MARKETPLACE_NAME = 'confidence';
 export const PLUGIN_NAME = 'confidence';
 
-export const SKILLS_BASE_URL = env('CONFIDENCE_SKILLS_URL', SKILLS_RAW_BASE_URL);
+export function skillsBaseUrl(): string {
+  return env('CONFIDENCE_SKILLS_URL', SKILLS_RAW_BASE_URL);
+}
