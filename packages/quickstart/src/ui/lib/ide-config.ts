@@ -1,7 +1,7 @@
 import { getConfigValue, getIntegrations, setConfigValue } from '@spotify-confidence/core';
 import type { IdeId } from '@spotify-confidence/shared-kernel';
 
-export const DEFAULT_IDE: IdeId = 'claude';
+const DEFAULT_IDE: IdeId = 'claude';
 
 export function ideOrDefault(ide: IdeId | null): IdeId {
   return ide ?? DEFAULT_IDE;

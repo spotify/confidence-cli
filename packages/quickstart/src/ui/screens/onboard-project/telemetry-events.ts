@@ -25,8 +25,8 @@ export function onboardingRetried(): TelemetryEvent {
   return { step: 'onboard-project.retry', action: 'retried' };
 }
 
-export function onboardingConfirmed(action: string): TelemetryEvent {
-  return { step: 'onboard-project.confirm', action };
+export function onboardingConfirmed(): TelemetryEvent {
+  return { step: 'onboard-project.confirm', action: 'started' };
 }
 
 export function onboardingConfirmSkipped(): TelemetryEvent {

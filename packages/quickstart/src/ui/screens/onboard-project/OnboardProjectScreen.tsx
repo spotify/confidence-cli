@@ -63,7 +63,7 @@ export function OnboardProjectScreen() {
   }
 
   function handleConfirmStart() {
-    track(te.onboardingConfirmed('started'));
+    track(te.onboardingConfirmed());
     onboarding.confirmStart();
   }
 

@@ -12,7 +12,7 @@ import { TerminalLink } from '../../components/TerminalLink.js';
 import { useIsNarrow } from '../../hooks/useIsNarrow.js';
 import { useSession, $session } from '../../store.js';
 import { doneActionSelected } from './telemetry-events.js';
-import { useIsShort } from '@ui/hooks/useIsShort.js';
+import { useIsShort } from '../../hooks/useIsShort.js';
 import { doneOptions } from './actions.js';
 import { useScreenDescription } from './useScreenDescription.js';
 import { useSkippedOnboarding } from './useSkippedOnboarding.js';

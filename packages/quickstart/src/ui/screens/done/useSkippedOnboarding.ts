@@ -1,4 +1,4 @@
-import { useSession } from '@ui/store.js';
+import { useSession } from '../../store.js';
 
 export function useSkippedOnboarding() {
   const { codeChanges } = useSession();

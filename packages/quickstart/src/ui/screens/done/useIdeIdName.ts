@@ -1,5 +1,5 @@
 import { getIntegration } from '@spotify-confidence/core';
-import { useSession } from '@ui/store.js';
+import { useSession } from '../../store.js';
 
 export function useIdeIdName() {
   const { ide } = useSession();
