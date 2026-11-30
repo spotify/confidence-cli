@@ -40,6 +40,10 @@ export type ChatOpts = {
 export type IdeIntegration = {
   id: IdeId;
   name: string;
+  /** Onboarding runs the agent outside a project sandbox, with access to the whole file system. */
+  onboardingNeedsFullFsAccess: boolean;
+  mcpToolName: (server: string, tool: string) => string;
+  skillInvocation: (skill: string) => string;
 
   prepare: () => Promise<void>;
 

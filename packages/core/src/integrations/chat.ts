@@ -1,9 +1,10 @@
 import type { IdeId } from '@spotify-confidence/shared-kernel';
 import type { WizardSession } from '../session/session.js';
 import { getIntegration } from './registry.js';
-import { SKILL_NAMES, skillInvocation } from './skills/index.js';
+import type { IdeIntegration } from './types.js';
+import { SKILL_NAMES } from './skills/index.js';
 
-function buildChatPrompt(session: WizardSession, ide: IdeId): string {
+function buildChatPrompt(session: WizardSession, integration: IdeIntegration): string {
   const lines =
     session.codeChanges.length <= 0
       ? [`I'd like to integrate Confidence into this project.`]
@@ -30,7 +31,9 @@ function buildChatPrompt(session: WizardSession, ide: IdeId): string {
     );
 
     if (session.pluginTargets.length) {
-      const skills = SKILL_NAMES.map((name) => `\`${skillInvocation(name, ide)}\``).join(', ');
+      const skills = SKILL_NAMES.map((name) => `\`${integration.skillInvocation(name)}\``).join(
+        ', ',
+      );
       lines.push(
         `The Confidence AI plugin is installed with the following skills: ${skills}.`,
         'Use these skills for Confidence-related tasks like setting up a data warehouse, migrating from other providers, or instrumenting events.',
@@ -44,7 +47,7 @@ function buildChatPrompt(session: WizardSession, ide: IdeId): string {
 export function launchChatSession(session: WizardSession, ide: IdeId): void {
   const integration = getIntegration(ide);
   integration.launchChat({
-    systemPrompt: buildChatPrompt(session, ide),
+    systemPrompt: buildChatPrompt(session, integration),
     cwd: session.projectDir,
     token: session.authState.token,
   });

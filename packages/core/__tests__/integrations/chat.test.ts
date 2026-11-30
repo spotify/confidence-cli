@@ -1,3 +1,4 @@
+import type { IdeId } from '@spotify-confidence/shared-kernel';
 import { createProjectDir } from '@spotify-confidence/testing/scaffold';
 import { launchChatSession } from '@integrations/chat.js';
 import { createSession } from '../../src/session/session.js';
@@ -5,9 +6,15 @@ import { createMockIntegration } from './mock-integration.js';
 
 const mockIntegration = createMockIntegration();
 
-vi.mock('../../src/integrations/registry.js', () => ({
-  getIntegration: () => mockIntegration,
-}));
+vi.mock('../../src/integrations/registry.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../src/integrations/registry.js')>();
+  return {
+    getIntegration: (id: IdeId) => ({
+      ...mockIntegration,
+      skillInvocation: actual.getIntegration(id).skillInvocation,
+    }),
+  };
+});
 
 function capturedPrompt(): string {
   return vi.mocked(mockIntegration.launchChat).mock.calls[0][0].systemPrompt ?? '';

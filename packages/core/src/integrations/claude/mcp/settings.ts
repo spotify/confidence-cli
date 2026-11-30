@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { McpConnectOpts, McpDisconnectOpts } from '../../types.js';
+import { mcpToolName } from '../naming.js';
 
 type ClaudePermissions = {
   allow?: string[];
@@ -18,7 +19,7 @@ export function allowMcpToolsInSettings(opts: McpConnectOpts): void {
 
   const permissions = settings.permissions ?? {};
   const allow = permissions.allow ?? [];
-  const toolPattern = `mcp__${opts.serverName}__*`;
+  const toolPattern = mcpToolName(opts.serverName, '*');
 
   if (!allow.includes(toolPattern)) {
     allow.push(toolPattern);
@@ -34,7 +35,7 @@ export function removeMcpToolsFromSettings(opts: McpDisconnectOpts): void {
   const settings = readSettings(settingsPath);
   if (!settings) return;
 
-  const toolPattern = `mcp__${opts.serverName}__*`;
+  const toolPattern = mcpToolName(opts.serverName, '*');
   if (settings.permissions?.allow) {
     settings.permissions.allow = settings.permissions.allow.filter((p) => p !== toolPattern);
   }
