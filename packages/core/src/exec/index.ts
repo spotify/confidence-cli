@@ -1,2 +1,2 @@
 export { spawn, execFile } from './exec.js';
-export { resolveBin, pathFromEnv } from './resolve-bin.js';
+export { resolveBin } from './resolve-bin.js';

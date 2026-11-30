@@ -1,18 +1,14 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import {
-  AUTH_CALLBACK_PORT,
-  AUTH_TOKEN_PATH,
-  type Region,
-} from '@spotify-confidence/shared-kernel';
+import { AUTH_CALLBACK_PORT, type Region } from '@spotify-confidence/shared-kernel';
 import { env } from '../../system/env.js';
 import { readCredentials, writeCredentials } from '../credentials/index.js';
 import { extractRegion, extractOrganization, validateToken } from '../jwt.js';
 import { AuthCancelledError } from '../errors.js';
 import { successPage, errorPage, exchangeErrorPage } from '../callback-pages.js';
-import { AUTH_BASE_URL, AUTH_CLIENT_ID_SIGNUP, AUTH_CLIENT_ID_LOGIN } from './constants.js';
+import { AUTH_CLIENT_ID_SIGNUP, AUTH_CLIENT_ID_LOGIN } from './constants.js';
 import { generatePKCE } from './pkce.js';
 import { openBrowser } from '../../system/browser.js';
-import { exchangeCode, buildAuthUrl, type TokenResponse } from './exchange.js';
+import { exchangeCode, refreshTokens, buildAuthUrl } from './exchange.js';
 
 export type AuthResult = {
   accessToken: string;
@@ -39,24 +35,10 @@ export async function refreshAccessToken(profile?: string): Promise<AuthResult> 
     throw new Error('No refresh token available');
   }
 
-  const body = new URLSearchParams({
-    grant_type: 'refresh_token',
-    client_id: AUTH_CLIENT_ID_LOGIN,
-    refresh_token: creds.refreshToken,
+  const data = await refreshTokens({
+    clientId: AUTH_CLIENT_ID_LOGIN,
+    refreshToken: creds.refreshToken,
   });
-
-  const response = await fetch(`${AUTH_BASE_URL}${AUTH_TOKEN_PATH}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: body.toString(),
-    signal: AbortSignal.timeout(10000),
-  });
-
-  if (!response.ok) {
-    throw new Error('Session expired');
-  }
-
-  const data = (await response.json()) as TokenResponse;
   persistTokens(data.access_token, data.refresh_token, profile);
 
   const region = extractRegion(data.access_token);

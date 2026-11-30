@@ -7,7 +7,12 @@ export * from './exec/index.js';
 export * from './system/index.js';
 export * from './sdk/index.js';
 export * from './utils/index.js';
-export * from './constants.js';
+export {
+  CONFIDENCE_SITE_URL,
+  CONFIDENCE_DOCS_URL,
+  CONFIDENCE_DASHBOARD_URL,
+  PLUGIN_REPO_URL,
+} from './constants.js';
 export * from './frameworks/index.js';
 export * from './integrations/index.js';
 export * from './providers/index.js';

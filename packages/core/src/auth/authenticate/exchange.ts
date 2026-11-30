@@ -8,13 +8,22 @@ export type TokenResponse = {
   expires_in: number;
 };
 
+function postToken(params: Record<string, string>, signal?: AbortSignal): Promise<Response> {
+  return fetch(`${AUTH_BASE_URL}${AUTH_TOKEN_PATH}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams(params).toString(),
+    signal,
+  });
+}
+
 export async function exchangeCode(opts: {
   code: string;
   clientId: string;
   verifier: string;
   redirectUri: string;
 }): Promise<TokenResponse> {
-  const body = new URLSearchParams({
+  const response = await postToken({
     grant_type: 'authorization_code',
     client_id: opts.clientId,
     code_verifier: opts.verifier,
@@ -22,15 +31,25 @@ export async function exchangeCode(opts: {
     redirect_uri: opts.redirectUri,
   });
 
-  const response = await fetch(`${AUTH_BASE_URL}${AUTH_TOKEN_PATH}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: body.toString(),
-  });
-
   if (!response.ok) {
     const text = await response.text();
     throw new Error(`Token exchange failed: ${response.status} ${text}`);
+  }
+
+  return (await response.json()) as TokenResponse;
+}
+
+export async function refreshTokens(opts: {
+  clientId: string;
+  refreshToken: string;
+}): Promise<TokenResponse> {
+  const response = await postToken(
+    { grant_type: 'refresh_token', client_id: opts.clientId, refresh_token: opts.refreshToken },
+    AbortSignal.timeout(10000),
+  );
+
+  if (!response.ok) {
+    throw new Error('Session expired');
   }
 
   return (await response.json()) as TokenResponse;
