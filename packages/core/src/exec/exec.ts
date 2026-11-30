@@ -9,7 +9,7 @@ import { pathFromEnv, resolveBin } from './resolve-bin.js';
 const promisifiedExecFile = promisify(cpExecFile);
 
 /**
- * `spawn` that resolves Windows `.js` PATH shims via `cross-spawn`.
+ * `spawn` and `execFile` that resolve Windows `.js` PATH shims.
  *
  * @see {@link resolveBin}
  */
@@ -22,11 +22,6 @@ export function spawn(
   return crossSpawn(resolved.command, resolved.args, options ?? {});
 }
 
-/**
- * `execFile` that resolves Windows `.js` PATH shims via `cross-spawn`.
- *
- * @see {@link resolveBin}
- */
 export async function execFile(
   command: string,
   args: readonly string[],

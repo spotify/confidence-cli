@@ -34,7 +34,7 @@ export function clearTokens(profile?: string): void {
       try {
         rmdirSync(join(path, '..'));
       } catch {
-        /* non-empty dir — leave it */
+        // A profile dir with other files in it is left in place
       }
     }
   } catch {

@@ -8,113 +8,60 @@ import type {
 import type { CheckResult } from '../system/check-result.js';
 
 export type WizardSession = {
-  /**
-   * Unique identifier for this wizard run.
-   * @default crypto.randomUUID()
-   */
+  /** Unique identifier for this wizard run. */
   sessionId: string;
-  /**
-   * Screen the wizard is currently displaying.
-   * @default ScreenId.Welcome
-   */
+  /** Screen the wizard is currently displaying. */
   currentScreen: ScreenId;
   /**
    * Detected or user-selected framework identifier.
-   * @default null
    * @example "react", "nextjs", "node"
    */
   framework: string | null;
-  /**
-   * How the framework value was obtained — auto-detected or manually selected.
-   * @default null
-   */
+  /** How the framework value was obtained — auto-detected or manually selected. */
   frameworkSource: FrameworkSource | null;
-  /**
-   * Screens the user has already passed through in this session.
-   * @default new Set()
-   */
+  /** Screens the user has already passed through in this session. */
   completedScreens: Set<ScreenId>;
-  /**
-   * Chronological log of user interactions, used by the debug overlay.
-   * @default []
-   */
+  /** Chronological log of user interactions, used by the debug overlay. */
   debugLog: DebugEntry[];
-  /**
-   * When true, all side effects (auth, installs, onboarding) are simulated.
-   * @default false
-   */
+  /** When true, all side effects (auth, installs, onboarding) are simulated. */
   dryRun: boolean;
-  /**
-   * When true, the debug log overlay is visible.
-   * @default false
-   */
+  /** When true, the debug log overlay is visible. */
   debug: boolean;
-  /**
-   * Absolute path to the project being onboarded.
-   * @default process.cwd()
-   */
+  /** Absolute path to the project being onboarded. */
   projectDir: string;
   /**
    * Results of prerequisite checks keyed by check name.
-   * @default {}
    * @example { "node": { name: "node", found: true, version: "24.1.0" } }
    */
   systemChecks: Record<string, CheckResult>;
-  /**
-   * Current authentication state and credentials.
-   * @default { status: 'idle' }
-   */
+  /** Current authentication state and credentials. */
   authState: AuthState;
-  /**
-   * IDE the user chose for the onboarding flow.
-   * @default null
-   */
+  /** IDE the user chose for the onboarding flow. */
   ide: IdeId | null;
-  /**
-   * IDEs that received plugin installations during this session.
-   * @default []
-   */
+  /** IDEs that received plugin installations during this session. */
   pluginTargets: IdeId[];
   /**
    * MCP server names that were successfully connected.
-   * @default []
    * @see {@link ScreenId.ConnectTools}
    */
   connectedMcps: string[];
-  /**
-   * Whether the project directory was empty at the start of onboarding.
-   * @default false
-   */
+  /** Whether the project directory was empty at the start of onboarding. */
   isEmptyProject: boolean;
-  /**
-   * Competing feature-flag providers found in the project's dependencies.
-   * @default []
-   */
+  /** Competing feature-flag providers found in the project's dependencies. */
   detectedProviders: DetectedProvider[];
-  /**
-   * Goals the user selected for the onboarding session.
-   * @default []
-   */
+  /** Goals the user selected for the onboarding session. */
   onboardingGoals: OnboardingGoal[];
-  /**
-   * Whether onboarding goals were provided via CLI flags at session creation.
-   * @default false
-   */
+  /** Whether onboarding goals were provided via CLI flags at session creation. */
   goalsPreset: boolean;
-  /**
-   * Latest status line emitted by the onboarding process.
-   * @default ""
-   */
+  /** Latest status line emitted by the onboarding process. */
   onboardingStatus: string;
   /**
    * Path to the generated quickstart report, relative to the project dir.
-   * @default null
    * @example "CONFIDENCE_QUICKSTART.md"
    */
   reportFile: string | null;
   /**
    * Human-readable summaries of files created or modified during onboarding.
-   * @default []
    * @example ["Added @spotify-confidence/sdk", "Created confidence.config.ts"]
    */
   codeChanges: string[];
