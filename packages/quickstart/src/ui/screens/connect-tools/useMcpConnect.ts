@@ -166,7 +166,7 @@ export function useMcpConnect(): McpConnectState {
         setPhase(resolvePhaseFromStatuses(merged));
       }
 
-      run();
+      run().catch(() => setPhase('ask-install'));
     },
     [session.dryRun, session.projectDir, integration, available, log, registerAndVerify],
   );
@@ -181,7 +181,7 @@ export function useMcpConnect(): McpConnectState {
     const namesToConnect: McpServerName[] = value === 'all' ? remaining : [value as McpServerName];
 
     if ($session.get().dryRun) return connectDryRun(namesToConnect);
-    connectReal(namesToConnect);
+    void connectReal(namesToConnect);
   }
 
   function connectDryRun(namesToConnect: McpServerName[]) {
@@ -196,9 +196,13 @@ export function useMcpConnect(): McpConnectState {
 
   async function connectReal(namesToConnect: McpServerName[]) {
     const s = $session.get();
-    const results = await registerAndVerify(namesToConnect, s.projectDir, s.authState.token);
-    applyStatuses(results);
-    persistMcpPreference('connected');
+    try {
+      const results = await registerAndVerify(namesToConnect, s.projectDir, s.authState.token);
+      applyStatuses(results);
+      persistMcpPreference('connected');
+    } catch {
+      setPhase(resolvePhaseFromStatuses(serverStatuses));
+    }
   }
 
   function skip() {

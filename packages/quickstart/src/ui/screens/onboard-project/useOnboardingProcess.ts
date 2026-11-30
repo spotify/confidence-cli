@@ -172,6 +172,7 @@ export function useOnboardingProcess(): OnboardingProcess {
     const sessionId = session.sessionId;
 
     detectFramework(session.projectDir)
+      .catch(() => null)
       .then(function handleDetection(fw) {
         if (isStaleSession(sessionId)) return;
         if (fw) {
@@ -179,8 +180,7 @@ export function useOnboardingProcess(): OnboardingProcess {
           store.setFramework(fw.id);
         }
         start(fw?.name ?? initial.frameworkName);
-      })
-      .catch(() => {});
+      });
   }
 
   function selectSdk(id: string, label: string) {

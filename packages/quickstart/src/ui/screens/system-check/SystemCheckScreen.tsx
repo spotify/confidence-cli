@@ -7,6 +7,7 @@ import { MainLayout } from '../../components/MainLayout.js';
 import { TaskList } from '../../components/TaskList.js';
 import { ScreenId, track } from '@spotify-confidence/core';
 import { useLogger } from '../../hooks/useLog.js';
+import { useQuit } from '../../hooks/useQuit.js';
 import { useNavigation } from '../../hooks/useNavigation.js';
 import { useWizardTasks } from '../../hooks/useWizardTasks.js';
 import { useSystemCheck } from './useSystemCheck.js';
@@ -17,6 +18,7 @@ import { FAIL_OPTIONS } from './actions.js';
 export function SystemCheckScreen() {
   const navigate = useNavigation(ScreenId.SystemCheck);
   const log = useLogger(ScreenId.SystemCheck);
+  const quit = useQuit();
   const { checks, running, allPassed, hasFailed, retry } = useSystemCheck();
 
   const formatChecksOutput = useCallback(
@@ -104,7 +106,7 @@ export function SystemCheckScreen() {
                 } else {
                   track(te.systemCheckQuit());
                   log(systemCheckQuit(formatChecksOutput()));
-                  process.exit(1);
+                  quit(1);
                 }
               }}
             />

@@ -1,5 +1,6 @@
 import { capitalize } from '@spotify-confidence/core';
 import { PromptPanel } from '../../../components/PromptPanel.js';
+import { useQuit } from '../../../hooks/useQuit.js';
 import { goalFeatures, goalNames } from '../../../lib/goals.js';
 import type { GoalSelection } from '../useGoalSelection.js';
 import { type IncompatibleAction, incompatibleOptions } from '../actions.js';
@@ -9,6 +10,7 @@ type IncompatiblePromptProps = {
 };
 
 export function IncompatiblePrompt({ goalSelection }: IncompatiblePromptProps) {
+  const quit = useQuit();
   const { incompatible, compatibleGoals } = goalSelection;
   const options = incompatibleOptions(goalFeatures(incompatible), compatibleGoals.length > 0);
 
@@ -16,7 +18,7 @@ export function IncompatiblePrompt({ goalSelection }: IncompatiblePromptProps) {
     if (value === 'continue') {
       goalSelection.continueWithCompatibleGoals();
     } else {
-      process.exit(1);
+      quit(1);
     }
   }
 
