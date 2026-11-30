@@ -1,55 +1,20 @@
 import { useEffect, useState } from 'react';
-import {
-  loadPersistedToken,
-  isValidToken,
-  extractRegion,
-  extractWorkspace,
-} from '@spotify-confidence/core';
-import type { Region } from '@spotify-confidence/shared-kernel';
-import { useSession, store } from '../../store.js';
+import type { AuthState } from '@spotify-confidence/shared-kernel';
+import { useWizardEffects } from '../../hooks/useWizardEffects.js';
+import type { WizardEffects } from '../../lib/effects/index.js';
+import { store } from '../../store.js';
 import type { AuthPhase } from './useAuthFlow.js';
 
 type ResolvedAuth = {
   phase: AuthPhase;
   workspace: string | null;
-  authState?: {
-    status: 'authenticated';
-    token: string;
-    region?: Region;
-    workspace?: string;
-  };
+  authState: AuthState | null;
 };
 
-function resolveAuth(dryRun: boolean): ResolvedAuth {
-  if (dryRun) {
-    return {
-      phase: 'choose-action',
-      workspace: null,
-    };
-  }
-
-  const existing = loadPersistedToken();
-  if (existing) {
-    if (isValidToken(existing)) {
-      const region = extractRegion(existing);
-      const workspace = extractWorkspace(existing);
-      return {
-        phase: 'has-existing',
-        workspace: workspace ?? null,
-        authState: {
-          status: 'authenticated',
-          token: existing,
-          region,
-          workspace,
-        },
-      };
-    }
-  }
-
-  return {
-    phase: 'choose-action',
-    workspace: null,
-  };
+function resolveAuth(effects: WizardEffects): ResolvedAuth {
+  const existing = effects.auth.loadExisting();
+  if (!existing) return { phase: 'choose-action', workspace: null, authState: null };
+  return { phase: 'has-existing', workspace: existing.workspace ?? null, authState: existing };
 }
 
 export type InitialAuth = {
@@ -58,8 +23,8 @@ export type InitialAuth = {
 };
 
 export function useInitialAuth(): InitialAuth {
-  const session = useSession();
-  const [resolved] = useState(() => resolveAuth(session.dryRun));
+  const effects = useWizardEffects();
+  const [resolved] = useState(() => resolveAuth(effects));
 
   useEffect(
     function syncInitialAuthState() {

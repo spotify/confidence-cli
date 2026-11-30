@@ -1,20 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { IdeId } from '@spotify-confidence/shared-kernel';
-import { getIntegration, installPlugin, updatePlugin, track } from '@spotify-confidence/core';
+import { track } from '@spotify-confidence/core';
+import { useLogger } from '../../hooks/useLog.js';
+import { useUnmountSignal } from '../../hooks/useUnmountSignal.js';
+import { useWizardEffects } from '../../hooks/useWizardEffects.js';
+import { failed } from '../../lib/log-messages.js';
+import { ScreenId } from '../../lib/session.js';
 import { $session, store } from '../../store.js';
-import { useInitialDetection } from './useInitialDetection.js';
 import { pluginInstallFailed, pluginIdeRestoredFromConfig } from './telemetry-events.js';
-import { saveIdeToConfig } from '../../lib/ide-config.js';
 
 export type PluginPhase =
-  | 'detecting'
-  | 'restoring'
-  | 'already-installed'
-  | 'choose-ide'
-  | 'installing'
-  | 'updating'
-  | 'done'
-  | 'error';
+  'detecting' | 'already-installed' | 'choose-ide' | 'installing' | 'updating' | 'done' | 'error';
 
 export type PluginInstallState = {
   phase: PluginPhase;
@@ -24,64 +20,67 @@ export type PluginInstallState = {
 };
 
 export function usePluginInstall(): PluginInstallState {
-  const initial = useInitialDetection();
-  const [installPhase, setInstallPhase] = useState<PluginPhase | null>(null);
+  const effects = useWizardEffects();
+  const unmounted = useUnmountSignal();
+  const log = useLogger(ScreenId.InstallPlugins);
+  const [savedIde] = useState(() => $session.get().ide);
+  const [phase, setPhase] = useState<PluginPhase>('detecting');
+  const [detected, setDetected] = useState<IdeId[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  const phase = installPhase ?? initial.phase;
-
-  const selectIde = useCallback(
-    function selectIde(ide: IdeId) {
-      const isDetected = initial.detected.includes(ide);
-
+  const install = useCallback(
+    function install(ide: IdeId, update: boolean) {
       store.setIde(ide);
-      saveIdeToConfig(ide);
-      setInstallPhase(isDetected ? 'updating' : 'installing');
+      effects.plugins.rememberIde(ide);
+      setPhase(update ? 'updating' : 'installing');
 
-      if ($session.get().dryRun) {
-        setTimeout(() => {
-          store.setPluginTargets([ide]);
-          setInstallPhase('done');
-        }, 1000);
-        return;
-      }
-
-      const action = isDetected ? updatePlugin : installPlugin;
-
-      getIntegration(ide)
-        .prepare()
-        .then(() => action(ide, $session.get().projectDir))
+      effects.plugins
+        .install({ ide, projectDir: $session.get().projectDir, update }, unmounted)
         .then(() => {
+          if (unmounted.aborted) return;
           store.setPluginTargets([ide]);
-          setInstallPhase('done');
+          setPhase('done');
         })
         .catch((err) => {
+          if (unmounted.aborted) return;
           setError(err instanceof Error ? err.message : 'Plugin setup failed');
           track(pluginInstallFailed());
-          setInstallPhase('error');
+          setPhase('error');
         });
     },
-    [initial.detected],
+    [effects, unmounted],
   );
 
   useEffect(
-    function autoSelectSavedIde() {
-      if (initial.phase !== 'restoring') return;
-      if (installPhase !== null) return;
+    function detectPlugins() {
+      effects.plugins
+        .detect($session.get().projectDir)
+        .catch((err): IdeId[] => {
+          log(failed('Detect installed plugins', err));
+          return [];
+        })
+        .then(function applyDetection(ides) {
+          if (unmounted.aborted) return;
+          setDetected(ides);
+          if (ides.length > 0) store.setPluginTargets(ides);
 
-      const ide = $session.get().ide;
-      if (!ide) return;
-
-      track(pluginIdeRestoredFromConfig(ide));
-      queueMicrotask(() => selectIde(ide));
+          if (savedIde) {
+            track(pluginIdeRestoredFromConfig(savedIde));
+            install(savedIde, ides.includes(savedIde));
+            return;
+          }
+          setPhase(ides.length > 0 ? 'already-installed' : 'choose-ide');
+        });
     },
-    [initial.phase, installPhase, selectIde],
+    [effects, unmounted, log, savedIde, install],
   );
 
-  return {
-    phase,
-    error,
-    detected: initial.detected,
-    selectIde,
-  };
+  const selectIde = useCallback(
+    function selectIde(ide: IdeId) {
+      install(ide, detected.includes(ide));
+    },
+    [install, detected],
+  );
+
+  return { phase, error, detected, selectIde };
 }

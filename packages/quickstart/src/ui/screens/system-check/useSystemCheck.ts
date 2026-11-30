@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { runAllChecks, type CheckResult } from '@spotify-confidence/core';
-import { useSession, store } from '../../store.js';
-import { useInitialSystemCheck } from './useInitialSystemCheck.js';
+import type { CheckResult } from '@spotify-confidence/core';
+import { useLogger } from '../../hooks/useLog.js';
+import { useUnmountSignal } from '../../hooks/useUnmountSignal.js';
+import { useWizardEffects } from '../../hooks/useWizardEffects.js';
+import { failed } from '../../lib/log-messages.js';
+import { ScreenId } from '../../lib/session.js';
 
 export type SystemCheckState = {
   checks: CheckResult[];
@@ -12,32 +15,34 @@ export type SystemCheckState = {
 };
 
 export function useSystemCheck(): SystemCheckState {
-  const session = useSession();
-  const initial = useInitialSystemCheck();
-  const [checks, setChecks] = useState<CheckResult[]>(initial.checks);
-  const [running, setRunning] = useState(initial.running);
-
-  const applyResults = useCallback(function applyResults(results: CheckResult[]) {
-    setChecks(results);
-    for (const c of results) store.setSystemCheck(c.name, c);
-    setRunning(false);
-  }, []);
+  const effects = useWizardEffects();
+  const unmounted = useUnmountSignal();
+  const log = useLogger(ScreenId.SystemCheck);
+  const [checks, setChecks] = useState<CheckResult[]>([]);
+  const [running, setRunning] = useState(true);
 
   const runChecks = useCallback(
     function runChecks() {
-      runAllChecks()
-        .catch((): CheckResult[] => [{ name: 'System check', found: false }])
-        .then(applyResults);
+      effects
+        .checkSystem()
+        .catch((err): CheckResult[] => {
+          log(failed('Run system checks', err));
+          return [{ name: 'System check', found: false }];
+        })
+        .then(function applyResults(results) {
+          if (unmounted.aborted) return;
+          setChecks(results);
+          setRunning(false);
+        });
     },
-    [applyResults],
+    [effects, unmounted, log],
   );
 
   useEffect(
     function runInitialChecks() {
-      if (session.dryRun) return;
       runChecks();
     },
-    [session.dryRun, runChecks],
+    [runChecks],
   );
 
   function retry() {

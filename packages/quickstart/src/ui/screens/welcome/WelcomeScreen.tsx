@@ -7,7 +7,7 @@ import { findSdk } from '../../lib/sdk-options.js';
 import { useLogger } from '../../hooks/useLog.js';
 import { useQuit } from '../../hooks/useQuit.js';
 import { useNavigation } from '../../hooks/useNavigation.js';
-import { useProjectDetection } from '../../hooks/useProjectDetection.js';
+import { useProjectDetection } from './useProjectDetection.js';
 import { useIsNarrow } from '../../hooks/useIsNarrow.js';
 import { useIsShort } from '../../hooks/useIsShort.js';
 import { useSession } from '../../store.js';

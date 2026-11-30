@@ -5,6 +5,7 @@ import {
   renderScreen,
   createProjectDir,
   mockNextSpawn,
+  createFakeChild,
   ENTER,
   ARROW_DOWN,
   ESCAPE,
@@ -280,6 +281,52 @@ describe('Onboarding flow', () => {
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Project appears to be empty');
       });
+    });
+  });
+
+  describe('when the screen is left mid-onboarding', () => {
+    it('stops the onboarding agent', async () => {
+      // Arrange
+      using _config = createConfigDir();
+      using project = createProjectDir();
+      const child = createFakeChild({ hang: true });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      vi.mocked(crossSpawn).mockImplementationOnce((() => child) as any);
+      const sut = renderApp({ screen: ScreenId.OnboardProject, dir: project.path });
+      await waitFor(() => {
+        expect(sut.lastFrame()).toContain('Start onboarding?');
+      });
+      await act(() => sut.stdin.write(ENTER));
+      await waitFor(() => {
+        expect(sut.lastFrame()).toContain('Setting up your project');
+      });
+
+      // Act
+      sut.unmount();
+
+      // Assert
+      expect(child.kill).toHaveBeenCalled();
+    });
+
+    it('stops the simulated run in dry-run mode', async () => {
+      // Arrange
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+      using project = createProjectDir();
+      const sut = renderApp({ screen: ScreenId.OnboardProject, dir: project.path, dryRun: true });
+      await waitFor(() => {
+        expect(sut.lastFrame()).toContain('Start onboarding?');
+      });
+      await act(() => sut.stdin.write(ENTER));
+      await waitFor(() => {
+        expect(sut.lastFrame()).toContain('Setting up your project');
+      });
+
+      // Act
+      sut.unmount();
+
+      // Assert
+      expect(vi.getTimerCount()).toBe(0);
+      vi.useRealTimers();
     });
   });
 

@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 
-import type { CheckResult } from '@spotify-confidence/core';
 import type {
   AuthState,
   DetectedProvider,
@@ -22,8 +21,6 @@ export type WizardSession = {
   /** When true, the debug log overlay is visible. */
   debug: boolean;
   projectDir: string;
-  /** Keyed by check name. */
-  systemChecks: Record<string, CheckResult>;
   authState: AuthState;
   ide: IdeId | null;
   /** IDEs that received plugin installations during this session. */
@@ -36,8 +33,8 @@ export type WizardSession = {
   onboardingGoals: OnboardingGoal[];
   /** Whether onboarding goals were provided via CLI flags at session creation. */
   goalsPreset: boolean;
-  /** Latest status line emitted by the onboarding process. */
-  onboardingStatus: string;
+  /** How the onboarding step ended; null until it has. */
+  onboardingOutcome: OnboardingOutcome | null;
   /** Relative to the project dir, e.g. "CONFIDENCE_QUICKSTART.md". */
   reportFile: string | null;
   /** Summaries of files created or modified during onboarding. */
@@ -45,6 +42,8 @@ export type WizardSession = {
 };
 
 export type FrameworkSource = 'detected' | 'selected';
+
+export type OnboardingOutcome = 'completed' | 'skipped';
 
 export type DebugEntry = {
   screen: ScreenId;
@@ -82,7 +81,6 @@ export function createSession(opts?: {
     dryRun: opts?.dryRun ?? false,
     debug: opts?.debug ?? false,
     projectDir: opts?.dir ?? process.cwd(),
-    systemChecks: {},
     authState: { status: 'idle' },
     ide: opts?.ide ?? null,
     pluginTargets: [],
@@ -91,7 +89,7 @@ export function createSession(opts?: {
     detectedProviders: [],
     onboardingGoals: opts?.goals ?? [],
     goalsPreset: (opts?.goals?.length ?? 0) > 0,
-    onboardingStatus: '',
+    onboardingOutcome: null,
     reportFile: null,
     codeChanges: [],
   };

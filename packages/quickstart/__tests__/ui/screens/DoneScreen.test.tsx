@@ -10,7 +10,7 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => ({
 }));
 
 describe('DoneScreen', () => {
-  it('renders skipped message when no code changes', async () => {
+  it('renders skipped message when onboarding did not complete', async () => {
     using sut = renderScreen(<DoneScreen />, { screen: ScreenId.Done });
     await waitFor(() => {
       expect(sut.lastFrame()).toContain('Onboarding skipped');
@@ -46,6 +46,7 @@ describe('DoneScreen', () => {
   describe('when code changes are present', () => {
     it('renders completion message and code changes summary', async () => {
       using sut = renderScreen(<DoneScreen />, { screen: ScreenId.Done });
+      store.setOnboardingOutcome('completed');
       store.setCodeChanges(['Added @spotify-confidence/sdk', 'Created confidence.config.ts']);
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Confidence is ready');
@@ -56,6 +57,7 @@ describe('DoneScreen', () => {
 
     it('shows continuation hint without plugins', async () => {
       using sut = renderScreen(<DoneScreen />, { screen: ScreenId.Done, ide: 'claude' });
+      store.setOnboardingOutcome('completed');
       store.setCodeChanges(['Added @spotify-confidence/sdk']);
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Continue working in Claude Code');
@@ -68,6 +70,7 @@ describe('DoneScreen', () => {
         ide: 'claude',
         plugins: ['claude'],
       });
+      store.setOnboardingOutcome('completed');
       store.setCodeChanges(['Added @spotify-confidence/sdk']);
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Confidence skills');
@@ -84,6 +87,7 @@ describe('DoneScreen', () => {
       store.setDetectedProviders([
         { id: 'statsig', name: 'Statsig', skillName: 'migrate-statsig' },
       ]);
+      store.setOnboardingOutcome('completed');
       store.setCodeChanges(['Added @spotify-confidence/sdk']);
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('/migrate-statsig');
@@ -96,6 +100,7 @@ describe('DoneScreen', () => {
         ide: 'claude',
         plugins: ['claude'],
       });
+      store.setOnboardingOutcome('completed');
       store.setCodeChanges(['Added @spotify-confidence/sdk']);
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('slash commands');

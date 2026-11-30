@@ -4,20 +4,26 @@ import { SCREEN_TRANSITIONS } from './screen-transitions.js';
 import { ScreenContainer } from './components/ScreenContainer.js';
 import { createScreens } from './screen-registry.js';
 import { RouterContext } from './hooks/useRouter.js';
+import { EffectsContext } from './hooks/useWizardEffects.js';
 import { useTelemetry } from './hooks/useTelemetry.js';
+import { createEffects } from './lib/effects/index.js';
+import { $session } from './store.js';
 import type { ScreenId } from './lib/session.js';
 
 export function App() {
   const router = useMemo(() => new WizardRouter(SCREEN_TRANSITIONS), []);
   const screens = useMemo(() => createScreens(), []);
+  const effects = useMemo(() => createEffects($session.get().dryRun), []);
 
   const completionFor = useCallback((screen: ScreenId) => screens[screen].completion, [screens]);
 
   useTelemetry(completionFor);
 
   return (
-    <RouterContext.Provider value={router}>
-      <ScreenContainer screens={screens} />
-    </RouterContext.Provider>
+    <EffectsContext.Provider value={effects}>
+      <RouterContext.Provider value={router}>
+        <ScreenContainer screens={screens} />
+      </RouterContext.Provider>
+    </EffectsContext.Provider>
   );
 }

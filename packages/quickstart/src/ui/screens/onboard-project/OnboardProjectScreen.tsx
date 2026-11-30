@@ -9,7 +9,7 @@ import { useAutoAdvance } from '../../hooks/useAutoAdvance.js';
 import { useLogger } from '../../hooks/useLog.js';
 import { useNavigation } from '../../hooks/useNavigation.js';
 import { skipped } from '../../lib/log-messages.js';
-import { $session, useSession } from '../../store.js';
+import { $session, store, useSession } from '../../store.js';
 import { useOnboardingProcess } from './useOnboardingProcess.js';
 import { onboardingCancelled, onboardingCompleted } from './log-messages.js';
 import * as te from './telemetry-events.js';
@@ -43,12 +43,14 @@ export function OnboardProjectScreen() {
     track(te.onboardingCancelled());
     onboarding.cancel();
     log(onboardingCancelled());
+    store.setOnboardingOutcome('skipped');
     navigate.to('next');
   }
 
   function handleSkip() {
     track(te.onboardingSkipped());
     log(skipped());
+    store.setOnboardingOutcome('skipped');
     navigate.to('next');
   }
 
@@ -60,6 +62,7 @@ export function OnboardProjectScreen() {
   function handleConfirmSkip() {
     track(te.onboardingConfirmSkipped());
     log(skipped());
+    store.setOnboardingOutcome('skipped');
     navigate.to('skip');
   }
 

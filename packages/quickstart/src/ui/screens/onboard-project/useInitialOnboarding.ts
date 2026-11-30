@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import { useWizardEffects } from '../../hooks/useWizardEffects.js';
+import type { WizardEffects } from '../../lib/effects/index.js';
+import type { WizardSession } from '../../lib/session.js';
 import { useSession, store } from '../../store.js';
 import type { OnboardingPhase } from './useOnboardingProcess.js';
-import { isDirectoryEmpty } from '@spotify-confidence/core';
-import type { WizardSession } from '../../lib/session.js';
 
 export type InitialOnboarding = {
   phase: OnboardingPhase;
@@ -11,8 +12,9 @@ export type InitialOnboarding = {
 };
 
 export function useInitialOnboarding(): InitialOnboarding {
+  const effects = useWizardEffects();
   const session = useSession();
-  const [resolved] = useState(() => resolveOnboarding(session.dryRun, session));
+  const [resolved] = useState(() => resolveOnboarding(effects, session));
 
   useEffect(
     function syncEmptyProject() {
@@ -29,13 +31,13 @@ type ResolvedOnboarding = InitialOnboarding & {
   directoryEmpty: boolean;
 };
 
-function resolveOnboarding(dryRun: boolean, session: WizardSession): ResolvedOnboarding {
-  const directoryEmpty = !dryRun && isDirectoryEmpty(session.projectDir);
+function resolveOnboarding(effects: WizardEffects, session: WizardSession): ResolvedOnboarding {
+  const directoryEmpty = effects.isProjectEmpty(session.projectDir);
   const needsSdkSelection = directoryEmpty && session.frameworkSource !== 'selected';
 
   return {
     phase: 'confirm',
-    frameworkName: dryRun ? (session.framework ?? 'React') : session.framework,
+    frameworkName: session.framework,
     needsSdkSelection,
     directoryEmpty,
   };

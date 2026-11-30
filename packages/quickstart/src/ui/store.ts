@@ -6,11 +6,12 @@ import type {
   OnboardingGoal,
   DetectedProvider,
 } from '@spotify-confidence/shared-kernel';
-import { readSavedIde, type CheckResult } from '@spotify-confidence/core';
+import { readSavedIde } from '@spotify-confidence/core';
 import {
   type WizardSession,
   type DebugEntry,
   type FrameworkSource,
+  type OnboardingOutcome,
   ScreenId,
   createSession,
 } from './lib/session.js';
@@ -23,10 +24,6 @@ export type StoreOptions = {
 };
 
 export const $session = atom<WizardSession>(createSession());
-
-export function isStaleSession(sessionId: string): boolean {
-  return $session.get().sessionId !== sessionId;
-}
 
 function updateSession(partial: Partial<WizardSession>): void {
   $session.set({ ...$session.get(), ...partial });
@@ -66,14 +63,6 @@ export const store = {
       frameworkSource: source,
     }),
 
-  setSystemCheck: (name: string, result: CheckResult): void =>
-    updateSession({
-      systemChecks: {
-        ...$session.get().systemChecks,
-        [name]: result,
-      },
-    }),
-
   setAuthState: (authState: AuthState): void =>
     updateSession({
       authState,
@@ -109,9 +98,9 @@ export const store = {
       onboardingGoals: goals,
     }),
 
-  setOnboardingStatus: (status: string): void =>
+  setOnboardingOutcome: (outcome: OnboardingOutcome): void =>
     updateSession({
-      onboardingStatus: status,
+      onboardingOutcome: outcome,
     }),
 
   setReportFile: (path: string): void =>
