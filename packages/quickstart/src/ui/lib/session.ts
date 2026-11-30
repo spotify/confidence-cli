@@ -14,11 +14,9 @@ export type WizardSession = {
   framework: string | null;
   frameworkSource: FrameworkSource | null;
   completedScreens: Set<ScreenId>;
-  /** Shown by the debug overlay. */
   debugLog: DebugEntry[];
   /** When true, all side effects (auth, installs, onboarding) are simulated. */
   dryRun: boolean;
-  /** When true, the debug log overlay is visible. */
   debug: boolean;
   projectDir: string;
   authState: AuthState;

@@ -1,14 +1,8 @@
 import { join } from 'node:path';
-import { Box, Text, useApp } from 'ink';
+import { Box, Text } from 'ink';
 import { Colors, HAlign, Icons, VAlign } from '../../styles.js';
 import { PromptPanel } from '../../components/PromptPanel.js';
-import {
-  CONFIDENCE_DASHBOARD_URL,
-  CONFIDENCE_DOCS_URL,
-  getIntegration,
-  launchChatSession,
-  track,
-} from '@spotify-confidence/core';
+import { CONFIDENCE_DASHBOARD_URL, CONFIDENCE_DOCS_URL, track } from '@spotify-confidence/core';
 import { TerminalLink } from '../../components/TerminalLink.js';
 import { useIsNarrow } from '../../hooks/useIsNarrow.js';
 import { useSession, $session } from '../../store.js';
@@ -18,13 +12,13 @@ import { doneOptions } from './actions.js';
 import { useScreenDescription } from './useScreenDescription.js';
 import { useSkippedOnboarding } from './useSkippedOnboarding.js';
 import { useIdeIdName } from './useIdeIdName.js';
-import { ideOrDefault } from '../../lib/ide-config.js';
-import { buildChatPrompt } from './chat-prompt.js';
+import { useQuit } from '../../hooks/useQuit.js';
+import { continueInIde } from './continue-in-ide.js';
 
 const MAX_SHOWN_CHANGES = 5;
 
 export function DoneScreen() {
-  const { exit } = useApp();
+  const quit = useQuit();
   const { reportFile, codeChanges, projectDir } = useSession();
 
   const skipped = useSkippedOnboarding();
@@ -96,27 +90,10 @@ export function DoneScreen() {
         options={doneOptions(ideName)}
         onSelect={(value) => {
           track(doneActionSelected(value));
-          if (value === 'chat') {
-            const s = $session.get();
-            const ide = ideOrDefault(s.ide);
-            launchChatSession({
-              ide,
-              systemPrompt: buildChatPrompt({
-                codeChanges: s.codeChanges,
-                reportFile: s.reportFile,
-                connectedMcps: s.connectedMcps,
-                pluginInstalled: s.pluginTargets.length > 0,
-                skillInvocation: getIntegration(ide).skillInvocation,
-              }),
-              projectDir: s.projectDir,
-              token: s.authState.token,
-            });
-            exit();
-          } else {
-            exit();
-          }
+          if (value === 'chat') continueInIde($session.get());
+          quit();
         }}
-        onCancel={() => exit()}
+        onCancel={() => quit()}
       />
     </Box>
   );
