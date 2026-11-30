@@ -33,7 +33,7 @@ export type WizardSession = {
   goalsPreset: boolean;
   /** How the onboarding step ended; null until it has. */
   onboardingOutcome: OnboardingOutcome | null;
-  /** Relative to the project dir, e.g. "CONFIDENCE_QUICKSTART.md". */
+  /** Relative to the project dir; set to `REPORT_FILENAME` from `@features/onboarding`. */
   reportFile: string | null;
   /** Summaries of files created or modified during onboarding. */
   codeChanges: string[];
