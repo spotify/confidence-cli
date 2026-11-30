@@ -1,4 +1,5 @@
 import { execFile } from '../../../exec/exec.js';
+import { isBinaryMissing } from '../../utils.js';
 import type { McpConnectOpts, McpDisconnectOpts } from '../../types.js';
 import { getMcpServer, mcpServerHeaders } from '../../mcp/servers.js';
 import { writeMcpEntry, removeMcpEntry } from './config.js';
@@ -14,8 +15,9 @@ export async function connectMcpServer(opts: McpConnectOpts): Promise<void> {
 
   try {
     await execFile('cursor', ['agent', 'mcp', 'enable', opts.serverName]);
-  } catch {
+  } catch (err) {
     // `cursor` CLI is not always installed; config files were already written above
+    if (!isBinaryMissing(err)) throw err;
   }
 }
 

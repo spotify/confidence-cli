@@ -1,4 +1,4 @@
-import { realpathSync, readFileSync } from 'node:fs';
+import { existsSync, realpathSync, readFileSync } from 'node:fs';
 import { normalize } from 'node:path';
 import { parseBearerToken } from '../../../auth/bearer.js';
 import { resolveGitRoot } from '../../../system/fs.js';
@@ -21,20 +21,18 @@ function normalizedProjects(config: ClaudeGlobalConfig): Record<string, ClaudePr
 }
 
 function readProjectMcpServers(projectDir: string): Record<string, McpServerEntry> {
-  try {
-    const resolved = realpathSync(projectDir);
-    const config = JSON.parse(readFileSync(globalConfigPath(), 'utf-8')) as ClaudeGlobalConfig;
-    const projects = normalizedProjects(config);
+  const configPath = globalConfigPath();
+  if (!existsSync(configPath)) return {};
 
-    const byResolved =
-      projects[resolved]?.mcpServers ?? projects[normalize(projectDir)]?.mcpServers;
-    if (byResolved) return byResolved;
+  const config = JSON.parse(readFileSync(configPath, 'utf-8')) as ClaudeGlobalConfig;
+  const projects = normalizedProjects(config);
+  const resolved = realpathSync(projectDir);
 
-    const gitRoot = resolveGitRoot(resolved);
-    return (gitRoot ? projects[gitRoot]?.mcpServers : undefined) ?? {};
-  } catch {
-    return {};
-  }
+  const byResolved = projects[resolved]?.mcpServers ?? projects[normalize(projectDir)]?.mcpServers;
+  if (byResolved) return byResolved;
+
+  const gitRoot = resolveGitRoot(resolved);
+  return (gitRoot ? projects[gitRoot]?.mcpServers : undefined) ?? {};
 }
 
 function getLocalScopeMcpNames(projectDir: string): string[] {

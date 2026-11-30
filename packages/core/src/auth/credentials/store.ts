@@ -28,16 +28,13 @@ export function writeCredentials(creds: Credentials, profile?: string): void {
 export function clearTokens(profile?: string): void {
   const path = credentialsPath(profile);
   if (!existsSync(path)) return;
+  unlinkSync(path);
+  if (!profile) return;
+
   try {
-    unlinkSync(path);
-    if (profile) {
-      try {
-        rmdirSync(join(path, '..'));
-      } catch {
-        // A profile dir with other files in it is left in place
-      }
-    }
-  } catch {
-    // best-effort
+    rmdirSync(join(path, '..'));
+  } catch (err) {
+    // A profile dir with other files in it is left in place
+    if ((err as NodeJS.ErrnoException).code !== 'ENOTEMPTY') throw err;
   }
 }
