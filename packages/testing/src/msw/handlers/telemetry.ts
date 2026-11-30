@@ -5,9 +5,10 @@ import {
   TELEMETRY_PUBLISH_PATH,
   type Region,
 } from '@spotify-confidence/shared-kernel';
+import { TELEMETRY_KEY_BODY } from '../../internal/responses.js';
 
 export const telemetryHandlers = [
-  http.post(TELEMETRY_KEY_URL, () => HttpResponse.json({ clientSecret: 'test-telemetry-key' })),
+  http.post(TELEMETRY_KEY_URL, () => HttpResponse.json(TELEMETRY_KEY_BODY)),
 ];
 
 /**
