@@ -97,8 +97,8 @@ describe('credentialsPath', () => {
     expect(() => credentialsPath('MyProfile')).toThrow(/Only lowercase letters/);
   });
 
-  it('rejects empty profile names', () => {
-    expect(() => credentialsPath('')).not.toThrow();
+  it('treats an empty profile name as the default profile', () => {
+    expect(credentialsPath('')).toBe(credentialsPath());
   });
 
   it('accepts valid profile names', () => {
