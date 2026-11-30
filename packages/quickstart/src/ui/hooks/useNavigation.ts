@@ -3,13 +3,13 @@ import type { EventsFor } from '../screen-transitions.js';
 import { useRouter } from './useRouter.js';
 import type { ScreenId } from '../lib/session.js';
 
-export function useNavigation<S extends ScreenId>(_screen: S) {
+export function useNavigation<S extends ScreenId>(screen: S) {
   const router = useRouter();
   return useMemo(
     () => ({
-      to: (event: EventsFor<S>) => router.to(event),
-      back: () => router.back(),
+      to: (event: EventsFor<S>) => router.to(screen, event),
+      back: () => router.back(screen),
     }),
-    [router],
+    [router, screen],
   );
 }
