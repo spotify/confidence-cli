@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 
+import '@spotify-confidence/core/prelude';
+
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
 import { APP_NAME, CLI_VERSION } from '@meta';
-import { flushTelemetry, telemetryMiddleware } from '@utils/index.js';
+import { debugMiddleware, flushTelemetry, telemetryMiddleware } from '@utils/index.js';
 import {
   loginCommand,
   logoutCommand,
@@ -35,43 +37,31 @@ const cli = yargs(hideBin(process.argv))
     choices: ['json', 'table', 'plain'] as const,
     describe: 'Output format',
   })
-  .option('project', {
-    type: 'string',
-    describe: 'Override project (from config)',
-    hidden: true,
-  })
-  .option('environment', {
-    type: 'string',
-    describe: 'Override environment (from config)',
-    hidden: true,
-  })
   .option('profile', {
     type: 'string',
     describe: 'Use named auth profile',
   })
-  .option('no-color', {
+  .option('color', {
     type: 'boolean',
-    default: false,
-    describe: 'Disable colors',
-    hidden: true,
+    default: true,
+    describe: 'Enable colors (use --no-color to disable)',
   })
   .option('dry-run', {
     type: 'boolean',
     default: false,
     describe: 'Preview without executing',
-    hidden: true,
   })
   .option('debug', {
     type: 'boolean',
     default: false,
     describe: 'Verbose/diagnostic output',
-    hidden: true,
   })
   .option('telemetry', {
     type: 'boolean',
     default: true,
     describe: 'Collect anonymous usage telemetry (disable with --no-telemetry)',
   })
+  .middleware(debugMiddleware)
   .middleware(telemetryMiddleware)
   .command(loginCommand)
   .command(logoutCommand)

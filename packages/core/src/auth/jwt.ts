@@ -1,10 +1,14 @@
 import { JWT_CLAIMS, type Region } from '@spotify-confidence/shared-kernel';
+import { MALFORMED_TOKEN_ERR } from './authenticate/constants.js';
 
 export function decodeJwtPayload(token: string): Record<string, unknown> {
-  const parts = token.split('.');
-  if (parts.length < 2) throw new Error('Invalid JWT');
-  const payload = Buffer.from(parts[1], 'base64url').toString('utf-8');
-  return JSON.parse(payload) as Record<string, unknown>;
+  try {
+    const parts = token.split('.');
+    const payload = Buffer.from(parts[1], 'base64url').toString('utf-8');
+    return JSON.parse(payload) as Record<string, unknown>;
+  } catch {
+    throw new Error('Invalid JWT', { cause: MALFORMED_TOKEN_ERR });
+  }
 }
 
 export function extractRegion(token: string): Region {
@@ -21,22 +25,17 @@ export function extractOrganization(token: string): string | undefined {
   return organization ?? undefined;
 }
 
-export function validateToken(token: string): {
-  valid: boolean;
-  region?: Region;
-  workspace?: string;
-} {
+export function extractWorkspace(token: string): string | undefined {
+  const payload = decodeJwtPayload(token);
+  return (payload[JWT_CLAIMS.accountName] as string) ?? (payload.email as string) ?? undefined;
+}
+
+export function isValidToken(token: string): boolean {
   try {
     const payload = decodeJwtPayload(token);
     const exp = payload.exp as number | undefined;
-    if (exp && Date.now() / 1000 > exp) {
-      return { valid: false };
-    }
-    const region = extractRegion(token);
-    const workspace =
-      (payload[JWT_CLAIMS.accountName] as string) ?? (payload.email as string) ?? undefined;
-    return { valid: true, region, workspace };
+    return !exp || Date.now() / 1000 <= exp;
   } catch {
-    return { valid: false };
+    return false;
   }
 }

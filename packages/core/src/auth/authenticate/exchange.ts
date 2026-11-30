@@ -1,5 +1,5 @@
 import { AUTH_AUDIENCE, AUTH_TOKEN_PATH } from '@spotify-confidence/shared-kernel';
-import { AUTH_BASE_URL, AUTH_SCOPE } from './constants.js';
+import { AUTH_BASE_URL, AUTH_SCOPE, SESSION_EXPIRED_ERR } from './constants.js';
 
 export type TokenResponse = {
   access_token: string;
@@ -49,7 +49,7 @@ export async function refreshTokens(opts: {
   );
 
   if (!response.ok) {
-    throw new Error('Session expired');
+    throw new Error('Session expired', { cause: SESSION_EXPIRED_ERR });
   }
 
   return (await response.json()) as TokenResponse;

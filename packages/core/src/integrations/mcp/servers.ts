@@ -1,6 +1,6 @@
 import { MCP_BASE_URL as DEFAULT_MCP_BASE_URL } from '@spotify-confidence/shared-kernel';
 import { bearerAuthorization } from '../../auth/bearer.js';
-import { validateToken } from '../../auth/jwt.js';
+import { isValidToken } from '../../auth/jwt.js';
 import { env } from '../../system/env.js';
 
 const MCP_BASE_URL = env('CONFIDENCE_MCP_URL', DEFAULT_MCP_BASE_URL);
@@ -66,8 +66,7 @@ export async function verifyMcpServer(
   opts?: McpVerifyOpts,
 ): Promise<McpServerStatus> {
   if (opts?.authToken) {
-    const { valid } = validateToken(opts.authToken);
-    if (!valid) return 'auth-expired';
+    if (!isValidToken(opts.authToken)) return 'auth-expired';
   }
 
   const server = MCP_SERVERS[serverName];
