@@ -1,22 +1,21 @@
-import { ensureJsonString, validateJsonString } from '@spotify-confidence/core';
-import { createWarehouse } from './api.js';
 import { printMcpResult } from '@output/index.js';
 import { withCrossCutting } from '@composition';
-import { dryRunGuard, requireKeys } from '@utils/index.js';
-import { resolveInput } from '@input/index.js';
-import type { WarehouseTypeParams } from './types.js';
-import { validateWarehouseType } from './utils.js';
+import { dryRunGuard } from '@utils/index.js';
+import { callWarehouseConfigTool, type WarehouseConfigTool } from './api.js';
+import { resolveWarehouseConfig } from './utils.js';
 
-export const createWarehouseCmd = withCrossCutting(async function createWarehouseCmd(argv, token) {
-  const params = resolveInput<WarehouseTypeParams>(argv, ['warehouse-type', 'config-json']);
-  requireKeys(params, ['warehouse-type', 'config-json']);
+function createWithConfig(tool: Exclude<WarehouseConfigTool, 'validateWarehouseConfig'>) {
+  const named = {
+    async [tool](argv: Record<string, unknown>, token: string) {
+      const config = resolveWarehouseConfig(argv);
+      if (dryRunGuard(argv, config)) return;
 
-  const warehouseType = validateWarehouseType(params['warehouse-type']);
-  const configJson = validateJsonString(ensureJsonString(params['config-json']));
+      printMcpResult(await callWarehouseConfigTool(token, tool, config), argv);
+    },
+  };
+  return withCrossCutting(named[tool]);
+}
 
-  if (dryRunGuard(argv, { warehouseType, configJson })) return;
-
-  const result = await createWarehouse(token, warehouseType, configJson);
-
-  printMcpResult(result, argv);
-});
+export const createWarehouseCmd = createWithConfig('createWarehouse');
+export const createFlagAppliedConnectionCmd = createWithConfig('createFlagAppliedConnection');
+export const createEventConnectionCmd = createWithConfig('createEventConnection');
