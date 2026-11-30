@@ -24,7 +24,7 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => {
 const REACT_FRAMEWORK: FrameworkConfig = {
   id: 'react',
   name: 'React',
-  docsUrl: 'https://confidence.spotify.com/docs/sdk/react',
+  docsUrl: 'https://confidence.spotify.com/docs/sdks/client/javascript',
   sdkPackage: '@spotify-confidence/sdk',
   detect: async () => true,
 };
@@ -32,7 +32,7 @@ const REACT_FRAMEWORK: FrameworkConfig = {
 const PYTHON_FRAMEWORK: FrameworkConfig = {
   id: 'python',
   name: 'Python',
-  docsUrl: 'https://confidence.spotify.com/docs/sdk/python',
+  docsUrl: 'https://confidence.spotify.com/docs/sdks/server/python',
   sdkPackage: 'spotify-confidence-sdk',
   detect: async () => true,
 };

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 export const goFramework: FrameworkConfig = {
   id: 'go',
   name: 'Go',
-  docsUrl: docsUrl('sdk/go'),
+  docsUrl: docsUrl('sdks/server/go'),
   sdkPackage: 'github.com/spotify/confidence-sdk-go',
   detect: async (dir) => {
     return existsSync(join(dir, 'go.mod'));

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 export const kotlinFramework: FrameworkConfig = {
   id: 'kotlin',
   name: 'Android (Kotlin)',
-  docsUrl: docsUrl('sdk/android'),
+  docsUrl: docsUrl('sdks/client/android'),
   sdkPackage: 'com.spotify.confidence:openfeature-provider-android',
   detect: async (dir) => {
     const hasGradle =

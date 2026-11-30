@@ -6,7 +6,7 @@ import { join } from 'node:path';
 export const pythonFramework: FrameworkConfig = {
   id: 'python',
   name: 'Python',
-  docsUrl: docsUrl('sdk/python'),
+  docsUrl: docsUrl('sdks/server/python'),
   sdkPackage: 'spotify-confidence-sdk',
   detect: async (dir) => {
     return (
