@@ -88,6 +88,8 @@ export function authenticate(opts: {
       const error = url.searchParams.get('error');
 
       if (error || !code) {
+        // A remembered organization can be stale (user removed, org renamed). Auth0's error
+        // code for that is not documented as stable, so any failure retries once without it.
         if (organization && !retriedWithoutOrganization) {
           retriedWithoutOrganization = true;
           res.writeHead(302, { Location: buildAuthUrl({ clientId, challenge, redirectUri }) });
