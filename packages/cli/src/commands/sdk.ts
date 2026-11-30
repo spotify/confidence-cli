@@ -25,5 +25,5 @@ export const sdkCommand = {
       .demandCommand(1, 'Run "confidence sdk --help" to see available actions.')
       .strict();
   },
-  handler() {},
+  handler: noop,
 };

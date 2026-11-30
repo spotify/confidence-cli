@@ -5,13 +5,13 @@ import {
   extractWorkspace,
 } from '@spotify-confidence/core';
 import { print, extractFlags } from '@output/index.js';
-import { requireAuth, stringArg } from '@utils/index.js';
+import { requireAuth, safely } from '@utils/index.js';
 
 export const whoamiCommand = {
   command: 'whoami',
   describe: 'Show current user, org, region, and token expiry',
-  async handler(argv: Record<string, unknown>) {
-    const profile = stringArg(argv, 'profile');
+  handler: safely(async function whoami(argv) {
+    const profile = argv.profile as string | undefined;
     const token = await requireAuth(profile);
     if (!token) return;
 
@@ -28,5 +28,5 @@ export const whoamiCommand = {
       },
       flags: extractFlags(argv),
     });
-  },
+  }),
 };

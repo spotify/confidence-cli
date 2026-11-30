@@ -1,13 +1,13 @@
 import { getIntegration, hasSkills } from '@spotify-confidence/core';
 import { markFailed } from '@output/index.js';
-import { resolveProjectDir, stringArg, tryResolveAuth } from '@utils/index.js';
+import { resolveProjectDir, tryResolveAuth } from '@utils/index.js';
 import { resolveIde } from './resolve-ide.js';
 
 export async function launchSkillChat(
   argv: Record<string, unknown>,
   userPrompt: string,
 ): Promise<void> {
-  const ideId = await resolveIde(stringArg(argv, 'ide'));
+  const ideId = await resolveIde(argv.ide as string | undefined);
   const projectDir = resolveProjectDir(argv);
   const integration = getIntegration(ideId);
 
@@ -29,7 +29,7 @@ export async function launchSkillChat(
     return;
   }
 
-  const token = await tryResolveAuth(stringArg(argv, 'profile'));
+  const token = await tryResolveAuth(argv.profile as string | undefined);
   if (!token) return;
 
   integration.launchChat({ userPrompt, cwd: projectDir, token });

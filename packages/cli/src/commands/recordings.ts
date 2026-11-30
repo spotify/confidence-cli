@@ -1,3 +1,4 @@
+import { noop } from '@spotify-confidence/shared-kernel';
 import type { Argv } from 'yargs';
 import { QUICKSTART_BUILDER, launchQuickstart } from '@features/quickstart/index.js';
 import {
@@ -192,5 +193,5 @@ export const recordingsCommand = {
       )
       .strict();
   },
-  handler() {},
+  handler: noop,
 };

@@ -38,7 +38,7 @@ export const configCommand = {
       )
       .strict();
   },
-  handler() {},
+  handler: noop,
 };
 
 async function setCmd(argv: Record<string, unknown>): Promise<void> {

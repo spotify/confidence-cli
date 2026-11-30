@@ -5,7 +5,7 @@ import { withCrossCutting } from '@composition';
 import { unwrapApiResult } from '@network/index.js';
 import { dryRunGuard } from '@utils/index.js';
 import { resolveInput } from '@input/index.js';
-import { flagKey, flagStatus, shortName } from './format.js';
+import { flagKey, flagStatus, shortName, variantResourceName } from './format.js';
 
 export const updateFlagCmd = withCrossCutting(async function updateFlagCmd(argv, token) {
   const key = argv['flag-key'] as string;
@@ -22,7 +22,7 @@ export const updateFlagCmd = withCrossCutting(async function updateFlagCmd(argv,
     const existingNames = new Set(existingVariants.map((v) => shortName(v.name)));
     const newVariants = addVariants
       .filter((v) => !existingNames.has(v))
-      .map((v) => ({ name: `flags/${key}/variants/${v}` }));
+      .map((v) => ({ name: variantResourceName(key, v) }));
     body.variants = [...existingVariants, ...newVariants];
   }
 
