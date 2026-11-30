@@ -16,7 +16,6 @@ export { isWindows } from './platform.js';
 export {
   ONBOARDING_GOALS,
   ONBOARDING_FEATURES,
-  FEATURE_TO_GOAL,
   getGoal,
   goalsFromFeatures,
   type GoalDescriptor,

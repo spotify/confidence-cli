@@ -52,7 +52,7 @@ export const ONBOARDING_FEATURES: readonly OnboardingFeature[] = ONBOARDING_GOAL
   (g) => g.feature,
 );
 
-export const FEATURE_TO_GOAL = Object.fromEntries(
+const FEATURE_TO_GOAL = Object.fromEntries(
   ONBOARDING_GOALS.map((g) => [g.feature, g.id]),
 ) as Record<OnboardingFeature, OnboardingGoal>;
 
