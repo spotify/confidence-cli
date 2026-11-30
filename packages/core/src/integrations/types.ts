@@ -4,9 +4,6 @@ import type { McpServerName, McpStatusMap } from './mcp/servers.js';
 
 export type McpConnectOpts = {
   serverName: McpServerName;
-  serverUrl: string;
-  serverType: string;
-  serverHeaders: Record<string, string>;
   projectDir: string;
   accessToken?: string;
 };

@@ -1,6 +1,6 @@
 import type { Argv } from 'yargs';
 import { noop } from '@spotify-confidence/shared-kernel';
-import { getAvailableMcpServers, type McpServerStatus } from '@spotify-confidence/core';
+import { getMcpServers, type McpServerStatus } from '@spotify-confidence/core';
 import { print, extractFlags } from '@output/index.js';
 import { resolveIde } from '@features/ide/index.js';
 import {
@@ -48,7 +48,7 @@ export const mcpCommand = {
 };
 
 function serverNames(): string[] {
-  return getAvailableMcpServers().map((s) => s.name);
+  return getMcpServers().map((s) => s.name);
 }
 
 async function installCmd(argv: Record<string, unknown>): Promise<void> {
@@ -82,7 +82,7 @@ async function statusCmd(argv: Record<string, unknown>): Promise<void> {
 
 function listCmd(argv: Record<string, unknown>): void {
   print({
-    data: getAvailableMcpServers().map((s) => ({ name: s.name, url: s.url })),
+    data: getMcpServers().map((s) => ({ name: s.name, url: s.url })),
     columns: [
       { key: 'name', header: 'Server', width: 20 },
       { key: 'url', header: 'URL' },

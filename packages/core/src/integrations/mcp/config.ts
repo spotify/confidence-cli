@@ -1,14 +1,13 @@
 import { parseBearerToken } from '../../auth/bearer.js';
 import { readJsonConfig } from '../json-config.js';
-import { MCP_SERVERS, type McpServerName } from './servers.js';
+import { MCP_SERVER_NAMES, type McpServerName } from './servers.js';
 
 type McpJsonConfig = {
   mcpServers?: Record<string, { headers?: Record<string, string> }>;
 };
 
 export function onlyKnownServerNames(names: string[]): McpServerName[] {
-  const known = Object.keys(MCP_SERVERS) as McpServerName[];
-  return known.filter((name) => names.includes(name));
+  return MCP_SERVER_NAMES.filter((name) => names.includes(name));
 }
 
 export function getRegisteredMcpNames(configPath: string): McpServerName[] {

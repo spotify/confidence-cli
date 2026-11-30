@@ -1,5 +1,7 @@
+import type { McpServerName } from '../integrations/mcp/servers.js';
+
 export type McpClientOptions = {
-  serverUrl: string;
+  server: McpServerName;
   token: string;
   clientVersion?: string;
 };

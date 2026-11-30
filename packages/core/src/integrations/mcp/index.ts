@@ -3,9 +3,10 @@ export {
   type McpServerName,
   type McpServerStatus,
   type McpStatusMap,
-  MCP_SERVERS,
+  MCP_SERVER_NAMES,
   allServersConnected,
-  getAvailableMcpServers,
+  getMcpServer,
+  getMcpServers,
   verifyMcpServer,
 } from './servers.js';
 export { loadMcpPreference, persistMcpPreference, clearMcpPreference } from './preference.js';

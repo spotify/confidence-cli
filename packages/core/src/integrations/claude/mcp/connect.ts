@@ -1,6 +1,6 @@
 import { execFile } from '../../../exec/exec.js';
 import type { McpConnectOpts, McpDisconnectOpts } from '../../types.js';
-import { mcpServerHeaders } from '../../mcp/headers.js';
+import { getMcpServer, mcpServerHeaders } from '../../mcp/servers.js';
 import { allowMcpToolsInSettings, removeMcpToolsFromSettings } from './settings.js';
 
 export async function connectMcpServer(opts: McpConnectOpts): Promise<void> {
@@ -23,10 +23,10 @@ async function registerServer(opts: McpConnectOpts): Promise<void> {
     '--scope',
     'local',
     opts.serverName,
-    opts.serverUrl,
+    getMcpServer(opts.serverName).url,
   ];
 
-  for (const [key, value] of Object.entries(mcpServerHeaders(opts))) {
+  for (const [key, value] of Object.entries(mcpServerHeaders(opts.serverName, opts.accessToken))) {
     args.push('--header', `${key}: ${value}`);
   }
 

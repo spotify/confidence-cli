@@ -1,12 +1,13 @@
 import { execFile } from '../../../exec/exec.js';
 import type { McpConnectOpts, McpDisconnectOpts } from '../../types.js';
-import { mcpServerHeaders } from '../../mcp/headers.js';
+import { getMcpServer, mcpServerHeaders } from '../../mcp/servers.js';
 import { writeMcpEntry, removeMcpEntry } from './config.js';
 import { writeCliPermission, removeCliPermission } from './permissions.js';
 import { cliConfigPath, globalConfigPath } from '../paths.js';
 
 export async function connectMcpServer(opts: McpConnectOpts): Promise<void> {
-  const entry = { type: opts.serverType, url: opts.serverUrl, headers: mcpServerHeaders(opts) };
+  const { type, url } = getMcpServer(opts.serverName);
+  const entry = { type, url, headers: mcpServerHeaders(opts.serverName, opts.accessToken) };
 
   writeMcpEntry(globalConfigPath(), opts.serverName, entry);
   writeCliPermission(cliConfigPath(opts.projectDir), opts.serverName);

@@ -4,11 +4,11 @@ import {
   type McpServerName,
   type McpServerStatus,
   allServersConnected,
-  getAvailableMcpServers,
+  getMcpServers,
   verifyMcpServer,
   loadMcpPreference,
   persistMcpPreference,
-  MCP_SERVERS,
+  getMcpServer,
   getIntegration,
   isValidToken,
 } from '@spotify-confidence/core';
@@ -31,7 +31,7 @@ export type McpPhase =
 export type McpConnectState = {
   phase: McpPhase;
   serverStatuses: Record<string, McpServerStatus>;
-  available: ReturnType<typeof getAvailableMcpServers>;
+  available: McpServer[];
   connectedNames: string[];
   connect: (value: string) => void;
   skip: () => void;
@@ -45,7 +45,7 @@ export function useMcpConnect(): McpConnectState {
   const initial = useInitialMcpDetection();
   const [phase, setPhase] = useState<McpPhase>(initial.phase);
   const [serverStatuses, setServerStatuses] = useState<Record<string, McpServerStatus>>({});
-  const available = useMemo(() => getAvailableMcpServers(), []);
+  const available = useMemo(() => getMcpServers(), []);
 
   const connectedNames = useMemo(
     () =>
@@ -86,20 +86,16 @@ export function useMcpConnect(): McpConnectState {
       token?: string,
     ): Promise<Record<string, McpServerStatus>> {
       for (const name of names) {
-        const server = MCP_SERVERS[name];
         try {
           await integration.connectMcpServer({
             serverName: name,
-            serverUrl: server.url,
-            serverType: server.type,
-            serverHeaders: { ...server.headers },
             projectDir,
             accessToken: token,
           });
         } catch {
           // Registration failed — verification will catch this
         }
-        log(mcpRegistered({ name, url: server.url, ide }));
+        log(mcpRegistered({ name, url: getMcpServer(name).url, ide }));
       }
 
       const results = await Promise.all(
