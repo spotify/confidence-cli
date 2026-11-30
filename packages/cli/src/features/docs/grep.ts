@@ -1,4 +1,4 @@
-import { grepDocumentation } from '@network/index.js';
+import { grepDocumentation } from './api.js';
 import { printMcpResult, withSpinner } from '@output/index.js';
 import { withCrossCutting } from '@composition';
 

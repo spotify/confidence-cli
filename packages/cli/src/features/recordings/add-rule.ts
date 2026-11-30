@@ -1,4 +1,4 @@
-import { addRecordingRule } from '@network/index.js';
+import { addRecordingRule } from './api.js';
 import { printMcpResult } from '@output/index.js';
 import { withCrossCutting } from '@composition';
 import { dryRunGuard, requireKeys, validateRange } from '@utils/index.js';

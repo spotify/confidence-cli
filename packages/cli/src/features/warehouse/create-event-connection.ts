@@ -1,5 +1,5 @@
 import { ensureJsonString, validateJsonString } from '@spotify-confidence/core';
-import { createEventConnection } from '@network/index.js';
+import { createEventConnection } from './api.js';
 import { printMcpResult } from '@output/index.js';
 import { withCrossCutting } from '@composition';
 import { dryRunGuard, requireKeys } from '@utils/index.js';

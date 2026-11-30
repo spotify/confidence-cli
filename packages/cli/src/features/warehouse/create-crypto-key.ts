@@ -1,4 +1,4 @@
-import { createCryptoKey } from '@network/index.js';
+import { createCryptoKey } from './api.js';
 import { printMcpResult } from '@output/index.js';
 import { withCrossCutting } from '@composition';
 import { dryRunGuard, requireKeys } from '@utils/index.js';

@@ -1,5 +1,5 @@
 import type { JsonObject } from '@spotify-confidence/shared-kernel';
-import { getFlag, updateFlag } from '@network/index.js';
+import { getFlag, updateFlag } from './api.js';
 import { extractFlags, fail, print } from '@output/index.js';
 import { withCrossCutting } from '@composition';
 import { dryRunGuard } from '@utils/index.js';

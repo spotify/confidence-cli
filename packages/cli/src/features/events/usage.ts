@@ -1,5 +1,5 @@
 import { isDefined } from '@spotify-confidence/shared-kernel';
-import { queryEventsUsage } from '@network/index.js';
+import { queryEventsUsage } from './api.js';
 import { printMcpResult } from '@output/index.js';
 import { withCrossCutting } from '@composition';
 

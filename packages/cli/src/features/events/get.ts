@@ -1,4 +1,4 @@
-import { getEventDefinition } from '@network/index.js';
+import { getEventDefinition } from './api.js';
 import { printMcpResult } from '@output/index.js';
 import { withCrossCutting } from '@composition';
 

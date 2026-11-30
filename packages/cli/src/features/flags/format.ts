@@ -1,5 +1,5 @@
 import { print, type Column, type FormatFlags } from '@output/index.js';
-import type { FlagResource, FlagRule } from '@network/index.js';
+import type { FlagResource, FlagRule } from './api.js';
 
 export function flagStatus(flag: { archived?: boolean; enabled?: boolean }): string {
   if (flag.archived) return 'archived';

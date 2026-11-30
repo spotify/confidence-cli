@@ -1,4 +1,4 @@
-import { searchDocumentation } from '@network/index.js';
+import { searchDocumentation } from './api.js';
 import { printMcpResult, withSpinner } from '@output/index.js';
 import { withCrossCutting } from '@composition';
 

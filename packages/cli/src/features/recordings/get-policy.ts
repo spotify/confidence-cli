@@ -1,4 +1,4 @@
-import { getRecordingPolicy } from '@network/index.js';
+import { getRecordingPolicy } from './api.js';
 import { extractFlags, isJsonOutput, message, parseMcpJson, print } from '@output/index.js';
 import { withCrossCutting } from '@composition';
 

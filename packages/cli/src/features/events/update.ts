@@ -1,4 +1,4 @@
-import { updateEventDefinition } from '@network/index.js';
+import { updateEventDefinition } from './api.js';
 import { printMcpResult } from '@output/index.js';
 import { withCrossCutting } from '@composition';
 import { dryRunGuard } from '@utils/index.js';

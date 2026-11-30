@@ -1,4 +1,4 @@
-import { listFlags } from '@network/index.js';
+import { listFlags } from './api.js';
 import { extractFlags, fail, print } from '@output/index.js';
 import { withCrossCutting } from '@composition';
 import { flagKey, flagStatus } from './format.js';

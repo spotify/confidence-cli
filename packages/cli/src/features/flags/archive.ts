@@ -1,4 +1,4 @@
-import { archiveFlag } from '@network/index.js';
+import { archiveFlag } from './api.js';
 import { confirmOrForce, fail, message } from '@output/index.js';
 import { withCrossCutting } from '@composition';
 import { dryRunGuard } from '@utils/index.js';

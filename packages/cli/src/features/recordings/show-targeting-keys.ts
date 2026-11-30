@@ -1,4 +1,4 @@
-import { getContextSchema } from '@network/index.js';
+import { getContextSchema } from './api.js';
 import { extractFlags, parseMcpJson, print } from '@output/index.js';
 import { withCrossCutting } from '@composition';
 

@@ -1,5 +1,5 @@
 import { extractText } from '@spotify-confidence/core';
-import { deleteEventDefinition } from '@network/index.js';
+import { deleteEventDefinition } from './api.js';
 import { confirmOrForce, message } from '@output/index.js';
 import { withCrossCutting } from '@composition';
 import { dryRunGuard } from '@utils/index.js';

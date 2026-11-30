@@ -1,4 +1,4 @@
-import { getFlag, addTargetingRule } from '@network/index.js';
+import { getFlag, addTargetingRule } from './api.js';
 import { extractFlags, fail, printMcpResult } from '@output/index.js';
 import { withCrossCutting } from '@composition';
 import { dryRunGuard, validateAllocations } from '@utils/index.js';

@@ -1,6 +1,6 @@
 import { requireKeys } from '@utils/index.js';
 import { ensureJsonString, validateJsonString } from '@spotify-confidence/core';
-import { validateWarehouseConfig } from '@network/index.js';
+import { validateWarehouseConfig } from './api.js';
 import { extractFlags, fail, isJsonOutput, message, parseMcpJson, print } from '@output/index.js';
 import { withCrossCutting } from '@composition';
 import { resolveInput } from '@input/index.js';

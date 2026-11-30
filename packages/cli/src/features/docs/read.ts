@@ -1,5 +1,5 @@
 import { CONFIDENCE_DOCS_URL } from '@spotify-confidence/core';
-import { getFullSource } from '@network/index.js';
+import { getFullSource } from './api.js';
 import { printMcpResult, withSpinner } from '@output/index.js';
 import { withCrossCutting } from '@composition';
 
