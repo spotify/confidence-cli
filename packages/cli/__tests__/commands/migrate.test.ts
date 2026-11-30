@@ -1,8 +1,7 @@
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { migrateCommand } from '@commands/migrate.js';
 import { captureOutput } from '../helpers/capture.js';
 import { createMockIntegration } from '../helpers/mock-integration.js';
-import { createRunner } from '../helpers/run-command.js';
+import { runCli as run } from '../helpers/run-command.js';
 
 const mockIntegration = createMockIntegration({
   detectPlugin: vi.fn().mockResolvedValue(true),
@@ -41,8 +40,6 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => {
 beforeEach(() => {
   vi.clearAllMocks();
 });
-
-const run = createRunner(migrateCommand);
 
 describe('migrate detect', () => {
   it('outputs detected providers as JSON', async () => {

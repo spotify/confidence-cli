@@ -1,25 +1,17 @@
+import { mcpJson, mcpText, mcpToolCalls, mcpToolReturns } from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { createProjectDir, writeJsonFile } from '@spotify-confidence/testing/scaffold';
-import { warehouseCommand } from '@commands/warehouse.js';
 import { captureOutput } from '../helpers/capture.js';
-import { mockMcpCallTool } from '../helpers/mock-mcp.js';
-import { textResult, jsonResult } from '../helpers/mcp-result.js';
+import { expectToolCall } from '../helpers/mcp-calls.js';
 import { itRequiresLogin } from '../helpers/requires-login.js';
-import { createRunner } from '../helpers/run-command.js';
-
-vi.mock('@spotify-confidence/core', async (importOriginal) => {
-  const { mockCoreMcp } = await import('../helpers/mock-mcp.js');
-  return mockCoreMcp(importOriginal);
-});
-
-const run = createRunner(warehouseCommand);
+import { runCli as run } from '../helpers/run-command.js';
 
 describe('warehouse validate', () => {
   it('shows validation results as table', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(
-      jsonResult({
+    mcpToolReturns(
+      mcpJson({
         successful: true,
         validation: [
           { key: 'CONNECTION', description: 'Can connect', success: true },
@@ -47,8 +39,8 @@ describe('warehouse validate', () => {
   it('reports failures with non-zero exit code', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(
-      jsonResult({
+    mcpToolReturns(
+      mcpJson({
         successful: false,
         validation: [
           {
@@ -80,8 +72,8 @@ describe('warehouse validate', () => {
   it('outputs full response with --json', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(
-      jsonResult({
+    mcpToolReturns(
+      mcpJson({
         successful: true,
         validation: [{ key: 'CONNECTION', description: 'Can connect', success: true }],
       }),
@@ -104,7 +96,7 @@ describe('warehouse validate', () => {
   it('passes correct args to MCP tool', async () => {
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(jsonResult({ successful: true, validation: [] }));
+    mcpToolReturns(mcpJson({ successful: true, validation: [] }));
 
     await run([
       'warehouse',
@@ -115,8 +107,7 @@ describe('warehouse validate', () => {
       '{"account":"abc"}',
     ]);
 
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
+    expectToolCall(
       'validateWarehouseConfig',
       expect.objectContaining({ warehouseType: 'snowflake', configJson: '{"account":"abc"}' }),
     );
@@ -127,7 +118,7 @@ describe('warehouse create', () => {
   it('creates a warehouse and outputs result', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Created warehouse: dataWarehouses/abc123'));
+    mcpToolReturns(mcpText('Created warehouse: dataWarehouses/abc123'));
 
     await run([
       'warehouse',
@@ -144,7 +135,7 @@ describe('warehouse create', () => {
   it('passes correct args to MCP tool', async () => {
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Created'));
+    mcpToolReturns(mcpText('Created'));
 
     const configJson = '{"gcpProjectId":"proj","dataset":"ds"}';
     await run([
@@ -156,8 +147,7 @@ describe('warehouse create', () => {
       configJson,
     ]);
 
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
+    expectToolCall(
       'createWarehouse',
       expect.objectContaining({ warehouseType: 'databricks', configJson }),
     );
@@ -167,7 +157,7 @@ describe('warehouse create', () => {
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
     using project = createProjectDir('empty');
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Created'));
+    mcpToolReturns(mcpText('Created'));
 
     const file = writeJsonFile(project.path, 'config.json', {
       warehouseType: 'bigquery',
@@ -176,8 +166,7 @@ describe('warehouse create', () => {
 
     await run(['warehouse', 'create', '--from-file', file]);
 
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
+    expectToolCall(
       'createWarehouse',
       expect.objectContaining({
         warehouseType: 'bigquery',
@@ -191,7 +180,7 @@ describe('warehouse connector create-flag-applied', () => {
   it('creates a flag applied connector', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Created flag applied connection'));
+    mcpToolReturns(mcpText('Created flag applied connection'));
 
     await run([
       'warehouse',
@@ -209,7 +198,7 @@ describe('warehouse connector create-flag-applied', () => {
   it('passes correct args to MCP tool', async () => {
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Created'));
+    mcpToolReturns(mcpText('Created'));
 
     await run([
       'warehouse',
@@ -221,8 +210,7 @@ describe('warehouse connector create-flag-applied', () => {
       '{"cluster":"my-cluster"}',
     ]);
 
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
+    expectToolCall(
       'createFlagAppliedConnection',
       expect.objectContaining({
         warehouseType: 'redshift',
@@ -236,7 +224,7 @@ describe('warehouse connector create-event', () => {
   it('creates an event connector', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Created event connection'));
+    mcpToolReturns(mcpText('Created event connection'));
 
     await run([
       'warehouse',
@@ -254,7 +242,7 @@ describe('warehouse connector create-event', () => {
   it('passes correct args to MCP tool', async () => {
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Created'));
+    mcpToolReturns(mcpText('Created'));
 
     await run([
       'warehouse',
@@ -266,8 +254,7 @@ describe('warehouse connector create-event', () => {
       '{"tablePrefix":"events_"}',
     ]);
 
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
+    expectToolCall(
       'createEventConnection',
       expect.objectContaining({
         warehouseType: 'snowflake',
@@ -281,7 +268,7 @@ describe('warehouse assignment-table create', () => {
   it('creates an assignment table', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Created assignment table'));
+    mcpToolReturns(mcpText('Created assignment table'));
 
     await run([
       'warehouse',
@@ -307,7 +294,7 @@ describe('warehouse assignment-table create', () => {
   it('passes correct args to MCP tool', async () => {
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Created'));
+    mcpToolReturns(mcpText('Created'));
 
     await run([
       'warehouse',
@@ -327,8 +314,7 @@ describe('warehouse assignment-table create', () => {
       'var',
     ]);
 
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
+    expectToolCall(
       'createAssignmentTable',
       expect.objectContaining({
         displayName: 'My Table',
@@ -346,9 +332,7 @@ describe('warehouse crypto-key create', () => {
   it('creates a crypto key', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(
-      textResult('Created crypto key: cryptoKeys/snowflake-key'),
-    );
+    mcpToolReturns(mcpText('Created crypto key: cryptoKeys/snowflake-key'));
 
     await run(['warehouse', 'crypto-key', 'create', '--crypto-key-id', 'snowflake-key']);
 
@@ -358,15 +342,11 @@ describe('warehouse crypto-key create', () => {
   it('passes correct args to MCP tool', async () => {
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Created'));
+    mcpToolReturns(mcpText('Created'));
 
     await run(['warehouse', 'crypto-key', 'create', '--crypto-key-id', 'my-key']);
 
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
-      'createCryptoKey',
-      expect.objectContaining({ cryptoKeyId: 'my-key' }),
-    );
+    expectToolCall('createCryptoKey', expect.objectContaining({ cryptoKeyId: 'my-key' }));
   });
 });
 
@@ -374,7 +354,7 @@ describe('warehouse MCP error handling', () => {
   it('reports MCP errors to stderr', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce({
+    mcpToolReturns({
       isError: true,
       content: [{ type: 'text', text: 'Warehouse type not supported' }],
     });
@@ -403,7 +383,7 @@ describe('dry-run', () => {
     const parsed = JSON.parse(output.stdout);
     expect(parsed.warehouseType).toBe('bigquery');
     expect(parsed.configJson).toContain('gcpProjectId');
-    expect(mockMcpCallTool).not.toHaveBeenCalled();
+    expect(mcpToolCalls()).toHaveLength(0);
   });
 
   it('prints payload for connector create-event', async () => {
@@ -423,7 +403,7 @@ describe('dry-run', () => {
 
     const parsed = JSON.parse(output.stdout);
     expect(parsed.warehouseType).toBe('bigquery');
-    expect(mockMcpCallTool).not.toHaveBeenCalled();
+    expect(mcpToolCalls()).toHaveLength(0);
   });
 
   it('prints payload for connector create-flag-applied', async () => {
@@ -443,7 +423,7 @@ describe('dry-run', () => {
 
     const parsed = JSON.parse(output.stdout);
     expect(parsed.warehouseType).toBe('bigquery');
-    expect(mockMcpCallTool).not.toHaveBeenCalled();
+    expect(mcpToolCalls()).toHaveLength(0);
   });
 
   it('prints payload for assignment-table create', async () => {
@@ -473,7 +453,7 @@ describe('dry-run', () => {
     expect(parsed.displayName).toBe('test-table');
     expect(parsed.sql).toBe('SELECT *');
     expect(parsed.entityColumn).toBe('user_id');
-    expect(mockMcpCallTool).not.toHaveBeenCalled();
+    expect(mcpToolCalls()).toHaveLength(0);
   });
 
   it('prints payload for crypto-key create', async () => {
@@ -484,7 +464,7 @@ describe('dry-run', () => {
 
     const parsed = JSON.parse(output.stdout);
     expect(parsed.cryptoKeyId).toBe('key-123');
-    expect(mockMcpCallTool).not.toHaveBeenCalled();
+    expect(mcpToolCalls()).toHaveLength(0);
   });
 });
 

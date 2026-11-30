@@ -1,24 +1,23 @@
+import {
+  mcpJson,
+  mcpText,
+  mcpToolCalls,
+  mcpToolFails,
+  mcpToolReturns,
+} from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { recordingsCommand } from '@commands/recordings.js';
+import { createProjectDir, writeJsonFile } from '@spotify-confidence/testing/scaffold';
 import { captureOutput } from '../helpers/capture.js';
-import { mockMcpCallTool } from '../helpers/mock-mcp.js';
-import { textResult, jsonResult } from '../helpers/mcp-result.js';
+import { expectToolCall } from '../helpers/mcp-calls.js';
 import { itRequiresLogin } from '../helpers/requires-login.js';
-import { createRunner } from '../helpers/run-command.js';
-
-vi.mock('@spotify-confidence/core', async (importOriginal) => {
-  const { mockCoreMcp } = await import('../helpers/mock-mcp.js');
-  return mockCoreMcp(importOriginal);
-});
-
-const run = createRunner(recordingsCommand);
+import { runCli as run } from '../helpers/run-command.js';
 
 describe('recordings policy list', () => {
   it('formats policies as table', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(
-      jsonResult({
+    mcpToolReturns(
+      mcpJson({
         recordingPolicies: [
           { name: 'recordingPolicies/abc', displayName: 'my-app', clients: ['clients/1'] },
           { name: 'recordingPolicies/def', displayName: '', clients: ['clients/2'] },
@@ -37,8 +36,8 @@ describe('recordings policy list', () => {
   it('wraps response in JSON envelope with --json', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(
-      jsonResult({
+    mcpToolReturns(
+      mcpJson({
         recordingPolicies: [
           { name: 'recordingPolicies/abc', displayName: 'my-app', clients: ['clients/1'] },
         ],
@@ -55,22 +54,18 @@ describe('recordings policy list', () => {
   it('passes pagination args to MCP tool', async () => {
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(jsonResult({ recordingPolicies: [], nextPageToken: '' }));
+    mcpToolReturns(mcpJson({ recordingPolicies: [], nextPageToken: '' }));
 
     await run(['recordings', 'policy', 'list', '--page-token', 'abc123']);
 
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
-      'listRecordingPolicies',
-      expect.objectContaining({ pageToken: 'abc123' }),
-    );
+    expectToolCall('listRecordingPolicies', expect.objectContaining({ pageToken: 'abc123' }));
   });
 
   it('shows next page token when present', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(
-      jsonResult({
+    mcpToolReturns(
+      mcpJson({
         recordingPolicies: [
           { name: 'recordingPolicies/abc', displayName: '', clients: ['clients/1'] },
         ],
@@ -88,9 +83,7 @@ describe('recordings policy create', () => {
   it('creates a recording policy', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(
-      textResult('Created recording policy: recordingPolicies/123'),
-    );
+    mcpToolReturns(mcpText('Created recording policy: recordingPolicies/123'));
 
     await run([
       'recordings',
@@ -108,7 +101,7 @@ describe('recordings policy create', () => {
   it('passes correct args to MCP tool', async () => {
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Created'));
+    mcpToolReturns(mcpText('Created'));
 
     await run([
       'recordings',
@@ -120,8 +113,7 @@ describe('recordings policy create', () => {
       'clients/456',
     ]);
 
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
+    expectToolCall(
       'createRecordingPolicy',
       expect.objectContaining({ displayName: 'my-app', clientName: 'clients/456' }),
     );
@@ -132,8 +124,8 @@ describe('recordings policy get', () => {
   it('outputs policy details with rules', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(
-      jsonResult({
+    mcpToolReturns(
+      mcpJson({
         name: 'recordingPolicies/123',
         displayName: 'my-app',
         clients: ['clients/456'],
@@ -152,7 +144,7 @@ describe('recordings policy get', () => {
   it('reports MCP errors', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockRejectedValueOnce(new Error('Policy not found'));
+    mcpToolFails('Policy not found');
 
     await run(['recordings', 'policy', 'get', 'recordingPolicies/999']);
 
@@ -164,7 +156,7 @@ describe('recordings rule add', () => {
   it('adds a recording rule', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Added recording rule'));
+    mcpToolReturns(mcpText('Added recording rule'));
 
     await run([
       'recordings',
@@ -182,7 +174,7 @@ describe('recordings rule add', () => {
   it('passes all params with defaults to MCP tool', async () => {
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Added'));
+    mcpToolReturns(mcpText('Added'));
 
     await run([
       'recordings',
@@ -194,8 +186,7 @@ describe('recordings rule add', () => {
       'visitor_id',
     ]);
 
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
+    expectToolCall(
       'addRecordingRule',
       expect.objectContaining({
         recordingPolicy: 'recordingPolicies/123',
@@ -211,7 +202,7 @@ describe('recordings rule add', () => {
   it('accepts custom audience percentage and sample rate', async () => {
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Added'));
+    mcpToolReturns(mcpText('Added'));
 
     await run([
       'recordings',
@@ -227,8 +218,7 @@ describe('recordings rule add', () => {
       '0.5',
     ]);
 
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
+    expectToolCall(
       'addRecordingRule',
       expect.objectContaining({
         stableAudiencePercentage: 50,
@@ -238,17 +228,85 @@ describe('recordings rule add', () => {
   });
 });
 
+describe('recordings rule add --from-file precedence', () => {
+  const ruleAdd = ['recordings', 'rule', 'add'];
+
+  it('uses file values when the flag is absent', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using _output = captureOutput();
+    using dir = createProjectDir('empty');
+    const file = writeJsonFile(dir.path, 'rule.json', {
+      policy: 'recordingPolicies/from-file',
+      targetingKey: 'visitor_id',
+    });
+
+    await run([...ruleAdd, '--from-file', file]);
+
+    expectToolCall(
+      'addRecordingRule',
+      expect.objectContaining({ recordingPolicy: 'recordingPolicies/from-file' }),
+    );
+  });
+
+  it('lets file values override flag defaults', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using _output = captureOutput();
+    using dir = createProjectDir('empty');
+    const file = writeJsonFile(dir.path, 'rule.json', {
+      policy: 'recordingPolicies/123',
+      targetingKey: 'visitor_id',
+      displayName: 'From file',
+      sampleRate: 0.25,
+    });
+
+    await run([...ruleAdd, '--from-file', file]);
+
+    expectToolCall(
+      'addRecordingRule',
+      expect.objectContaining({ displayName: 'From file', sessionSampleRate: 0.25 }),
+    );
+  });
+
+  it('lets explicit flags override file values', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using _output = captureOutput();
+    using dir = createProjectDir('empty');
+    const file = writeJsonFile(dir.path, 'rule.json', {
+      policy: 'recordingPolicies/from-file',
+      targetingKey: 'visitor_id',
+      audiencePercentage: 30,
+    });
+
+    await run([
+      ...ruleAdd,
+      '--from-file',
+      file,
+      '--policy',
+      'recordingPolicies/from-flag',
+      '--audience-percentage',
+      '50',
+    ]);
+
+    expectToolCall(
+      'addRecordingRule',
+      expect.objectContaining({
+        recordingPolicy: 'recordingPolicies/from-flag',
+        stableAudiencePercentage: 50,
+      }),
+    );
+  });
+});
+
 describe('recordings rule enable', () => {
   it('enables a recording rule', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Rule enabled'));
+    mcpToolReturns(mcpText('Rule enabled'));
 
     await run(['recordings', 'rule', 'enable', 'recordingPolicies/123/rules/456']);
 
     expect(output.stdout).toContain('Rule enabled');
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
+    expectToolCall(
       'setRecordingRuleEnabled',
       expect.objectContaining({ recordingRule: 'recordingPolicies/123/rules/456', enabled: true }),
     );
@@ -259,13 +317,12 @@ describe('recordings rule disable', () => {
   it('disables a recording rule', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Rule disabled'));
+    mcpToolReturns(mcpText('Rule disabled'));
 
     await run(['recordings', 'rule', 'disable', 'recordingPolicies/123/rules/456']);
 
     expect(output.stdout).toContain('Rule disabled');
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
+    expectToolCall(
       'setRecordingRuleEnabled',
       expect.objectContaining({ recordingRule: 'recordingPolicies/123/rules/456', enabled: false }),
     );
@@ -276,8 +333,8 @@ describe('recordings targeting-key show', () => {
   it('formats context schema as table', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(
-      jsonResult({
+    mcpToolReturns(
+      mcpJson({
         fields: [
           { name: 'visitor_id', type: 'string', isEntity: true },
           { name: 'page_url', type: 'string', isEntity: false },
@@ -298,7 +355,7 @@ describe('recordings targeting-key add', () => {
   it('adds a context field', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Added field: visitor_id'));
+    mcpToolReturns(mcpText('Added field: visitor_id'));
 
     await run([
       'recordings',
@@ -316,7 +373,7 @@ describe('recordings targeting-key add', () => {
   it('passes isEntity as string "true" by default', async () => {
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Added'));
+    mcpToolReturns(mcpText('Added'));
 
     await run([
       'recordings',
@@ -328,8 +385,7 @@ describe('recordings targeting-key add', () => {
       'string',
     ]);
 
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
+    expectToolCall(
       'addContextField',
       expect.objectContaining({
         fieldName: 'visitor_id',
@@ -359,7 +415,7 @@ describe('dry-run', () => {
     const parsed = JSON.parse(output.stdout);
     expect(parsed.displayName).toBe('my-app');
     expect(parsed.clientName).toBe('web');
-    expect(mockMcpCallTool).not.toHaveBeenCalled();
+    expect(mcpToolCalls()).toHaveLength(0);
   });
 
   it('prints payload for rule add', async () => {
@@ -380,7 +436,7 @@ describe('dry-run', () => {
     const parsed = JSON.parse(output.stdout);
     expect(parsed.recordingPolicy).toBe('recordingPolicies/abc');
     expect(parsed.targetingKeySelector).toBe('visitor_id');
-    expect(mockMcpCallTool).not.toHaveBeenCalled();
+    expect(mcpToolCalls()).toHaveLength(0);
   });
 
   it('prints payload for rule enable', async () => {
@@ -392,7 +448,7 @@ describe('dry-run', () => {
     const parsed = JSON.parse(output.stdout);
     expect(parsed.rule).toBe('rules/123');
     expect(parsed.enabled).toBe(true);
-    expect(mockMcpCallTool).not.toHaveBeenCalled();
+    expect(mcpToolCalls()).toHaveLength(0);
   });
 
   it('prints payload for targeting-key add', async () => {
@@ -413,7 +469,7 @@ describe('dry-run', () => {
     const parsed = JSON.parse(output.stdout);
     expect(parsed.fieldName).toBe('user_id');
     expect(parsed.fieldType).toBe('string');
-    expect(mockMcpCallTool).not.toHaveBeenCalled();
+    expect(mcpToolCalls()).toHaveLength(0);
   });
 });
 

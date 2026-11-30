@@ -1,10 +1,9 @@
 import { resolve } from 'node:path';
 import { buildTestJwt } from '@spotify-confidence/testing/auth';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { mcpCommand } from '@commands/mcp.js';
 import { captureOutput } from '../helpers/capture.js';
 import { createMockIntegration } from '../helpers/mock-integration.js';
-import { createRunner } from '../helpers/run-command.js';
+import { runCli as run } from '../helpers/run-command.js';
 
 const mockIntegration = createMockIntegration({
   detectMcpStatuses: vi.fn().mockResolvedValue({
@@ -31,8 +30,6 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => {
 beforeEach(() => {
   vi.clearAllMocks();
 });
-
-const run = createRunner(mcpCommand);
 
 describe('mcp list', () => {
   it('outputs available servers as JSON', async () => {

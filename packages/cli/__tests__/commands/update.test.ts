@@ -4,9 +4,8 @@ import {
   registryFails as registryFailsHandler,
 } from '@spotify-confidence/testing';
 
-import { updateCommand } from '@commands/update.js';
 import { captureOutput } from '../helpers/capture.js';
-import { createRunner } from '../helpers/run-command.js';
+import { runCli as run } from '../helpers/run-command.js';
 
 const mockExecFile = vi.fn<(...args: unknown[]) => Promise<{ stdout: string; stderr: string }>>();
 
@@ -19,8 +18,6 @@ vi.mock('@meta', () => ({
   APP_NAME: 'confidence',
   CLI_VERSION: '1.0.0',
 }));
-
-const run = createRunner(updateCommand);
 
 const INSTALL_PATHS = {
   npm: '/usr/local/lib/node_modules/@spotify-confidence/cli/bin/cli.js',

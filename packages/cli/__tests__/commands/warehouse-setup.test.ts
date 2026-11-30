@@ -1,8 +1,7 @@
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { warehouseCommand } from '@commands/warehouse.js';
 import { captureOutput } from '../helpers/capture.js';
 import { createMockIntegration } from '../helpers/mock-integration.js';
-import { createRunner } from '../helpers/run-command.js';
+import { runCli as run } from '../helpers/run-command.js';
 
 const mockIntegration = createMockIntegration({
   detectPlugin: vi.fn().mockResolvedValue(true),
@@ -28,8 +27,6 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => {
     authenticate: (...args: unknown[]) => mockAuthenticate(...args),
   };
 });
-
-const run = createRunner(warehouseCommand);
 
 describe('warehouse setup', () => {
   it('launches chat session with correct skill for bigquery', async () => {

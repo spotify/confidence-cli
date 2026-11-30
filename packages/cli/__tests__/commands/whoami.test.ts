@@ -1,9 +1,6 @@
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { whoamiCommand } from '@commands/whoami.js';
 import { captureOutput } from '../helpers/capture.js';
-import { createRunner } from '../helpers/run-command.js';
-
-const run = createRunner(whoamiCommand);
+import { runCli as run } from '../helpers/run-command.js';
 
 describe('whoami', () => {
   it('prints user info when logged in', async () => {
