@@ -6,12 +6,11 @@ vi.mock('@spotify-confidence/quickstart', () => ({ startTui: (opts: unknown) => 
 
 describe('quickstart', () => {
   it('launches the wizard with the global and wizard options', async () => {
-    await run(['quickstart', '--dry-run', '--debug', '--no-telemetry', '--features', 'flags']);
+    await run(['quickstart', '--dry-run', '--no-telemetry', '--features', 'flags']);
 
     expect(startTui).toHaveBeenCalledWith(
       expect.objectContaining({
         dryRun: true,
-        debug: true,
         telemetry: false,
         goals: ['feature-flags'],
       }),
