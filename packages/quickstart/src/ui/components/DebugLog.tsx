@@ -1,15 +1,14 @@
 import { Box, Static, Text } from 'ink';
 import { useSession } from '../store.js';
 import { Colors } from '../styles.js';
-import type { DebugEntry, ScreenId } from '../lib/session.js';
+import type { DebugEntry } from '../lib/session.js';
+import { SCREEN_LABELS } from '../lib/wizard-steps.js';
 
-type ScreenLabel = (screen: ScreenId) => string;
-
-function DebugEntryLine({ entry, labelFor }: { entry: DebugEntry; labelFor: ScreenLabel }) {
+function DebugEntryLine({ entry }: { entry: DebugEntry }) {
   return (
     <Box flexDirection="column">
       <Text color={Colors.muted} dimColor>
-        {'  '}── {labelFor(entry.screen)} ──
+        {'  '}── {SCREEN_LABELS[entry.screen]} ──
       </Text>
       <Text color={Colors.muted} dimColor>
         {'    '}Input: {entry.input}
@@ -21,14 +20,14 @@ function DebugEntryLine({ entry, labelFor }: { entry: DebugEntry; labelFor: Scre
   );
 }
 
-export function DebugLog({ labelFor }: { labelFor: ScreenLabel }) {
+export function DebugLog() {
   const { debug, debugLog } = useSession();
 
   if (!debug) return null;
 
   return (
     <Static items={debugLog}>
-      {(entry, index) => <DebugEntryLine key={index} entry={entry} labelFor={labelFor} />}
+      {(entry, index) => <DebugEntryLine key={index} entry={entry} />}
     </Static>
   );
 }

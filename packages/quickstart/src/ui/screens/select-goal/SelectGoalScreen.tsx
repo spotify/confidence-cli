@@ -1,6 +1,7 @@
 import { MainLayout } from '../../components/MainLayout.js';
 import { TaskList } from '../../components/TaskList.js';
 import { useWizardTasks } from '../../hooks/useWizardTasks.js';
+import { ScreenId } from '../../lib/session.js';
 import { useGoalSelection } from './useGoalSelection.js';
 import {
   LeftPanel,
@@ -12,7 +13,7 @@ import {
 export function SelectGoalScreen() {
   const goalSelection = useGoalSelection();
   const incompatible = goalSelection.incompatiblePreset;
-  const tasks = useWizardTasks('selectGoal', incompatible ? 'error' : 'active');
+  const tasks = useWizardTasks(ScreenId.SelectGoal, incompatible ? 'error' : 'active');
 
   return (
     <MainLayout

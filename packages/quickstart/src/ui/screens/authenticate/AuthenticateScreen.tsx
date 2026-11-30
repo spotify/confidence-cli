@@ -33,7 +33,7 @@ export function AuthenticateScreen() {
   });
 
   const tasks = useWizardTasks(
-    'authenticate',
+    ScreenId.Authenticate,
     phase === 'authenticated' ? 'done' : phase === 'failed' ? 'error' : 'active',
   );
 

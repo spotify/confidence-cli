@@ -14,8 +14,6 @@ import { ScreenId } from './lib/session.js';
 
 export type ScreenEntry = {
   element: ReactNode;
-  /** Shown in the debug log. */
-  label: string;
   /** Funnel stage reported when the screen is entered. */
   completion: TelemetryCompletion;
 };
@@ -24,43 +22,36 @@ export type ScreenRegistry = Record<ScreenId, ScreenEntry>;
 
 export function createScreens(): ScreenRegistry {
   return {
-    [ScreenId.Welcome]: { element: <WelcomeScreen />, label: 'Welcome', completion: 'starting' },
-    [ScreenId.About]: { element: <AboutScreen />, label: 'About', completion: 'in_progress' },
+    [ScreenId.Welcome]: { element: <WelcomeScreen />, completion: 'starting' },
+    [ScreenId.About]: { element: <AboutScreen />, completion: 'in_progress' },
     [ScreenId.SelectFramework]: {
       element: <SelectFrameworkScreen />,
-      label: 'Select Framework',
       completion: 'in_progress',
     },
     [ScreenId.SystemCheck]: {
       element: <SystemCheckScreen />,
-      label: 'Check System',
       completion: 'in_progress',
     },
     [ScreenId.InstallPlugins]: {
       element: <InstallPluginsScreen />,
-      label: 'Install Plugins',
       completion: 'in_progress',
     },
     [ScreenId.Authenticate]: {
       element: <AuthenticateScreen />,
-      label: 'Sign In',
       completion: 'in_progress',
     },
     [ScreenId.ConnectTools]: {
       element: <ConnectToolsScreen />,
-      label: 'Connect Tools',
       completion: 'in_progress',
     },
     [ScreenId.SelectGoal]: {
       element: <SelectGoalScreen />,
-      label: 'Select Goal',
       completion: 'in_progress',
     },
     [ScreenId.OnboardProject]: {
       element: <OnboardProjectScreen />,
-      label: 'Onboard Project',
       completion: 'completing',
     },
-    [ScreenId.Done]: { element: <DoneScreen />, label: 'Done', completion: 'done' },
+    [ScreenId.Done]: { element: <DoneScreen />, completion: 'done' },
   };
 }

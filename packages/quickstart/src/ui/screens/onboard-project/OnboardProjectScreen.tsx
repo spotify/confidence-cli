@@ -72,7 +72,7 @@ export function OnboardProjectScreen() {
   }
 
   const tasks = useWizardTasks(
-    'onboardProject',
+    ScreenId.OnboardProject,
     onboarding.phase === 'done' ? 'done' : onboarding.phase === 'error' ? 'error' : 'active',
   );
 

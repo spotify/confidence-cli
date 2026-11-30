@@ -43,7 +43,10 @@ export function SystemCheckScreen() {
     },
   });
 
-  const tasks = useWizardTasks('systemCheck', running ? 'active' : allPassed ? 'done' : 'error');
+  const tasks = useWizardTasks(
+    ScreenId.SystemCheck,
+    running ? 'active' : allPassed ? 'done' : 'error',
+  );
 
   const main = (
     <Box flexDirection="column">

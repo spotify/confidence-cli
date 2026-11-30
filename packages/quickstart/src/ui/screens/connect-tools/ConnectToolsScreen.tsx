@@ -64,7 +64,7 @@ export function ConnectToolsScreen() {
     ];
   }, [available, serverStatuses, connectedNames, phase]);
 
-  const tasks = useWizardTasks('connectTools', isComplete ? 'done' : 'active');
+  const tasks = useWizardTasks(ScreenId.ConnectTools, isComplete ? 'done' : 'active');
 
   const main = (
     <Box flexDirection="column">

@@ -56,7 +56,7 @@ export function InstallPluginsScreen() {
   }
 
   const tasks = useWizardTasks(
-    'installPlugins',
+    ScreenId.InstallPlugins,
     phase === 'done' || phase === 'already-installed'
       ? 'done'
       : phase === 'error'

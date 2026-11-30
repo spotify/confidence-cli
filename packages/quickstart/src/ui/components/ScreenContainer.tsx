@@ -7,7 +7,7 @@ import { useTerminalSize } from '../hooks/useTerminalSize.js';
 import type { ScreenId } from '../lib/session.js';
 
 type ScreenContainerProps = {
-  screens: Record<ScreenId, { element: ReactNode; label: string }>;
+  screens: Record<ScreenId, { element: ReactNode }>;
 };
 
 export function ScreenContainer({ screens }: ScreenContainerProps) {
@@ -16,7 +16,7 @@ export function ScreenContainer({ screens }: ScreenContainerProps) {
 
   return (
     <>
-      <DebugLog labelFor={(screen) => screens[screen].label} />
+      <DebugLog />
 
       <Box flexDirection="column" height={rows}>
         <TitleBar />
