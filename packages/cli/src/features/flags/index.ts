@@ -6,4 +6,3 @@ export { toggleFlagCmd } from './toggle.js';
 export { resolveFlagCmd } from './resolve.js';
 export { targetFlagCmd } from './target.js';
 export { archiveFlagCmd } from './archive.js';
-export { flagStatus } from './status.js';

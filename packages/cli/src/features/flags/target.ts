@@ -1,17 +1,9 @@
 import { getFlag, addTargetingRule } from '@network/index.js';
-import { validateAllocations } from '@utils/validation.js';
-import {
-  resolveFormat,
-  formatJson,
-  extractFlags,
-  fail,
-  message,
-  print,
-  printMcpResult,
-} from '@output/index.js';
+import { extractFlags, fail, printMcpResult } from '@output/index.js';
 import { withCrossCutting } from '@composition';
-import { dryRunGuard } from '@utils/index.js';
+import { dryRunGuard, validateAllocations } from '@utils/index.js';
 import { resolveInput } from '@input/index.js';
+import { printRules } from './format.js';
 
 function parseAllocations(spec: string): Record<string, number> {
   const allocations: Record<string, number> = {};
@@ -70,33 +62,6 @@ export const targetFlagCmd = withCrossCutting(async function targetFlagCmd(argv,
     return;
   }
 
-  const flag = result.data;
-  const flags = extractFlags(argv);
-  const format = resolveFormat(flags);
-  const rules = flag.rules ?? [];
-
-  if (format === 'json') {
-    message(formatJson(rules));
-    return;
-  }
-
-  if (rules.length === 0) {
-    message('No targeting rules configured.');
-    return;
-  }
-
-  print({
-    data: rules.map((r) => ({
-      name: r.name.split('/').pop() ?? r.name,
-      enabled: String(r.enabled ?? false),
-      targetingKey: r.targetingKeySelector ?? '',
-    })),
-    columns: [
-      { key: 'name', header: 'Rule' },
-      { key: 'enabled', header: 'Enabled' },
-      { key: 'targetingKey', header: 'Targeting Key' },
-    ],
-    flags,
-    empty: 'No targeting rules configured.',
-  });
+  const rules = result.data.rules ?? [];
+  printRules(rules, extractFlags(argv), { json: rules, empty: 'No targeting rules configured.' });
 });

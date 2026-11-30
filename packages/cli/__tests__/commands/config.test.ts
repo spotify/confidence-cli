@@ -2,7 +2,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { configCommand } from '@commands/config.js';
-import { getConfigValue, setConfigValue } from '@features/config/index.js';
+import { getConfigValue, setConfigValue } from '@spotify-confidence/core';
 import { captureOutput } from '../helpers/capture.js';
 import { createRunner } from '../helpers/run-command.js';
 

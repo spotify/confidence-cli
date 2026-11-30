@@ -1,20 +1,18 @@
-import ora from 'ora';
 import type { IdeId, PluginScope } from '@spotify-confidence/shared-kernel';
 import { getIntegration, updatePlugin } from '@spotify-confidence/core';
+import { withSpinner } from '@output/index.js';
 
 export async function updatePluginForIde(
   ideId: IdeId,
   projectDir: string,
   scope?: PluginScope,
 ): Promise<void> {
-  const integration = getIntegration(ideId);
-  const spinner = ora(`Updating Confidence plugin for ${integration.name}…`).start();
-
-  try {
-    await updatePlugin(ideId, projectDir, scope);
-    spinner.succeed(`Confidence plugin updated for ${integration.name}`);
-  } catch (err) {
-    spinner.fail();
-    throw err;
-  }
+  const { name } = getIntegration(ideId);
+  await withSpinner(
+    `Updating Confidence plugin for ${name}…`,
+    () => updatePlugin(ideId, projectDir, scope),
+    {
+      succeed: `Confidence plugin updated for ${name}`,
+    },
+  );
 }

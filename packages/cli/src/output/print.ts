@@ -1,38 +1,42 @@
 import { extractText, isInteractive, type CallToolResult } from '@spotify-confidence/core';
-import type { OutputFormat } from './detect.js';
-import { resolveFormat } from './detect.js';
+import { resolveFormat, type OutputFormat } from './detect.js';
 import { formatJson } from './json.js';
-import { formatTable } from './table.js';
-
-type Column<T> = {
-  key: keyof T & string;
-  header: string;
-  width?: number;
-};
+import { formatTable, type Column } from './table.js';
 
 type KeyValuePair = {
   key: string;
   value: string;
 };
 
-type FormatFlags = {
+export type FormatFlags = {
   json?: boolean;
   output?: OutputFormat;
 };
 
-type PrintTableOpts<T extends Record<string, unknown>> = {
-  data: T[];
-  columns: Column<T>[];
+type CommonPrintOpts = {
   flags: FormatFlags;
   empty?: string;
+  /** Payload for JSON output when it differs from the rendered table data. */
+  json?: unknown;
+  nextPageToken?: string;
 };
 
-type PrintKeyValueOpts = {
-  data: Record<string, unknown>;
-  columns: [Column<KeyValuePair>, Column<KeyValuePair>];
-  flags: FormatFlags;
-  empty?: string;
+type PrintTableOpts<T extends Record<string, unknown>> = CommonPrintOpts & {
+  data: T[];
+  columns: Column<T>[];
 };
+
+type PrintKeyValueOpts = CommonPrintOpts & {
+  data: Record<string, unknown>;
+  columns?: [Column<KeyValuePair>, Column<KeyValuePair>];
+};
+
+const DETAIL_COLUMNS: [Column<KeyValuePair>, Column<KeyValuePair>] = [
+  { key: 'key', header: 'Field', width: 14 },
+  { key: 'value', header: 'Value' },
+];
+
+const CLIENT_LIST_ERROR = /^(.*?Available clients are: )(.+)$/s;
 
 export function message(text: string): void {
   process.stdout.write(text + '\n');
@@ -56,6 +60,21 @@ export function fail(text?: string): void {
   process.exitCode = 1;
 }
 
+/** Fails with an error message, listing any "Available clients" one per line. */
+export function failWithError(text: string): void {
+  const match = text.match(CLIENT_LIST_ERROR);
+  if (!match) {
+    fail(text);
+    return;
+  }
+
+  const [, prefix, clientList] = match;
+  fail(prefix.trim());
+  for (const client of clientList.split(/,\s*/)) {
+    error(`  ${client.trim()}`);
+  }
+}
+
 export function extractFlags(argv: Record<string, unknown>): FormatFlags {
   return {
     json: argv.json as boolean | undefined,
@@ -63,13 +82,27 @@ export function extractFlags(argv: Record<string, unknown>): FormatFlags {
   };
 }
 
+export function isJsonOutput(flags: FormatFlags): boolean {
+  return resolveFormat(flags) === 'json';
+}
+
 export function printMcpResult(result: CallToolResult, argv: Record<string, unknown>): void {
   const text = extractText(result);
-  const format = resolveFormat(extractFlags(argv));
-  if (format === 'json') {
+  if (isJsonOutput(extractFlags(argv))) {
     message(formatJson(safeParseJson(text)));
   } else {
     message(text);
+  }
+}
+
+/** Parses an MCP tool's JSON text; prints the raw text and returns undefined when it isn't JSON. */
+export function parseMcpJson<T>(result: CallToolResult): T | undefined {
+  const text = extractText(result);
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    message(text);
+    return undefined;
   }
 }
 
@@ -86,21 +119,21 @@ export function print(opts: PrintKeyValueOpts): void;
 export function print<T extends Record<string, unknown>>(
   opts: PrintTableOpts<T> | PrintKeyValueOpts,
 ): void {
-  const format = resolveFormat(opts.flags);
+  const { nextPageToken } = opts;
 
-  if (format === 'json') {
-    message(formatJson(opts.data));
+  if (isJsonOutput(opts.flags)) {
+    const meta = nextPageToken ? { nextPageToken } : undefined;
+    message(formatJson(opts.json !== undefined ? opts.json : opts.data, meta));
     return;
   }
 
   const rows = intoRows(opts.data) as T[];
+  const columns = (opts.columns ?? DETAIL_COLUMNS) as Column<T>[];
+  message(rows.length === 0 ? (opts.empty ?? 'No results.') : formatTable(rows, columns));
 
-  if (rows.length === 0) {
-    message(opts.empty ?? 'No results.');
-    return;
+  if (nextPageToken) {
+    message(`\nNext page: --page-token ${nextPageToken}`);
   }
-
-  message(formatTable(rows, opts.columns as Column<T>[]));
 }
 
 function intoRows(

@@ -1,10 +1,8 @@
 import { createRecordingPolicy } from '@network/index.js';
 import { printMcpResult } from '@output/index.js';
 import { withCrossCutting } from '@composition';
-import { dryRunGuard } from '@utils/index.js';
+import { dryRunGuard, requireKeys } from '@utils/index.js';
 import { resolveInput } from '@input/index.js';
-import { requireKeys } from '@utils/validation.js';
-import { tryHandleMcpError } from './format-mcp-error.js';
 
 type PolicyParams = {
   'display-name': string;
@@ -19,6 +17,5 @@ export const createPolicy = withCrossCutting(async function createPolicy(argv, t
   if (dryRunGuard(argv, payload)) return;
 
   const result = await createRecordingPolicy(token, payload.displayName, payload.clientName);
-  if (tryHandleMcpError(result)) return;
   printMcpResult(result, argv);
 });

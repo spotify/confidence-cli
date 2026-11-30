@@ -26,10 +26,6 @@ export const whoamiCommand = {
         expires: exp ? new Date(exp * 1000).toISOString() : 'unknown',
         profile: profile ?? 'default',
       },
-      columns: [
-        { key: 'key', header: 'Field', width: 14 },
-        { key: 'value', header: 'Value' },
-      ],
       flags: extractFlags(argv),
     });
   },

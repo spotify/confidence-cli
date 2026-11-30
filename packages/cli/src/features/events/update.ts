@@ -1,5 +1,5 @@
 import { updateEventDefinition } from '@network/index.js';
-import { printMcpResult } from '@output/print.js';
+import { printMcpResult } from '@output/index.js';
 import { withCrossCutting } from '@composition';
 import { dryRunGuard } from '@utils/index.js';
 import { parseFieldArg } from './field-spec.js';

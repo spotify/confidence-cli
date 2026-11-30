@@ -1,5 +1,5 @@
 import { authenticate } from '@spotify-confidence/core';
-import { message, fail } from '@output/print.js';
+import { message, fail } from '@output/index.js';
 
 export const loginCommand = {
   command: 'login',

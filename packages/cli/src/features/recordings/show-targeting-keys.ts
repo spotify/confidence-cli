@@ -1,8 +1,6 @@
-import { extractText, parseToolJson } from '@spotify-confidence/core';
 import { getContextSchema } from '@network/index.js';
-import { message, print, extractFlags } from '@output/print.js';
+import { extractFlags, parseMcpJson, print } from '@output/index.js';
 import { withCrossCutting } from '@composition';
-import { tryHandleMcpError } from './format-mcp-error.js';
 
 type ContextField = {
   name: string;
@@ -15,17 +13,8 @@ type SchemaResponse = {
 };
 
 export const showTargetingKeys = withCrossCutting(async function showTargetingKeys(argv, token) {
-  const client = argv.client as string;
-  const result = await getContextSchema(token, client);
-  if (tryHandleMcpError(result)) return;
-
-  let data: SchemaResponse;
-  try {
-    data = parseToolJson<SchemaResponse>(result);
-  } catch {
-    message(extractText(result));
-    return;
-  }
+  const data = parseMcpJson<SchemaResponse>(await getContextSchema(token, argv.client as string));
+  if (!data) return;
 
   print({
     data: (data.fields ?? []).map((f) => ({

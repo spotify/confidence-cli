@@ -1,18 +1,12 @@
-import ora from 'ora';
 import { searchDocumentation } from '@network/index.js';
-import { printMcpResult } from '@output/print.js';
+import { printMcpResult, withSpinner } from '@output/index.js';
 import { withCrossCutting } from '@composition';
 
 export const searchDocs = withCrossCutting(async function searchDocs(argv, token) {
-  const query = argv.query as string;
-  const spinner = ora('Searching docs...').start();
-  try {
-    const result = await searchDocumentation(token, query, {
+  const result = await withSpinner('Searching docs...', () =>
+    searchDocumentation(token, argv.query as string, {
       pageToken: argv['page-token'] as string | undefined,
-    });
-    spinner.stop();
-    printMcpResult(result, argv);
-  } finally {
-    spinner.stop();
-  }
+    }),
+  );
+  printMcpResult(result, argv);
 });

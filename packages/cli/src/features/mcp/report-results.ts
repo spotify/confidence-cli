@@ -1,5 +1,5 @@
 import type { Ora } from 'ora';
-import { fail } from '@output/print.js';
+import { fail } from '@output/index.js';
 import type { McpServer } from '@spotify-confidence/core';
 
 export function reportResults(opts: {
