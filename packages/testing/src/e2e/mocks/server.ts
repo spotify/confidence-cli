@@ -20,15 +20,12 @@ import { buildMockEnv, TELEMETRY_KEY_PATH } from '../env.js';
  * Supports `Symbol.dispose` for use with `using` in global setup.
  */
 export type MockServer = {
-  /** The port the server is listening on. */
   port: number;
   /** Full base URL including port (e.g. `http://127.0.0.1:12345`). */
   url: string;
-  /** The underlying Node.js HTTP server instance. */
   server: Server;
   /** Environment variables pointing `CONFIDENCE_*` URLs at this server. */
   envVars: Record<string, string>;
-  /** Shuts down the server. */
   [Symbol.dispose](): void;
 };
 

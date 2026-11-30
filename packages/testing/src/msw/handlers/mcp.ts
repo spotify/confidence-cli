@@ -34,12 +34,10 @@ export const mcpHandlers = SERVER_NAMES.flatMap((server) => [
   http.get(mcpServerUrl(server), () => new HttpResponse(null, { status: 405 })),
 ]);
 
-/** A tool result whose single text block is `text`. */
 export function mcpText(text: string): McpToolResult {
   return { content: [{ type: 'text', text }] };
 }
 
-/** A tool result whose single text block is `data` serialized as JSON. */
 export function mcpJson(data: unknown): McpToolResult {
   return mcpText(JSON.stringify(data));
 }
