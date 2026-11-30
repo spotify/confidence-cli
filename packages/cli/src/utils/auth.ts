@@ -11,7 +11,7 @@ import {
 import { markFailed, hint } from '@output/index.js';
 
 /** Loads the stored token, refreshing it when it has expired. */
-export async function tryLoadAuthToken(profile?: string): Promise<StoredToken> {
+async function tryLoadAuthToken(profile?: string): Promise<StoredToken> {
   const stored = loadValidToken(profile);
   if (!stored.expired) return stored;
 
