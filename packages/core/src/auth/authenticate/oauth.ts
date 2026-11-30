@@ -3,6 +3,7 @@ import type { Region } from '@spotify-confidence/shared-kernel';
 import { env } from '../../system/env.js';
 import { readCredentials, writeCredentials } from '../credentials/index.js';
 import { extractRegion, extractOrganization, validateToken } from '../jwt.js';
+import { AuthCancelledError } from '../errors.js';
 import { successPage, errorPage, exchangeErrorPage } from '../callback-pages.js';
 import {
   AUTH_BASE_URL,
@@ -82,7 +83,7 @@ export function authenticate(opts: {
 
   return new Promise((resolve, reject) => {
     if (opts.signal?.aborted) {
-      reject(new Error('Authentication cancelled'));
+      reject(new AuthCancelledError());
       return;
     }
 
@@ -146,7 +147,7 @@ export function authenticate(opts: {
         'abort',
         () => {
           server.close();
-          reject(new Error('Authentication cancelled'));
+          reject(new AuthCancelledError());
         },
         { once: true },
       );

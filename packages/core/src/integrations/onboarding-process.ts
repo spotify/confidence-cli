@@ -3,13 +3,8 @@ import { createInterface } from 'node:readline';
 import { spawn } from '../exec/exec.js';
 import { ONBOARDING_TIMEOUT_MS } from './constants.js';
 import type { OnboardingCallbacks, OnboardingOpts } from './types.js';
-import {
-  formatOnboardingError,
-  isStatusLine,
-  normalizeStatusLine,
-  spawnErrorMessage,
-  tokenEnv,
-} from './utils.js';
+import { ProcessExitError } from './errors.js';
+import { isStatusLine, normalizeStatusLine, spawnErrorMessage, tokenEnv } from './utils.js';
 
 type OnboardingProcessOpts = {
   bin: string;
@@ -36,7 +31,7 @@ export function runOnboardingProcess(
       env: tokenEnv(opts.token),
     });
   } catch (err) {
-    callbacks.onError(spawnErrorMessage(bin, err as NodeJS.ErrnoException));
+    callbacks.onError(spawnErrorMessage(bin, err as NodeJS.ErrnoException), err as Error);
     return null;
   }
 
@@ -74,7 +69,8 @@ export function runOnboardingProcess(
   child.on('close', (code: number | null) => {
     rl.close();
     if (code !== 0) {
-      callbacks.onError(formatOnboardingError(bin, stderrBuf, code));
+      const error = new ProcessExitError(bin, code, stderrBuf);
+      callbacks.onError(error.message, error);
       return;
     }
     callbacks.onComplete(allLines);
@@ -82,7 +78,7 @@ export function runOnboardingProcess(
 
   child.on('error', (err: NodeJS.ErrnoException) => {
     rl.close();
-    callbacks.onError(spawnErrorMessage(bin, err));
+    callbacks.onError(spawnErrorMessage(bin, err), err);
   });
 
   return child;

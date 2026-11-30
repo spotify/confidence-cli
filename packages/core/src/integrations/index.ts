@@ -7,6 +7,7 @@ export type {
 } from './types.js';
 
 export { getIntegrations, getIntegration } from './registry.js';
+export { ProcessExitError } from './errors.js';
 export { normalizeStatusLine, extractCodeChanges } from './utils.js';
 
 export { launchChatSession } from './chat.js';

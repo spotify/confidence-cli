@@ -21,7 +21,8 @@ export type OnboardingCallbacks = {
   onStdout: (line: string) => void;
   onStderr: (text: string) => void;
   onComplete: (lines: string[]) => void;
-  onError: (message: string) => void;
+  /** `error` is a `ProcessExitError` when the agent exits with a non-zero code. */
+  onError: (message: string, error: Error) => void;
 };
 
 export type OnboardingOpts = {
