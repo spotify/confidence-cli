@@ -125,12 +125,16 @@ export function WelcomeScreen() {
         </Box>
       </Box>
 
-      <PromptPanel
-        mode="select"
-        status={frameworkUnknown ? 'Select your framework' : 'Ready to get started?'}
-        options={menuOptions}
-        onSelect={handleMenuSelect}
-      />
+      {detectionAttempted ? (
+        <PromptPanel
+          mode="select"
+          status={frameworkUnknown ? 'Select your framework' : 'Ready to get started?'}
+          options={menuOptions}
+          onSelect={handleMenuSelect}
+        />
+      ) : (
+        <PromptPanel mode="info" status="Detecting your project..." />
+      )}
     </Box>
   );
 }
