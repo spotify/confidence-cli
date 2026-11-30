@@ -1,22 +1,15 @@
 import { execFile } from '../../exec/exec.js';
-import { extractVersion, isAtLeast } from '../../utils/semver.js';
-
-const MIN_VERSION = [0, 146, 0];
+import { checkCli } from '../cli-version.js';
 
 export async function prepare(): Promise<void> {
-  let stdout: string;
-  try {
-    ({ stdout } = await execFile('codex', ['--version']));
-  } catch {
-    throw new Error('Codex CLI not found. Install it from: https://codex.openai.com');
-  }
-
-  const version = extractVersion(stdout);
-  if (!version || !isAtLeast(version, MIN_VERSION)) {
-    throw new Error(
-      `Codex CLI ${MIN_VERSION.join('.')} or later is required (found ${stdout.trim()}).\nUpdate with: npm update -g @openai/codex`,
-    );
-  }
+  await checkCli({
+    bin: 'codex',
+    versionArgs: ['--version'],
+    minVersion: [0, 146, 0],
+    notFoundMessage: 'Codex CLI not found. Install it from: https://codex.openai.com',
+    outdatedMessage: (min, found) =>
+      `Codex CLI ${min} or later is required (found ${found}).\nUpdate with: npm update -g @openai/codex`,
+  });
 
   try {
     await execFile('codex', ['login', 'status']);
