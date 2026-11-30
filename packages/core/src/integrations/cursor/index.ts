@@ -12,6 +12,7 @@ export const cursorIntegration: IdeIntegration = {
   onboardingNeedsFullFsAccess: true,
   mcpToolName,
   skillInvocation,
+  supportsPluginCli: false,
 
   launchChat,
   runOnboarding,

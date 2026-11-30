@@ -42,6 +42,12 @@ export type IdeIntegration = {
   onboardingNeedsFullFsAccess: boolean;
   mcpToolName: (server: string, tool: string) => string;
   skillInvocation: (skill: string) => string;
+  /**
+   * Whether the IDE CLI can install and update the Confidence plugin. When false,
+   * `installPlugin` only prepares the IDE (e.g. registers the marketplace), update and
+   * uninstall are never called, and skills are delivered as local files only.
+   */
+  supportsPluginCli: boolean;
 
   prepare: () => Promise<void>;
 

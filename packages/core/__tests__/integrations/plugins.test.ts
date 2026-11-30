@@ -122,3 +122,30 @@ describe('updatePlugin', () => {
     await expect(updatePlugin('claude', '/project')).rejects.toThrow('cli failed');
   });
 });
+
+describe('when the IDE cannot install plugins through its CLI', () => {
+  beforeEach(() => {
+    mockIntegration.supportsPluginCli = false;
+  });
+
+  afterEach(() => {
+    mockIntegration.supportsPluginCli = true;
+  });
+
+  it('installs skills locally', async () => {
+    await installPlugin('cursor', '/project');
+    expect(existsSync(skillFile())).toBe(true);
+  });
+
+  it('fails when the skills download fails, even if the CLI step succeeded', async () => {
+    skillsDownloadFails();
+    await expect(installPlugin('cursor', '/project')).rejects.toThrow();
+  });
+
+  it('updates skills locally without calling the IDE CLI', async () => {
+    await updatePlugin('cursor', '/project');
+
+    expect(mockIntegration.updatePlugin).not.toHaveBeenCalled();
+    expect(existsSync(skillFile())).toBe(true);
+  });
+});

@@ -12,6 +12,7 @@ export const codexIntegration: IdeIntegration = {
   onboardingNeedsFullFsAccess: true,
   mcpToolName,
   skillInvocation,
+  supportsPluginCli: true,
 
   launchChat,
   runOnboarding,

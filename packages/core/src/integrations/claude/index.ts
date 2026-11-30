@@ -12,6 +12,7 @@ export const claudeIntegration: IdeIntegration = {
   onboardingNeedsFullFsAccess: false,
   mcpToolName,
   skillInvocation,
+  supportsPluginCli: true,
 
   launchChat,
   runOnboarding,

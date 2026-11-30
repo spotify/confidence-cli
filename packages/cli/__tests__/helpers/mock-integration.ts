@@ -7,6 +7,7 @@ export function createMockIntegration(overrides?: Partial<IdeIntegration>): IdeI
     onboardingNeedsFullFsAccess: false,
     mcpToolName: (server, tool) => `mcp__${server}__${tool}`,
     skillInvocation: (skill) => `/confidence:${skill}`,
+    supportsPluginCli: true,
     launchChat: vi.fn(),
     runOnboarding: vi.fn().mockReturnValue(null),
     prepare: vi.fn().mockResolvedValue(undefined),
