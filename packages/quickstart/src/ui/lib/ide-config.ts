@@ -1,14 +1,22 @@
-import { getConfigValue, setConfigValue } from '@spotify-confidence/core';
+import { getConfigValue, getIntegrations, setConfigValue } from '@spotify-confidence/core';
 import type { IdeId } from '@spotify-confidence/shared-kernel';
 
-const VALID_IDE_IDS: readonly IdeId[] = ['claude', 'cursor', 'codex'];
+export const DEFAULT_IDE: IdeId = 'claude';
+
+export function ideOrDefault(ide: IdeId | null): IdeId {
+  return ide ?? DEFAULT_IDE;
+}
+
+function isIdeId(value: string): value is IdeId {
+  return getIntegrations().some((i) => i.id === value);
+}
 
 export function readSavedIde(): IdeId | null {
   try {
     const saved = getConfigValue('ide');
-    if (saved && VALID_IDE_IDS.includes(saved as IdeId)) return saved as IdeId;
+    if (saved && isIdeId(saved)) return saved;
   } catch {
-    // config read failed — ignore
+    // Unreadable config means no saved IDE.
   }
   return null;
 }
@@ -17,6 +25,6 @@ export function saveIdeToConfig(ide: IdeId): void {
   try {
     setConfigValue('ide', ide);
   } catch {
-    // config write failed — non-critical
+    // Remembering the IDE is a convenience; failing to persist it is not an error.
   }
 }

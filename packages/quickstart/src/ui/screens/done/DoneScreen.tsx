@@ -17,6 +17,7 @@ import { doneOptions } from './actions.js';
 import { useScreenDescription } from './useScreenDescription.js';
 import { useSkippedOnboarding } from './useSkippedOnboarding.js';
 import { useIdeIdName } from './useIdeIdName.js';
+import { ideOrDefault } from '../../lib/ide-config.js';
 
 const MAX_SHOWN_CHANGES = 5;
 
@@ -95,7 +96,7 @@ export function DoneScreen() {
           track(doneActionSelected(value));
           if (value === 'chat') {
             const s = $session.get();
-            launchChatSession(s, s.ide ?? 'claude');
+            launchChatSession(s, ideOrDefault(s.ide));
             exit();
           } else {
             exit();

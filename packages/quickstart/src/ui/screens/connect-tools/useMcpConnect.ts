@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { IdeId } from '@spotify-confidence/shared-kernel';
 import {
   type McpServer,
   type McpServerName,
@@ -15,6 +14,7 @@ import {
   ScreenId,
 } from '@spotify-confidence/core';
 import { useLogger } from '../../hooks/useLog.js';
+import { ideOrDefault } from '../../lib/ide-config.js';
 import { mcpDetected, mcpRegistered, mcpVerified } from './log-messages.js';
 import { useSession, $session, store } from '../../store.js';
 import { useInitialMcpDetection } from './useInitialMcpDetection.js';
@@ -40,7 +40,7 @@ export type McpConnectState = {
 export function useMcpConnect(): McpConnectState {
   const session = useSession();
   const log = useLogger(ScreenId.ConnectTools);
-  const ide = (session.ide ?? 'claude') as IdeId;
+  const ide = ideOrDefault(session.ide);
   const integration = getIntegration(ide);
   const initial = useInitialMcpDetection();
   const [phase, setPhase] = useState<McpPhase>(initial.phase);

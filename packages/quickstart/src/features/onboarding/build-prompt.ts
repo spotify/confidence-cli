@@ -12,7 +12,7 @@ import { summary, rules } from './sections/summary.js';
 type PromptOptions = {
   framework: string;
   projectDir: string;
-  ide?: IdeId;
+  ide: IdeId;
   isEmptyProject?: boolean;
   goals?: OnboardingGoal[];
   hasProviders?: boolean;
@@ -21,7 +21,7 @@ type PromptOptions = {
 export function buildOnboardingPrompt({
   framework,
   projectDir,
-  ide = 'claude',
+  ide,
   isEmptyProject = false,
   goals = ['feature-flags'],
   hasProviders = false,

@@ -4,6 +4,8 @@ import { Colors, Emoji, Icons } from '../../../styles.js';
 import { StatusFeed } from '../../../components/StatusFeed.js';
 import { TipCard } from '../../../components/TipCard.js';
 import type { IdeId, OnboardingGoal } from '@spotify-confidence/shared-kernel';
+import { getIntegration } from '@spotify-confidence/core';
+import { ideOrDefault } from '../../../lib/ide-config.js';
 import type { OnboardingPhase } from '../useOnboardingProcess.js';
 import type { StatusLine } from '../../../lib/status-line.js';
 import type { Tip } from '../../../lib/tips.js';
@@ -105,5 +107,7 @@ const WARNING_MSG = {
 } as const;
 
 function sandboxWarning(ide: IdeId | null): string {
-  return ide === 'claude' ? WARNING_MSG.sandbox : WARNING_MSG.relaxed;
+  return getIntegration(ideOrDefault(ide)).onboardingNeedsFullFsAccess
+    ? WARNING_MSG.relaxed
+    : WARNING_MSG.sandbox;
 }

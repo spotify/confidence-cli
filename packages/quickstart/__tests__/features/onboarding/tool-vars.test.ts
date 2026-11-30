@@ -1,8 +1,4 @@
-import {
-  skillInvocation,
-  referenceInstruction,
-  followInstruction,
-} from '@features/onboarding/tool-vars.js';
+import { skillInvocation, referenceInstruction, followInstruction } from '@spotify-confidence/core';
 import type { IdeId } from '@spotify-confidence/shared-kernel';
 
 describe('skillInvocation', () => {

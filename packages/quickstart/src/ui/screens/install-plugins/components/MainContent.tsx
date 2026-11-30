@@ -1,13 +1,20 @@
 import { Box, Text } from 'ink';
 import { Spinner } from '@inkjs/ui';
 import type { IdeId } from '@spotify-confidence/shared-kernel';
-import { getIntegrations, PLUGIN_REPO_URL } from '@spotify-confidence/core';
+import {
+  conjoin,
+  getIntegration,
+  getIntegrations,
+  PLUGIN_REPO_URL,
+} from '@spotify-confidence/core';
 import { Colors, Icons } from '../../../styles.js';
 import type { PluginPhase } from '../usePluginInstall.js';
 
-type IdeLabels = Record<IdeId, string>;
-
-const IDE_LABELS = Object.fromEntries(getIntegrations().map((i) => [i.id, i.name])) as IdeLabels;
+const FULL_FS_ACCESS_IDES = conjoin(
+  getIntegrations()
+    .filter((i) => i.onboardingNeedsFullFsAccess)
+    .map((i) => i.name),
+);
 
 type MainContentProps = {
   phase: PluginPhase;
@@ -33,7 +40,7 @@ export function MainContent({ phase, detected, error }: MainContentProps) {
       {phase === 'choose-ide' && (
         <Box marginBottom={1}>
           <Text color={Colors.warning}>
-            {Icons.diamond} Cursor and Codex require full file system access to run onboarding.
+            {Icons.diamond} {FULL_FS_ACCESS_IDES} require full file system access to run onboarding.
           </Text>
         </Box>
       )}
@@ -47,7 +54,7 @@ export function MainContent({ phase, detected, error }: MainContentProps) {
           {detected.map((d) => (
             <Box key={d} gap={1}>
               <Text color={Colors.success}>{Icons.check}</Text>
-              <Text>{IDE_LABELS[d] ?? d}</Text>
+              <Text>{getIntegration(d).name}</Text>
             </Box>
           ))}
         </>

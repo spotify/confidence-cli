@@ -1,36 +1,38 @@
 import type { IdeId } from '@spotify-confidence/shared-kernel';
+import { getIntegration, type McpServerName } from '@spotify-confidence/core';
 
-export { skillInvocation, referenceInstruction, followInstruction } from '@spotify-confidence/core';
-
-type ToolFormatter = (server: string, tool: string) => string;
-
-const TOOL_FORMATTERS: Record<IdeId, ToolFormatter> = {
-  claude: (server, tool) => `mcp__${server}__${tool}`,
-  codex: (server, tool) => `${server}:${tool}`,
-  cursor: (server, tool) => `mcp__${server}__${tool}`,
-};
+const SERVER_TOOLS = {
+  FLAGS: {
+    server: 'confidence-flags',
+    tools: [
+      'getIdentityInfo',
+      'listClients',
+      'createClient',
+      'getClientSecret',
+      'getContextSchema',
+      'addContextField',
+      'listFlags',
+      'createFlag',
+      'addTargetingRule',
+      'resolveFlag',
+      'listRecordingPolicies',
+      'createRecordingPolicy',
+      'getRecordingPolicy',
+      'addRecordingRule',
+      'setRecordingRuleEnabled',
+    ],
+  },
+  DOCS: {
+    server: 'confidence-docs',
+    tools: ['searchDocumentation'],
+  },
+} as const satisfies Record<string, { server: McpServerName; tools: readonly string[] }>;
 
 export function buildToolVars(ide: IdeId): Record<string, string> {
-  const fmt = TOOL_FORMATTERS[ide];
-  const flags = (tool: string) => fmt('confidence-flags', tool);
-  const docs = (tool: string) => fmt('confidence-docs', tool);
-
-  return {
-    FLAGS_getIdentityInfo: flags('getIdentityInfo'),
-    FLAGS_listClients: flags('listClients'),
-    FLAGS_createClient: flags('createClient'),
-    FLAGS_getClientSecret: flags('getClientSecret'),
-    FLAGS_getContextSchema: flags('getContextSchema'),
-    FLAGS_addContextField: flags('addContextField'),
-    FLAGS_listFlags: flags('listFlags'),
-    FLAGS_createFlag: flags('createFlag'),
-    FLAGS_addTargetingRule: flags('addTargetingRule'),
-    FLAGS_resolveFlag: flags('resolveFlag'),
-    FLAGS_listRecordingPolicies: flags('listRecordingPolicies'),
-    FLAGS_createRecordingPolicy: flags('createRecordingPolicy'),
-    FLAGS_getRecordingPolicy: flags('getRecordingPolicy'),
-    FLAGS_addRecordingRule: flags('addRecordingRule'),
-    FLAGS_setRecordingRuleEnabled: flags('setRecordingRuleEnabled'),
-    DOCS_searchDocumentation: docs('searchDocumentation'),
-  };
+  const { mcpToolName } = getIntegration(ide);
+  return Object.fromEntries(
+    Object.entries(SERVER_TOOLS).flatMap(([prefix, { server, tools }]) =>
+      tools.map((tool) => [`${prefix}_${tool}`, mcpToolName(server, tool)]),
+    ),
+  );
 }

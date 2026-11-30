@@ -8,8 +8,9 @@ import {
   extractCodeChanges,
   track,
 } from '@spotify-confidence/core';
-import type { IdeId, OnboardingGoal } from '@spotify-confidence/shared-kernel';
+import type { OnboardingGoal } from '@spotify-confidence/shared-kernel';
 import { useLogger } from '../../hooks/useLog.js';
+import { ideOrDefault } from '../../lib/ide-config.js';
 import { $session, store, isStaleSession } from '../../store.js';
 import { useInitialOnboarding } from './useInitialOnboarding.js';
 
@@ -101,7 +102,7 @@ export function useOnboardingProcess(): OnboardingProcess {
 
         addStatus(isEmpty ? 'Integrating Confidence SDK...' : 'Analyzing project...');
 
-        const ide = (s.ide ?? 'claude') as IdeId;
+        const ide = ideOrDefault(s.ide);
         const prompt = buildOnboardingPrompt({
           framework: fw,
           projectDir: s.projectDir,
