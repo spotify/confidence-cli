@@ -5,7 +5,6 @@ describe('helpCommand', () => {
     const sut = helpCommand;
     expect(sut.name).toBe('help');
     expect(sut.description).toBe('Show help information');
-    expect(sut.aliases).toContain('h');
   });
 
   it('prints help text to console', () => {

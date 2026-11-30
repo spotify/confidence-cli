@@ -5,6 +5,7 @@ import { startTui } from '@ui/start-tui.js';
 export const defaultCommand: Command = {
   name: '$0',
   description: 'Launch the Confidence setup wizard',
+  aliases: ['start'],
   handler: async (argv) => {
     const args = argv as Record<string, unknown>;
     const dryRun = Boolean(args['dry-run'] ?? args.dryRun);

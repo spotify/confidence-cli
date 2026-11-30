@@ -1,34 +1,55 @@
+import { CONFIDENCE_DOCS_URL } from '@spotify-confidence/core';
 import type { Command } from './types.js';
-import { APP_NAME, APP_VERSION } from '../meta.js';
+import { CLI_OPTIONS } from './options.js';
+import { defaultCommand } from './default.js';
+import { APP_NAME, APP_VERSION, BIN_NAME } from '../meta.js';
+
+const OPTION_WIDTH = 17;
+const COMMAND_WIDTH = 13;
+
+function row(left: string, right: string, width: number): string {
+  return `  ${left.padEnd(width)}${right}`;
+}
+
+function optionLines(): string[] {
+  return CLI_OPTIONS.flatMap(({ usage, help, option }) => {
+    const lines = [row(usage, help ?? option.describe ?? '', OPTION_WIDTH)];
+    if (option.choices) {
+      lines.push(row('', `Choices: ${option.choices.join(', ')}`, OPTION_WIDTH));
+    }
+    return lines;
+  });
+}
+
+function commandLines(commands: Command[]): string[] {
+  return commands.flatMap(({ name, description, aliases = [] }) => [
+    row(name === '$0' ? '(default)' : name, description, COMMAND_WIDTH),
+    ...aliases.map((alias) =>
+      row(alias, `Alias for ${name === '$0' ? 'the default command' : name}`, COMMAND_WIDTH),
+    ),
+  ]);
+}
 
 export const helpCommand: Command = {
   name: 'help',
   description: 'Show help information',
-  aliases: ['h'],
   handler: () => {
     const lines = [
       `${APP_NAME} v${APP_VERSION}`,
       '',
-      'Usage: confidence-quickstart [command] [options]',
+      `Usage: ${BIN_NAME} [command] [options]`,
       '',
       'Commands:',
-      '  (default)    Launch the interactive setup wizard',
-      '  start        Alias for the default command',
-      '  help         Show the help message',
+      ...commandLines([defaultCommand, helpCommand]),
       '',
       'Options:',
-      '  --dir <path>     Project directory to run the wizard in',
-      '  --features <f>   Pre-select onboarding features (skips feature selection screen)',
-      '                   Choices: flags, events, recordings',
-      '  --dry-run        Run without making real API calls',
-      '  --debug          Enable debug output and preserve terminal history',
-      '  --no-telemetry   Disable anonymous usage telemetry',
+      ...optionLines(),
       '',
       'Telemetry:',
       '  Anonymous usage data is collected to improve the experience.',
       '  To opt out: --no-telemetry or CONFIDENCE_TELEMETRY=false',
       '',
-      'Learn more: https://confidence.spotify.com/docs',
+      `Learn more: ${CONFIDENCE_DOCS_URL}`,
     ];
 
     console.log(lines.join('\n'));
