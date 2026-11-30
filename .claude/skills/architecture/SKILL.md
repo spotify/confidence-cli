@@ -10,14 +10,14 @@ Structural rules, domain boundaries, and constraints for the Confidence CLI mono
 
 ## Monorepo Structure
 
-| Package                   | Published | Purpose                                                                                                                      |
-| ------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `packages/shared-kernel/` | No        | Cross-domain types and lightweight helpers (`noop`, `isDefined`, `isWindows`). Breaks circular deps between core and testing |
-| `packages/eslint-config/` | No        | Shared ESLint config (base + react presets)                                                                                  |
-| `packages/core/`          | No        | Shared infrastructure (api, auth, config, session, telemetry, exec, system, sdk, mcp, frameworks, integrations, providers)   |
-| `packages/testing/`       | No        | Test infrastructure (sub-paths: `/auth`, `/scaffold`, `/env`, `/terminal`, `/msw`, `/e2e`)                                   |
-| `packages/quickstart/`    | Yes       | TUI wizard — `@spotify-confidence/quickstart`                                                                                |
-| `packages/cli/`           | Yes       | CLI — `@spotify-confidence/cli`                                                                                              |
+| Package                   | Published | Purpose                                                                                                                                   |
+| ------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/shared-kernel/` | No        | Cross-domain types, `endpoints.ts`, `goals.ts`, helpers (`noop`, `isDefined`, `isWindows`). Breaks circular deps between core and testing |
+| `packages/eslint-config/` | No        | Shared ESLint config (base + react presets)                                                                                               |
+| `packages/core/`          | No        | Shared infrastructure (api, auth, config, session, telemetry, exec, system, sdk, mcp, frameworks, integrations, providers)                |
+| `packages/testing/`       | No        | Test infrastructure (sub-paths: `/auth`, `/scaffold`, `/env`, `/terminal`, `/msw`, `/e2e`)                                                |
+| `packages/quickstart/`    | Yes       | TUI wizard — `@spotify-confidence/quickstart`                                                                                             |
+| `packages/cli/`           | Yes       | CLI — `@spotify-confidence/cli`                                                                                                           |
 
 ### Dependency Graph
 

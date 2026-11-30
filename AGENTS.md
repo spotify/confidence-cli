@@ -6,14 +6,14 @@ CLI tools for setting up and integrating [Confidence](https://confidence.spotify
 
 pnpm workspace with six packages under `packages/`:
 
-| Package                   | Published                              | Purpose                                                                                                                                                                                                        |
-| ------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/shared-kernel/` | No (private)                           | Cross-domain types (`AuthState`, `IdeId`, `OnboardingGoal`, etc.) and lightweight helpers (`noop`, `isDefined`, `isWindows`). Breaks circular dependencies between core and testing.                           |
-| `packages/eslint-config/` | No (private)                           | Shared ESLint configuration. Exports base preset and `/react` preset with React Hooks rules.                                                                                                                   |
-| `packages/core/`          | No (private)                           | Shared infrastructure — api, auth, config, session, telemetry, exec, system, sdk, mcp, utils, constants, frameworks, integrations, providers. Depends on `shared-kernel`.                                      |
-| `packages/testing/`       | No (private)                           | Test infrastructure — auth scaffolds, project scaffolds, env helpers, terminal helpers, MSW handlers. Sub-path exports: `/auth`, `/scaffold`, `/env`, `/terminal`, `/msw`, `/e2e`. Depends on `shared-kernel`. |
-| `packages/quickstart/`    | Yes (`@spotify-confidence/quickstart`) | Interactive TUI wizard. Depends on `core` and `shared-kernel`.                                                                                                                                                 |
-| `packages/cli/`           | Yes (`@spotify-confidence/cli`)        | CLI for managing Confidence (flags, events, recordings, config). Depends on `quickstart`.                                                                                                                      |
+| Package                   | Published                              | Purpose                                                                                                                                                                                                                                                        |
+| ------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/shared-kernel/` | No (private)                           | Cross-domain types (`AuthState`, `IdeId`, `OnboardingGoal`, etc.), shared endpoints/claims/file names (`endpoints.ts`), goals (`goals.ts`), and lightweight helpers (`noop`, `isDefined`, `isWindows`). Breaks circular dependencies between core and testing. |
+| `packages/eslint-config/` | No (private)                           | Shared ESLint configuration. Exports base preset and `/react` preset with React Hooks rules.                                                                                                                                                                   |
+| `packages/core/`          | No (private)                           | Shared infrastructure — api, auth, config, session, telemetry, exec, system, sdk, mcp, utils, constants, frameworks, integrations, providers. Depends on `shared-kernel`.                                                                                      |
+| `packages/testing/`       | No (private)                           | Test infrastructure — auth scaffolds, project scaffolds, env helpers, terminal helpers, MSW handlers. Sub-path exports: `/auth`, `/scaffold`, `/env`, `/terminal`, `/msw`, `/e2e`. Depends on `shared-kernel`.                                                 |
+| `packages/quickstart/`    | Yes (`@spotify-confidence/quickstart`) | Interactive TUI wizard. Depends on `core` and `shared-kernel`.                                                                                                                                                                                                 |
+| `packages/cli/`           | Yes (`@spotify-confidence/cli`)        | CLI for managing Confidence (flags, events, recordings, config). Depends on `quickstart`.                                                                                                                                                                      |
 
 ### Dependency graph
 
@@ -46,18 +46,18 @@ shared-kernel (shared leaf)
 ### packages/quickstart/ structure
 
 - **`bin/cli.ts`** — Entry point (yargs, launches TUI)
-- **`src/commands/`** — CLI command definitions (default, help)
+- **`src/commands/`** — CLI command definitions (default, help) + shared yargs `options.ts`
 - **`src/features/`** — Vertical feature slices (`onboarding/` prompt builder)
-- **`src/ui/`** — Ink/React TUI (screens, components, hooks, theme, store, router)
+- **`src/ui/`** — Ink/React TUI (screens, components, hooks, theme, store, router). `screen-registry.tsx` holds per-screen metadata; onboarding-only components live in the `onboard-project` slice.
 
 ### packages/cli/ structure
 
 - **`bin/cli.ts`** — Entry point (yargs, `confidence` binary)
-- **`src/commands/`** — Command definitions (login, logout, whoami, config, flags, events, recordings, docs, mcp, plugin, sdk, migrate, update, quickstart, warehouse)
-- **`src/features/`** — Feature implementations (config, docs, events, flags, ide, mcp, migrate, plugin, quickstart, recordings, sdk, update, warehouse)
+- **`src/commands/`** — Command definitions (login, logout, whoami, config, flags, events, recordings, docs, mcp, plugin, sdk, migrate, update, quickstart, warehouse) + shared yargs `options.ts`
+- **`src/features/`** — Feature implementations (docs, events, flags, ide, mcp, migrate, plugin, quickstart, recordings, sdk, update, warehouse). Each API-backed feature owns its client in `features/<x>/api.ts`
 - **`src/input/`** — Input parsing (file reading, aliases, resolve)
 - **`src/output/`** — Output formatters (json, table, format detection)
-- **`src/network/`** — API clients (flags, events, recordings, docs, config, registry, warehouse)
+- **`src/network/`** — Shared HTTP client and API config only
 - **`src/utils/`** — Shared utilities (auth, safely, telemetry, validation)
 
 ## Key Patterns
