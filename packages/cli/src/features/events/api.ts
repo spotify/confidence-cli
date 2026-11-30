@@ -1,7 +1,6 @@
 import { isDefined, type JsonObject } from '@spotify-confidence/shared-kernel';
 import type { CallToolResult } from '@spotify-confidence/core';
-import { mcpCallTool } from './client.js';
-import { serverOpts } from './config.js';
+import { mcpCallTool, serverOpts } from '@network/index.js';
 
 export async function listEventDefinitions(
   token: string,

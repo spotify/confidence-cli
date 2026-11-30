@@ -1,14 +1,15 @@
 import {
   loadPersistedToken,
-  isValidToken as isValid,
+  isValidToken,
   decodeJwtPayload,
   refreshAccessToken,
   hasExpiredSession,
   hasMalformedToken,
   authenticate,
   isInteractive,
+  type AuthResult,
 } from '@spotify-confidence/core';
-import { fail, hint } from '@output/print.js';
+import { fail, hint } from '@output/index.js';
 
 type LoadTokenResult = {
   token: string | null;
@@ -18,7 +19,7 @@ type LoadTokenResult = {
 export async function tryLoadAuthToken(profile?: string): Promise<LoadTokenResult> {
   const token = loadPersistedToken(profile);
   if (!token) return { token: null, expired: false };
-  if (isValid(token)) return { token, expired: false };
+  if (isValidToken(token)) return { token, expired: false };
 
   try {
     decodeJwtPayload(token);
@@ -31,32 +32,45 @@ export async function tryLoadAuthToken(profile?: string): Promise<LoadTokenResul
   }
 }
 
+function failNotAuthenticated(expired: boolean): null {
+  fail(
+    expired
+      ? 'Token expired. Run "confidence login" to re-authenticate.'
+      : 'Not logged in. Run "confidence login" first.',
+  );
+  return null;
+}
+
+/** Loads a stored token without ever opening a browser; fails when none is usable. */
+export async function requireAuth(profile?: string): Promise<string | null> {
+  const { token, expired } = await tryLoadAuthToken(profile);
+  return token ?? failNotAuthenticated(expired);
+}
+
+export async function browserLogin(
+  profile: string | undefined,
+  prompt: string,
+): Promise<AuthResult> {
+  hint(prompt);
+  return authenticate({
+    mode: 'login',
+    profile,
+    onUrl: (url) => hint(`If the browser did not open, visit:\n${url}`),
+  });
+}
+
 export async function tryResolveAuth(profile?: string): Promise<string | null> {
   try {
     const loaded = await tryLoadAuthToken(profile);
     if (loaded.token) return loaded.token;
+    if (!isInteractive()) return failNotAuthenticated(loaded.expired);
 
-    if (!isInteractive()) {
-      fail(
-        loaded.expired
-          ? 'Token expired. Run "confidence login" to re-authenticate.'
-          : 'Not logged in. Run "confidence login" first.',
-      );
-      return null;
-    }
-
-    hint(
+    const result = await browserLogin(
+      profile,
       loaded.expired
         ? 'Session expired. Opening browser to re-authenticate... (Ctrl+C to cancel)'
         : 'Not logged in to Confidence. Opening browser to authenticate... (Ctrl+C to cancel)',
     );
-
-    const result = await authenticate({
-      mode: 'login',
-      profile,
-      onUrl: (url) => hint(`If the browser did not open, visit:\n${url}`),
-    });
-
     hint(`Authenticated as ${result.workspace ?? 'unknown'} (${result.region})`);
     return result.accessToken;
   } catch (err) {

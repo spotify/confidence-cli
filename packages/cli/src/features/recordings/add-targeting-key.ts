@@ -1,10 +1,8 @@
-import { addContextField } from '@network/index.js';
+import { addContextField } from './api.js';
 import { printMcpResult } from '@output/index.js';
 import { withCrossCutting } from '@composition';
-import { dryRunGuard } from '@utils/index.js';
+import { dryRunGuard, requireKeys } from '@utils/index.js';
 import { resolveInput } from '@input/index.js';
-import { requireKeys } from '@utils/validation.js';
-import { tryHandleMcpError } from './format-mcp-error.js';
 
 type FieldParams = {
   'field-name': string;
@@ -38,6 +36,5 @@ export const addTargetingKey = withCrossCutting(async function addTargetingKey(a
   if (dryRunGuard(argv, payload)) return;
 
   const result = await addContextField(token, payload);
-  if (tryHandleMcpError(result)) return;
   printMcpResult(result, argv);
 });

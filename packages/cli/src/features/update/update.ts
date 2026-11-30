@@ -1,8 +1,8 @@
 import ora from 'ora';
 import { execFile, isNewerVersion } from '@spotify-confidence/core';
 import { CLI_VERSION } from '@meta';
-import { fetchLatestVersion } from '@network/index.js';
-import { message, fail } from '@output/print.js';
+import { fetchLatestVersion } from './registry.js';
+import { message, fail } from '@output/index.js';
 import { dryRunGuard } from '@utils/index.js';
 import { detectPackageManager, type PackageManager } from './detect-pm.js';
 

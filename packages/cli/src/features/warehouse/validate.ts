@@ -1,11 +1,9 @@
-import { extractText, parseToolJson } from '@spotify-confidence/core';
+import { requireKeys } from '@utils/index.js';
 import { ensureJsonString, validateJsonString } from '@spotify-confidence/core';
-import { validateWarehouseConfig } from '@network/index.js';
-import { resolveFormat, formatJson, message, print, extractFlags, fail } from '@output/index.js';
+import { validateWarehouseConfig } from './api.js';
+import { extractFlags, fail, isJsonOutput, message, parseMcpJson, print } from '@output/index.js';
 import { withCrossCutting } from '@composition';
-import { tryHandleMcpError } from '@utils/index.js';
 import { resolveInput } from '@input/index.js';
-import { requireKeys } from '@utils/validation.js';
 import type { WarehouseTypeParams } from './types.js';
 import { validateWarehouseType } from './utils.js';
 
@@ -37,29 +35,15 @@ export const validateConfig = withCrossCutting(async function validateConfig(arg
   const configJson = validateJsonString(ensureJsonString(params['config-json']));
 
   const result = await validateWarehouseConfig(token, warehouseType, configJson);
-  if (tryHandleMcpError(result)) return;
-
-  let data: ValidateResponse;
-  try {
-    data = parseToolJson<ValidateResponse>(result);
-  } catch {
-    message(extractText(result));
-    return;
-  }
+  const data = parseMcpJson<ValidateResponse>(result);
+  if (!data) return;
 
   if (!data.successful) {
     fail();
   }
 
   const flags = extractFlags(argv);
-  const format = resolveFormat(flags);
-
-  if (format === 'json') {
-    message(formatJson(data));
-    return;
-  }
-
-  message(data.successful ? 'Validation passed.' : 'Validation failed.');
+  if (!isJsonOutput(flags)) message(data.successful ? 'Validation passed.' : 'Validation failed.');
 
   print<ValidationRow>({
     data: (data.validation ?? []).map((v) => ({
@@ -74,6 +58,7 @@ export const validateConfig = withCrossCutting(async function validateConfig(arg
       { key: 'description', header: 'Description' },
       { key: 'error', header: 'Error' },
     ],
+    json: data,
     flags,
     empty: 'No validation checks returned.',
   });

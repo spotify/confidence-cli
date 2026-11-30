@@ -8,10 +8,10 @@ import {
   createAssignmentTableCmd,
   createCryptoKeyCmd,
   runWarehouseSetup,
+  WAREHOUSE_TYPES,
 } from '@features/warehouse/index.js';
 import { safely } from '@utils/index.js';
-
-const WAREHOUSE_TYPES = ['bigquery', 'snowflake', 'databricks', 'redshift'] as const;
+import { ideOption } from './options.js';
 
 function warehouseTypeBuilder(yy: Argv): Argv {
   return yy
@@ -52,15 +52,7 @@ export const warehouseCommand = {
               demandOption: true,
               describe: 'Data warehouse type',
             })
-            .option('ide', {
-              type: 'string',
-              choices: ['claude', 'cursor', 'codex'] as const,
-              describe: 'AI coding agent to use',
-            })
-            .option('profile', {
-              type: 'string',
-              describe: 'Auth profile to use',
-            }),
+            .option('ide', ideOption()),
         safely(runWarehouseSetup),
       )
       .command(

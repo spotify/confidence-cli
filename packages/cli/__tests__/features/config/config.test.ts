@@ -7,7 +7,7 @@ import {
   setConfigValue,
   resetConfig,
   isValidKey,
-} from '@features/config/config.js';
+} from '@spotify-confidence/core';
 
 let configDir: string;
 

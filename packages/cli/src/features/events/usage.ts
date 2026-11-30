@@ -1,6 +1,6 @@
 import { isDefined } from '@spotify-confidence/shared-kernel';
-import { queryEventsUsage } from '@network/index.js';
-import { printMcpResult } from '@output/print.js';
+import { queryEventsUsage } from './api.js';
+import { printMcpResult } from '@output/index.js';
 import { withCrossCutting } from '@composition';
 
 export const eventUsage = withCrossCutting(async function eventUsage(argv, token) {

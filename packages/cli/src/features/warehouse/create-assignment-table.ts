@@ -1,9 +1,8 @@
-import { createAssignmentTable } from '@network/index.js';
+import { createAssignmentTable } from './api.js';
 import { printMcpResult } from '@output/index.js';
 import { withCrossCutting } from '@composition';
-import { tryHandleMcpError, dryRunGuard } from '@utils/index.js';
+import { dryRunGuard, requireKeys } from '@utils/index.js';
 import { resolveInput } from '@input/index.js';
-import { requireKeys } from '@utils/validation.js';
 
 type AssignmentTableParams = {
   'display-name': string;
@@ -40,7 +39,6 @@ export const createAssignmentTableCmd = withCrossCutting(
 
     const result = await createAssignmentTable(token, payload);
 
-    if (tryHandleMcpError(result)) return;
     printMcpResult(result, argv);
   },
 );

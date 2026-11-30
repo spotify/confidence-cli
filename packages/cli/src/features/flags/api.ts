@@ -1,7 +1,6 @@
 import type { JsonObject } from '@spotify-confidence/shared-kernel';
 import { extractRegion, type ApiResponse, type CallToolResult } from '@spotify-confidence/core';
-import { mcpCallTool, apiRequest } from './client.js';
-import { serverOpts } from './config.js';
+import { mcpCallTool, apiRequest, serverOpts } from '@network/index.js';
 
 function restOpts(token: string) {
   return { token, region: extractRegion(token), service: 'flags' } as const;
@@ -40,7 +39,7 @@ type FlagListResponse = {
   nextPageToken?: string;
 };
 
-export type { FlagResource, FlagVariant, FlagRule, FlagListResponse };
+export type { FlagResource, FlagRule };
 
 export async function listFlags(
   token: string,
