@@ -4,6 +4,7 @@ import {
   getConfigValue,
   setConfigValue,
   getIntegrations,
+  isIdeId,
   isInteractive,
 } from '@spotify-confidence/core';
 
@@ -14,18 +15,17 @@ function ideIds(): IdeId[] {
 export async function resolveIde(explicit?: string): Promise<IdeId> {
   if (explicit) return validateIdeId(explicit);
 
-  const saved = getConfigValue('ide') as string | undefined;
+  const saved = getConfigValue('ide');
   if (saved) return validateIdeId(saved);
 
   return promptForIde();
 }
 
 function validateIdeId(value: string): IdeId {
-  const ids = ideIds();
-  if (!ids.includes(value as IdeId)) {
-    throw new Error(`Unsupported IDE "${value}". Valid options: ${ids.join(', ')}`);
+  if (!isIdeId(value)) {
+    throw new Error(`Unsupported IDE "${value}". Valid options: ${ideIds().join(', ')}`);
   }
-  return value as IdeId;
+  return value;
 }
 
 async function promptForIde(): Promise<IdeId> {

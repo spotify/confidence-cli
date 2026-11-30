@@ -6,7 +6,7 @@ export type {
   OnboardingCallbacks,
 } from './types.js';
 
-export { getIntegrations, getIntegration } from './registry.js';
+export { DEFAULT_IDE, getIntegrations, getIntegration, isIdeId, readSavedIde } from './registry.js';
 export { ProcessExitError } from './errors.js';
 export { extractCodeChanges } from './utils.js';
 

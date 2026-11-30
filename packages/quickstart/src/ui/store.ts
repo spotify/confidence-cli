@@ -6,8 +6,7 @@ import type {
   OnboardingGoal,
   DetectedProvider,
 } from '@spotify-confidence/shared-kernel';
-import type { CheckResult } from '@spotify-confidence/core';
-import { readSavedIde } from './lib/ide-config.js';
+import { readSavedIde, type CheckResult } from '@spotify-confidence/core';
 import {
   type WizardSession,
   type DebugEntry,
