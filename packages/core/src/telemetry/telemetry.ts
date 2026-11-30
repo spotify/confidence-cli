@@ -4,6 +4,7 @@ import {
   TELEMETRY_KEY_URL as DEFAULT_TELEMETRY_KEY_URL,
   TELEMETRY_PUBLISH_PATH,
   type Region,
+  ENV_VARS,
 } from '@spotify-confidence/shared-kernel';
 import { env, isCI } from '../system/env.js';
 
@@ -40,7 +41,7 @@ export type TelemetryClient = {
 };
 
 function eventsUrl(region: Region): string {
-  const override = env('CONFIDENCE_TELEMETRY_EVENTS_URL');
+  const override = env(ENV_VARS.telemetryEventsUrl);
   if (override) {
     return override.replace('{region}', region.toLowerCase());
   }
@@ -59,7 +60,7 @@ function createTelemetryClient(opts: TelemetryOptions): TelemetryClient {
 
   async function acquireKey(): Promise<void> {
     try {
-      const res = await fetch(env('CONFIDENCE_TELEMETRY_KEY_URL', DEFAULT_TELEMETRY_KEY_URL), {
+      const res = await fetch(env(ENV_VARS.telemetryKeyUrl, DEFAULT_TELEMETRY_KEY_URL), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ session_id: sessionId }),
@@ -155,7 +156,7 @@ let optedOut = false;
 export function isTelemetryEnabled(): boolean {
   if (optedOut) return false;
 
-  const explicit = env('CONFIDENCE_TELEMETRY');
+  const explicit = env(ENV_VARS.telemetry);
   if (explicit === 'true') return true;
   if (explicit === 'false') return false;
 

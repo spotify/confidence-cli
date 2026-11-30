@@ -1,10 +1,10 @@
-import { regionalUrl } from '@spotify-confidence/shared-kernel';
+import { regionalUrl, ENV_VARS } from '@spotify-confidence/shared-kernel';
 import { bearerAuthorization } from '../auth/bearer.js';
 import { env } from '../system/env.js';
 import type { ApiResponse, ApiError, ApiRequestOptions, Region } from './types.js';
 
 export function resolveBaseUrl(service: string, region: Region): string {
-  const override = env('CONFIDENCE_API_BASE_URL');
+  const override = env(ENV_VARS.apiBaseUrl);
   if (override) return override;
   return regionalUrl(service, region);
 }

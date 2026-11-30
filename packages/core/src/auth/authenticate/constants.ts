@@ -1,8 +1,8 @@
-import { AUTH_HOST } from '@spotify-confidence/shared-kernel';
+import { AUTH_HOST, ENV_VARS } from '@spotify-confidence/shared-kernel';
 import { env } from '../../system/env.js';
 
 export function authBaseUrl(): string {
-  return env('CONFIDENCE_AUTH_URL', `https://${env('CONFIDENCE_AUTH_DOMAIN', AUTH_HOST)}`);
+  return env(ENV_VARS.authUrl, `https://${env(ENV_VARS.authDomain, AUTH_HOST)}`);
 }
 export const AUTH_SCOPE = 'openid profile email offline_access';
 export const AUTH_CLIENT_ID_SIGNUP = '82qMvwZvqd3t3S0gRDvs8R53TehQXSJY';

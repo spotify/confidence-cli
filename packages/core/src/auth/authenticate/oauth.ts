@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { AUTH_CALLBACK_PORT, type Region } from '@spotify-confidence/shared-kernel';
+import { AUTH_CALLBACK_PORT, type Region, ENV_VARS } from '@spotify-confidence/shared-kernel';
 import { env } from '../../system/env.js';
 import { readCredentials, writeCredentials } from '../credentials/index.js';
 import { extractRegion, extractOrganization, extractWorkspace } from '../jwt.js';
@@ -37,7 +37,7 @@ function toAuthResult(data: TokenResponse): AuthResult {
 }
 
 function resolveOrganization(profile?: string): string | undefined {
-  const override = env('CONFIDENCE_ORGANIZATION');
+  const override = env(ENV_VARS.organization);
   if (override) return override;
   return readCredentials(profile)?.organization;
 }
