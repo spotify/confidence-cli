@@ -1,3 +1,4 @@
+import { docsUrl } from '../../constants.js';
 import type { FrameworkConfig } from '../types.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -5,7 +6,7 @@ import { join } from 'node:path';
 export const kotlinFramework: FrameworkConfig = {
   id: 'kotlin',
   name: 'Android (Kotlin)',
-  docsUrl: 'https://confidence.spotify.com/docs/sdk/android',
+  docsUrl: docsUrl('sdk/android'),
   sdkPackage: 'com.spotify.confidence:openfeature-provider-android',
   detect: async (dir) => {
     const hasGradle =
