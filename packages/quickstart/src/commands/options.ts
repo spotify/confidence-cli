@@ -1,5 +1,6 @@
 import type { Options } from 'yargs';
-import { ONBOARDING_FEATURES } from '@spotify-confidence/shared-kernel';
+import { ONBOARDING_FEATURES, goalsFromFeatures } from '@spotify-confidence/shared-kernel';
+import type { TuiOptions } from '@ui/start-tui.js';
 
 export type CliOption = {
   name: string;
@@ -10,27 +11,40 @@ export type CliOption = {
   option: Options;
 };
 
+/** Wizard launch options, also registered by `confidence quickstart`. */
+export const LAUNCH_OPTIONS = {
+  dir: {
+    type: 'string',
+    describe: 'Project directory to run the wizard in',
+    normalize: true,
+  },
+  features: {
+    type: 'string',
+    array: true,
+    choices: ONBOARDING_FEATURES,
+    describe: 'Pre-select onboarding features (skips feature selection screen)',
+  },
+} as const satisfies Record<string, Options>;
+
+/** Maps parsed yargs arguments (global `dry-run`/`debug`/`telemetry` included) to wizard options. */
+export function toTuiOptions(
+  argv: Record<string, unknown>,
+  defaults?: { features?: string[] },
+): TuiOptions {
+  const features = (argv.features as string[] | undefined) ?? defaults?.features;
+  return {
+    dryRun: Boolean(argv.dryRun),
+    debug: Boolean(argv.debug),
+    dir: argv.dir as string | undefined,
+    goals: features && goalsFromFeatures(features),
+    telemetry: argv.telemetry !== false,
+  };
+}
+
 /** Options shared by the yargs parser and the help text, in help order. */
 export const CLI_OPTIONS: CliOption[] = [
-  {
-    name: 'dir',
-    usage: '--dir <path>',
-    option: {
-      type: 'string',
-      describe: 'Project directory to run the wizard in',
-      normalize: true,
-    },
-  },
-  {
-    name: 'features',
-    usage: '--features <f>',
-    option: {
-      type: 'string',
-      array: true,
-      choices: ONBOARDING_FEATURES,
-      describe: 'Pre-select onboarding features (skips feature selection screen)',
-    },
-  },
+  { name: 'dir', usage: '--dir <path>', option: LAUNCH_OPTIONS.dir },
+  { name: 'features', usage: '--features <f>', option: LAUNCH_OPTIONS.features },
   {
     name: 'dry-run',
     usage: '--dry-run',
