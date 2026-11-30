@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   createProjectDir,
@@ -54,6 +54,22 @@ describe('claude disconnectMcpServer', () => {
       readFileSync(join(project.path, '.claude', 'settings.local.json'), 'utf-8'),
     );
     expect(settings.permissions.allow).toEqual(['mcp__other__*']);
+  });
+
+  it('leaves a malformed settings.local.json untouched and names it in the error', async () => {
+    // Arrange
+    using project = createProjectDir('empty');
+    const settingsPath = join(project.path, '.claude', 'settings.local.json');
+    writeClaudeSettings(project.path, {});
+    writeFileSync(settingsPath, '{ not json');
+    const sut = await loadDisconnect();
+
+    // Act
+    const result = sut({ serverName: 'confidence-flags', projectDir: project.path });
+
+    // Assert
+    await expect(result).rejects.toThrow(settingsPath);
+    expect(readFileSync(settingsPath, 'utf-8')).toBe('{ not json');
   });
 
   it('does not fail when settings.local.json does not exist', async () => {

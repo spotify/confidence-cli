@@ -20,6 +20,15 @@ describe('writeCredentials / readCredentials', () => {
     expect(sut).toEqual(creds);
   });
 
+  it('reports a malformed credentials file instead of treating it as logged out', () => {
+    using _auth = prepareAuthTokens('none');
+    writeCredentials({ accessToken: 'tok' });
+    const path = credentialsPath();
+    writeFileSync(path, '{ not json');
+
+    expect(() => readCredentials()).toThrow(path);
+  });
+
   it('creates the config directory with 0700 permissions', () => {
     using _auth = prepareAuthTokens('none');
 

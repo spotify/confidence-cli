@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CONFIG_FILE } from '@spotify-confidence/shared-kernel';
 import {
@@ -27,6 +27,14 @@ describe('readConfig', () => {
 });
 
 describe('setConfigValue / getConfigValue', () => {
+  it('refuses to overwrite a malformed config file', () => {
+    const path = join(config.path, CONFIG_FILE);
+    writeFileSync(path, '{ not json');
+
+    expect(() => setConfigValue('project', 'my-project')).toThrow(path);
+    expect(readFileSync(path, 'utf-8')).toBe('{ not json');
+  });
+
   it('persists and retrieves a value', () => {
     setConfigValue('project', 'my-project');
 

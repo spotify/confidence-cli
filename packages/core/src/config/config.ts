@@ -1,7 +1,8 @@
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CONFIG_FILE } from '@spotify-confidence/shared-kernel';
 import { ensureDir, getConfigDir } from '../system/config-dir.js';
+import { readJsonFile } from '../system/json-file.js';
 
 type ConfigKey = 'project' | 'environment' | 'output' | 'profile' | 'ide';
 
@@ -14,13 +15,7 @@ function configPath(): string {
 }
 
 export function readConfig(): Config {
-  const path = configPath();
-  if (!existsSync(path)) return {};
-  try {
-    return JSON.parse(readFileSync(path, 'utf-8')) as Config;
-  } catch {
-    return {};
-  }
+  return readJsonFile<Config>(configPath()) ?? {};
 }
 
 function writeConfig(config: Config): void {

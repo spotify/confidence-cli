@@ -1,25 +1,18 @@
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { readJsonFile } from '../system/json-file.js';
 
 type JsonConfig = Record<string, unknown>;
 
-export function readJsonConfig<T extends object = JsonConfig>(configPath: string): T | null {
-  if (!existsSync(configPath)) return null;
-  try {
-    return JSON.parse(readFileSync(configPath, 'utf-8')) as T;
-  } catch {
-    return null;
-  }
+export function readJsonConfig<T extends object = JsonConfig>(configPath: string): T | undefined {
+  return readJsonFile<T>(configPath);
 }
 
 export function readOrCreateJsonConfig<T extends object = JsonConfig>(configPath: string): T {
-  const existing = readJsonConfig<T>(configPath);
+  const existing = readJsonFile<T>(configPath);
   if (existing) return existing;
 
-  if (!existsSync(configPath)) {
-    mkdirSync(join(configPath, '..'), { recursive: true });
-  }
-
+  mkdirSync(dirname(configPath), { recursive: true });
   return {} as T;
 }
 

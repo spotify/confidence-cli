@@ -1,6 +1,7 @@
-import { writeFileSync, readFileSync, existsSync, unlinkSync, rmdirSync } from 'node:fs';
+import { writeFileSync, existsSync, unlinkSync, rmdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ensureDir } from '../../system/config-dir.js';
+import { readJsonFile } from '../../system/json-file.js';
 import { credentialsPath } from './paths.js';
 
 export type Credentials = {
@@ -10,13 +11,7 @@ export type Credentials = {
 };
 
 export function readCredentials(profile?: string): Credentials | null {
-  const path = credentialsPath(profile);
-  if (!existsSync(path)) return null;
-  try {
-    return JSON.parse(readFileSync(path, 'utf-8')) as Credentials;
-  } catch {
-    return null;
-  }
+  return readJsonFile<Credentials>(credentialsPath(profile)) ?? null;
 }
 
 export function writeCredentials(creds: Credentials, profile?: string): void {

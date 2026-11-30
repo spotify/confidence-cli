@@ -1,7 +1,8 @@
-import { existsSync, realpathSync, readFileSync } from 'node:fs';
+import { realpathSync } from 'node:fs';
 import { normalize } from 'node:path';
 import { parseBearerToken } from '../../../auth/bearer.js';
 import { resolveGitRoot } from '../../../system/fs.js';
+import { readJsonFile } from '../../../system/json-file.js';
 import {
   type McpServerName,
   type McpStatusMap,
@@ -21,10 +22,9 @@ function normalizedProjects(config: ClaudeGlobalConfig): Record<string, ClaudePr
 }
 
 function readProjectMcpServers(projectDir: string): Record<string, McpServerEntry> {
-  const configPath = globalConfigPath();
-  if (!existsSync(configPath)) return {};
+  const config = readJsonFile<ClaudeGlobalConfig>(globalConfigPath());
+  if (!config) return {};
 
-  const config = JSON.parse(readFileSync(configPath, 'utf-8')) as ClaudeGlobalConfig;
   const projects = normalizedProjects(config);
   const resolved = realpathSync(projectDir);
 
