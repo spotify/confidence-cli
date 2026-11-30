@@ -10,7 +10,7 @@ import {
   showTargetingKeys,
   addTargetingKey,
 } from '@features/recordings/index.js';
-import { safely, validateRange } from '@utils/index.js';
+import { safely } from '@utils/index.js';
 
 export const recordingsCommand = {
   command: 'recordings <action>',
@@ -49,14 +49,6 @@ export const recordingsCommand = {
                 .option('from-file', {
                   type: 'string',
                   describe: 'Read params from JSON file',
-                })
-                .check((argv) => {
-                  if (!argv['from-file'] && (!argv['display-name'] || !argv['client-name'])) {
-                    throw new Error(
-                      '--display-name and --client-name are required (or use --from-file)',
-                    );
-                  }
-                  return true;
                 }),
             safely(createPolicy),
           )
@@ -112,18 +104,6 @@ export const recordingsCommand = {
                 .option('from-file', {
                   type: 'string',
                   describe: 'Read params from JSON file',
-                })
-                .check((argv) => {
-                  if (!argv['from-file'] && (!argv.policy || !argv['targeting-key'])) {
-                    throw new Error(
-                      '--policy and --targeting-key are required (or use --from-file)',
-                    );
-                  }
-                  if (!argv['from-file']) {
-                    validateRange(argv['audience-percentage'], '--audience-percentage', 0, 100);
-                    validateRange(argv['sample-rate'], '--sample-rate', 0, 1);
-                  }
-                  return true;
                 }),
             safely(addRule),
           )
@@ -200,14 +180,6 @@ export const recordingsCommand = {
                 .option('from-file', {
                   type: 'string',
                   describe: 'Read params from JSON file',
-                })
-                .check((argv) => {
-                  if (!argv['from-file'] && (!argv['field-name'] || !argv['field-type'])) {
-                    throw new Error(
-                      '--field-name and --field-type are required (or use --from-file)',
-                    );
-                  }
-                  return true;
                 }),
             safely(addTargetingKey),
           )

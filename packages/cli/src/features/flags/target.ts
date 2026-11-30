@@ -19,7 +19,6 @@ function parseAllocations(spec: string): Record<string, number> {
     }
     allocations[variant] = pct;
   }
-  validateAllocations(allocations);
   return allocations;
 }
 

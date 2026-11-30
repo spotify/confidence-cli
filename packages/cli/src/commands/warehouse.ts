@@ -27,12 +27,6 @@ function warehouseTypeBuilder(yy: Argv): Argv {
     .option('from-file', {
       type: 'string',
       describe: 'Read params from JSON file',
-    })
-    .check((argv) => {
-      if (!argv['from-file'] && (!argv['warehouse-type'] || !argv['config-json'])) {
-        throw new Error('--warehouse-type and --config-json are required (or use --from-file)');
-      }
-      return true;
     });
 }
 
@@ -118,22 +112,6 @@ export const warehouseCommand = {
                 .option('from-file', {
                   type: 'string',
                   describe: 'Read params from JSON file',
-                })
-                .check((argv) => {
-                  if (
-                    !argv['from-file'] &&
-                    (!argv['display-name'] ||
-                      !argv.sql ||
-                      !argv['entity-column'] ||
-                      !argv['timestamp-column'] ||
-                      !argv['exposure-key-column'] ||
-                      !argv['variant-key-column'])
-                  ) {
-                    throw new Error(
-                      '--display-name, --sql, --entity-column, --timestamp-column, --exposure-key-column, and --variant-key-column are required (or use --from-file)',
-                    );
-                  }
-                  return true;
                 }),
             safely(createAssignmentTableCmd),
           )
@@ -154,12 +132,6 @@ export const warehouseCommand = {
                 .option('from-file', {
                   type: 'string',
                   describe: 'Read params from JSON file',
-                })
-                .check((argv) => {
-                  if (!argv['from-file'] && !argv['crypto-key-id']) {
-                    throw new Error('--crypto-key-id is required (or use --from-file)');
-                  }
-                  return true;
                 }),
             safely(createCryptoKeyCmd),
           )

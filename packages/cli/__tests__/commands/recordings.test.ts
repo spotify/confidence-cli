@@ -228,6 +228,38 @@ describe('recordings rule add', () => {
   });
 });
 
+describe('recordings rule add validation', () => {
+  it('names the missing options when neither flags nor a file provide them', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+
+    await run(['recordings', 'rule', 'add']);
+
+    expect(output.stderr).toContain('Missing required options: --policy, --targeting-key');
+    expect(mcpToolCalls()).toHaveLength(0);
+  });
+
+  it('rejects an out-of-range audience percentage', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+
+    await run([
+      'recordings',
+      'rule',
+      'add',
+      '--policy',
+      'recordingPolicies/123',
+      '--targeting-key',
+      'visitor_id',
+      '--audience-percentage',
+      '150',
+    ]);
+
+    expect(output.stderr).toContain('audience-percentage must be between 0 and 100');
+    expect(mcpToolCalls()).toHaveLength(0);
+  });
+});
+
 describe('recordings rule add --from-file precedence', () => {
   const ruleAdd = ['recordings', 'rule', 'add'];
 
