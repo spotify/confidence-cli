@@ -1,7 +1,7 @@
 import { existsSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { getConfigDir } from '@config/index.js';
+import { getConfigDir } from '@system/index.js';
 import {
   readCredentials,
   writeCredentials,

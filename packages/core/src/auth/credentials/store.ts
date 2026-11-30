@@ -1,13 +1,6 @@
-import {
-  writeFileSync,
-  readFileSync,
-  existsSync,
-  mkdirSync,
-  unlinkSync,
-  rmdirSync,
-  chmodSync,
-} from 'node:fs';
+import { writeFileSync, readFileSync, existsSync, unlinkSync, rmdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { ensureDir } from '../../system/config-dir.js';
 import { credentialsPath } from './paths.js';
 
 export type Credentials = {
@@ -15,11 +8,6 @@ export type Credentials = {
   refreshToken?: string;
   organization?: string;
 };
-
-export function ensureDir(dir: string): void {
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
-  chmodSync(dir, 0o700);
-}
 
 export function readCredentials(profile?: string): Credentials | null {
   const path = credentialsPath(profile);

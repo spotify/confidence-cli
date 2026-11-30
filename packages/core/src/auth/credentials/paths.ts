@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { getConfigDir } from '../../config/paths.js';
+import { getConfigDir } from '../../system/config-dir.js';
 
 const VALID_PROFILE = /^[a-z0-9_-]+$/;
 

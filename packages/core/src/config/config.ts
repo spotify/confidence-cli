@@ -1,7 +1,6 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { ensureDir } from '../auth/credentials/store.js';
-import { getConfigDir } from './paths.js';
+import { ensureDir, getConfigDir } from '../system/config-dir.js';
 
 type ConfigKey = 'project' | 'environment' | 'output' | 'profile' | 'ide';
 

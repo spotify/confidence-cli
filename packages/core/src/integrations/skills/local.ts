@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { SKILLS_BASE_URL } from '../../constants.js';
-import { getConfigDir } from '../../config/paths.js';
+import { getConfigDir } from '../../system/config-dir.js';
 import { SKILL_NAMES } from './const.js';
 
 export function getSkillsDir(): string {

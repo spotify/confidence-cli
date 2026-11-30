@@ -5,6 +5,7 @@ import type {
   OnboardingGoal,
   DetectedProvider,
 } from '@spotify-confidence/shared-kernel';
+import type { CheckResult } from '../system/check-result.js';
 
 export type WizardSession = {
   /**
@@ -125,12 +126,6 @@ export type DebugEntry = {
   screen: ScreenId;
   input: string;
   output: string;
-};
-
-export type CheckResult = {
-  name: string;
-  found: boolean;
-  version?: string;
 };
 
 export type { AuthState } from '@spotify-confidence/shared-kernel';
