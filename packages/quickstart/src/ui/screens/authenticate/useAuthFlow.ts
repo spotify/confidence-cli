@@ -1,5 +1,10 @@
 import { useRef, useState } from 'react';
-import { authenticate, refreshAccessToken, track } from '@spotify-confidence/core';
+import {
+  AuthCancelledError,
+  authenticate,
+  refreshAccessToken,
+  track,
+} from '@spotify-confidence/core';
 import { $session, store } from '../../store.js';
 import { useInitialAuth } from './useInitialAuth.js';
 import { authFailed, authRefreshFailed } from './telemetry-events.js';
@@ -12,7 +17,7 @@ export type AuthFlowState = {
   error: string | null;
   notice: string | null;
   workspace: string | null;
-  startAuth: (mode: 'signup' | 'login') => void;
+  startAuth: () => void;
   cancelAuth: () => void;
   confirmExisting: () => void;
   resetToChoose: () => void;
@@ -26,13 +31,13 @@ export function useAuthFlow(): AuthFlowState {
   const [workspace, setWorkspace] = useState<string | null>(initial.workspace);
   const abortRef = useRef<AbortController | null>(null);
 
-  function startAuth(mode: 'signup' | 'login') {
+  function startAuth() {
     setPhase('waiting-browser');
     setError(null);
     setNotice(null);
 
     if ($session.get().dryRun) return startDryRunAuth();
-    startRealAuth(mode);
+    startRealAuth();
   }
 
   function startDryRunAuth() {
@@ -53,11 +58,11 @@ export function useAuthFlow(): AuthFlowState {
     } as unknown as AbortController;
   }
 
-  function startRealAuth(mode: 'signup' | 'login') {
+  function startRealAuth() {
     const controller = new AbortController();
     abortRef.current = controller;
 
-    authenticate({ mode, signal: controller.signal })
+    authenticate({ mode: 'login', signal: controller.signal })
       .then((result) => {
         store.setAuthState({
           status: 'authenticated',
@@ -70,11 +75,11 @@ export function useAuthFlow(): AuthFlowState {
         setPhase('authenticated');
       })
       .catch((err) => {
-        const msg = err instanceof Error ? err.message : 'Authentication failed';
-        if (msg === 'Authentication cancelled') {
+        if (err instanceof AuthCancelledError) {
           setPhase('choose-action');
           return;
         }
+        const msg = err instanceof Error ? err.message : 'Authentication failed';
         setError(msg);
         store.setAuthState({ status: 'failed', error: msg });
         track(authFailed());

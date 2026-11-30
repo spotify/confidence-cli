@@ -100,7 +100,7 @@ export function AuthenticateScreen() {
           }}
           onLogin={() => {
             track(te.authBrowserStarted());
-            startAuth('login');
+            startAuth();
           }}
           onRetry={() => {
             track(te.authRetried());

@@ -6,6 +6,7 @@ import {
   ScreenId,
   getIntegration,
   extractCodeChanges,
+  ProcessExitError,
   track,
 } from '@spotify-confidence/core';
 import type { OnboardingGoal } from '@spotify-confidence/shared-kernel';
@@ -132,14 +133,14 @@ export function useOnboardingProcess(): OnboardingProcess {
               log(onboardingExitSuccess(lines.length));
               markComplete(goals, lines);
             },
-            onError(message) {
+            onError(message, err) {
               childRef.current = null;
               setError(message);
               addStatus(`Something went wrong: ${message}`, 'error');
               log(
-                !message.startsWith('Process exited')
-                  ? onboardingSpawnError(message)
-                  : onboardingExitError(null, message),
+                err instanceof ProcessExitError
+                  ? onboardingExitError(err.code, message)
+                  : onboardingSpawnError(message),
               );
               track(onboardingFailed());
               setPhase('error');

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { Region } from '@spotify-confidence/shared-kernel';
 import { loadPersistedToken, validateToken } from '@spotify-confidence/core';
 import { useSession, store } from '../../store.js';
 import type { AuthPhase } from './useAuthFlow.js';
@@ -9,7 +10,7 @@ type ResolvedAuth = {
   authState?: {
     status: 'authenticated';
     token: string;
-    region?: 'EU' | 'US';
+    region?: Region;
     workspace?: string;
   };
 };
