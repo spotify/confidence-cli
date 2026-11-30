@@ -14,6 +14,9 @@ export type DetectedProvider = {
   skillName: string;
 };
 
+/** Browser auth flow: sign in to an existing account, or create a new one. */
+export type AuthMode = 'signup' | 'login';
+
 export type AuthState = {
   status: 'idle' | 'pending' | 'authenticated' | 'failed';
   token?: string;
@@ -21,4 +24,5 @@ export type AuthState = {
   region?: 'EU' | 'US';
   workspace?: string;
   error?: string;
+  mode?: AuthMode;
 };

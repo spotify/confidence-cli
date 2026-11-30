@@ -1,4 +1,5 @@
 export type {
+  AuthMode,
   AuthState,
   IdeId,
   JsonObject,
