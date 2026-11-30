@@ -1,5 +1,6 @@
 import { execFile } from '../../../exec/exec.js';
 import type { McpConnectOpts, McpDisconnectOpts } from '../../types.js';
+import { mcpServerHeaders } from '../../mcp/headers.js';
 import { allowMcpToolsInSettings, removeMcpToolsFromSettings } from './settings.js';
 
 export async function connectMcpServer(opts: McpConnectOpts): Promise<void> {
@@ -14,7 +15,6 @@ export async function disconnectMcpServer(opts: McpDisconnectOpts): Promise<void
 }
 
 async function registerServer(opts: McpConnectOpts): Promise<void> {
-  const headers = { ...opts.serverHeaders };
   const args = [
     'mcp',
     'add',
@@ -26,11 +26,7 @@ async function registerServer(opts: McpConnectOpts): Promise<void> {
     opts.serverUrl,
   ];
 
-  if (opts.accessToken) {
-    headers['Authorization'] = `Bearer ${opts.accessToken}`;
-  }
-
-  for (const [key, value] of Object.entries(headers)) {
+  for (const [key, value] of Object.entries(mcpServerHeaders(opts))) {
     args.push('--header', `${key}: ${value}`);
   }
 

@@ -1,17 +1,12 @@
 import { execFile } from '../../../exec/exec.js';
 import type { McpConnectOpts, McpDisconnectOpts } from '../../types.js';
+import { mcpServerHeaders } from '../../mcp/headers.js';
 import { writeMcpEntry, removeMcpEntry } from './config.js';
 import { writeCliPermission, removeCliPermission } from './permissions.js';
 import { cliConfigPath, globalConfigPath } from '../paths.js';
 
 export async function connectMcpServer(opts: McpConnectOpts): Promise<void> {
-  const headers: Record<string, string> = { ...opts.serverHeaders };
-
-  if (opts.accessToken) {
-    headers['Authorization'] = `Bearer ${opts.accessToken}`;
-  }
-
-  const entry = { type: opts.serverType, url: opts.serverUrl, headers };
+  const entry = { type: opts.serverType, url: opts.serverUrl, headers: mcpServerHeaders(opts) };
 
   writeMcpEntry(globalConfigPath(), opts.serverName, entry);
   writeCliPermission(cliConfigPath(opts.projectDir), opts.serverName);

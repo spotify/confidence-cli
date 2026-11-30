@@ -1,5 +1,6 @@
 import { execFile } from '../../../exec/exec.js';
 import type { McpConnectOpts, McpDisconnectOpts } from '../../types.js';
+import { mcpServerHeaders } from '../../mcp/headers.js';
 import { removeTomlSection, ensureTomlSection, patchHttpHeaders } from './toml.js';
 import { globalConfigPath, projectConfigPath } from '../paths.js';
 
@@ -12,14 +13,9 @@ export async function connectMcpServer(opts: McpConnectOpts): Promise<void> {
 
   await execFile('codex', ['mcp', 'add', opts.serverName, '--url', opts.serverUrl]);
 
-  const headers: Record<string, string> = { ...opts.serverHeaders };
-  if (opts.accessToken) {
-    headers['Authorization'] = `Bearer ${opts.accessToken}`;
-  }
-
   const configPath = globalConfigPath();
   ensureTomlSection(opts.serverName, opts.serverUrl, configPath);
-  patchHttpHeaders(opts.serverName, headers, configPath);
+  patchHttpHeaders(opts.serverName, mcpServerHeaders(opts), configPath);
 }
 
 export function disconnectMcpServer(opts: McpDisconnectOpts): Promise<void> {

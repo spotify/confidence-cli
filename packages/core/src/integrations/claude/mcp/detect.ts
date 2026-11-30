@@ -1,5 +1,6 @@
 import { realpathSync, readFileSync } from 'node:fs';
 import { normalize } from 'node:path';
+import { parseBearerToken } from '../../../auth/bearer.js';
 import { resolveGitRoot } from '../../../system/fs.js';
 import { onlyKnownServerNames } from '../../mcp/config.js';
 import {
@@ -41,8 +42,9 @@ function getLocalScopeMcpNames(projectDir: string): string[] {
 }
 
 function getLocalScopeAuthToken(projectDir: string, serverName: McpServerName): string | null {
-  const bearer = readProjectMcpServers(projectDir)[serverName]?.headers?.['Authorization'];
-  return bearer?.startsWith('Bearer ') ? bearer.slice(7) : null;
+  return parseBearerToken(
+    readProjectMcpServers(projectDir)[serverName]?.headers?.['Authorization'],
+  );
 }
 
 export function detectMcpStatuses(projectDir: string): Promise<McpStatusMap> {

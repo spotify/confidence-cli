@@ -1,4 +1,4 @@
-import { readJsonConfig, readOrCreateJsonConfig, writeJsonConfig } from './json-config.js';
+import { readJsonConfig, readOrCreateJsonConfig, writeJsonConfig } from '../../json-config.js';
 
 export function writeCliPermission(configPath: string, serverName: string): void {
   const config = readOrCreateJsonConfig(configPath);

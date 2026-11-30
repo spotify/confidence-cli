@@ -1,3 +1,4 @@
+import { bearerAuthorization } from '../../auth/bearer.js';
 import { validateToken } from '../../auth/jwt.js';
 import { env } from '../../system/env.js';
 
@@ -75,7 +76,7 @@ export async function verifyMcpServer(
   };
 
   if (opts?.authToken) {
-    headers['Authorization'] = `Bearer ${opts.authToken}`;
+    headers['Authorization'] = bearerAuthorization(opts.authToken);
   }
 
   try {

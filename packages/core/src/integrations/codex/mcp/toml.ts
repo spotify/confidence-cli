@@ -6,7 +6,7 @@ type TomlSection = {
   body: string;
 };
 
-function findTomlSection(content: string, serverName: string): TomlSection | null {
+export function findTomlSection(content: string, serverName: string): TomlSection | null {
   const header = `[mcp_servers.${serverName}]`;
   const start = content.indexOf(header);
   if (start === -1) return null;

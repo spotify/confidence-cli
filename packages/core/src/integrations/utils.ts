@@ -76,3 +76,15 @@ export function formatOnboardingError(bin: string, stderr: string, code: number 
 
   return `${headline}\n\n${detail}${overflow}`;
 }
+
+export function tokenEnv(token: string | undefined): NodeJS.ProcessEnv | undefined {
+  return token ? { ...globalThis.process.env, CONFIDENCE_ACCESS_TOKEN: token } : undefined;
+}
+
+export function parseJson<T>(text: string): T | null {
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    return null;
+  }
+}

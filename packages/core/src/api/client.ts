@@ -1,3 +1,4 @@
+import { bearerAuthorization } from '../auth/bearer.js';
 import { regionalUrl } from '../constants.js';
 import { env } from '../system/env.js';
 import type { ApiResponse, ApiError, ApiRequestOptions, Region } from './types.js';
@@ -20,7 +21,7 @@ export async function apiRequest<T>(opts: ApiRequestOptions): Promise<ApiRespons
   }
 
   const headers: Record<string, string> = {
-    Authorization: `Bearer ${token}`,
+    Authorization: bearerAuthorization(token),
     'Content-Type': 'application/json',
   };
 

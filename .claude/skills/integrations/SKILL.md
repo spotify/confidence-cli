@@ -12,26 +12,28 @@ Structure, constraints, and conventions for IDE integrations in `packages/core/s
 
 Each supported IDE (Claude Code, Cursor, Codex) is a self-contained `IdeIntegration` object in its own subdirectory. This eliminates per-IDE `switch` statements and makes adding a new IDE a single-directory change.
 
-Every IDE implements the `IdeIntegration` interface: `id`, `name`, `launchChat()`, `runOnboarding()`, `detectPlugins()`, `installPlugins()`, `detectMcpStatuses()`, `connectMcpServer()`. See the type definition in `types.ts` for the full contract.
+Every IDE implements the `IdeIntegration` interface: `id`, `name`, `onboardingNeedsFullFsAccess`, `mcpToolName()`, `skillInvocation()`, `launchChat()`, `runOnboarding()`, `detectPlugins()`, `installPlugins()`, `detectMcpStatuses()`, `connectMcpServer()`. See the type definition in `types.ts` for the full contract.
 
 Thin orchestrators (`chat.ts`) resolve the strategy via `getIntegration(ide)` and delegate.
 
 ## Module Structure
 
-| Path              | Purpose                                                              |
-| ----------------- | -------------------------------------------------------------------- |
-| `claude/`         | Claude Code integration (paths, plugins, mcp, chat, onboarding, prepare) |
-| `cursor/`         | Cursor integration (same file structure)                             |
-| `codex/`          | Codex integration (same file structure)                              |
-| `mcp/`            | Shared MCP server definitions, config, preference                    |
-| `skills/`         | Skill file management (local installation, plugin-based delivery)    |
-| `chat.ts`         | Orchestrator — resolves IDE strategy and delegates chat launch       |
-| `registry.ts`     | `INTEGRATIONS` array and `getIntegration()` lookup                   |
-| `types.ts`        | `IdeIntegration` interface and related types                         |
-| `constants.ts`    | Shared integration constants                                        |
-| `stream-json.ts`  | JSON streaming utilities for IDE exec output                         |
-| `version.ts`      | IDE version detection                                                |
-| `utils.ts`        | Shared integration helpers                                           |
+| Path                    | Purpose                                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------ |
+| `claude/`               | Claude Code integration (paths, plugins, mcp, chat, onboarding, prepare)                         |
+| `cursor/`               | Cursor integration (same file structure)                                                         |
+| `codex/`                | Codex integration (same file structure)                                                          |
+| `mcp/`                  | Shared MCP server definitions, config, preference                                                |
+| `skills/`               | Skill file management (local installation, plugin-based delivery)                                |
+| `chat.ts`               | Orchestrator — resolves IDE strategy and delegates chat launch                                   |
+| `registry.ts`           | `INTEGRATIONS` array and `getIntegration()` lookup                                               |
+| `types.ts`              | `IdeIntegration` interface and related types                                                     |
+| `constants.ts`          | Shared integration constants                                                                     |
+| `stream-json.ts`        | JSON streaming utilities for IDE exec output                                                     |
+| `onboarding-process.ts` | Shared onboarding runner (spawn, line parsing, status dispatch) — IDEs supply args + line parser |
+| `json-config.ts`        | Read/write helpers for JSON config files                                                         |
+| `version.ts`            | IDE version detection                                                                            |
+| `utils.ts`              | Shared integration helpers                                                                       |
 
 ## Hard Constraints
 
