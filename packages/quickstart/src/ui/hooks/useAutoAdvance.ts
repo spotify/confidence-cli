@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { EventsFor } from '../screen-transitions.js';
+import type { EventsFor } from '../lib/screen-transitions.js';
 import { useNavigation } from './useNavigation.js';
 import type { ScreenId } from '../lib/session.js';
 

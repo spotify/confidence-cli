@@ -1,8 +1,8 @@
 import { detectFramework, type FrameworkConfig } from '@spotify-confidence/core';
-import { store } from '../store.js';
-import { failed } from './log-messages.js';
+import { store } from './store.js';
+import { failed } from './lib/log-messages.js';
 import { log } from './logger.js';
-import type { ScreenId } from './session.js';
+import type { ScreenId } from './lib/session.js';
 
 /** Shown and sent to the agent when the framework could not be determined. */
 export const FALLBACK_FRAMEWORK_NAME = 'React';

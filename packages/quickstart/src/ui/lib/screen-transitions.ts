@@ -1,4 +1,4 @@
-import { ScreenId } from './lib/session.js';
+import { ScreenId } from './session.js';
 
 export const SCREEN_TRANSITIONS = {
   [ScreenId.Welcome]: {

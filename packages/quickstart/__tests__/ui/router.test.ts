@@ -1,5 +1,5 @@
 import { WizardRouter } from '@ui/router.js';
-import { SCREEN_TRANSITIONS } from '@ui/screen-transitions.js';
+import { SCREEN_TRANSITIONS } from '@ui/lib/screen-transitions.js';
 import { $session, store } from '@ui/store.js';
 import { ScreenId } from '@ui/lib/session.js';
 

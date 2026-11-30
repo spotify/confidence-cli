@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { render } from 'ink-testing-library';
 import { store, type StoreOptions } from '@ui/store.js';
 import { WizardRouter } from '@ui/router.js';
-import { SCREEN_TRANSITIONS } from '@ui/screen-transitions.js';
+import { SCREEN_TRANSITIONS } from '@ui/lib/screen-transitions.js';
 import { RouterContext } from '@ui/hooks/useRouter.js';
 import { App } from '@ui/App.js';
 import type { IdeId, OnboardingGoal } from '@spotify-confidence/shared-kernel';

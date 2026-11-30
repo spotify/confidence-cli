@@ -1,4 +1,4 @@
-import { SCREEN_TRANSITIONS } from '../screen-transitions.js';
+import { SCREEN_TRANSITIONS } from './screen-transitions.js';
 import { ScreenId } from './session.js';
 
 /** One label per screen, shown in the task list and the debug log. */
@@ -13,6 +13,12 @@ export const SCREEN_LABELS: Record<ScreenId, string> = {
   [ScreenId.ConnectTools]: 'Install MCPs',
   [ScreenId.OnboardProject]: 'Onboard project',
   [ScreenId.Done]: 'Done',
+};
+
+/** One row of the wizard's task list. */
+export type TaskItem = {
+  label: string;
+  status: 'pending' | 'active' | 'done' | 'error';
 };
 
 export type WizardStep = Exclude<

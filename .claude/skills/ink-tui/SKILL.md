@@ -25,7 +25,7 @@ The TUI follows a **reactive session-driven pattern**: the rendered screen deriv
 1. Create subdir in `packages/quickstart/src/ui/screens/` with component + barrel `index.ts` + collocated slice files (`telemetry-events.ts`, `log-messages.ts`, `actions.ts` as needed)
 2. Add a `ScreenId` entry in `packages/quickstart/src/ui/lib/session.ts`
 3. Register the mapping in `packages/quickstart/src/ui/screen-registry.tsx`
-4. Add transitions in `packages/quickstart/src/ui/screen-transitions.ts`
+4. Add transitions in `packages/quickstart/src/ui/lib/screen-transitions.ts`
 
 No other files need changes.
 

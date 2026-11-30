@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { EventsFor } from '../screen-transitions.js';
+import type { EventsFor } from '../lib/screen-transitions.js';
 import { useRouter } from './useRouter.js';
 import type { ScreenId } from '../lib/session.js';
 

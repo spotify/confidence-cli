@@ -66,7 +66,7 @@ shared-kernel → nothing
 
 No circular dependencies. No upward imports.
 
-Within quickstart UI: `screen slices → hooks/, lib/, components/ → lib/ → nothing in ui/`
+Within quickstart UI: `screen slices → hooks/, lib/, components/, ui root (store, router, logger) → lib/ → nothing in ui/ outside lib/`
 
 ### No product knowledge in the TUI
 

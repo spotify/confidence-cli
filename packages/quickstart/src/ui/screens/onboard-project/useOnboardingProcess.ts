@@ -4,7 +4,7 @@ import { ProcessExitError, track } from '@spotify-confidence/core';
 import { useLogger } from '../../hooks/useLog.js';
 import { useUnmountSignal } from '../../hooks/useUnmountSignal.js';
 import { useWizardEffects } from '../../hooks/useWizardEffects.js';
-import { detectAndStoreFramework, FALLBACK_FRAMEWORK_NAME } from '../../lib/framework-detection.js';
+import { detectAndStoreFramework, FALLBACK_FRAMEWORK_NAME } from '../../framework-detection.js';
 import { ideOrDefault } from '../../lib/ide-config.js';
 import { ScreenId } from '../../lib/session.js';
 import { $session, store } from '../../store.js';

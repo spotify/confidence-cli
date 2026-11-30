@@ -1,6 +1,6 @@
-import type { LogMessage } from './log-messages.js';
-import { $session, store } from '../store.js';
-import type { ScreenId } from './session.js';
+import type { LogMessage } from './lib/log-messages.js';
+import { $session, store } from './store.js';
+import type { ScreenId } from './lib/session.js';
 
 export function log(screen: ScreenId, message: LogMessage): void {
   if (!$session.get().debug) return;

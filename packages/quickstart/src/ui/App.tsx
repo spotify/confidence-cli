@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { CONFIDENCE_SITE_URL } from '@spotify-confidence/core';
 import { WizardRouter } from './router.js';
-import { SCREEN_TRANSITIONS } from './screen-transitions.js';
+import { SCREEN_TRANSITIONS } from './lib/screen-transitions.js';
 import { ScreenContainer } from './components/ScreenContainer.js';
 import { createScreens } from './screen-registry.js';
 import { RouterContext } from './hooks/useRouter.js';

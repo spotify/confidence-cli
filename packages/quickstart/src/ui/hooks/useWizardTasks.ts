@@ -1,6 +1,10 @@
-import type { TaskItem } from '../components/TaskList.js';
 import { ScreenId } from '../lib/session.js';
-import { SCREEN_LABELS, WIZARD_STEPS, type WizardStep } from '../lib/wizard-steps.js';
+import {
+  SCREEN_LABELS,
+  WIZARD_STEPS,
+  type TaskItem,
+  type WizardStep,
+} from '../lib/wizard-steps.js';
 import { useSession } from '../store.js';
 
 export function useWizardTasks(

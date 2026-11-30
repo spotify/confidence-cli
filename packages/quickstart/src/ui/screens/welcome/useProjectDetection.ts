@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useUnmountSignal } from '../../hooks/useUnmountSignal.js';
 import { useWizardEffects } from '../../hooks/useWizardEffects.js';
-import { detectAndStoreFramework } from '../../lib/framework-detection.js';
+import { detectAndStoreFramework } from '../../framework-detection.js';
 import { ScreenId } from '../../lib/session.js';
 import { useSession, store } from '../../store.js';
 
