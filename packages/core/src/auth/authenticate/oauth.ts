@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import type { Region } from '@spotify-confidence/shared-kernel';
 import { env } from '../../system/env.js';
 import { readCredentials, writeCredentials } from '../credentials/index.js';
 import { extractRegion, extractOrganization, validateToken } from '../jwt.js';
@@ -16,7 +17,7 @@ import { exchangeCode, buildAuthUrl, type TokenResponse } from './exchange.js';
 export type AuthResult = {
   accessToken: string;
   refreshToken?: string;
-  region: 'EU' | 'US';
+  region: Region;
   workspace?: string;
 };
 

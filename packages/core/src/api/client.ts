@@ -1,12 +1,11 @@
+import { regionalUrl } from '../constants.js';
 import { env } from '../system/env.js';
 import type { ApiResponse, ApiError, ApiRequestOptions, Region } from './types.js';
 
 export function resolveBaseUrl(service: string, region: Region): string {
   const override = env('CONFIDENCE_API_BASE_URL');
   if (override) return override;
-
-  const regionPrefix = region.toLowerCase();
-  return `https://${service}.${regionPrefix}.confidence.dev`;
+  return regionalUrl(service, region);
 }
 
 export async function apiRequest<T>(opts: ApiRequestOptions): Promise<ApiResponse<T>> {

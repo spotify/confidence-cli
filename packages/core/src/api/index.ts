@@ -1,4 +1,4 @@
-export { resolveBaseUrl, apiRequest } from './client.js';
+export { apiRequest } from './client.js';
 export type {
   Region,
   ApiResponse,

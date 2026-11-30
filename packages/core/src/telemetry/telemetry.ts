@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import type { Region } from '@spotify-confidence/shared-kernel';
+import { regionalUrl } from '../constants.js';
 import { env, isCI } from '../system/env.js';
 
 const TELEMETRY_KEY_URL = env(
@@ -6,15 +8,11 @@ const TELEMETRY_KEY_URL = env(
   'https://onboarding.confidence.dev/v1/agentTelemetryKey:acquire',
 );
 
-const TELEMETRY_EVENTS_URL_TEMPLATE = env(
-  'CONFIDENCE_TELEMETRY_EVENTS_URL',
-  'https://events.{region}.confidence.dev/v1/events:publish',
-);
+const TELEMETRY_EVENTS_URL_OVERRIDE = env('CONFIDENCE_TELEMETRY_EVENTS_URL');
 
 const TELEMETRY_EVENT_DEFINITION = 'eventDefinitions/agent-telemetry';
 const TELEMETRY_TIMEOUT_MS = 3000;
 
-type TelemetryRegion = 'EU' | 'US';
 type TelemetryKeyResponse = {
   clientSecret?: string;
   client_secret?: string;
@@ -33,17 +31,20 @@ export type TelemetryEvent = {
 export type TelemetryOptions = {
   source: string;
   sessionId?: string;
-  region?: TelemetryRegion;
+  region?: Region;
 };
 
 export type TelemetryClient = {
-  updateRegion: (region: TelemetryRegion) => void;
+  updateRegion: (region: Region) => void;
   track: (event: TelemetryEvent) => void;
   flush: () => Promise<void>;
 };
 
-function eventsUrl(region: TelemetryRegion): string {
-  return TELEMETRY_EVENTS_URL_TEMPLATE.replace('{region}', region.toLowerCase());
+function eventsUrl(region: Region): string {
+  if (TELEMETRY_EVENTS_URL_OVERRIDE) {
+    return TELEMETRY_EVENTS_URL_OVERRIDE.replace('{region}', region.toLowerCase());
+  }
+  return `${regionalUrl('events', region)}/v1/events:publish`;
 }
 
 function createTelemetryClient(opts: TelemetryOptions): TelemetryClient {
@@ -131,7 +132,7 @@ function createTelemetryClient(opts: TelemetryOptions): TelemetryClient {
   void ensureKey();
 
   return {
-    updateRegion(updated: TelemetryRegion): void {
+    updateRegion(updated: Region): void {
       region = updated;
     },
     track(event: TelemetryEvent): void {

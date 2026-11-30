@@ -1,4 +1,6 @@
-export type Region = 'EU' | 'US';
+import type { Region } from '@spotify-confidence/shared-kernel';
+
+export type { Region };
 
 export type ApiError = {
   code: number;

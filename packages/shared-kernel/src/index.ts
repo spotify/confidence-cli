@@ -4,6 +4,7 @@ export type {
   JsonObject,
   OnboardingGoal,
   PluginScope,
+  Region,
   ProviderId,
   DetectedProvider,
 } from './types.js';

@@ -1,3 +1,5 @@
+import type { Region } from '@spotify-confidence/shared-kernel';
+
 export function decodeJwtPayload(token: string): Record<string, unknown> {
   const parts = token.split('.');
   if (parts.length < 2) throw new Error('Invalid JWT');
@@ -5,7 +7,7 @@ export function decodeJwtPayload(token: string): Record<string, unknown> {
   return JSON.parse(payload) as Record<string, unknown>;
 }
 
-export function extractRegion(token: string): 'EU' | 'US' {
+export function extractRegion(token: string): Region {
   const payload = decodeJwtPayload(token);
   const region = payload['https://confidence.dev/region'];
   return region === 'US' ? 'US' : 'EU';
@@ -21,7 +23,7 @@ export function extractOrganization(token: string): string | undefined {
 
 export function validateToken(token: string): {
   valid: boolean;
-  region?: 'EU' | 'US';
+  region?: Region;
   workspace?: string;
 } {
   try {
