@@ -22,7 +22,6 @@ export {
   type OnboardingFeature,
 } from './goals.js';
 export {
-  CONFIDENCE_DOMAIN,
   regionalUrl,
   AUTH_HOST,
   AUTH_TOKEN_PATH,
