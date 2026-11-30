@@ -191,6 +191,16 @@ describe('recordings rule add', () => {
 });
 
 describe('recordings rule add validation', () => {
+  it('reports missing options before asking the user to log in', async () => {
+    using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
+
+    await run(['recordings', 'rule', 'add']);
+
+    expect(output.stderr).toContain('Missing required options: --policy, --targeting-key');
+    expect(output.stderr).not.toContain('Not logged in');
+  });
+
   it('names the missing options when neither flags nor a file provide them', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();

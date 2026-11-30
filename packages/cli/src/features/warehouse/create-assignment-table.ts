@@ -22,11 +22,17 @@ const KEYS: (keyof AssignmentTableParams)[] = [
   'variant-key-column',
 ];
 
-export const createAssignmentTableCmd = withCrossCutting(
-  async function createAssignmentTableCmd(argv, token) {
-    const params = resolveInput<AssignmentTableParams>(argv, KEYS);
-    requireKeys(params, KEYS);
+function resolveCreateAssignmentTableCmdInput(
+  argv: Record<string, unknown>,
+): AssignmentTableParams {
+  const params = resolveInput<AssignmentTableParams>(argv, KEYS);
+  requireKeys(params, KEYS);
+  return params;
+}
 
+export const createAssignmentTableCmd = withCrossCutting(
+  resolveCreateAssignmentTableCmdInput,
+  async function createAssignmentTableCmd(argv, token, params) {
     const payload = {
       displayName: params['display-name'],
       sql: params.sql,

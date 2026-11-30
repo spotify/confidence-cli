@@ -19,7 +19,9 @@ export function validateWarehouseType(value: string): WarehouseType {
 }
 
 /** Reads and validates `--warehouse-type` and `--config-json` (or their `--from-file` values). */
-export function resolveWarehouseConfig(argv: Record<string, unknown>) {
+export type WarehouseConfig = { warehouseType: WarehouseType; configJson: string };
+
+export function resolveWarehouseConfig(argv: Record<string, unknown>): WarehouseConfig {
   const params = resolveInput<WarehouseTypeParams>(argv, ['warehouse-type', 'config-json']);
   requireKeys(params, ['warehouse-type', 'config-json']);
 

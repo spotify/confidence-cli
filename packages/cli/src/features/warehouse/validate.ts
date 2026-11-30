@@ -30,34 +30,37 @@ type ValidationRow = {
   error: string;
 };
 
-export const validateConfig = withCrossCutting(async function validateConfig(argv, token) {
-  const config = resolveWarehouseConfig(argv);
-  const result = await callWarehouseConfigTool(token, 'validateWarehouseConfig', config);
-  const data = parseMcpJson<ValidateResponse>(result);
-  if (!data) return;
+export const validateConfig = withCrossCutting(
+  resolveWarehouseConfig,
+  async function validateConfig(argv, token, config) {
+    const result = await callWarehouseConfigTool(token, 'validateWarehouseConfig', config);
+    const data = parseMcpJson<ValidateResponse>(result);
+    if (!data) return;
 
-  if (!data.successful) {
-    markFailed();
-  }
+    if (!data.successful) {
+      markFailed();
+    }
 
-  const flags = extractFlags(argv);
-  if (!isJsonOutput(flags)) message(data.successful ? 'Validation passed.' : 'Validation failed.');
+    const flags = extractFlags(argv);
+    if (!isJsonOutput(flags))
+      message(data.successful ? 'Validation passed.' : 'Validation failed.');
 
-  print<ValidationRow>({
-    data: (data.validation ?? []).map((v) => ({
-      status: v.success ? 'PASS' : 'FAIL',
-      key: v.key,
-      description: v.description,
-      error: v.error ?? '',
-    })),
-    columns: [
-      { key: 'status', header: 'Status', width: 6 },
-      { key: 'key', header: 'Check', width: 20 },
-      { key: 'description', header: 'Description' },
-      { key: 'error', header: 'Error' },
-    ],
-    json: data,
-    flags,
-    empty: 'No validation checks returned.',
-  });
-});
+    print<ValidationRow>({
+      data: (data.validation ?? []).map((v) => ({
+        status: v.success ? 'PASS' : 'FAIL',
+        key: v.key,
+        description: v.description,
+        error: v.error ?? '',
+      })),
+      columns: [
+        { key: 'status', header: 'Status', width: 6 },
+        { key: 'key', header: 'Check', width: 20 },
+        { key: 'description', header: 'Description' },
+        { key: 'error', header: 'Error' },
+      ],
+      json: data,
+      flags,
+      empty: 'No validation checks returned.',
+    });
+  },
+);
