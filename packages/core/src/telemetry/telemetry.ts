@@ -170,10 +170,13 @@ export function isTelemetryEnabled(): boolean {
 }
 
 let client: TelemetryClient = createNoopClient();
+/** Clients replaced by a later `initTelemetry` (e.g. cli → quickstart); still flushed. */
+let replaced: TelemetryClient[] = [];
 
 export function initTelemetry(opts: TelemetryOptions): void {
   if (opts.enabled === false) optedOut = true;
   if (!isTelemetryEnabled()) return;
+  replaced.push(client);
   client = createTelemetryClient(opts);
 }
 
@@ -186,10 +189,11 @@ export function track(event: TelemetryEvent): void {
 }
 
 export async function flush(): Promise<void> {
-  await client.flush();
+  await Promise.all([...replaced, client].map((c) => c.flush()));
 }
 
 export function resetTelemetry(): void {
   optedOut = false;
   client = createNoopClient();
+  replaced = [];
 }

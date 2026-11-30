@@ -88,6 +88,32 @@ describe('when telemetry is initialized', () => {
   });
 });
 
+describe('when telemetry is initialized again (cli launching quickstart)', () => {
+  it('flushes events tracked by the earlier client too', async () => {
+    // Arrange
+    const eu = capturePublished('EU');
+    server.use(
+      http.post(TELEMETRY_KEY_URL, async ({ request }) => {
+        const { session_id } = (await request.json()) as { session_id: string };
+        if (session_id === 'cli-session') await new Promise((r) => setTimeout(r, 50));
+        return HttpResponse.json({ clientSecret: 'key' });
+      }),
+      eu.handler,
+    );
+    initTelemetry({ source: 'cli', sessionId: 'cli-session' });
+    getTelemetry().track({ step: 'quickstart', action: 'invoked' });
+    initTelemetry({ source: 'wizard', sessionId: 'wizard-session' });
+    getTelemetry().track({ step: 'welcome', action: 'start' });
+
+    // Act
+    await flush();
+
+    // Assert
+    const sources = (eu.bodies as PublishedBody[]).map((b) => b.events[0].payload.skill);
+    expect(sources.sort()).toEqual(['cli', 'wizard']);
+  });
+});
+
 describe('when key acquisition fails', () => {
   it('drops all events', async () => {
     // Arrange
