@@ -1,3 +1,4 @@
+import { SCREEN_TRANSITIONS } from '../screen-transitions.js';
 import { ScreenId } from './session.js';
 
 /** One label per screen, shown in the task list and the debug log. */
@@ -14,14 +15,23 @@ export const SCREEN_LABELS: Record<ScreenId, string> = {
   [ScreenId.Done]: 'Done',
 };
 
-/** Screens listed in the wizard's task list, in flow order. */
-export const WIZARD_STEPS = [
-  ScreenId.SystemCheck,
-  ScreenId.SelectGoal,
-  ScreenId.Authenticate,
-  ScreenId.InstallPlugins,
-  ScreenId.ConnectTools,
-  ScreenId.OnboardProject,
-] as const;
+export type WizardStep = Exclude<
+  ScreenId,
+  ScreenId.Welcome | ScreenId.About | ScreenId.SelectFramework | ScreenId.Done
+>;
 
-export type WizardStep = (typeof WIZARD_STEPS)[number];
+function followNext(from: ScreenId): WizardStep[] {
+  const steps: WizardStep[] = [];
+  for (let s: ScreenId = from; s !== ScreenId.Done;) {
+    steps.push(s as WizardStep);
+    const edges: Partial<Record<string, ScreenId>> = SCREEN_TRANSITIONS[s];
+    if (!edges.next) break;
+    s = edges.next;
+  }
+  return steps;
+}
+
+/** Screens listed in the wizard's task list: the `next` chain from the welcome screen's start. */
+export const WIZARD_STEPS: readonly WizardStep[] = followNext(
+  SCREEN_TRANSITIONS[ScreenId.Welcome].start,
+);
