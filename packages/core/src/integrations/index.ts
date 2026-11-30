@@ -32,6 +32,9 @@ export {
   updatePlugin,
   hasSkills,
   SKILL_NAMES,
+  WAREHOUSE_TYPES,
+  warehouseSkillName,
+  type WarehouseType,
   referenceInstruction,
   followInstruction,
 } from './skills/index.js';

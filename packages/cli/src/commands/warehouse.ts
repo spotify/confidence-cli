@@ -1,5 +1,6 @@
 import type { Argv } from 'yargs';
 import { noop } from '@spotify-confidence/shared-kernel';
+import { WAREHOUSE_TYPES } from '@spotify-confidence/core';
 import {
   validateConfig,
   createWarehouseCmd,
@@ -8,7 +9,6 @@ import {
   createAssignmentTableCmd,
   createCryptoKeyCmd,
   runWarehouseSetup,
-  WAREHOUSE_TYPES,
 } from '@features/warehouse/index.js';
 import { safely } from '@utils/index.js';
 import { ideOption } from './options.js';

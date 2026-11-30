@@ -1,4 +1,4 @@
-import { WAREHOUSE_TYPES, type WarehouseType } from './types.js';
+import { WAREHOUSE_TYPES, type WarehouseType } from '@spotify-confidence/core';
 
 export function validateWarehouseType(value: string): WarehouseType {
   if (!(WAREHOUSE_TYPES as readonly string[]).includes(value)) {

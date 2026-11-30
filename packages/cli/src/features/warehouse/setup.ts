@@ -1,10 +1,13 @@
-import { followInstruction } from '@spotify-confidence/core';
+import {
+  followInstruction,
+  warehouseSkillName,
+  type WarehouseType,
+} from '@spotify-confidence/core';
 import { launchSkillChat } from '@features/ide/index.js';
-import type { WarehouseType } from './types.js';
 import { validateWarehouseType } from './utils.js';
 
 function buildSetupPrompt(warehouseType: WarehouseType): string {
-  const skillRef = followInstruction(`setup-warehouse-${warehouseType}`);
+  const skillRef = followInstruction(warehouseSkillName(warehouseType));
   return `Set up a ${warehouseType} data warehouse for Confidence experimentation analytics.
 ${skillRef} step by step: collect configuration, validate, create the warehouse, set up connectors, and verify the pipeline.`;
 }
