@@ -1,11 +1,11 @@
-import { CONFIDENCE_DOCS_URL, SKILL_NAMES } from '@spotify-confidence/core';
+import { CONFIDENCE_DOCS_URL, SKILL_NAMES, type SkillName } from '@spotify-confidence/core';
 
 export type ChatPromptInput = {
   codeChanges: string[];
   reportFile: string | null;
   connectedMcps: string[];
   pluginInstalled: boolean;
-  skillInvocation: (skill: string) => string;
+  skillInvocation: (skill: SkillName) => string;
 };
 
 export function buildChatPrompt(input: ChatPromptInput): string {

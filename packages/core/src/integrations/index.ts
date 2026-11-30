@@ -32,6 +32,7 @@ export {
   updatePlugin,
   hasSkills,
   SKILL_NAMES,
+  type SkillName,
   WAREHOUSE_TYPES,
   warehouseSkillName,
   type WarehouseType,

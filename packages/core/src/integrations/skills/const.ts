@@ -1,5 +1,7 @@
 export const WAREHOUSE_TYPES = ['bigquery', 'databricks', 'redshift', 'snowflake'] as const;
 
+export type SkillName = (typeof SKILL_NAMES)[number];
+
 export type WarehouseType = (typeof WAREHOUSE_TYPES)[number];
 
 export function warehouseSkillName(type: WarehouseType) {

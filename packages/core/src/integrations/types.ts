@@ -1,6 +1,7 @@
 import type { ChildProcess } from 'node:child_process';
 import type { IdeId, PluginScope } from '@spotify-confidence/shared-kernel';
 import type { McpServerName, McpStatusMap } from './mcp/servers.js';
+import type { SkillName } from './skills/const.js';
 
 export type McpConnectOpts = {
   serverName: McpServerName;
@@ -41,7 +42,7 @@ export type IdeIntegration = {
   /** Onboarding runs the agent outside a project sandbox, with access to the whole file system. */
   onboardingNeedsFullFsAccess: boolean;
   mcpToolName: (server: string, tool: string) => string;
-  skillInvocation: (skill: string) => string;
+  skillInvocation: (skill: SkillName) => string;
   /**
    * Whether the IDE CLI can install and update the Confidence plugin. When false,
    * `installPlugin` only prepares the IDE (e.g. registers the marketplace), update and
