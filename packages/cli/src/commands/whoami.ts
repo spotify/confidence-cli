@@ -4,29 +4,18 @@ import {
   extractOrganization,
   extractWorkspace,
 } from '@spotify-confidence/core';
-import { print, extractFlags, fail } from '@output/print.js';
-import { tryLoadAuthToken } from '@utils/auth.js';
+import { print, extractFlags } from '@output/index.js';
+import { requireAuth, stringArg } from '@utils/index.js';
 
 export const whoamiCommand = {
   command: 'whoami',
   describe: 'Show current user, org, region, and token expiry',
   async handler(argv: Record<string, unknown>) {
-    const profile = argv.profile as string | undefined;
+    const profile = stringArg(argv, 'profile');
+    const token = await requireAuth(profile);
+    if (!token) return;
 
-    const { token, expired } = await tryLoadAuthToken(profile);
-    if (!token) {
-      fail(
-        expired
-          ? 'Auth expired. Run "confidence login" to re-authenticate.'
-          : 'Not logged in. Run "confidence login" first.',
-      );
-      return;
-    }
-
-    const payload = decodeJwtPayload(token);
-    const email = (payload.email as string) ?? undefined;
-    const exp = payload.exp as number | undefined;
-    const expiresAt = exp ? new Date(exp * 1000).toISOString() : 'unknown';
+    const { email, exp } = decodeJwtPayload(token) as { email?: string; exp?: number };
 
     print({
       data: {
@@ -34,7 +23,7 @@ export const whoamiCommand = {
         organization: extractOrganization(token) ?? 'unknown',
         region: extractRegion(token),
         workspace: extractWorkspace(token) ?? 'unknown',
-        expires: expiresAt,
+        expires: exp ? new Date(exp * 1000).toISOString() : 'unknown',
         profile: profile ?? 'default',
       },
       columns: [

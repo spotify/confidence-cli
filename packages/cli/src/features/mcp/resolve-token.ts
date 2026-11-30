@@ -1,6 +1,5 @@
-import { hint, fail } from '@output/print.js';
-import { authenticate } from '@spotify-confidence/core';
-import { tryLoadAuthToken } from '@utils/auth.js';
+import { fail } from '@output/index.js';
+import { browserLogin, tryLoadAuthToken } from '@utils/index.js';
 
 export async function resolveAuthToken(opts?: {
   forceNew?: boolean;
@@ -12,12 +11,10 @@ export async function resolveAuthToken(opts?: {
       if (token) return token;
     }
 
-    hint('Authentication required. Opening browser... (Ctrl+C to cancel)');
-    const result = await authenticate({
-      mode: 'login',
-      profile: opts?.profile,
-      onUrl: (url) => hint(`If the browser did not open, visit:\n${url}`),
-    });
+    const result = await browserLogin(
+      opts?.profile,
+      'Authentication required. Opening browser... (Ctrl+C to cancel)',
+    );
     return result.accessToken;
   } catch (err) {
     fail(`Authentication failed: ${(err as Error).message}`);
