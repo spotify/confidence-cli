@@ -1,1 +1,1 @@
-export { delay, pollUntil, waitFor } from '../internal/timing.js';
+export { delay, waitFor } from '../internal/timing.js';

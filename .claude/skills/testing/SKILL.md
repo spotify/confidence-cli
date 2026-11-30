@@ -45,9 +45,9 @@ Import from specific sub-paths:
 ```ts
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { createProjectDir } from '@spotify-confidence/testing/scaffold';
-import { isWindows } from '@spotify-confidence/testing/env';
-import { server } from '@spotify-confidence/testing';
-import { waitFor, pollUntil } from '@spotify-confidence/testing/async';
+import { isWindows } from '@spotify-confidence/shared-kernel';
+import { server, mcpToolReturns } from '@spotify-confidence/testing'; // MSW helpers only
+import { waitFor } from '@spotify-confidence/testing/async';
 import { createSession } from '@spotify-confidence/testing/e2e';
 ```
 

@@ -7,7 +7,6 @@
     ".": "./src/index.ts",
     "./auth": "./src/auth/index.ts",
     "./scaffold": "./src/scaffold/index.ts",
-    "./env": "./src/env/index.ts",
     "./terminal": "./src/terminal/index.ts",
     "./async": "./src/async/index.ts",
     "./msw": "./src/msw/setup.ts",

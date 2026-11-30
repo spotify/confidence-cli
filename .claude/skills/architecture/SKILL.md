@@ -15,7 +15,7 @@ Structural rules, domain boundaries, and constraints for the Confidence CLI mono
 | `packages/shared-kernel/` | No        | Cross-domain types, `endpoints.ts`, `goals.ts`, helpers (`noop`, `isDefined`, `isWindows`). Breaks circular deps between core and testing |
 | `packages/eslint-config/` | No        | Shared ESLint config (base + react presets)                                                                                               |
 | `packages/core/`          | No        | Shared infrastructure (api, auth, config, telemetry, exec, system, sdk, mcp, frameworks, integrations, providers)                         |
-| `packages/testing/`       | No        | Test infrastructure (sub-paths: `/auth`, `/scaffold`, `/env`, `/terminal`, `/msw`, `/e2e`)                                                |
+| `packages/testing/`       | No        | Test infrastructure (sub-paths: `/auth`, `/scaffold`, `/terminal`, `/async`, `/msw`, `/e2e`)                                              |
 | `packages/quickstart/`    | Yes       | TUI wizard — `@spotify-confidence/quickstart`                                                                                             |
 | `packages/cli/`           | Yes       | CLI — `@spotify-confidence/cli`                                                                                                           |
 
