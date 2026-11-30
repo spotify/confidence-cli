@@ -1,4 +1,4 @@
-import type { IdeId, OnboardingGoal } from '@spotify-confidence/shared-kernel';
+import { getGoal, type IdeId, type OnboardingGoal } from '@spotify-confidence/shared-kernel';
 import { addIf, conjoin } from '@spotify-confidence/core';
 import { buildToolVars } from './tool-vars.js';
 import { preflight } from './sections/preflight.js';
@@ -29,18 +29,16 @@ export function buildOnboardingPrompt({
   const steps = new StepCounter(isEmptyProject ? 2 : 1);
   const tools = buildToolVars(ide);
 
-  const withFlags = goals.includes('feature-flags');
-  const withRecordings = goals.includes('session-recordings');
-  const withEventTracking = goals.includes('event-tracking');
-
   const sections = [
     preamble(framework, projectDir, isEmptyProject, goals),
     preflight(tools),
 
     addIf(isEmptyProject, () => scaffold(framework, steps.next())),
-    addIf(withFlags, () => integrateFeatureFlags(framework, steps.next(), isEmptyProject)),
-    addIf(withRecordings, () => integrateRecording(framework, steps.next(), isEmptyProject)),
-    addIf(withEventTracking, () => instrumentEvents(framework, steps.next(), isEmptyProject)),
+    ...Object.entries(GOAL_SECTIONS).map(([goal, section]) =>
+      addIf(goals.includes(goal as OnboardingGoal), () =>
+        section(framework, steps.next(), isEmptyProject),
+      ),
+    ),
 
     generateReport({
       step: steps.next(),
@@ -56,6 +54,15 @@ export function buildOnboardingPrompt({
   return sections.filter(Boolean).join('\n\n');
 }
 
+type GoalSection = (framework: string, step: number, isEmptyProject: boolean) => string;
+
+/** Prompt sections in the order the agent runs them. */
+const GOAL_SECTIONS: Record<OnboardingGoal, GoalSection> = {
+  'feature-flags': integrateFeatureFlags,
+  'session-recordings': integrateRecording,
+  'event-tracking': instrumentEvents,
+};
+
 class StepCounter {
   current: number;
   constructor(start: number) {
@@ -66,14 +73,8 @@ class StepCounter {
   }
 }
 
-const GOAL_LABELS: Record<OnboardingGoal, string> = {
-  'feature-flags': 'the Confidence SDK',
-  'session-recordings': 'Confidence Session Recording',
-  'event-tracking': 'Confidence Event Tracking',
-};
-
 function goalPreamble(goals: OnboardingGoal[]): string {
-  return conjoin(goals.map((g) => GOAL_LABELS[g]));
+  return conjoin(goals.map((g) => getGoal(g).productName));
 }
 
 function preamble(
