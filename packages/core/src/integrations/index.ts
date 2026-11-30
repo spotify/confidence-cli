@@ -10,7 +10,6 @@ export { DEFAULT_IDE, getIntegrations, getIntegration, isIdeId, readSavedIde } f
 export { ProcessExitError } from './errors.js';
 export { extractCodeChanges } from './utils.js';
 
-export { launchChatSession, type ChatSessionOpts } from './chat.js';
 export {
   type McpServer,
   type McpServerName,

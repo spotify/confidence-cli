@@ -5,7 +5,6 @@ import { ScreenId } from '@ui/lib/session.js';
 
 vi.mock('@spotify-confidence/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@spotify-confidence/core')>()),
-  launchChatSession: vi.fn(),
   getConfigValue: vi.fn().mockReturnValue(undefined),
 }));
 

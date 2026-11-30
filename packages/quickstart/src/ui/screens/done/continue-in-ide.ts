@@ -1,4 +1,4 @@
-import { getIntegration, launchChatSession } from '@spotify-confidence/core';
+import { getIntegration } from '@spotify-confidence/core';
 import { ideOrDefault } from '../../lib/ide-config.js';
 import type { WizardSession } from '../../lib/session.js';
 import { buildChatPrompt } from './chat-prompt.js';
@@ -15,17 +15,16 @@ type ContinueInIdeInput = Pick<
 >;
 
 export function continueInIde(session: ContinueInIdeInput): void {
-  const ide = ideOrDefault(session.ide);
-  launchChatSession({
-    ide,
+  const integration = getIntegration(ideOrDefault(session.ide));
+  integration.launchChat({
     systemPrompt: buildChatPrompt({
       codeChanges: session.codeChanges,
       reportFile: session.reportFile,
       connectedMcps: session.connectedMcps,
       pluginInstalled: session.pluginTargets.length > 0,
-      skillInvocation: getIntegration(ide).skillInvocation,
+      skillInvocation: integration.skillInvocation,
     }),
-    projectDir: session.projectDir,
+    cwd: session.projectDir,
     token: session.authState.token,
   });
 }
