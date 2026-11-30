@@ -22,7 +22,10 @@ export function SystemCheckScreen() {
   const formatChecksOutput = useCallback(
     function formatChecksOutput(): string {
       return checks
-        .map((c) => `${c.name} ${c.found ? '✔' : '✘'}${c.version ? ' ' + c.version : ''}`)
+        .map(
+          (c) =>
+            `${c.name} ${c.found ? Icons.check : Icons.cross}${c.version ? ' ' + c.version : ''}`,
+        )
         .join(', ');
     },
     [checks],

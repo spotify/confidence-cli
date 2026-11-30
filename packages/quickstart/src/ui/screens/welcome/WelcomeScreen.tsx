@@ -1,8 +1,9 @@
 import { Box, Text } from 'ink';
 import { Colors, HAlign, Icons, VAlign } from '../../styles.js';
 import { PromptPanel } from '../../components/PromptPanel.js';
-import { SDK_OPTIONS, ScreenId, track, isTelemetryEnabled } from '@spotify-confidence/core';
+import { ScreenId, track, isTelemetryEnabled } from '@spotify-confidence/core';
 import { hasIncompatibleFramework } from '../../lib/goals.js';
+import { findSdk } from '../../lib/sdk-options.js';
 import { useLogger } from '../../hooks/useLog.js';
 import { useNavigation } from '../../hooks/useNavigation.js';
 import { useProjectDetection } from '../../hooks/useProjectDetection.js';
@@ -26,9 +27,7 @@ export function WelcomeScreen() {
 
   const frameworkId = session.framework;
   const frameworkSource = session.frameworkSource;
-  const frameworkLabel = frameworkId
-    ? (SDK_OPTIONS.find((s) => s.id === frameworkId)?.label ?? frameworkId)
-    : null;
+  const frameworkLabel = frameworkId ? (findSdk(frameworkId)?.label ?? frameworkId) : null;
 
   const narrow = useIsNarrow();
   const short = useIsShort();
