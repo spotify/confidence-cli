@@ -10,6 +10,7 @@ import {
   runWarehouseSetup,
 } from '@features/warehouse/index.js';
 import { safely } from '@utils/index.js';
+import { ideOption } from './options.js';
 
 const WAREHOUSE_TYPES = ['bigquery', 'snowflake', 'databricks', 'redshift'] as const;
 
@@ -52,15 +53,7 @@ export const warehouseCommand = {
               demandOption: true,
               describe: 'Data warehouse type',
             })
-            .option('ide', {
-              type: 'string',
-              choices: ['claude', 'cursor', 'codex'] as const,
-              describe: 'AI coding agent to use',
-            })
-            .option('profile', {
-              type: 'string',
-              describe: 'Auth profile to use',
-            }),
+            .option('ide', ideOption()),
         safely(runWarehouseSetup),
       )
       .command(

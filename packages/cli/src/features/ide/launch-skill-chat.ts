@@ -1,13 +1,14 @@
 import { getIntegration, hasSkills } from '@spotify-confidence/core';
-import { fail } from '@output/print.js';
-import { resolveIde, resolveFlag, resolveProjectDir } from '@features/ide/index.js';
+import { fail } from '@output/index.js';
+import { resolveProjectDir, stringArg } from '@utils/index.js';
 import { resolveAuthToken } from '@features/mcp/index.js';
+import { resolveIde } from './resolve-ide.js';
 
 export async function launchSkillChat(
   argv: Record<string, unknown>,
   userPrompt: string,
 ): Promise<void> {
-  const ideId = await resolveIde(resolveFlag('ide', argv));
+  const ideId = await resolveIde(stringArg(argv, 'ide'));
   const projectDir = resolveProjectDir(argv);
   const integration = getIntegration(ideId);
 
@@ -29,7 +30,7 @@ export async function launchSkillChat(
     return;
   }
 
-  const token = await resolveAuthToken({ profile: resolveFlag('profile', argv) });
+  const token = await resolveAuthToken({ profile: stringArg(argv, 'profile') });
   if (!token) {
     fail('Not authenticated. Run "confidence login" to sign in.');
     return;

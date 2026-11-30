@@ -1,3 +1,4 @@
+export * from './argv.js';
 export * from './auth.js';
 export * from './compose.js';
 export * from './debug.js';
