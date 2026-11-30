@@ -1,7 +1,6 @@
 import { getIntegration, hasSkills } from '@spotify-confidence/core';
 import { fail } from '@output/index.js';
-import { resolveProjectDir, stringArg } from '@utils/index.js';
-import { resolveAuthToken } from '@features/mcp/index.js';
+import { resolveProjectDir, stringArg, tryResolveAuth } from '@utils/index.js';
 import { resolveIde } from './resolve-ide.js';
 
 export async function launchSkillChat(
@@ -30,11 +29,8 @@ export async function launchSkillChat(
     return;
   }
 
-  const token = await resolveAuthToken({ profile: stringArg(argv, 'profile') });
-  if (!token) {
-    fail('Not authenticated. Run "confidence login" to sign in.');
-    return;
-  }
+  const token = await tryResolveAuth(stringArg(argv, 'profile'));
+  if (!token) return;
 
   integration.launchChat({ userPrompt, cwd: projectDir, token });
 }

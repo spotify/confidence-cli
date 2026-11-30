@@ -1,5 +1,6 @@
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { captureOutput } from '../helpers/capture.js';
+import { simulateTTY } from '../helpers/simulate-tty.js';
 import { createMockIntegration } from '../helpers/mock-integration.js';
 import { runCli as run } from '../helpers/run-command.js';
 
@@ -164,14 +165,25 @@ describe('migrate <provider>', () => {
     );
   });
 
-  it('fails when authentication is unavailable', async () => {
+  it('reports a missing login once when not interactive', async () => {
     using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
+
+    await run(['migrate', 'statsig', '--ide', 'claude']);
+
+    expect(output.stderr.trim()).toBe('Not logged in. Run "confidence login" first.');
+    expect(mockIntegration.launchChat).not.toHaveBeenCalled();
+  });
+
+  it('fails when the browser login fails', async () => {
+    using _auth = prepareAuthTokens('none');
+    using _tty = simulateTTY(true);
     using output = captureOutput();
     mockAuthenticate.mockRejectedValueOnce(new Error('Authentication timed out'));
 
     await run(['migrate', 'statsig', '--ide', 'claude']);
 
-    expect(output.stderr).toContain('Authentication failed');
+    expect(output.stderr).toContain('Login failed: Authentication timed out');
     expect(mockIntegration.launchChat).not.toHaveBeenCalled();
   });
 });
