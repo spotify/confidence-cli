@@ -7,6 +7,7 @@ import {
   updatePluginForIde,
   resolveScope,
   requireClaudeForScope,
+  scopeDescription,
 } from '@features/plugin/index.js';
 import { safely, dryRunGuard, resolveProjectDir, stringArg } from '@utils/index.js';
 import { dirOption, ideOption } from './options.js';
@@ -21,7 +22,7 @@ export const pluginCommand = {
       .option('scope', {
         type: 'string',
         choices: ['project', 'local', 'global'] as const,
-        describe: 'Installation scope (only supported for Claude Code)',
+        describe: scopeDescription(),
       })
       .command(
         'install',

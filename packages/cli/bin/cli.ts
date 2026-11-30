@@ -22,7 +22,7 @@ import {
   pluginCommand,
   migrateCommand,
   warehouseCommand,
-} from '../src/commands/index.js';
+} from '@commands/index.js';
 
 const cli = yargs(hideBin(process.argv))
   .scriptName(APP_NAME)
