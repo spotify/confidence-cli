@@ -1,9 +1,9 @@
 import { MainLayout } from '../../components/MainLayout.js';
 import { TaskList } from '../../components/TaskList.js';
-import { useTipRotation } from '../../hooks/useTipRotation.js';
+import { useTipRotation } from './useTipRotation.js';
 import { useWizardTasks } from '../../hooks/useWizardTasks.js';
 import { useTerminalSize } from '../../hooks/useTerminalSize.js';
-import { tipsFitInViewport } from '../../lib/layout-budget.js';
+import { tipsFitInViewport } from './layout-budget.js';
 import { ScreenId, track } from '@spotify-confidence/core';
 import { useAutoAdvance } from '../../hooks/useAutoAdvance.js';
 import { useLogger } from '../../hooks/useLog.js';
@@ -63,7 +63,7 @@ export function OnboardProjectScreen() {
   }
 
   function handleConfirmStart() {
-    track(te.onboardingConfirmed('started'));
+    track(te.onboardingConfirmed());
     onboarding.confirmStart();
   }
 

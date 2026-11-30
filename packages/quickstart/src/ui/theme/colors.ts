@@ -1,6 +1,5 @@
 export const Colors = {
   primary: '#1DB954',
-  primaryMuted: '#1A8C42',
   accent: '#5B44E8',
   muted: '#888888',
   success: '#1DB954',

@@ -1,26 +1,15 @@
 import { Box, Static, Text } from 'ink';
-import { ScreenId, type DebugEntry } from '@spotify-confidence/core';
+import type { DebugEntry, ScreenId } from '@spotify-confidence/core';
 import { useSession } from '../store.js';
 import { Colors } from '../styles.js';
 
-const SCREEN_LABELS: Record<ScreenId, string> = {
-  [ScreenId.Welcome]: 'Welcome',
-  [ScreenId.About]: 'About',
-  [ScreenId.SelectFramework]: 'Select Framework',
-  [ScreenId.SystemCheck]: 'Check System',
-  [ScreenId.InstallPlugins]: 'Install Plugins',
-  [ScreenId.Authenticate]: 'Sign In',
-  [ScreenId.ConnectTools]: 'Connect Tools',
-  [ScreenId.SelectGoal]: 'Select Goal',
-  [ScreenId.OnboardProject]: 'Onboard Project',
-  [ScreenId.Done]: 'Done',
-};
+type ScreenLabel = (screen: ScreenId) => string;
 
-function DebugEntryLine({ entry }: { entry: DebugEntry }) {
+function DebugEntryLine({ entry, labelFor }: { entry: DebugEntry; labelFor: ScreenLabel }) {
   return (
     <Box flexDirection="column">
       <Text color={Colors.muted} dimColor>
-        {'  '}── {SCREEN_LABELS[entry.screen]} ──
+        {'  '}── {labelFor(entry.screen)} ──
       </Text>
       <Text color={Colors.muted} dimColor>
         {'    '}Input: {entry.input}
@@ -32,14 +21,14 @@ function DebugEntryLine({ entry }: { entry: DebugEntry }) {
   );
 }
 
-export function DebugLog() {
+export function DebugLog({ labelFor }: { labelFor: ScreenLabel }) {
   const { debug, debugLog } = useSession();
 
   if (!debug) return null;
 
   return (
     <Static items={debugLog}>
-      {(entry, index) => <DebugEntryLine key={index} entry={entry} />}
+      {(entry, index) => <DebugEntryLine key={index} entry={entry} labelFor={labelFor} />}
     </Static>
   );
 }

@@ -1,6 +1,6 @@
 import { Box, Text } from 'ink';
-import { Colors, Icons } from '../styles.js';
-import type { StatusLine } from '../lib/status-line.js';
+import { Colors, Icons } from '../../../styles.js';
+import type { StatusLine } from '../status-line.js';
 
 type StatusFeedProps = {
   lines: StatusLine[];

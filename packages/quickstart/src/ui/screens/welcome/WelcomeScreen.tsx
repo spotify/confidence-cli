@@ -1,9 +1,11 @@
 import { Box, Text } from 'ink';
 import { Colors, HAlign, Icons, VAlign } from '../../styles.js';
 import { PromptPanel } from '../../components/PromptPanel.js';
-import { SDK_OPTIONS, ScreenId, track, isTelemetryEnabled } from '@spotify-confidence/core';
+import { ScreenId, track, isTelemetryEnabled } from '@spotify-confidence/core';
 import { hasIncompatibleFramework } from '../../lib/goals.js';
+import { findSdk } from '../../lib/sdk-options.js';
 import { useLogger } from '../../hooks/useLog.js';
+import { useQuit } from '../../hooks/useQuit.js';
 import { useNavigation } from '../../hooks/useNavigation.js';
 import { useProjectDetection } from '../../hooks/useProjectDetection.js';
 import { useIsNarrow } from '../../hooks/useIsNarrow.js';
@@ -21,14 +23,13 @@ export function WelcomeScreen() {
   const wizardSteps = steps(session);
   const navigate = useNavigation(ScreenId.Welcome);
   const log = useLogger(ScreenId.Welcome);
+  const quit = useQuit();
   const detectionAttempted = useProjectDetection();
   const dir = session.projectDir;
 
   const frameworkId = session.framework;
   const frameworkSource = session.frameworkSource;
-  const frameworkLabel = frameworkId
-    ? (SDK_OPTIONS.find((s) => s.id === frameworkId)?.label ?? frameworkId)
-    : null;
+  const frameworkLabel = frameworkId ? (findSdk(frameworkId)?.label ?? frameworkId) : null;
 
   const narrow = useIsNarrow();
   const short = useIsShort();
@@ -61,7 +62,7 @@ export function WelcomeScreen() {
     if (value === 'start') navigate.to('start');
     else if (value === 'framework') navigate.to('framework');
     else if (value === 'about') navigate.to('about');
-    else if (value === 'quit') process.exit(0);
+    else if (value === 'quit') quit(0);
   }
 
   return (

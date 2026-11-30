@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { CONFIDENCE_TIPS, type Tip } from '../lib/tips.js';
+import { CONFIDENCE_TIPS, type Tip } from './tips.js';
 
 export function useTipRotation(active: boolean, intervalMs = 25000): Tip {
   const [index, setIndex] = useState(0);

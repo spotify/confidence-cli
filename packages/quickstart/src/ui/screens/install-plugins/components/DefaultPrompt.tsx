@@ -1,4 +1,4 @@
-import { PromptPanel } from '@ui/components/index.js';
+import { PromptPanel } from '../../../components/PromptPanel.js';
 import type { IdeId } from '@spotify-confidence/shared-kernel';
 import { IDE_SELECT_OPTIONS } from '../actions.js';
 

@@ -1,7 +1,7 @@
 import { Box, Text } from 'ink';
-import { Colors, Emoji, Icons } from '../styles.js';
-import { TerminalLink } from './TerminalLink.js';
-import type { Tip } from '../lib/tips.js';
+import { Colors, Emoji, Icons } from '../../../styles.js';
+import { TerminalLink } from '../../../components/TerminalLink.js';
+import type { Tip } from '../tips.js';
 
 type TipCardProps = {
   tip: Tip;

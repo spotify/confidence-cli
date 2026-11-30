@@ -1,6 +1,6 @@
-import { SDK_OPTIONS } from '@spotify-confidence/core';
 import type { OnboardingGoal } from '@spotify-confidence/shared-kernel';
 import { PromptPanel } from '../../../components/PromptPanel.js';
+import { findSdk, SDK_PROMPT_OPTIONS } from '../../../lib/sdk-options.js';
 import type { OnboardingPhase } from '../useOnboardingProcess.js';
 import { CONFIRM_OPTIONS, ERROR_OPTIONS } from '../actions.js';
 
@@ -43,13 +43,10 @@ export function OnboardingBottomPrompt({
         <PromptPanel
           mode="select"
           status="Which SDK should we use for the sample app?"
-          options={[
-            ...SDK_OPTIONS.map((sdk) => ({ label: sdk.label, value: sdk.id })),
-            { label: 'Skip', value: 'skip' },
-          ]}
+          options={[...SDK_PROMPT_OPTIONS, { label: 'Skip', value: 'skip' }]}
           onSelect={(value) => {
             if (value === 'skip') return onSkip();
-            const selected = SDK_OPTIONS.find((s) => s.id === value);
+            const selected = findSdk(value);
             if (selected) selectSdk(selected.id, selected.label);
           }}
         />

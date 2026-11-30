@@ -23,18 +23,27 @@ export function useSystemCheck(): SystemCheckState {
     setRunning(false);
   }, []);
 
+  const runChecks = useCallback(
+    function runChecks() {
+      runAllChecks()
+        .catch((): CheckResult[] => [{ name: 'System check', found: false }])
+        .then(applyResults);
+    },
+    [applyResults],
+  );
+
   useEffect(
     function runInitialChecks() {
       if (session.dryRun) return;
-      runAllChecks().then(applyResults);
+      runChecks();
     },
-    [session.dryRun, applyResults],
+    [session.dryRun, runChecks],
   );
 
   function retry() {
     setRunning(true);
     setChecks([]);
-    runAllChecks().then(applyResults);
+    runChecks();
   }
 
   const allPassed = checks.length > 0 && checks.every((c) => c.found);

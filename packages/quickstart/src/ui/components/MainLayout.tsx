@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react';
 import { Box } from 'ink';
-import { useTerminalSize } from '../hooks/useTerminalSize.js';
-
-const NARROW_THRESHOLD = 60;
+import { useIsNarrow } from '../hooks/useIsNarrow.js';
 
 type MainLayoutProps = {
   main: ReactNode;
@@ -11,8 +9,7 @@ type MainLayoutProps = {
 };
 
 export function MainLayout({ main, aside, prompt }: MainLayoutProps) {
-  const { columns } = useTerminalSize();
-  const narrow = columns < NARROW_THRESHOLD;
+  const narrow = useIsNarrow();
 
   return (
     <Box flexDirection="column" flexGrow={1} justifyContent="space-between">

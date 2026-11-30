@@ -5,6 +5,7 @@ import { MainLayout } from '../../components/MainLayout.js';
 import { TaskList } from '../../components/TaskList.js';
 import { useAutoAdvance } from '../../hooks/useAutoAdvance.js';
 import { useLogger } from '../../hooks/useLog.js';
+import { useQuit } from '../../hooks/useQuit.js';
 import { useWizardTasks } from '../../hooks/useWizardTasks.js';
 import { $session } from '../../store.js';
 import { usePluginInstall } from './usePluginInstall.js';
@@ -19,6 +20,7 @@ import { BottomPrompt, MainContent } from './components/index.js';
 
 export function InstallPluginsScreen() {
   const log = useLogger(ScreenId.InstallPlugins);
+  const quit = useQuit();
   const { phase, detected, error, selectIde } = usePluginInstall();
 
   useAutoAdvance({
@@ -45,7 +47,7 @@ export function InstallPluginsScreen() {
     if (value === 'exit') {
       log(pluginExitedAfterError(error));
       track(te.pluginExitedAfterError());
-      return process.exit(1);
+      return quit(1);
     }
 
     const ide = $session.get().ide;

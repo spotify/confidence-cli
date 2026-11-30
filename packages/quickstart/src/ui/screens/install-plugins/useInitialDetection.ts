@@ -30,7 +30,9 @@ export function useInitialDetection(): InitialDetection {
   useEffect(
     function resolveInitialDetection() {
       if (session.dryRun) return;
-      detectInstalledPlugins(session.projectDir).then(applyResults);
+      detectInstalledPlugins(session.projectDir)
+        .catch((): IdeId[] => [])
+        .then(applyResults);
     },
     [session.dryRun, session.projectDir, applyResults],
   );

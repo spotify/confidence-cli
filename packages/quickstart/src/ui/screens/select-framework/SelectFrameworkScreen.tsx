@@ -1,11 +1,12 @@
 import { Box, Text } from 'ink';
 import { Colors, HAlign, VAlign } from '../../styles.js';
 import { PromptPanel } from '../../components/PromptPanel.js';
-import { SDK_OPTIONS, ScreenId, track } from '@spotify-confidence/core';
+import { ScreenId, track } from '@spotify-confidence/core';
 import { useIsNarrow } from '../../hooks/useIsNarrow.js';
 import { useNavigation } from '../../hooks/useNavigation.js';
 import { useSession, store } from '../../store.js';
 import { useIsShort } from '../../hooks/useIsShort.js';
+import { findSdk, SDK_PROMPT_OPTIONS } from '../../lib/sdk-options.js';
 import { frameworkSelected } from './telemetry-events.js';
 
 export function SelectFrameworkScreen() {
@@ -46,12 +47,9 @@ export function SelectFrameworkScreen() {
       <PromptPanel
         mode="select"
         status="Select your project's framework or language:"
-        options={SDK_OPTIONS.map((sdk) => ({
-          label: sdk.label,
-          value: sdk.id,
-        }))}
+        options={SDK_PROMPT_OPTIONS}
         onSelect={(value) => {
-          const selected = SDK_OPTIONS.find((s) => s.id === value);
+          const selected = findSdk(value);
           if (selected) {
             track(frameworkSelected(value));
             store.setFramework(selected.id, 'selected');

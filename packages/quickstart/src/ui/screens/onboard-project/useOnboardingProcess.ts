@@ -1,19 +1,21 @@
 import { useCallback, useRef, useState } from 'react';
 import { type ChildProcess } from 'node:child_process';
-import { buildOnboardingPrompt } from '@features/onboarding/index.js';
+import { buildOnboardingPrompt, REPORT_FILENAME } from '@features/onboarding/index.js';
 import {
   detectFramework,
   ScreenId,
   getIntegration,
   extractCodeChanges,
+  ProcessExitError,
   track,
 } from '@spotify-confidence/core';
-import type { IdeId, OnboardingGoal } from '@spotify-confidence/shared-kernel';
+import type { OnboardingGoal } from '@spotify-confidence/shared-kernel';
 import { useLogger } from '../../hooks/useLog.js';
+import { ideOrDefault } from '../../lib/ide-config.js';
 import { $session, store, isStaleSession } from '../../store.js';
 import { useInitialOnboarding } from './useInitialOnboarding.js';
 
-import type { StatusLine } from '../../lib/status-line.js';
+import type { StatusLine } from './status-line.js';
 import {
   onboardingDryRun,
   onboardingExitError,
@@ -60,7 +62,7 @@ export function useOnboardingProcess(): OnboardingProcess {
     function markComplete(goals: OnboardingGoal[], lines?: string[]) {
       addStatus('', 'blank');
       addStatus('Project onboarding complete', 'success');
-      store.setReportFile('CONFIDENCE_QUICKSTART.md');
+      store.setReportFile(REPORT_FILENAME);
       store.setCodeChanges(lines ? extractCodeChanges(lines) : dryRunCodeChanges(goals));
       setPhase('done');
     },
@@ -101,7 +103,7 @@ export function useOnboardingProcess(): OnboardingProcess {
 
         addStatus(isEmpty ? 'Integrating Confidence SDK...' : 'Analyzing project...');
 
-        const ide = (s.ide ?? 'claude') as IdeId;
+        const ide = ideOrDefault(s.ide);
         const prompt = buildOnboardingPrompt({
           framework: fw,
           projectDir: s.projectDir,
@@ -131,14 +133,14 @@ export function useOnboardingProcess(): OnboardingProcess {
               log(onboardingExitSuccess(lines.length));
               markComplete(goals, lines);
             },
-            onError(message) {
+            onError(message, err) {
               childRef.current = null;
               setError(message);
               addStatus(`Something went wrong: ${message}`, 'error');
               log(
-                !message.startsWith('Process exited')
-                  ? onboardingSpawnError(message)
-                  : onboardingExitError(null, message),
+                err instanceof ProcessExitError
+                  ? onboardingExitError(err.code, message)
+                  : onboardingSpawnError(message),
               );
               track(onboardingFailed());
               setPhase('error');
@@ -170,6 +172,7 @@ export function useOnboardingProcess(): OnboardingProcess {
     const sessionId = session.sessionId;
 
     detectFramework(session.projectDir)
+      .catch(() => null)
       .then(function handleDetection(fw) {
         if (isStaleSession(sessionId)) return;
         if (fw) {
@@ -177,8 +180,7 @@ export function useOnboardingProcess(): OnboardingProcess {
           store.setFramework(fw.id);
         }
         start(fw?.name ?? initial.frameworkName);
-      })
-      .catch(() => {});
+      });
   }
 
   function selectSdk(id: string, label: string) {
@@ -239,7 +241,7 @@ function buildDryRunSteps(fw: string, isEmpty: boolean, goals: OnboardingGoal[])
   return [
     ...detect,
     ...goals.flatMap((g) => DRY_RUN_STEPS[g]),
-    'Generating CONFIDENCE_QUICKSTART.md report...',
+    `Generating ${REPORT_FILENAME} report...`,
   ];
 }
 

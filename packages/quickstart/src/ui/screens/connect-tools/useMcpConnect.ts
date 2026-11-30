@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { IdeId } from '@spotify-confidence/shared-kernel';
 import {
   type McpServer,
   type McpServerName,
@@ -15,6 +14,7 @@ import {
   ScreenId,
 } from '@spotify-confidence/core';
 import { useLogger } from '../../hooks/useLog.js';
+import { ideOrDefault } from '../../lib/ide-config.js';
 import { mcpDetected, mcpRegistered, mcpVerified } from './log-messages.js';
 import { useSession, $session, store } from '../../store.js';
 import { useInitialMcpDetection } from './useInitialMcpDetection.js';
@@ -40,7 +40,7 @@ export type McpConnectState = {
 export function useMcpConnect(): McpConnectState {
   const session = useSession();
   const log = useLogger(ScreenId.ConnectTools);
-  const ide = (session.ide ?? 'claude') as IdeId;
+  const ide = ideOrDefault(session.ide);
   const integration = getIntegration(ide);
   const initial = useInitialMcpDetection();
   const [phase, setPhase] = useState<McpPhase>(initial.phase);
@@ -166,7 +166,7 @@ export function useMcpConnect(): McpConnectState {
         setPhase(resolvePhaseFromStatuses(merged));
       }
 
-      run();
+      run().catch(() => setPhase('ask-install'));
     },
     [session.dryRun, session.projectDir, integration, available, log, registerAndVerify],
   );
@@ -181,7 +181,7 @@ export function useMcpConnect(): McpConnectState {
     const namesToConnect: McpServerName[] = value === 'all' ? remaining : [value as McpServerName];
 
     if ($session.get().dryRun) return connectDryRun(namesToConnect);
-    connectReal(namesToConnect);
+    void connectReal(namesToConnect);
   }
 
   function connectDryRun(namesToConnect: McpServerName[]) {
@@ -196,9 +196,13 @@ export function useMcpConnect(): McpConnectState {
 
   async function connectReal(namesToConnect: McpServerName[]) {
     const s = $session.get();
-    const results = await registerAndVerify(namesToConnect, s.projectDir, s.authState.token);
-    applyStatuses(results);
-    persistMcpPreference('connected');
+    try {
+      const results = await registerAndVerify(namesToConnect, s.projectDir, s.authState.token);
+      applyStatuses(results);
+      persistMcpPreference('connected');
+    } catch {
+      setPhase(resolvePhaseFromStatuses(serverStatuses));
+    }
   }
 
   function skip() {

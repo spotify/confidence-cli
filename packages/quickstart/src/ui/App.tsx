@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
+import type { ScreenId } from '@spotify-confidence/core';
 import { WizardRouter } from './router.js';
 import { SCREEN_TRANSITIONS } from './screen-transitions.js';
 import { ScreenContainer } from './components/ScreenContainer.js';
@@ -10,7 +11,9 @@ export function App() {
   const router = useMemo(() => new WizardRouter(SCREEN_TRANSITIONS), []);
   const screens = useMemo(() => createScreens(), []);
 
-  useTelemetry();
+  const completionFor = useCallback((screen: ScreenId) => screens[screen].completion, [screens]);
+
+  useTelemetry(completionFor);
 
   return (
     <RouterContext.Provider value={router}>

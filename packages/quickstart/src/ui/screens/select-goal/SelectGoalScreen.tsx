@@ -16,7 +16,7 @@ export function SelectGoalScreen() {
 
   return (
     <MainLayout
-      main={incompatible ? <IncompatiblePanel /> : <LeftPanel />}
+      main={incompatible ? <IncompatiblePanel goalSelection={goalSelection} /> : <LeftPanel />}
       aside={<TaskList tasks={tasks} />}
       prompt={
         incompatible ? (
