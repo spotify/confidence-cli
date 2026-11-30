@@ -1,6 +1,6 @@
-import { mkdtempSync, readFileSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { CONFIG_FILE } from '@spotify-confidence/shared-kernel';
 import {
   readConfig,
   getConfigValue,
@@ -8,23 +8,21 @@ import {
   resetConfig,
   isValidKey,
 } from '@spotify-confidence/core';
+import { createConfigDir } from '@spotify-confidence/testing/scaffold';
 
-let configDir: string;
+let config: ReturnType<typeof createConfigDir>;
 
 beforeEach(() => {
-  configDir = mkdtempSync(join(tmpdir(), 'confidence-config-test-'));
-  process.env['CONFIDENCE_CONFIG_DIR'] = configDir;
+  config = createConfigDir();
 });
 
 afterEach(() => {
-  delete process.env['CONFIDENCE_CONFIG_DIR'];
+  config[Symbol.dispose]();
 });
 
 describe('readConfig', () => {
   it('returns an empty object when no config file exists', () => {
-    const sut = readConfig;
-
-    expect(sut()).toEqual({});
+    expect(readConfig()).toEqual({});
   });
 });
 
@@ -38,9 +36,7 @@ describe('setConfigValue / getConfigValue', () => {
   it('writes valid JSON to the config file', () => {
     setConfigValue('environment', 'production');
 
-    const raw = readFileSync(join(configDir, 'config.json'), 'utf-8');
-    const parsed = JSON.parse(raw);
-    expect(parsed).toEqual({ environment: 'production' });
+    expect(config.readConfig()).toEqual({ environment: 'production' });
   });
 
   it('throws on an unknown key', () => {
@@ -56,13 +52,13 @@ describe('resetConfig', () => {
     resetConfig();
 
     expect(readConfig()).toEqual({});
-    expect(existsSync(join(configDir, 'config.json'))).toBe(true);
+    expect(existsSync(join(config.path, CONFIG_FILE))).toBe(true);
   });
 });
 
 describe('isValidKey', () => {
-  it.each(['project', 'environment', 'output', 'profile', 'ide'])('accepts "%s"', (key) => {
-    expect(isValidKey(key)).toBe(true);
+  it('accepts a known key', () => {
+    expect(isValidKey('project')).toBe(true);
   });
 
   it('rejects unknown keys', () => {

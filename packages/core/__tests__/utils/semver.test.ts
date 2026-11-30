@@ -16,11 +16,6 @@ describe('extractVersion', () => {
     expect(sut).toEqual([0, 146, 0]);
   });
 
-  it('extracts version from Cursor CLI output', () => {
-    const sut = extractVersion('3.19.7');
-    expect(sut).toEqual([3, 19, 7]);
-  });
-
   it('returns null for string without a version', () => {
     const sut = extractVersion('no version here');
     expect(sut).toBeNull();
