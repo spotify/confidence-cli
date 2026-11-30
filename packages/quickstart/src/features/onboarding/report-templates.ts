@@ -1,3 +1,4 @@
+import { CONFIDENCE_DASHBOARD_URL } from '@spotify-confidence/core';
 import type { OnboardingGoal } from '@spotify-confidence/shared-kernel';
 
 export const REPORT_FILENAME = 'CONFIDENCE_QUICKSTART.md';
@@ -113,7 +114,7 @@ ${collect(reports, 'dependencies').join('\n')}`;
 function buildTemplateEnd(reports: GoalReport[]): string {
   const usesClient = reports.some((r) => r.usesClient);
   const usage = [
-    '- Manage your setup at https://app.confidence.spotify.com',
+    `- Manage your setup at ${CONFIDENCE_DASHBOARD_URL}`,
     ...collect(reports, 'usage'),
   ];
   const checklist = [
@@ -144,7 +145,7 @@ ${checklist.join('\n')}
 
 ## Next steps
 
-- [Manage your setup](https://app.confidence.spotify.com)
+- [Manage your setup](${CONFIDENCE_DASHBOARD_URL})
 - [SDK reference](<link from skill's integration guide for detected platform>)
 - Set up a data warehouse → \`/setup-warehouse\`
 - Migrate flags from another provider → \`/migrate-<provider>\` (for example, \`/migrate-statsig\`, \`/migrate-eppo\`)
