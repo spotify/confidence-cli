@@ -5,16 +5,13 @@ import { removeTomlSection, ensureTomlSection, patchHttpHeaders } from './toml.j
 import { globalConfigPath, projectConfigPath } from '../paths.js';
 
 export async function connectMcpServer(opts: McpConnectOpts): Promise<void> {
-  try {
-    await execFile('codex', ['mcp', 'remove', opts.serverName]);
-  } catch {
-    // Server may not be registered yet; the subsequent `mcp add` is idempotent
-  }
-
+  const configPath = globalConfigPath();
   const { url } = getMcpServer(opts.serverName);
+
+  // Start from a clean entry so stale headers from a previous connect never survive.
+  removeTomlSection(configPath, opts.serverName);
   await execFile('codex', ['mcp', 'add', opts.serverName, '--url', url]);
 
-  const configPath = globalConfigPath();
   ensureTomlSection(opts.serverName, url, configPath);
   patchHttpHeaders(
     opts.serverName,
