@@ -9,9 +9,8 @@ import {
   getIntegration,
   installPlugin,
   isDirectoryEmpty,
-  isValidToken,
   loadMcpPreference,
-  loadPersistedToken,
+  loadValidToken,
   persistMcpPreference,
   refreshAccessToken,
   runAllChecks,
@@ -34,8 +33,8 @@ function toAuthState(result: AuthResult): AuthState {
 }
 
 function loadExistingAuth(): AuthState | null {
-  const token = loadPersistedToken();
-  if (!token || !isValidToken(token)) return null;
+  const { token } = loadValidToken();
+  if (!token) return null;
   return {
     status: 'authenticated',
     token,

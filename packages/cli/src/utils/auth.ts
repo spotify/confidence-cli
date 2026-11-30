@@ -1,28 +1,21 @@
 import {
-  loadPersistedToken,
-  isValidToken,
-  decodeJwtPayload,
+  loadValidToken,
   refreshAccessToken,
   hasExpiredSession,
   hasMalformedToken,
   authenticate,
   isInteractive,
   type AuthResult,
+  type StoredToken,
 } from '@spotify-confidence/core';
 import { markFailed, hint } from '@output/index.js';
 
-type LoadTokenResult = {
-  token: string | null;
-  expired: boolean;
-};
-
-export async function tryLoadAuthToken(profile?: string): Promise<LoadTokenResult> {
-  const token = loadPersistedToken(profile);
-  if (!token) return { token: null, expired: false };
-  if (isValidToken(token)) return { token, expired: false };
+/** Loads the stored token, refreshing it when it has expired. */
+export async function tryLoadAuthToken(profile?: string): Promise<StoredToken> {
+  const stored = loadValidToken(profile);
+  if (!stored.expired) return stored;
 
   try {
-    decodeJwtPayload(token);
     const refreshed = await refreshAccessToken(profile);
     return { token: refreshed.accessToken, expired: false };
   } catch (err) {

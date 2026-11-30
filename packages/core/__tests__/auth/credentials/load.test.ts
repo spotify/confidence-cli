@@ -1,5 +1,5 @@
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { loadPersistedToken } from '@auth/credentials/load.js';
+import { loadPersistedToken, loadValidToken } from '@auth/credentials/load.js';
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -24,5 +24,26 @@ describe('loadPersistedToken', () => {
     vi.stubEnv('CONFIDENCE_TOKEN', envToken);
 
     expect(loadPersistedToken()).toBe(envToken);
+  });
+});
+
+describe('loadValidToken', () => {
+  it('returns a still-valid token', () => {
+    using _auth = prepareAuthTokens('valid');
+
+    expect(loadValidToken().token).not.toBeNull();
+  });
+
+  it('reports an expired token without returning it', () => {
+    using _auth = prepareAuthTokens('expired');
+
+    expect(loadValidToken()).toEqual({ token: null, expired: true });
+  });
+
+  it('treats a malformed token as logged out', () => {
+    using _auth = prepareAuthTokens('none');
+    vi.stubEnv('CONFIDENCE_TOKEN', 'not-a-jwt');
+
+    expect(loadValidToken()).toEqual({ token: null, expired: false });
   });
 });
