@@ -1,7 +1,7 @@
 import select from '@inquirer/select';
 import type { IdeId } from '@spotify-confidence/shared-kernel';
 import {
-  getConfigValue,
+  readSavedIde,
   setConfigValue,
   getIntegrations,
   isIdeId,
@@ -15,10 +15,7 @@ function ideIds(): IdeId[] {
 export async function resolveIde(explicit?: string): Promise<IdeId> {
   if (explicit) return validateIdeId(explicit);
 
-  const saved = getConfigValue('ide');
-  if (saved) return validateIdeId(saved);
-
-  return promptForIde();
+  return readSavedIde() ?? promptForIde();
 }
 
 function validateIdeId(value: string): IdeId {
