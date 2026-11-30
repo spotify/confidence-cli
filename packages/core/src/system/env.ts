@@ -12,8 +12,16 @@ export function isCI(): boolean {
   return env('CI') === 'true';
 }
 
+let debugEnabled = false;
+
+/** Turns on debug output for this process (e.g. from a `--debug` flag). */
+export function setDebug(enabled: boolean): void {
+  debugEnabled = enabled;
+}
+
+/** True when enabled via `setDebug` or when the user set `DEBUG=true`. */
 export function isDebug(): boolean {
-  return env('DEBUG') === 'true';
+  return debugEnabled || env('DEBUG') === 'true';
 }
 
 export function isInteractive(): boolean {

@@ -1,3 +1,4 @@
+import { setDebug } from '@spotify-confidence/core';
 import { debug, debugMiddleware, withDebug } from '@utils/index.js';
 import { captureOutput } from '../helpers/capture.js';
 import { saveEnv } from '../helpers/env.js';
@@ -72,13 +73,29 @@ describe('withDebug', () => {
 });
 
 describe('debugMiddleware', () => {
-  it('sets process.env.DEBUG when --debug is passed', () => {
+  afterEach(() => {
+    setDebug(false);
+  });
+
+  it('enables debug output for the rest of the command when --debug is passed', () => {
+    using _env = saveEnv('DEBUG');
+    using output = captureOutput();
+    delete process.env.DEBUG;
+
+    debugMiddleware({ debug: true, _: ['flags', 'list'] });
+    debug('later', 'message');
+
+    expect(output.stderr).toContain('[debug] later: message');
+  });
+
+  it('does not leak the flag into the environment of child processes', () => {
     using _env = saveEnv('DEBUG');
     using _output = captureOutput();
+    delete process.env.DEBUG;
 
     debugMiddleware({ debug: true, _: ['flags', 'list'] });
 
-    expect(process.env.DEBUG).toBe('true');
+    expect(process.env.DEBUG).toBeUndefined();
   });
 
   it('emits command and args to stderr', () => {
