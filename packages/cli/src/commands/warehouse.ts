@@ -8,11 +8,10 @@ import {
   createAssignmentTableCmd,
   createCryptoKeyCmd,
   runWarehouseSetup,
+  WAREHOUSE_TYPES,
 } from '@features/warehouse/index.js';
 import { safely } from '@utils/index.js';
 import { ideOption } from './options.js';
-
-const WAREHOUSE_TYPES = ['bigquery', 'snowflake', 'databricks', 'redshift'] as const;
 
 function warehouseTypeBuilder(yy: Argv): Argv {
   return yy

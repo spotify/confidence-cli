@@ -1,6 +1,4 @@
-import type { WarehouseType } from './types.js';
-
-const WAREHOUSE_TYPES = ['bigquery', 'snowflake', 'databricks', 'redshift'] as const;
+import { WAREHOUSE_TYPES, type WarehouseType } from './types.js';
 
 export function validateWarehouseType(value: string): WarehouseType {
   if (!(WAREHOUSE_TYPES as readonly string[]).includes(value)) {
