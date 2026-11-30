@@ -34,8 +34,7 @@ describe('SelectFrameworkScreen', () => {
     await act(() => sut.stdin.write(ARROW_DOWN + ENTER));
 
     await waitFor(() => {
-      expect(sut.lastFrame()).toContain('Currently');
-      expect(sut.lastFrame()).toContain('react');
+      expect(sut.lastFrame()).toContain('Currently: React');
     });
   });
 

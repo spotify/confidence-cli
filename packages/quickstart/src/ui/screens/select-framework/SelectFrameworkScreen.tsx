@@ -40,7 +40,8 @@ export function SelectFrameworkScreen() {
         )}
         {current && (
           <Text>
-            <Text color={Colors.muted}>Currently:</Text> <Text bold>{current}</Text>
+            <Text color={Colors.muted}>Currently:</Text>{' '}
+            <Text bold>{findSdk(current)?.label ?? current}</Text>
           </Text>
         )}
       </Box>
