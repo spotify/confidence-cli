@@ -1,1 +1,1 @@
-export { resolveInput } from './resolve.js';
+export { explicitFlagsMiddleware, resolveInput } from './resolve.js';

@@ -4,7 +4,8 @@ export function requireKeys<T extends Record<string, unknown>>(
 ): void {
   const missing = keys.filter((k) => params[k] == null || params[k] === '');
   if (missing.length > 0) {
-    throw new Error(`Missing required fields: ${missing.join(', ')}`);
+    const flags = missing.map((k) => `--${k}`).join(', ');
+    throw new Error(`Missing required options: ${flags} (pass them as flags or in --from-file)`);
   }
 }
 

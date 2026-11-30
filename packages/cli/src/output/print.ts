@@ -55,21 +55,22 @@ export function hint(text: string): void {
   process.stdout.write(text + '\n');
 }
 
-export function fail(text?: string): void {
+/** Prints `text` to stderr and sets a failing exit code. Does not stop execution: return after it. */
+export function markFailed(text?: string): void {
   if (text) error(text);
   process.exitCode = 1;
 }
 
 /** Fails with an error message, listing any "Available clients" one per line. */
-export function failWithError(text: string): void {
+export function markFailedWithError(text: string): void {
   const match = text.match(CLIENT_LIST_ERROR);
   if (!match) {
-    fail(text);
+    markFailed(text);
     return;
   }
 
   const [, prefix, clientList] = match;
-  fail(prefix.trim());
+  markFailed(prefix.trim());
   for (const client of clientList.split(/,\s*/)) {
     error(`  ${client.trim()}`);
   }

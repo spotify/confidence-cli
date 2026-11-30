@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { TELEMETRY_KEY_URL } from '@spotify-confidence/shared-kernel';
 import { capturePublished, server } from '@spotify-confidence/testing';
-import { initTelemetry, getTelemetry, resetTelemetry } from '@telemetry/telemetry.js';
+import { flush, initTelemetry, getTelemetry, resetTelemetry } from '@telemetry/telemetry.js';
 
 type PublishedBody = { events: [{ payload: Record<string, string> }] };
 
@@ -108,8 +108,8 @@ describe('when key acquisition fails', () => {
     sut.track({ step: 'system-check.result', action: 'passed' });
 
     // Assert
-    await vi.waitFor(() => expect(keyRequested).toBe(true));
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await flush();
+    expect(keyRequested).toBe(true);
     expect(eu.bodies).toHaveLength(0);
   });
 });

@@ -1,8 +1,7 @@
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { migrateCommand } from '@commands/migrate.js';
 import { captureOutput } from '../helpers/capture.js';
 import { createMockIntegration } from '../helpers/mock-integration.js';
-import { createRunner } from '../helpers/run-command.js';
+import { runCli as run } from '../helpers/run-command.js';
 
 const mockIntegration = createMockIntegration({
   detectPlugin: vi.fn().mockResolvedValue(true),
@@ -37,12 +36,6 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => {
     authenticate: (...args: unknown[]) => mockAuthenticate(...args),
   };
 });
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
-
-const run = createRunner(migrateCommand);
 
 describe('migrate detect', () => {
   it('outputs detected providers as JSON', async () => {
@@ -167,14 +160,24 @@ describe('migrate <provider>', () => {
     );
   });
 
-  it('fails when authentication is unavailable', async () => {
+  it('opens the browser login when no token is stored', async () => {
+    using _auth = prepareAuthTokens('none');
+    using _output = captureOutput();
+
+    await run(['migrate', 'statsig', '--ide', 'claude']);
+
+    expect(mockAuthenticate).toHaveBeenCalledWith(expect.objectContaining({ mode: 'login' }));
+    expect(mockIntegration.launchChat).toHaveBeenCalled();
+  });
+
+  it('fails when the browser login fails', async () => {
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
     mockAuthenticate.mockRejectedValueOnce(new Error('Authentication timed out'));
 
     await run(['migrate', 'statsig', '--ide', 'claude']);
 
-    expect(output.stderr).toContain('Authentication failed');
+    expect(output.stderr.trim()).toBe('Login failed: Authentication timed out');
     expect(mockIntegration.launchChat).not.toHaveBeenCalled();
   });
 });

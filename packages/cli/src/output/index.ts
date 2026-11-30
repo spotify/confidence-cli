@@ -10,8 +10,8 @@ export {
   error,
   warn,
   hint,
-  fail,
-  failWithError,
+  markFailed,
+  markFailedWithError,
   extractFlags,
   type FormatFlags,
 } from './print.js';

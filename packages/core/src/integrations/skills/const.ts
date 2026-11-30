@@ -1,3 +1,11 @@
+export const WAREHOUSE_TYPES = ['bigquery', 'databricks', 'redshift', 'snowflake'] as const;
+
+export type WarehouseType = (typeof WAREHOUSE_TYPES)[number];
+
+export function warehouseSkillName(type: WarehouseType) {
+  return `setup-warehouse-${type}` as const;
+}
+
 export const SKILL_NAMES = [
   'analyze-project',
   'explore-metric',
@@ -6,10 +14,7 @@ export const SKILL_NAMES = [
   'onboard-confidence-dry-run',
   'setup-session-recording',
   'setup-warehouse',
-  'setup-warehouse-bigquery',
-  'setup-warehouse-databricks',
-  'setup-warehouse-redshift',
-  'setup-warehouse-snowflake',
+  ...WAREHOUSE_TYPES.map(warehouseSkillName),
   'migrate-eppo',
   'migrate-optimizely',
   'migrate-posthog',

@@ -5,7 +5,12 @@ import {
   MCP_SERVER_PATHS,
   TELEMETRY_PUBLISH_PATH,
 } from '@spotify-confidence/shared-kernel';
-import { TEST_REFRESH_TOKEN } from '../../internal/config-files.js';
+import {
+  mcpResponse,
+  skillMarkdown,
+  TELEMETRY_KEY_BODY,
+  tokenBody,
+} from '../../internal/responses.js';
 import { buildMockEnv, TELEMETRY_KEY_PATH } from '../env.js';
 
 /**
@@ -15,15 +20,12 @@ import { buildMockEnv, TELEMETRY_KEY_PATH } from '../env.js';
  * Supports `Symbol.dispose` for use with `using` in global setup.
  */
 export type MockServer = {
-  /** The port the server is listening on. */
   port: number;
   /** Full base URL including port (e.g. `http://127.0.0.1:12345`). */
   url: string;
-  /** The underlying Node.js HTTP server instance. */
   server: Server;
   /** Environment variables pointing `CONFIDENCE_*` URLs at this server. */
   envVars: Record<string, string>;
-  /** Shuts down the server. */
   [Symbol.dispose](): void;
 };
 
@@ -33,7 +35,7 @@ export type MockServer = {
  *
  * Endpoints handled:
  * - `POST /oauth/token` — returns a test JWT + refresh token
- * - `POST /mcp/flags`, `POST /mcp/docs` — returns `{ status: 'ok' }`
+ * - `POST /mcp/flags`, `POST /mcp/docs` — answers JSON-RPC, or `{ status: 'ok' }` to probes
  * - `GET /skills/:skill/SKILL.md` — returns placeholder skill content
  * - `POST .../agentTelemetryKey` — returns a test telemetry key
  * - `POST .../events:publish` — accepts and discards telemetry events
@@ -49,6 +51,14 @@ export type MockServer = {
  * server[Symbol.dispose]();
  * ```
  */
+function parseJson(buffer: Buffer): unknown {
+  try {
+    return JSON.parse(buffer.toString('utf-8'));
+  } catch {
+    return null;
+  }
+}
+
 export function startMockServer(): Promise<MockServer> {
   return new Promise((resolve, reject) => {
     const testJwt = buildTestJwt();
@@ -65,32 +75,29 @@ export function startMockServer(): Promise<MockServer> {
         res.setHeader('Content-Type', 'application/json');
 
         if (req.method === 'POST' && url.pathname === AUTH_TOKEN_PATH) {
-          res.end(
-            JSON.stringify({
-              access_token: testJwt,
-              refresh_token: TEST_REFRESH_TOKEN,
-              token_type: 'Bearer',
-              expires_in: 86400,
-            }),
-          );
+          res.end(JSON.stringify(tokenBody(testJwt)));
           return;
         }
 
         const mcpPaths: string[] = Object.values(MCP_SERVER_PATHS);
         if (req.method === 'POST' && mcpPaths.includes(url.pathname)) {
-          res.end(JSON.stringify({ status: 'ok' }));
+          const reply = mcpResponse(parseJson(Buffer.concat(chunks)), () => ({
+            result: { content: [] },
+          }));
+          if (reply === null) res.statusCode = 202;
+          res.end(reply === null ? '' : JSON.stringify(reply));
           return;
         }
 
         if (req.method === 'GET' && url.pathname.startsWith('/skills/')) {
           const skill = url.pathname.replace('/skills/', '').replace('/SKILL.md', '');
           res.setHeader('Content-Type', 'text/plain');
-          res.end(`# ${skill}\nTest skill content`);
+          res.end(skillMarkdown(skill));
           return;
         }
 
         if (req.method === 'POST' && url.pathname === TELEMETRY_KEY_PATH) {
-          res.end(JSON.stringify({ clientSecret: 'test-telemetry-key' }));
+          res.end(JSON.stringify(TELEMETRY_KEY_BODY));
           return;
         }
 

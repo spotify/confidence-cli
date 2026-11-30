@@ -1,7 +1,7 @@
 import ora from 'ora';
 import type { IdeId } from '@spotify-confidence/shared-kernel';
 import { getIntegration, getMcpServers, type IdeIntegration } from '@spotify-confidence/core';
-import { resolveAuthToken } from './resolve-token.js';
+import { tryResolveAuth } from '@utils/index.js';
 import { reportResults } from './report-results.js';
 
 export async function installMcpServers(
@@ -50,7 +50,10 @@ async function connectAllServers(opts: {
 }): Promise<void> {
   const servers = getMcpServers();
 
-  const token = await resolveAuthToken({ forceNew: opts.forceNewToken, profile: opts.profile });
+  const token = await tryResolveAuth(opts.profile, {
+    forceLogin: opts.forceNewToken,
+    loginWhenNonInteractive: true,
+  });
   if (!token) return;
 
   const spinner = ora(opts.spinnerLabel).start();

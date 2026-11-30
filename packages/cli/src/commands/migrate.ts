@@ -30,5 +30,5 @@ export const migrateCommand = {
 
     return y.demandCommand(1).strict();
   },
-  handler() {},
+  handler: noop,
 };

@@ -9,13 +9,19 @@ type PolicyParams = {
   'client-name': string;
 };
 
-export const createPolicy = withCrossCutting(async function createPolicy(argv, token) {
+function resolveCreatePolicyInput(argv: Record<string, unknown>): PolicyParams {
   const params = resolveInput<PolicyParams>(argv, ['display-name', 'client-name']);
   requireKeys(params, ['display-name', 'client-name']);
+  return params;
+}
 
-  const payload = { displayName: params['display-name'], clientName: params['client-name'] };
-  if (dryRunGuard(argv, payload)) return;
+export const createPolicy = withCrossCutting(
+  resolveCreatePolicyInput,
+  async function createPolicy(argv, token, params) {
+    const payload = { displayName: params['display-name'], clientName: params['client-name'] };
+    if (dryRunGuard(argv, payload)) return;
 
-  const result = await createRecordingPolicy(token, payload.displayName, payload.clientName);
-  printMcpResult(result, argv);
-});
+    const result = await createRecordingPolicy(token, payload.displayName, payload.clientName);
+    printMcpResult(result, argv);
+  },
+);

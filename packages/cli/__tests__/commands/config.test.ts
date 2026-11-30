@@ -1,10 +1,7 @@
 import { getConfigValue } from '@spotify-confidence/core';
 import { createConfigDir } from '@spotify-confidence/testing/scaffold';
-import { configCommand } from '@commands/config.js';
 import { captureOutput } from '../helpers/capture.js';
-import { createRunner } from '../helpers/run-command.js';
-
-const run = createRunner(configCommand);
+import { runCli as run } from '../helpers/run-command.js';
 
 describe('--dry-run', () => {
   it('prints payload and skips config set', async () => {

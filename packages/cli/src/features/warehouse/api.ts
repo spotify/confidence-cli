@@ -1,48 +1,18 @@
 import type { CallToolResult } from '@spotify-confidence/core';
 import { mcpCallTool, serverOpts } from '@network/index.js';
 
-export async function validateWarehouseConfig(
-  token: string,
-  warehouseType: string,
-  configJson: string,
-): Promise<CallToolResult> {
-  return mcpCallTool(serverOpts(token), 'validateWarehouseConfig', {
-    warehouseType,
-    configJson,
-  });
-}
+export type WarehouseConfigTool =
+  | 'validateWarehouseConfig'
+  | 'createWarehouse'
+  | 'createFlagAppliedConnection'
+  | 'createEventConnection';
 
-export async function createWarehouse(
+export async function callWarehouseConfigTool(
   token: string,
-  warehouseType: string,
-  configJson: string,
+  tool: WarehouseConfigTool,
+  config: { warehouseType: string; configJson: string },
 ): Promise<CallToolResult> {
-  return mcpCallTool(serverOpts(token), 'createWarehouse', {
-    warehouseType,
-    configJson,
-  });
-}
-
-export async function createFlagAppliedConnection(
-  token: string,
-  warehouseType: string,
-  configJson: string,
-): Promise<CallToolResult> {
-  return mcpCallTool(serverOpts(token), 'createFlagAppliedConnection', {
-    warehouseType,
-    configJson,
-  });
-}
-
-export async function createEventConnection(
-  token: string,
-  warehouseType: string,
-  configJson: string,
-): Promise<CallToolResult> {
-  return mcpCallTool(serverOpts(token), 'createEventConnection', {
-    warehouseType,
-    configJson,
-  });
+  return mcpCallTool(serverOpts(token), tool, config);
 }
 
 type CreateAssignmentTableParams = {

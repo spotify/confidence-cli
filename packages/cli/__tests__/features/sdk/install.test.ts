@@ -3,10 +3,10 @@ import { join } from 'node:path';
 import type { FrameworkConfig } from '@spotify-confidence/core';
 import { createProjectDir } from '@spotify-confidence/testing/scaffold';
 import { runSdkInstall } from '@features/sdk/install.js';
+import { captureOutput } from '../../helpers/capture.js';
 
 const mockExecFile = vi.fn<() => Promise<void>>();
 const mockDetectFramework = vi.fn<() => Promise<FrameworkConfig | null>>();
-const mockMessage = vi.fn();
 
 vi.mock('ora', () => ({
   default: () => ({ start: () => ({ succeed: vi.fn(), fail: vi.fn() }) }),
@@ -20,11 +20,6 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => {
     execFile: (...args: unknown[]) => mockExecFile(...(args as [])),
   };
 });
-
-vi.mock('@output/print.js', () => ({
-  message: (...args: unknown[]) => mockMessage(...args),
-  fail: vi.fn(),
-}));
 
 const REACT_FRAMEWORK: FrameworkConfig = {
   id: 'react',
@@ -50,12 +45,12 @@ beforeEach(() => {
 describe('--dry-run', () => {
   it('prints payload and skips the install', async () => {
     using project = createProjectDir('empty');
+    using output = captureOutput();
 
     await runSdkInstall({ dir: project.path, 'dry-run': true });
 
     expect(mockExecFile).not.toHaveBeenCalled();
-    expect(mockMessage).toHaveBeenCalledWith(expect.stringContaining('"action": "install"'));
-    expect(mockMessage).toHaveBeenCalledWith(expect.stringContaining('"framework": "react"'));
+    expect(JSON.parse(output.stdout)).toMatchObject({ action: 'install', framework: 'react' });
   });
 });
 
@@ -215,10 +210,11 @@ describe('runSdkInstall Python package manager detection', () => {
 
   it('falls back to manual install when no Python PM is detected', async () => {
     using project = createProjectDir('empty');
+    using output = captureOutput();
 
     await runSdkInstall({ dir: project.path });
 
     expect(mockExecFile).not.toHaveBeenCalled();
-    expect(mockMessage).toHaveBeenCalledWith(expect.stringContaining('pip install'));
+    expect(output.stdout).toContain('pip install');
   });
 });

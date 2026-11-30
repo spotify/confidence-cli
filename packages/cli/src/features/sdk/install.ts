@@ -5,7 +5,7 @@ import {
   getFrameworks,
   type FrameworkConfig,
 } from '@spotify-confidence/core';
-import { message, fail } from '@output/index.js';
+import { message, markFailed } from '@output/index.js';
 import { dryRunGuard, resolveProjectDir } from '@utils/index.js';
 import type { InstallCommand } from './install-types.js';
 import { buildNodeInstall } from './install-node.js';
@@ -45,7 +45,7 @@ export async function runSdkInstall(argv: Record<string, unknown>): Promise<void
   if (!fw) {
     spinner.fail('Could not detect a framework.');
     const names = getFrameworks().map((f) => f.name);
-    fail(
+    markFailed(
       `Supported frameworks: ${names.join(', ')}.\n` +
         `Make sure you are in a project directory, or use --dir to specify one.`,
     );
@@ -81,6 +81,6 @@ export async function runSdkInstall(argv: Record<string, unknown>): Promise<void
   } catch (err) {
     installSpinner.fail(`Failed to install ${fw.sdkPackage}.`);
     const msg = err instanceof Error ? err.message : String(err);
-    fail(`${install.cmd} ${install.args.join(' ')} failed:\n${msg}`);
+    markFailed(`${install.cmd} ${install.args.join(' ')} failed:\n${msg}`);
   }
 }

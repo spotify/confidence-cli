@@ -9,6 +9,7 @@
     "./scaffold": "./src/scaffold/index.ts",
     "./env": "./src/env/index.ts",
     "./terminal": "./src/terminal/index.ts",
+    "./async": "./src/async/index.ts",
     "./msw": "./src/msw/setup.ts",
     "./msw/localstorage-fake": "./src/msw/localstorage-fake.mjs",
     "./e2e": "./src/e2e/index.ts"

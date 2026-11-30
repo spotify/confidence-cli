@@ -1,15 +1,17 @@
 import { Client } from '@modelcontextprotocol/sdk/client';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { CallToolResultSchema, type CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import { getMcpServer, mcpServerHeaders } from '../integrations/mcp/servers.js';
+import { bearerAuthorization } from '../auth/bearer.js';
+import { getMcpServer } from '../integrations/mcp/servers.js';
 import type { McpClientOptions } from './types.js';
 
 export type { CallToolResult };
 
 export async function createMcpClient(opts: McpClientOptions): Promise<Client> {
   const client = new Client({ name: 'confidence-cli', version: opts.clientVersion ?? '0.0.0' });
+  // Only IDE plugin registrations carry the plugin consumer header; CLI calls stay unattributed.
   const transport = new StreamableHTTPClientTransport(new URL(getMcpServer(opts.server).url), {
-    requestInit: { headers: mcpServerHeaders(opts.server, opts.token) },
+    requestInit: { headers: { Authorization: bearerAuthorization(opts.token) } },
   });
   await client.connect(transport);
   return client;

@@ -35,6 +35,8 @@ Test **observable behavior**, never implementation details.
   ```
 - Never mock the module under test.
 - MSW setup (`listen`, `resetHandlers`, `close`) belongs in `packages/testing/src/msw/setup.ts`.
+- **MCP tool calls** go through the MSW MCP server, never a mocked `mcpCallTool`: queue results with `mcpToolReturns(mcpText(...) | mcpJson(...))` or `mcpToolFails(message)`, and read `mcpToolCalls()` only when the call itself is the command's only effect.
+- **CLI command tests** run the real parser via `runCli(args)` (built from `buildCli()`, the same as the binary).
 
 ## Test Infrastructure Imports
 
@@ -45,6 +47,7 @@ import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/aut
 import { createProjectDir } from '@spotify-confidence/testing/scaffold';
 import { isWindows } from '@spotify-confidence/testing/env';
 import { server } from '@spotify-confidence/testing';
+import { waitFor, pollUntil } from '@spotify-confidence/testing/async';
 import { createSession } from '@spotify-confidence/testing/e2e';
 ```
 

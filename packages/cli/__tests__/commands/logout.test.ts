@@ -3,11 +3,8 @@ import { join } from 'node:path';
 import { CREDENTIALS_FILE } from '@spotify-confidence/shared-kernel';
 import { getConfigDir } from '@spotify-confidence/core';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { logoutCommand } from '@commands/logout.js';
 import { captureOutput } from '../helpers/capture.js';
-import { createRunner } from '../helpers/run-command.js';
-
-const run = createRunner(logoutCommand);
+import { runCli as run } from '../helpers/run-command.js';
 
 describe('logout', () => {
   it('removes stored credentials and confirms', async () => {

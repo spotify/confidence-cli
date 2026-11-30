@@ -1,19 +1,15 @@
 import { listFlags } from './api.js';
-import { extractFlags, fail, print } from '@output/index.js';
+import { extractFlags, print } from '@output/index.js';
 import { withCrossCutting } from '@composition';
+import { unwrapApiResult } from '@network/index.js';
 import { flagKey, flagStatus } from './format.js';
 
 export const listFlagsCmd = withCrossCutting(async function listFlagsCmd(argv, token) {
-  const result = await listFlags(token, {
-    pageToken: argv['page-token'] as string | undefined,
-  });
+  const result = unwrapApiResult(
+    await listFlags(token, { pageToken: argv['page-token'] as string | undefined }),
+  );
 
-  if (!result.ok) {
-    fail(result.error.message);
-    return;
-  }
-
-  const flags = result.data.flags ?? [];
+  const flags = result.flags ?? [];
 
   print({
     data: flags.map((f) => ({
@@ -29,7 +25,7 @@ export const listFlagsCmd = withCrossCutting(async function listFlagsCmd(argv, t
       { key: 'updated', header: 'Updated' },
     ],
     json: flags,
-    nextPageToken: result.data.nextPageToken,
+    nextPageToken: result.nextPageToken,
     flags: extractFlags(argv),
     empty: 'No flags found.',
   });

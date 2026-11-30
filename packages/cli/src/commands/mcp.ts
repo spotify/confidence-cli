@@ -1,15 +1,10 @@
 import type { Argv } from 'yargs';
 import { noop } from '@spotify-confidence/shared-kernel';
-import { getMcpServers, type McpServerStatus } from '@spotify-confidence/core';
+import { getIntegration, getMcpServers, type McpServerStatus } from '@spotify-confidence/core';
 import { print, extractFlags } from '@output/index.js';
 import { resolveIde } from '@features/ide/index.js';
-import {
-  installMcpServers,
-  uninstallMcpServers,
-  getMcpStatuses,
-  refreshMcpAuth,
-} from '@features/mcp/index.js';
-import { dryRunGuard, resolveProjectDir, safely, stringArg } from '@utils/index.js';
+import { installMcpServers, uninstallMcpServers, refreshMcpAuth } from '@features/mcp/index.js';
+import { dryRunGuard, resolveProjectDir, safely } from '@utils/index.js';
 import { dirOption, ideOption } from './options.js';
 
 const STATUS_LABELS: Record<McpServerStatus, string> = {
@@ -44,7 +39,7 @@ export const mcpCommand = {
       .demandCommand(1)
       .strict();
   },
-  handler() {},
+  handler: noop,
 };
 
 function serverNames(): string[] {
@@ -52,20 +47,20 @@ function serverNames(): string[] {
 }
 
 async function installCmd(argv: Record<string, unknown>): Promise<void> {
-  const ide = await resolveIde(stringArg(argv, 'ide'));
+  const ide = await resolveIde(argv.ide as string | undefined);
   if (dryRunGuard(argv, { action: 'install', ide, servers: serverNames() })) return;
-  await installMcpServers(ide, resolveProjectDir(argv), stringArg(argv, 'profile'));
+  await installMcpServers(ide, resolveProjectDir(argv), argv.profile as string | undefined);
 }
 
 async function uninstallCmd(argv: Record<string, unknown>): Promise<void> {
-  const ide = await resolveIde(stringArg(argv, 'ide'));
+  const ide = await resolveIde(argv.ide as string | undefined);
   if (dryRunGuard(argv, { action: 'uninstall', ide, servers: serverNames() })) return;
   await uninstallMcpServers(ide, resolveProjectDir(argv));
 }
 
 async function statusCmd(argv: Record<string, unknown>): Promise<void> {
-  const ide = await resolveIde(stringArg(argv, 'ide'));
-  const statuses = await getMcpStatuses(ide, resolveProjectDir(argv));
+  const ide = await resolveIde(argv.ide as string | undefined);
+  const statuses = await getIntegration(ide).detectMcpStatuses(resolveProjectDir(argv));
 
   print({
     data: Object.entries(statuses).map(([server, status]) => ({
@@ -92,7 +87,7 @@ function listCmd(argv: Record<string, unknown>): void {
 }
 
 async function authCmd(argv: Record<string, unknown>): Promise<void> {
-  const ide = await resolveIde(stringArg(argv, 'ide'));
+  const ide = await resolveIde(argv.ide as string | undefined);
   if (dryRunGuard(argv, { action: 'auth', ide, servers: serverNames() })) return;
-  await refreshMcpAuth(ide, resolveProjectDir(argv), stringArg(argv, 'profile'));
+  await refreshMcpAuth(ide, resolveProjectDir(argv), argv.profile as string | undefined);
 }
