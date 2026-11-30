@@ -1,10 +1,4 @@
-export type {
-  IdeIntegration,
-  McpConnectOpts,
-  McpDisconnectOpts,
-  OnboardingOpts,
-  OnboardingCallbacks,
-} from './types.js';
+export type { IdeIntegration, McpConnectOpts } from './types.js';
 
 export { DEFAULT_IDE, getIntegrations, getIntegration, isIdeId, readSavedIde } from './registry.js';
 export { ProcessExitError } from './errors.js';

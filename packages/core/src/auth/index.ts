@@ -5,12 +5,7 @@ export {
   hasMalformedToken,
   type AuthResult,
 } from './authenticate/index.js';
-export {
-  loadPersistedToken,
-  loadValidToken,
-  clearTokens,
-  type StoredToken,
-} from './credentials/index.js';
+export { loadValidToken, clearTokens, type StoredToken } from './credentials/index.js';
 export {
   decodeJwtPayload,
   extractOrganization,

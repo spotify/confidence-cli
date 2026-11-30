@@ -1,1 +1,1 @@
-export { SDK_OPTIONS, BROWSER_PLATFORMS, findSdk, type SdkOption } from './sdk-options.js';
+export { SDK_OPTIONS, BROWSER_PLATFORMS, findSdk } from './sdk-options.js';

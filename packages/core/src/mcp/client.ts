@@ -31,11 +31,6 @@ export async function mcpCallTool(
   }
 }
 
-export function parseToolJson<T>(result: CallToolResult): T {
-  const text = extractText(result);
-  return JSON.parse(text) as T;
-}
-
 function readMcpText(result: CallToolResult): string {
   return unwrapPotentiallyJsonEncodedString(joinTextBlocks(result));
 }
