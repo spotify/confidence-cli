@@ -1,5 +1,5 @@
 import type { Ora } from 'ora';
-import { fail } from '@output/index.js';
+import { markFailed } from '@output/index.js';
 import type { McpServer } from '@spotify-confidence/core';
 
 export function reportResults(opts: {
@@ -19,10 +19,10 @@ export function reportResults(opts: {
 
   if (failed.length === servers.length) {
     spinner.stop();
-    fail(`Failed to ${action} MCP servers:\n${errorReport}`);
+    markFailed(`Failed to ${action} MCP servers:\n${errorReport}`);
     return;
   }
 
   spinner.stop();
-  fail(`Some MCP servers failed to ${action}:\n${errorReport}`);
+  markFailed(`Some MCP servers failed to ${action}:\n${errorReport}`);
 }

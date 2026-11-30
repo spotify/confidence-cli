@@ -1,7 +1,8 @@
 import type { JsonObject } from '@spotify-confidence/shared-kernel';
 import { getFlag, updateFlag } from './api.js';
-import { extractFlags, fail, print } from '@output/index.js';
+import { extractFlags, markFailed, print } from '@output/index.js';
 import { withCrossCutting } from '@composition';
+import { unwrapApiResult } from '@network/index.js';
 import { dryRunGuard } from '@utils/index.js';
 import { resolveInput } from '@input/index.js';
 import { flagKey, flagStatus, shortName } from './format.js';
@@ -16,13 +17,8 @@ export const updateFlagCmd = withCrossCutting(async function updateFlagCmd(argv,
   const body: JsonObject = {};
   if (description !== undefined) body.description = description;
   if (addVariants && addVariants.length > 0) {
-    const existing = await getFlag(token, key);
-    if (!existing.ok) {
-      fail(existing.error.message);
-      return;
-    }
-
-    const existingVariants = existing.data.variants ?? [];
+    const existing = unwrapApiResult(await getFlag(token, key));
+    const existingVariants = existing.variants ?? [];
     const existingNames = new Set(existingVariants.map((v) => shortName(v.name)));
     const newVariants = addVariants
       .filter((v) => !existingNames.has(v))
@@ -31,20 +27,13 @@ export const updateFlagCmd = withCrossCutting(async function updateFlagCmd(argv,
   }
 
   if (Object.keys(body).length === 0) {
-    fail('Provide at least one of --description, --add-variant, or --from-file.');
+    markFailed('Provide at least one of --description, --add-variant, or --from-file.');
     return;
   }
 
   if (dryRunGuard(argv, { flagKey: key, ...body })) return;
 
-  const result = await updateFlag(token, key, body);
-
-  if (!result.ok) {
-    fail(result.error.message);
-    return;
-  }
-
-  const flag = result.data;
+  const flag = unwrapApiResult(await updateFlag(token, key, body));
   print({
     data: {
       'Flag Key': flagKey(flag),

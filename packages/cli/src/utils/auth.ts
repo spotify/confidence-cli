@@ -9,7 +9,7 @@ import {
   isInteractive,
   type AuthResult,
 } from '@spotify-confidence/core';
-import { fail, hint } from '@output/index.js';
+import { markFailed, hint } from '@output/index.js';
 
 type LoadTokenResult = {
   token: string | null;
@@ -33,7 +33,7 @@ export async function tryLoadAuthToken(profile?: string): Promise<LoadTokenResul
 }
 
 function failNotAuthenticated(expired: boolean): null {
-  fail(
+  markFailed(
     expired
       ? 'Token expired. Run "confidence login" to re-authenticate.'
       : 'Not logged in. Run "confidence login" first.',
@@ -95,7 +95,7 @@ export async function tryResolveAuth(
     const result = await browserLogin({ profile, prompt: loginPrompt(loaded.expired) });
     return result.accessToken;
   } catch (err) {
-    fail(`Login failed: ${(err as Error).message}`);
+    markFailed(`Login failed: ${(err as Error).message}`);
     return null;
   }
 }

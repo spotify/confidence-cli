@@ -1,4 +1,4 @@
-import { fail, message } from '@output/index.js';
+import { markFailed, message } from '@output/index.js';
 import { browserLogin } from '@utils/index.js';
 
 export const loginCommand = {
@@ -12,7 +12,7 @@ export const loginCommand = {
         say: message,
       });
     } catch (err) {
-      fail(`Login failed: ${(err as Error).message}`);
+      markFailed(`Login failed: ${(err as Error).message}`);
     }
   },
 };

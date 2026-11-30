@@ -1,6 +1,7 @@
 import { archiveFlag } from './api.js';
-import { confirmOrForce, fail, message } from '@output/index.js';
+import { confirmOrForce, message } from '@output/index.js';
 import { withCrossCutting } from '@composition';
+import { unwrapApiResult } from '@network/index.js';
 import { dryRunGuard } from '@utils/index.js';
 
 export const archiveFlagCmd = withCrossCutting(async function archiveFlagCmd(argv, token) {
@@ -9,12 +10,7 @@ export const archiveFlagCmd = withCrossCutting(async function archiveFlagCmd(arg
   if (dryRunGuard(argv, { action: 'archive', flagKey })) return;
   if (!(await confirmOrForce(argv, `Archive flag "${flagKey}"? This cannot be undone.`))) return;
 
-  const result = await archiveFlag(token, flagKey);
-
-  if (!result.ok) {
-    fail(result.error.message);
-    return;
-  }
+  unwrapApiResult(await archiveFlag(token, flagKey));
 
   message(`Flag "${flagKey}" archived.`);
 });

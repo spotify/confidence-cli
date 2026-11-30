@@ -3,7 +3,7 @@ import { execFile, isNewerVersion } from '@spotify-confidence/core';
 import { CLI_PACKAGE_NAME } from '@spotify-confidence/shared-kernel';
 import { CLI_VERSION } from '@meta';
 import { fetchLatestVersion } from './registry.js';
-import { message, fail } from '@output/index.js';
+import { message, markFailed } from '@output/index.js';
 import { dryRunGuard } from '@utils/index.js';
 import { detectPackageManager, type PackageManager } from './detect-pm.js';
 
@@ -32,7 +32,7 @@ export async function runUpdate(argv: Record<string, unknown> = {}): Promise<voi
     latest = await fetchLatestVersion();
   } catch {
     spinner.stop();
-    fail('Could not reach the npm registry. Check your network connection and try again.');
+    markFailed('Could not reach the npm registry. Check your network connection and try again.');
     return;
   }
 
@@ -84,7 +84,7 @@ export async function runUpdate(argv: Record<string, unknown> = {}): Promise<voi
   } catch (err) {
     updateSpinner.fail('Update failed.');
     const msg = err instanceof Error ? err.message : String(err);
-    fail(
+    markFailed(
       msg.includes('EACCES')
         ? `Permission denied. Fix your npm global prefix to avoid this:\n` +
             `  https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally`

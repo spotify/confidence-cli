@@ -1,7 +1,7 @@
 import confirm from '@inquirer/confirm';
 import ora from 'ora';
 import { isInteractive } from '@spotify-confidence/core';
-import { fail, message } from './print.js';
+import { markFailed, message } from './print.js';
 
 /** Resolves true when the action may proceed: --force, or the user confirmed. */
 export async function confirmOrForce(
@@ -11,7 +11,7 @@ export async function confirmOrForce(
   if (argv.force) return true;
 
   if (!isInteractive()) {
-    fail('Cannot prompt for confirmation without a TTY. Use --force to skip.');
+    markFailed('Cannot prompt for confirmation without a TTY. Use --force to skip.');
     return false;
   }
 

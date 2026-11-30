@@ -1,6 +1,7 @@
 import { getFlag, addTargetingRule } from './api.js';
-import { extractFlags, fail, printMcpResult } from '@output/index.js';
+import { extractFlags, markFailed, printMcpResult } from '@output/index.js';
 import { withCrossCutting } from '@composition';
+import { unwrapApiResult } from '@network/index.js';
 import { dryRunGuard, validateAllocations } from '@utils/index.js';
 import { resolveInput } from '@input/index.js';
 import { printRules } from './format.js';
@@ -34,7 +35,9 @@ export const targetFlagCmd = withCrossCutting(async function targetFlagCmd(argv,
     targetingKey = opts['targeting-key'] as string | undefined;
 
     if (Object.keys(allocations).length === 0) {
-      fail('File must contain "variantAllocations" (e.g. {"variantAllocations": {"on": 80}}).');
+      markFailed(
+        'File must contain "variantAllocations" (e.g. {"variantAllocations": {"on": 80}}).',
+      );
       return;
     }
   } else if (argv.add) {
@@ -54,13 +57,6 @@ export const targetFlagCmd = withCrossCutting(async function targetFlagCmd(argv,
     return;
   }
 
-  const result = await getFlag(token, flagKey);
-
-  if (!result.ok) {
-    fail(result.error.message);
-    return;
-  }
-
-  const rules = result.data.rules ?? [];
+  const rules = unwrapApiResult(await getFlag(token, flagKey)).rules ?? [];
   printRules(rules, extractFlags(argv), { json: rules, empty: 'No targeting rules configured.' });
 });

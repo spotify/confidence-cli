@@ -1,5 +1,5 @@
 import { getIntegration, hasSkills } from '@spotify-confidence/core';
-import { fail } from '@output/index.js';
+import { markFailed } from '@output/index.js';
 import { resolveProjectDir, stringArg, tryResolveAuth } from '@utils/index.js';
 import { resolveIde } from './resolve-ide.js';
 
@@ -12,7 +12,7 @@ export async function launchSkillChat(
   const integration = getIntegration(ideId);
 
   if (!hasSkills()) {
-    fail(
+    markFailed(
       'Confidence skills not installed. Run "confidence plugin install" to install them or "confidence quickstart" to set up your project first.',
     );
     return;
@@ -20,12 +20,12 @@ export async function launchSkillChat(
 
   const statuses = await integration.detectMcpStatuses(projectDir);
   if (Object.values(statuses).some((s) => s === 'not-installed')) {
-    fail('MCP servers not installed. Run "confidence mcp install" to set them up.');
+    markFailed('MCP servers not installed. Run "confidence mcp install" to set them up.');
     return;
   }
 
   if (Object.values(statuses).some((s) => s === 'auth-expired')) {
-    fail('MCP server auth expired. Run "confidence mcp auth" to re-authenticate.');
+    markFailed('MCP server auth expired. Run "confidence mcp auth" to re-authenticate.');
     return;
   }
 

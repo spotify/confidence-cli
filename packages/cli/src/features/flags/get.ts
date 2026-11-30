@@ -1,17 +1,11 @@
 import { getFlag } from './api.js';
-import { extractFlags, fail, isJsonOutput, message, print } from '@output/index.js';
+import { extractFlags, isJsonOutput, message, print } from '@output/index.js';
 import { withCrossCutting } from '@composition';
+import { unwrapApiResult } from '@network/index.js';
 import { flagKey, flagStatus, printRules, shortName } from './format.js';
 
 export const getFlagCmd = withCrossCutting(async function getFlagCmd(argv, token) {
-  const result = await getFlag(token, argv['flag-key'] as string);
-
-  if (!result.ok) {
-    fail(result.error.message);
-    return;
-  }
-
-  const flag = result.data;
+  const flag = unwrapApiResult(await getFlag(token, argv['flag-key'] as string));
   const flags = extractFlags(argv);
 
   print({

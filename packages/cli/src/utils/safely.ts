@@ -1,4 +1,4 @@
-import { failWithError } from '@output/index.js';
+import { markFailedWithError } from '@output/index.js';
 
 export function safely(
   fn: (argv: Record<string, unknown>) => Promise<void>,
@@ -7,7 +7,7 @@ export function safely(
     try {
       await fn(argv);
     } catch (err) {
-      failWithError((err as Error).message);
+      markFailedWithError((err as Error).message);
     }
   };
 }
