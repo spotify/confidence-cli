@@ -48,8 +48,11 @@ export async function refreshTokens(opts: {
     AbortSignal.timeout(10000),
   );
 
-  if (!response.ok) {
+  if (response.status === 400 || response.status === 401) {
     throw new Error('Session expired', { cause: SESSION_EXPIRED_ERR });
+  }
+  if (!response.ok) {
+    throw new Error(`Token refresh failed: ${response.status} ${await response.text()}`);
   }
 
   return (await response.json()) as TokenResponse;
