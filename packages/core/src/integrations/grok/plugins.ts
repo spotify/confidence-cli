@@ -28,6 +28,8 @@ export async function installPlugin(_projectDir: string): Promise<void> {
 }
 
 export async function updatePlugin(_projectDir: string): Promise<void> {
+  // `plugin update` installs from the marketplace as last fetched, so refresh it first.
+  await execFile(GROK_CLI, ['plugin', 'marketplace', 'update', GROK_MARKETPLACE]);
   await execFile(GROK_CLI, ['plugin', 'update', PLUGIN_NAME]);
 }
 

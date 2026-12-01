@@ -9,15 +9,14 @@ exports[`when auth token is stale > allows re-authentication after expired token
  setup, migrations, and onboarding — so it can help without searching the    ● Select features
  docs.                                                                       ● Log in to Confidence
                                                                              ▶ Set up your agent
- ◆ Cursor, Codex, and Grok Build require full file system access to run      ○ Install MCPs
- onboarding.                                                                 ○ Onboard project
+ ◆ Codex and Grok Build require full file system access to run onboarding.   ○ Install MCPs
+                                                                             ○ Onboard project
 
 
  ──────────────────────────────────────────────────────────────────────────────────────────────────
  Which CLI agent would you like to use?
 
  ❯ Claude Code
-   Cursor (now Grok Build)
    Codex
    Grok Build
 
@@ -33,15 +32,14 @@ exports[`when auth token is stale > allows signing in after failed refresh and p
  setup, migrations, and onboarding — so it can help without searching the    ● Select features
  docs.                                                                       ● Log in to Confidence
                                                                              ▶ Set up your agent
- ◆ Cursor, Codex, and Grok Build require full file system access to run      ○ Install MCPs
- onboarding.                                                                 ○ Onboard project
+ ◆ Codex and Grok Build require full file system access to run onboarding.   ○ Install MCPs
+                                                                             ○ Onboard project
 
 
  ──────────────────────────────────────────────────────────────────────────────────────────────────
  Which CLI agent would you like to use?
 
  ❯ Claude Code
-   Cursor (now Grok Build)
    Codex
    Grok Build
 
@@ -99,15 +97,14 @@ exports[`when auth token is stale > refreshes and authenticates when choosing ex
  setup, migrations, and onboarding — so it can help without searching the    ● Select features
  docs.                                                                       ● Log in to Confidence
                                                                              ▶ Set up your agent
- ◆ Cursor, Codex, and Grok Build require full file system access to run      ○ Install MCPs
- onboarding.                                                                 ○ Onboard project
+ ◆ Codex and Grok Build require full file system access to run onboarding.   ○ Install MCPs
+                                                                             ○ Onboard project
 
 
  ──────────────────────────────────────────────────────────────────────────────────────────────────
  Which CLI agent would you like to use?
 
  ❯ Claude Code
-   Cursor (now Grok Build)
    Codex
    Grok Build
 

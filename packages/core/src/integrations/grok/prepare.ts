@@ -1,13 +1,12 @@
 import { existsSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { isOnPath } from '../../exec/resolve-bin.js';
-import { GROK_CLI, GROK_INSTALL_HINT } from './cli.js';
+import { GROK_CLI, GROK_INSTALL_HINT, grokHome } from './cli.js';
 
 // Grok has no command that reports login state, and headless runs fail when logged out.
-// `grok login` writes ~/.grok/auth.json; an XAI_API_KEY works instead of a login.
+// `grok login` writes auth.json in Grok's home; an XAI_API_KEY works instead of a login.
 function isLoggedIn(): boolean {
-  return Boolean(process.env.XAI_API_KEY) || existsSync(join(homedir(), '.grok', 'auth.json'));
+  return Boolean(process.env.XAI_API_KEY) || existsSync(join(grokHome(), 'auth.json'));
 }
 
 export function prepare(): Promise<void> {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo } from 'react';
 import { track, getOfferedIntegrations } from '@spotify-confidence/core';
 import type { IdeId } from '@spotify-confidence/shared-kernel';
 
@@ -24,8 +24,8 @@ export function InstallPluginsScreen() {
   const log = useLogger(ScreenId.InstallPlugins);
   const quit = useQuit();
   const { phase, detected, error, selectIde } = usePluginInstall();
-  // Offered IDEs depend on the saved config and PATH; read them once per visit, not per render.
-  const [offered] = useState(getOfferedIntegrations);
+  // Offered IDEs depend on the saved config and PATH, so they are only re-read when detection changes.
+  const offered = useMemo(() => getOfferedIntegrations(detected), [detected]);
 
   useAutoAdvance({
     screen: ScreenId.InstallPlugins,

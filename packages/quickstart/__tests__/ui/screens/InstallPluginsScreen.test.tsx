@@ -56,6 +56,19 @@ describe('InstallPluginsScreen', () => {
     });
   });
 
+  it('keeps offering Cursor when its Confidence plugin is detected', async () => {
+    using _config = createConfigDir();
+    using _path = stubPathCommands('cursor', 'grok');
+    const { detectInstalledPlugins } = await import('@spotify-confidence/core');
+    vi.mocked(detectInstalledPlugins).mockResolvedValueOnce(['cursor']);
+
+    using sut = renderScreen(<InstallPluginsScreen />, { screen: ScreenId.InstallPlugins });
+
+    await waitFor(() => {
+      expect(sut.lastFrame()).toContain('Continue with Cursor');
+    });
+  });
+
   it('hides Cursor once the Grok Build CLI is installed', async () => {
     using _config = createConfigDir();
     using _path = stubPathCommands('cursor', 'grok');

@@ -1,4 +1,7 @@
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { buildTestJwt } from '@spotify-confidence/testing/auth';
+import { createProjectDir } from '@spotify-confidence/testing/scaffold';
 import {
   connectMcpServer,
   detectMcpStatuses,
@@ -11,19 +14,27 @@ vi.mock('@exec/exec.js', () => ({
   execFile: (cmd: string, args: string[]) => execFile(cmd, args) as Promise<{ stdout: string }>,
 }));
 
-function grokLists(servers: unknown[]) {
+/** A `grok` whose `mcp list --json` reports `servers`, with its home in a temp dir. */
+function fakeGrok(servers: unknown[] = []) {
+  const home = createProjectDir('empty');
+  vi.stubEnv('GROK_HOME', home.path);
   execFile.mockImplementation((_cmd: string, args: string[]) =>
     Promise.resolve({ stdout: args[1] === 'list' ? JSON.stringify(servers) : '' }),
   );
+
+  return {
+    configPath: join(home.path, 'config.toml'),
+    [Symbol.dispose]() {
+      execFile.mockReset();
+      vi.unstubAllEnvs();
+      home[Symbol.dispose]();
+    },
+  };
 }
 
-beforeEach(() => {
-  execFile.mockReset();
-});
-
-describe('grok MCP servers', () => {
-  it('registers the server in the user config with its auth header', async () => {
-    grokLists([]);
+describe('grok connectMcpServer', () => {
+  it('writes the server and its auth header to the user config in the `grok mcp add` shape', async () => {
+    using grok = fakeGrok();
 
     await connectMcpServer({
       serverName: 'confidence-flags',
@@ -31,49 +42,108 @@ describe('grok MCP servers', () => {
       accessToken: 'tok',
     });
 
-    expect(execFile).toHaveBeenCalledWith(
-      'grok',
-      expect.arrayContaining([
-        'mcp',
-        'add',
-        '--scope',
-        'user',
-        'confidence-flags',
-        '--header',
-        'Authorization: Bearer tok',
-      ]),
+    const config = readFileSync(grok.configPath, 'utf-8');
+    expect(config).toContain(
+      '[mcp_servers.confidence-flags]\nurl = "https://mcp.confidence.dev/mcp/flags"',
     );
+    expect(config).toContain('[mcp_servers.confidence-flags.headers]');
+    expect(config).toContain('"Authorization" = "Bearer tok"');
   });
 
+  it('never puts the access token on a command line', async () => {
+    using _grok = fakeGrok();
+
+    await connectMcpServer({
+      serverName: 'confidence-flags',
+      projectDir: '/p',
+      accessToken: 'tok',
+    });
+
+    expect(JSON.stringify(execFile.mock.calls)).not.toContain('tok');
+  });
+
+  it('replaces an earlier entry and keeps the rest of the config', async () => {
+    // Arrange
+    using grok = fakeGrok();
+    mkdirSync(join(grok.configPath, '..'), { recursive: true });
+    writeFileSync(
+      grok.configPath,
+      '[cli]\ninstaller = "internal"\n\n[mcp_servers.confidence-flags]\nurl = "old"\n\n[mcp_servers.confidence-flags.headers]\n"Authorization" = "Bearer old"\n',
+    );
+
+    // Act
+    await connectMcpServer({
+      serverName: 'confidence-flags',
+      projectDir: '/p',
+      accessToken: 'new',
+    });
+
+    // Assert
+    const config = readFileSync(grok.configPath, 'utf-8');
+    expect(config).toContain('[cli]\ninstaller = "internal"');
+    expect(config).not.toContain('old');
+    expect(config).toContain('"Authorization" = "Bearer new"');
+  });
+
+  it('removes a project-scope entry that would shadow the user one', async () => {
+    using _grok = fakeGrok([{ name: 'confidence-flags', scope: 'project' }]);
+
+    await connectMcpServer({
+      serverName: 'confidence-flags',
+      projectDir: '/p',
+      accessToken: 'tok',
+    });
+
+    expect(execFile).toHaveBeenCalledWith('grok', [
+      'mcp',
+      'remove',
+      '--scope',
+      'project',
+      'confidence-flags',
+    ]);
+  });
+});
+
+describe('grok detectMcpStatuses', () => {
   it.each([
     [buildTestJwt({ exp: Math.floor(Date.now() / 1000) - 60 }), 'auth-expired'],
     [buildTestJwt(), 'connected'],
-  ])('reads the stored token from `grok mcp list` (%#)', async (token, expected) => {
-    grokLists([{ name: 'confidence-flags', headers: { Authorization: `Bearer ${token}` } }]);
+  ])('reads the token from the user-scope entry (%#)', async (token, expected) => {
+    using _grok = fakeGrok([
+      { name: 'confidence-flags', scope: 'user', headers: { Authorization: `Bearer ${token}` } },
+    ]);
 
     const sut = await detectMcpStatuses('/p');
 
     expect(sut['confidence-flags']).toBe(expected);
   });
 
-  it('reports servers missing from `grok mcp list` as not installed', async () => {
-    grokLists([]);
+  it('ignores entries outside the user scope', async () => {
+    using _grok = fakeGrok([{ name: 'confidence-flags', scope: 'project' }]);
 
     const sut = await detectMcpStatuses('/p');
 
     expect(sut['confidence-flags']).toBe('not-installed');
   });
+});
 
-  it('removes a configured server', async () => {
-    grokLists([{ name: 'confidence-flags' }]);
+describe('grok disconnectMcpServer', () => {
+  it('removes the user-scope entry only', async () => {
+    using _grok = fakeGrok([{ name: 'confidence-flags', scope: 'user' }]);
 
     await disconnectMcpServer({ serverName: 'confidence-flags', projectDir: '/p' });
 
-    expect(execFile).toHaveBeenCalledWith('grok', ['mcp', 'remove', 'confidence-flags']);
+    expect(execFile).toHaveBeenCalledWith('grok', [
+      'mcp',
+      'remove',
+      '--scope',
+      'user',
+      'confidence-flags',
+    ]);
   });
 
-  it('does nothing when disconnecting a server that is not configured', async () => {
-    grokLists([]);
+  it('leaves a project-scope entry alone', async () => {
+    using _grok = fakeGrok([{ name: 'confidence-flags', scope: 'project' }]);
 
     await disconnectMcpServer({ serverName: 'confidence-flags', projectDir: '/p' });
 

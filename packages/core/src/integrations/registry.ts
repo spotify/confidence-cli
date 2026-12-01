@@ -47,13 +47,15 @@ export function readSavedIde(): IdeId | null {
 
 /**
  * The IDEs to offer in pickers: every IDE except a superseded one, which stays only for
- * people still using it (it was their saved choice, or only its CLI is installed).
+ * people still using it: it is in `inUse` (e.g. it has the Confidence plugin), it is their
+ * saved choice, or only its CLI is installed.
  */
-export function getOfferedIntegrations(): IdeIntegration[] {
+export function getOfferedIntegrations(inUse: readonly IdeId[] = []): IdeIntegration[] {
   const savedIde = readSavedIde();
   return INTEGRATIONS.filter(
     (i) =>
       !i.supersededBy ||
+      inUse.includes(i.id) ||
       i.id === savedIde ||
       (i.isCliInstalled() && !getIntegration(i.supersededBy).isCliInstalled()),
   );
