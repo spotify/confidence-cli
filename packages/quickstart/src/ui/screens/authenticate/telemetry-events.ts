@@ -13,6 +13,10 @@ export function authFailed(mode: AuthMode): TelemetryEvent {
   return { step: resultStep(mode), action: 'failed', sentiment: 'frustrated' };
 }
 
+export function authCancelled(mode: AuthMode): TelemetryEvent {
+  return { step: resultStep(mode), action: 'aborted' };
+}
+
 export function authExistingConfirmed(): TelemetryEvent {
   return { step: 'authenticate.existing', action: 'confirmed' };
 }

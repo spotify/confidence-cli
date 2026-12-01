@@ -129,7 +129,10 @@ export function AuthenticateScreen() {
             track(te.authQuit());
             process.exit(1);
           }}
-          onCancelBrowser={cancelAuth}
+          onCancelBrowser={() => {
+            track(te.authCancelled(mode));
+            cancelAuth();
+          }}
         />
       }
     />

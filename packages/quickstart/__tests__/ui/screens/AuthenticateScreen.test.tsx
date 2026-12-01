@@ -20,6 +20,7 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
   return {
     ...actual,
+    track: vi.fn(),
     authenticate: vi.fn().mockResolvedValue({
       accessToken: 'test-token',
       refreshToken: 'test-refresh',
@@ -166,6 +167,9 @@ describe('AuthenticateScreen', () => {
         expect(sut.lastFrame()).toContain('Waiting for browser sign-up');
       });
 
+      const { track } = await import('@spotify-confidence/core');
+      vi.mocked(track).mockClear();
+
       // Act
       sut.stdin.write(ESCAPE);
 
@@ -173,6 +177,10 @@ describe('AuthenticateScreen', () => {
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Log in to Confidence');
         expect(sut.lastFrame()).not.toContain('Create Confidence account');
+      });
+      expect(vi.mocked(track)).toHaveBeenCalledWith({
+        step: 'authenticate.signup.result',
+        action: 'aborted',
       });
     });
 
