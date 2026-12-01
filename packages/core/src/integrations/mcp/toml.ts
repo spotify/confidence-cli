@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
-// Minimal editing of `[mcp_servers.<name>]` tables in Codex's config.toml.
+// Minimal editing of `[mcp_servers.<name>]` tables in a TOML agent config (Codex, Grok Build).
 // Only the shapes this module writes are understood; everything else is left untouched.
 
 type TomlSection = {
@@ -35,7 +35,7 @@ export function findTomlSection(content: string, serverName: string): TomlSectio
   return { start, end, body: content.slice(start, end) };
 }
 
-/** Reads one entry of a section's inline `http_headers` table. */
+/** Reads one entry of a section's inline headers table. */
 export function readHttpHeader(
   content: string,
   serverName: string,
@@ -69,11 +69,14 @@ export function ensureTomlSection(serverName: string, url: string, configPath: s
   writeFileSync(configPath, content.trimEnd() + section, 'utf-8');
 }
 
-export function patchHttpHeaders(
-  serverName: string,
-  headers: Readonly<Record<string, string>>,
-  configPath: string,
-): void {
+export function patchHttpHeaders(opts: {
+  serverName: string;
+  headers: Readonly<Record<string, string>>;
+  configPath: string;
+  /** The section key holding the headers table: `http_headers` (Codex) or `headers` (Grok Build). */
+  headersKey: string;
+}): void {
+  const { serverName, headers, configPath, headersKey } = opts;
   if (Object.keys(headers).length === 0) return;
 
   let content = readFileSync(configPath, 'utf-8');
@@ -83,9 +86,9 @@ export function patchHttpHeaders(
   const entries = Object.entries(headers)
     .map(([k, v]) => `${tomlString(k)} = ${tomlString(v)}`)
     .join(', ');
-  const headerLine = `http_headers = { ${entries} }`;
+  const headerLine = `${headersKey} = { ${entries} }`;
 
-  const existingMatch = section.body.match(/^http_headers\s*=.*$/m);
+  const existingMatch = section.body.match(new RegExp(`^${headersKey}\\s*=.*$`, 'm'));
   if (existingMatch) {
     const lineStart = section.start + section.body.indexOf(existingMatch[0]);
     content =

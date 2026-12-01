@@ -4,8 +4,14 @@ import type { IdeIntegration } from './types.js';
 import { claudeIntegration } from './claude/index.js';
 import { cursorIntegration } from './cursor/index.js';
 import { codexIntegration } from './codex/index.js';
+import { grokIntegration } from './grok/index.js';
 
-const INTEGRATIONS: IdeIntegration[] = [claudeIntegration, cursorIntegration, codexIntegration];
+const INTEGRATIONS: IdeIntegration[] = [
+  claudeIntegration,
+  cursorIntegration,
+  codexIntegration,
+  grokIntegration,
+];
 
 export const DEFAULT_IDE: IdeId = 'claude';
 

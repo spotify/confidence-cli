@@ -9,7 +9,8 @@ exports[`--features flag > omits "Select features" from the task list when --fea
  setup, migrations, and onboarding — so it can help without searching the    ● Log in to Confidence
  docs.                                                                       ▶ Set up your agent
                                                                              ○ Install MCPs
- ◆ Cursor and Codex require full file system access to run onboarding.       ○ Onboard project
+ ◆ Cursor, Codex, and Grok Build require full file system access to run      ○ Onboard project
+ onboarding.
 
 
  ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -18,6 +19,7 @@ exports[`--features flag > omits "Select features" from the task list when --fea
  ❯ Claude Code
    Cursor
    Codex
+   Grok Build
 
  ↑↓ navigate   enter confirm                                                                 vX.Y.Z"
 `;

@@ -77,8 +77,8 @@ exports[`happy-path flow > navigates Welcome → SystemCheck → SelectGoal → 
  setup, migrations, and onboarding — so it can help without searching the    ● Select features
  docs.                                                                       ● Log in to Confidence
                                                                              ▶ Set up your agent
- ◆ Cursor and Codex require full file system access to run onboarding.       ○ Install MCPs
-                                                                             ○ Onboard project
+ ◆ Cursor, Codex, and Grok Build require full file system access to run      ○ Install MCPs
+ onboarding.                                                                 ○ Onboard project
 
 
  ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -87,6 +87,7 @@ exports[`happy-path flow > navigates Welcome → SystemCheck → SelectGoal → 
  ❯ Claude Code
    Cursor
    Codex
+   Grok Build
 
  ↑↓ navigate   enter confirm                                                                 vX.Y.Z"
 `;

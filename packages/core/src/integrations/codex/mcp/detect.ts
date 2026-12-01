@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import type { McpServerName, McpStatusMap } from '../../mcp/servers.js';
 import { onlyKnownServerNames } from '../../mcp/servers.js';
 import { detectMcpStatuses as detectShared } from '../../mcp/servers.js';
-import { listTomlSections, readHttpHeader } from './toml.js';
+import { listTomlSections, readHttpHeader } from '../../mcp/toml.js';
 import { parseBearerToken } from '../../../auth/bearer.js';
 import { globalConfigPath, projectConfigPath } from '../paths.js';
 
