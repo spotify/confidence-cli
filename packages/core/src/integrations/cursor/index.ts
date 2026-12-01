@@ -1,3 +1,4 @@
+import { isOnPath } from '../../exec/resolve-bin.js';
 import type { IdeIntegration } from '../types.js';
 import { launchChat } from './chat.js';
 import { detectMcpStatuses, connectMcpServer, disconnectMcpServer } from './mcp/index.js';
@@ -9,6 +10,8 @@ import { prepare } from './prepare.js';
 export const cursorIntegration: IdeIntegration = {
   id: 'cursor',
   name: 'Cursor',
+  cliCommand: 'cursor',
+  isCliInstalled: () => isOnPath('cursor'),
   onboardingNeedsFullFsAccess: true,
   mcpToolName,
   skillInvocation,

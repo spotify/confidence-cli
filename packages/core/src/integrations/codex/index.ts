@@ -1,3 +1,4 @@
+import { isOnPath } from '../../exec/resolve-bin.js';
 import type { IdeIntegration } from '../types.js';
 import { launchChat } from './chat.js';
 import { detectPlugin, installPlugin, updatePlugin, uninstallPlugin } from './plugins.js';
@@ -9,6 +10,8 @@ import { prepare } from './prepare.js';
 export const codexIntegration: IdeIntegration = {
   id: 'codex',
   name: 'Codex',
+  cliCommand: 'codex',
+  isCliInstalled: () => isOnPath('codex'),
   onboardingNeedsFullFsAccess: true,
   mcpToolName,
   skillInvocation,

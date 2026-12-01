@@ -170,6 +170,17 @@ describe('migrate <provider>', () => {
     expect(mockIntegration.launchChat).toHaveBeenCalled();
   });
 
+  it('fails with an install hint when the IDE CLI is not installed', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    vi.mocked(mockIntegration.isCliInstalled).mockReturnValueOnce(false);
+
+    await run(['migrate', 'statsig', '--ide', 'claude']);
+
+    expect(output.stderr).toContain('"claude" command isn\'t on your PATH');
+    expect(mockIntegration.launchChat).not.toHaveBeenCalled();
+  });
+
   it('fails when the browser login fails', async () => {
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();

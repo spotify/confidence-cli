@@ -39,6 +39,10 @@ export type ChatOpts = {
 export type IdeIntegration = {
   id: IdeId;
   name: string;
+  /** The IDE's command-line tool, used to launch onboarding and chat. */
+  cliCommand: string;
+  /** Whether `cliCommand` is on PATH, so the agent can be launched. */
+  isCliInstalled: () => boolean;
   /** Onboarding runs the agent outside a project sandbox, with access to the whole file system. */
   onboardingNeedsFullFsAccess: boolean;
   mcpToolName: (server: string, tool: string) => string;

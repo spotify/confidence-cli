@@ -1,3 +1,4 @@
+import { stubPathCommands } from '@spotify-confidence/testing/scaffold';
 import { renderScreen, waitFor } from '../testing-framework/index.js';
 import { DoneScreen } from '@ui/screens/done/index.js';
 import { store } from '@ui/store.js';
@@ -36,10 +37,24 @@ describe('DoneScreen', () => {
   });
 
   it('shows continue option with chosen IDE name', async () => {
+    using _path = stubPathCommands('cursor');
     using sut = renderScreen(<DoneScreen />, { screen: ScreenId.Done, ide: 'cursor' });
     await waitFor(() => {
       expect(sut.lastFrame()).toContain('Continue work with Cursor');
     });
+  });
+
+  it.each([
+    ['claude', 'Claude Code'],
+    ['cursor', 'Cursor'],
+    ['codex', 'Codex'],
+  ] as const)('hides the continue option when the %s CLI is not installed', async (ide, name) => {
+    using _path = stubPathCommands();
+    using sut = renderScreen(<DoneScreen />, { screen: ScreenId.Done, ide });
+    await waitFor(() => {
+      expect(sut.lastFrame()).toContain('Exit');
+    });
+    expect(sut.lastFrame()).not.toContain(`Continue work with ${name}`);
   });
 
   describe('when code changes are present', () => {

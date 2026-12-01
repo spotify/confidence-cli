@@ -11,6 +11,13 @@ export async function launchSkillChat(
   const projectDir = resolveProjectDir(argv);
   const integration = getIntegration(ideId);
 
+  if (!integration.isCliInstalled()) {
+    markFailed(
+      `${integration.name} isn't installed: the "${integration.cliCommand}" command isn't on your PATH. Install it, or pick another IDE with --ide.`,
+    );
+    return;
+  }
+
   if (!hasSkills()) {
     markFailed(
       'Confidence skills not installed. Run "confidence plugin install" to install them or "confidence quickstart" to set up your project first.',
