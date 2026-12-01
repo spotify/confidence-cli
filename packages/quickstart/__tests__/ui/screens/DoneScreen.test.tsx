@@ -58,6 +58,14 @@ describe('DoneScreen', () => {
   });
 
   describe('when code changes are present', () => {
+    let path: Disposable;
+    beforeEach(() => {
+      path = stubPathCommands('claude');
+    });
+    afterEach(() => {
+      path[Symbol.dispose]();
+    });
+
     it('renders completion message and code changes summary', async () => {
       using sut = renderScreen(<DoneScreen />, { screen: ScreenId.Done });
       store.setOnboardingOutcome('completed');
