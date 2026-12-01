@@ -10,6 +10,7 @@ import {
   isInteractive,
 } from '@spotify-confidence/core';
 
+/** Every IDE `--ide` accepts; the interactive prompt offers only `getOfferedIntegrations()`. */
 function ideIds(): IdeId[] {
   return getIntegrations().map((i) => i.id);
 }

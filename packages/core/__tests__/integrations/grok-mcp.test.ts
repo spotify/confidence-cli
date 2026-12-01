@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createProjectDir, isolateHome } from '@spotify-confidence/testing/scaffold';
 import { buildTestJwt } from '@spotify-confidence/testing/auth';
@@ -40,6 +40,27 @@ describe('grok MCP servers', () => {
     const sut = await detectMcpStatuses(project.path);
 
     expect(sut['confidence-flags']).toBe('connected');
+  });
+
+  it.each([
+    ['headers', 'auth-expired'],
+    ['http_headers', 'connected'],
+  ])("reads the stored token only from Grok's headers key (%s)", async (key, expected) => {
+    // Arrange
+    using project = createProjectDir('empty');
+    using _home = isolateHome(project.path);
+    const expired = buildTestJwt({ exp: Math.floor(Date.now() / 1000) - 60 });
+    mkdirSync(join(project.path, '.grok'));
+    writeFileSync(
+      join(project.path, '.grok', 'config.toml'),
+      `[mcp_servers.confidence-flags]\nurl = "u"\n${key} = { "Authorization" = "Bearer ${expired}" }\n`,
+    );
+
+    // Act
+    const sut = await detectMcpStatuses(project.path);
+
+    // Assert
+    expect(sut['confidence-flags']).toBe(expected);
   });
 
   it('removes the server on disconnect', async () => {

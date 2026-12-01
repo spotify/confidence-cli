@@ -1,5 +1,4 @@
-import { isOnPath } from '../../exec/resolve-bin.js';
-import type { IdeIntegration } from '../types.js';
+import type { IdeDefinition } from '../types.js';
 import { launchChat } from './chat.js';
 import { detectMcpStatuses, connectMcpServer, disconnectMcpServer } from './mcp/index.js';
 import { runOnboarding } from './onboarding.js';
@@ -7,11 +6,10 @@ import { detectPlugin, installPlugin, updatePlugin, uninstallPlugin } from './pl
 import { mcpToolName, skillInvocation } from './naming.js';
 import { prepare } from './prepare.js';
 
-export const cursorIntegration: IdeIntegration = {
+export const cursorIntegration: IdeDefinition = {
   id: 'cursor',
   name: 'Cursor',
   cliCommand: 'cursor',
-  isCliInstalled: () => isOnPath('cursor'),
   cliInstallHint: `In Cursor, open the Command Palette and run "Shell Command: Install 'cursor' command"`,
   supersededBy: 'grok',
   onboardingNeedsFullFsAccess: true,

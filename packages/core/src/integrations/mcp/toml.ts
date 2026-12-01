@@ -35,14 +35,27 @@ export function findTomlSection(content: string, serverName: string): TomlSectio
   return { start, end, body: content.slice(start, end) };
 }
 
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** The `<headersKey> = { ... }` line of a section, if present. */
+function headersLine(body: string, headersKey: string): string | undefined {
+  return body.match(new RegExp(`^${escapeRegExp(headersKey)}\\s*=.*$`, 'm'))?.[0];
+}
+
 /** Reads one entry of a section's inline headers table. */
-export function readHttpHeader(
-  content: string,
-  serverName: string,
-  header: string,
-): string | undefined {
-  const body = findTomlSection(content, serverName)?.body;
-  const match = body?.match(new RegExp(`${tomlString(header)}\\s*=\\s*("(?:[^"\\\\]|\\\\.)*")`));
+export function readHttpHeader(opts: {
+  content: string;
+  serverName: string;
+  headersKey: string;
+  header: string;
+}): string | undefined {
+  const body = findTomlSection(opts.content, opts.serverName)?.body;
+  const line = body && headersLine(body, opts.headersKey);
+  const match = line?.match(
+    new RegExp(`${escapeRegExp(tomlString(opts.header))}\\s*=\\s*("(?:[^"\\\\]|\\\\.)*")`),
+  );
   return match ? parseTomlString(match[1]) : undefined;
 }
 
@@ -88,11 +101,11 @@ export function patchHttpHeaders(opts: {
     .join(', ');
   const headerLine = `${headersKey} = { ${entries} }`;
 
-  const existingMatch = section.body.match(new RegExp(`^${headersKey}\\s*=.*$`, 'm'));
-  if (existingMatch) {
-    const lineStart = section.start + section.body.indexOf(existingMatch[0]);
+  const existingLine = headersLine(section.body, headersKey);
+  if (existingLine) {
+    const lineStart = section.start + section.body.indexOf(existingLine);
     content =
-      content.slice(0, lineStart) + headerLine + content.slice(lineStart + existingMatch[0].length);
+      content.slice(0, lineStart) + headerLine + content.slice(lineStart + existingLine.length);
   } else {
     const before = content.slice(0, section.end).trimEnd();
     const after = content.slice(section.end);

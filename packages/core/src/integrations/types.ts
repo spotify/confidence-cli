@@ -41,7 +41,7 @@ export type IdeIntegration = {
   name: string;
   /** The IDE's command-line tool, used to launch onboarding and chat. */
   cliCommand: string;
-  /** Whether `cliCommand` is on PATH, so the agent can be launched. */
+  /** Whether `cliCommand` is on PATH, so the agent can be launched. Derived by the registry. */
   isCliInstalled: () => boolean;
   /** How to install `cliCommand`, shown when it is missing. */
   cliInstallHint: string;
@@ -75,3 +75,6 @@ export type IdeIntegration = {
   runOnboarding: (opts: OnboardingOpts, callbacks: OnboardingCallbacks) => ChildProcess | null;
   launchChat: (opts: ChatOpts) => void;
 };
+
+/** What an IDE subdir defines; the registry derives the rest. */
+export type IdeDefinition = Omit<IdeIntegration, 'isCliInstalled'>;

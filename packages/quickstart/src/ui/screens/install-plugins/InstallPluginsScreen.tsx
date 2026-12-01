@@ -1,4 +1,5 @@
-import { track } from '@spotify-confidence/core';
+import { useState } from 'react';
+import { track, getOfferedIntegrations } from '@spotify-confidence/core';
 import type { IdeId } from '@spotify-confidence/shared-kernel';
 
 import { MainLayout } from '../../components/MainLayout.js';
@@ -23,6 +24,8 @@ export function InstallPluginsScreen() {
   const log = useLogger(ScreenId.InstallPlugins);
   const quit = useQuit();
   const { phase, detected, error, selectIde } = usePluginInstall();
+  // Offered IDEs depend on the saved config and PATH; read them once per visit, not per render.
+  const [offered] = useState(getOfferedIntegrations);
 
   useAutoAdvance({
     screen: ScreenId.InstallPlugins,
@@ -66,12 +69,13 @@ export function InstallPluginsScreen() {
 
   return (
     <MainLayout
-      main={<MainContent phase={phase} detected={detected} error={error} />}
+      main={<MainContent phase={phase} detected={detected} error={error} offered={offered} />}
       aside={<TaskList tasks={tasks} />}
       prompt={
         <BottomPrompt
           phase={phase}
           detected={detected}
+          offered={offered}
           onSelect={handleIdeSelect}
           onError={handleError}
         />

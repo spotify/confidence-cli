@@ -1,17 +1,22 @@
 import type { IdeId } from '@spotify-confidence/shared-kernel';
 import { getConfigValue } from '../config/config.js';
-import type { IdeIntegration } from './types.js';
+import { isOnPath } from '../exec/resolve-bin.js';
+import type { IdeDefinition, IdeIntegration } from './types.js';
 import { claudeIntegration } from './claude/index.js';
 import { cursorIntegration } from './cursor/index.js';
 import { codexIntegration } from './codex/index.js';
 import { grokIntegration } from './grok/index.js';
+
+function withCliCheck(definition: IdeDefinition): IdeIntegration {
+  return { ...definition, isCliInstalled: () => isOnPath(definition.cliCommand) };
+}
 
 const INTEGRATIONS: IdeIntegration[] = [
   claudeIntegration,
   cursorIntegration,
   codexIntegration,
   grokIntegration,
-];
+].map(withCliCheck);
 
 export const DEFAULT_IDE: IdeId = 'claude';
 
@@ -54,7 +59,6 @@ export function getOfferedIntegrations(): IdeIntegration[] {
   );
 }
 
-/** How an IDE is named in a picker; a superseded IDE points at its successor. */
 export function pickerLabel(integration: IdeIntegration): string {
   return integration.supersededBy
     ? `${integration.name} (now ${getIntegration(integration.supersededBy).name})`
