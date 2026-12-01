@@ -68,7 +68,10 @@ Signup uses the signup client ID and never passes a remembered organization.
 
 - **CLI:** `confidence signup` runs the browser flow in signup mode. If credentials already exist it asks before replacing them; without a TTY it fails unless `--force` is passed. `--dry-run` prints the planned action without opening a browser. Only saved credentials count as "already signed in"; if `CONFIDENCE_TOKEN` is set, signup still runs but warns that the env var keeps overriding the new credentials.
 - **Wizard:** the Authenticate screen offers "Create a new Confidence account" next to log in (log in stays the default). The chosen flow is stored as `authState.mode` in the wizard session, so the screen copy and the task-list label ("Create Confidence account") stay consistent across later screens. Cancelling, retrying or a failed refresh resets it to `idle`.
-- **Telemetry:** login keeps the original `authenticate.browser` / `authenticate.result` steps so existing dashboards are unaffected; signup emits separate `authenticate.signup.browser` / `authenticate.signup.result` steps to measure conversion.
+- **Telemetry:**
+  - CLI: `confidence signup` emits `signup.result` with `completed`, `failed` (browser flow error or timeout, or credentials replacement refused without a TTY) or `aborted` (user declined replacing credentials, or Ctrl+C during the browser wait; exits with 130). Dry runs emit nothing.
+  - Wizard: login keeps the original `authenticate.browser` / `authenticate.result` steps so existing dashboards are unaffected; signup emits separate `authenticate.signup.browser` / `authenticate.signup.result` steps. Cancelling the browser wait (Esc) emits `aborted` on the matching result step.
+  - Events carry only a random per-run `session_id`; there is no user or organization ID, so telemetry can't be joined to accounts.
 
 ## Remembered Workspace
 
