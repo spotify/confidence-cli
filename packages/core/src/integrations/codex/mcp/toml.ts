@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
-// Minimal editing of `[mcp_servers.<name>]` tables in a TOML agent config (Codex, Grok Build).
+// Minimal editing of `[mcp_servers.<name>]` tables in Codex's config.toml.
 // Only the shapes this module writes are understood; everything else is left untouched.
 
 type TomlSection = {
@@ -35,27 +35,14 @@ export function findTomlSection(content: string, serverName: string): TomlSectio
   return { start, end, body: content.slice(start, end) };
 }
 
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-/** The `<headersKey> = { ... }` line of a section, if present. */
-function headersLine(body: string, headersKey: string): string | undefined {
-  return body.match(new RegExp(`^${escapeRegExp(headersKey)}\\s*=.*$`, 'm'))?.[0];
-}
-
-/** Reads one entry of a section's inline headers table. */
-export function readHttpHeader(opts: {
-  content: string;
-  serverName: string;
-  headersKey: string;
-  header: string;
-}): string | undefined {
-  const body = findTomlSection(opts.content, opts.serverName)?.body;
-  const line = body && headersLine(body, opts.headersKey);
-  const match = line?.match(
-    new RegExp(`${escapeRegExp(tomlString(opts.header))}\\s*=\\s*("(?:[^"\\\\]|\\\\.)*")`),
-  );
+/** Reads one entry of a section's inline `http_headers` table. */
+export function readHttpHeader(
+  content: string,
+  serverName: string,
+  header: string,
+): string | undefined {
+  const body = findTomlSection(content, serverName)?.body;
+  const match = body?.match(new RegExp(`${tomlString(header)}\\s*=\\s*("(?:[^"\\\\]|\\\\.)*")`));
   return match ? parseTomlString(match[1]) : undefined;
 }
 
@@ -82,14 +69,11 @@ export function ensureTomlSection(serverName: string, url: string, configPath: s
   writeFileSync(configPath, content.trimEnd() + section, 'utf-8');
 }
 
-export function patchHttpHeaders(opts: {
-  serverName: string;
-  headers: Readonly<Record<string, string>>;
-  configPath: string;
-  /** The section key holding the headers table: `http_headers` (Codex) or `headers` (Grok Build). */
-  headersKey: string;
-}): void {
-  const { serverName, headers, configPath, headersKey } = opts;
+export function patchHttpHeaders(
+  serverName: string,
+  headers: Readonly<Record<string, string>>,
+  configPath: string,
+): void {
   if (Object.keys(headers).length === 0) return;
 
   let content = readFileSync(configPath, 'utf-8');
@@ -99,13 +83,13 @@ export function patchHttpHeaders(opts: {
   const entries = Object.entries(headers)
     .map(([k, v]) => `${tomlString(k)} = ${tomlString(v)}`)
     .join(', ');
-  const headerLine = `${headersKey} = { ${entries} }`;
+  const headerLine = `http_headers = { ${entries} }`;
 
-  const existingLine = headersLine(section.body, headersKey);
-  if (existingLine) {
-    const lineStart = section.start + section.body.indexOf(existingLine);
+  const existingMatch = section.body.match(/^http_headers\s*=.*$/m);
+  if (existingMatch) {
+    const lineStart = section.start + section.body.indexOf(existingMatch[0]);
     content =
-      content.slice(0, lineStart) + headerLine + content.slice(lineStart + existingLine.length);
+      content.slice(0, lineStart) + headerLine + content.slice(lineStart + existingMatch[0].length);
   } else {
     const before = content.slice(0, section.end).trimEnd();
     const after = content.slice(section.end);

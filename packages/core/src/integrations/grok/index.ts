@@ -16,7 +16,7 @@ export const grokIntegration: IdeDefinition = {
   onboardingNeedsFullFsAccess: true,
   mcpToolName,
   skillInvocation,
-  supportsPluginCli: false,
+  supportsPluginCli: true,
 
   launchChat,
   runOnboarding,
