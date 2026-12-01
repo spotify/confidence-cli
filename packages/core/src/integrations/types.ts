@@ -45,6 +45,11 @@ export type IdeIntegration = {
   isCliInstalled: () => boolean;
   /** How to install `cliCommand`, shown when it is missing. */
   cliInstallHint: string;
+  /**
+   * The IDE this one was renamed to. A superseded IDE is only offered to people still
+   * using it, so new users are steered to its successor.
+   */
+  supersededBy?: IdeId;
   /** Onboarding runs the agent outside a project sandbox, with access to the whole file system. */
   onboardingNeedsFullFsAccess: boolean;
   mcpToolName: (server: string, tool: string) => string;

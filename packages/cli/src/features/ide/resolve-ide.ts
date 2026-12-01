@@ -4,6 +4,8 @@ import {
   readSavedIde,
   setConfigValue,
   getIntegrations,
+  getOfferedIntegrations,
+  pickerLabel,
   isIdeId,
   isInteractive,
 } from '@spotify-confidence/core';
@@ -32,7 +34,7 @@ async function promptForIde(): Promise<IdeId> {
 
   const chosen = await select({
     message: 'Which AI coding agent are you using?',
-    choices: getIntegrations().map((i) => ({ name: i.name, value: i.id })),
+    choices: getOfferedIntegrations().map((i) => ({ name: pickerLabel(i), value: i.id })),
   });
 
   setConfigValue('ide', chosen);

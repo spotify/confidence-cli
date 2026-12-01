@@ -8,7 +8,7 @@ import {
   waitFor,
 } from '../testing-framework/index.js';
 import type { IdeId } from '@spotify-confidence/shared-kernel';
-import { createConfigDir } from '@spotify-confidence/testing/scaffold';
+import { createConfigDir, stubPathCommands } from '@spotify-confidence/testing/scaffold';
 import { InstallPluginsScreen } from '@ui/screens/install-plugins/index.js';
 import { ScreenId } from '@ui/lib/session.js';
 
@@ -37,12 +37,33 @@ describe('InstallPluginsScreen', () => {
 
   it('shows IDE selection when no plugins detected', async () => {
     using _config = createConfigDir();
+    using _path = stubPathCommands();
     using sut = renderScreen(<InstallPluginsScreen />, { screen: ScreenId.InstallPlugins });
     await waitFor(() => {
       expect(sut.lastFrame()).toContain('Claude Code');
-      expect(sut.lastFrame()).toContain('Cursor');
       expect(sut.lastFrame()).toContain('Codex');
+      expect(sut.lastFrame()).toContain('Grok Build');
     });
+    expect(sut.lastFrame()).not.toContain('Cursor');
+  });
+
+  it('still offers Cursor to people who only have its CLI installed', async () => {
+    using _config = createConfigDir();
+    using _path = stubPathCommands('cursor');
+    using sut = renderScreen(<InstallPluginsScreen />, { screen: ScreenId.InstallPlugins });
+    await waitFor(() => {
+      expect(sut.lastFrame()).toContain('Cursor (now Grok Build)');
+    });
+  });
+
+  it('hides Cursor once the Grok Build CLI is installed', async () => {
+    using _config = createConfigDir();
+    using _path = stubPathCommands('cursor', 'grok');
+    using sut = renderScreen(<InstallPluginsScreen />, { screen: ScreenId.InstallPlugins });
+    await waitFor(() => {
+      expect(sut.lastFrame()).toContain('Grok Build');
+    });
+    expect(sut.lastFrame()).not.toContain('Cursor');
   });
 
   it('shows file system access warning during IDE selection', async () => {
@@ -117,10 +138,10 @@ describe('InstallPluginsScreen', () => {
     await waitFor(() => {
       const frame = sut.lastFrame()!;
       const codexPos = frame.lastIndexOf('Codex');
-      const cursorPos = frame.lastIndexOf('Cursor');
+      const grokPos = frame.lastIndexOf('Grok Build');
       expect(codexPos).toBeGreaterThan(-1);
-      expect(cursorPos).toBeGreaterThan(-1);
-      expect(codexPos).toBeLessThan(cursorPos);
+      expect(grokPos).toBeGreaterThan(-1);
+      expect(codexPos).toBeLessThan(grokPos);
     });
   });
 

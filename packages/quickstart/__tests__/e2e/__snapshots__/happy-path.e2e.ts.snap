@@ -85,7 +85,7 @@ exports[`happy-path flow > navigates Welcome → SystemCheck → SelectGoal → 
  Which CLI agent would you like to use?
 
  ❯ Claude Code
-   Cursor
+   Cursor (now Grok Build)
    Codex
    Grok Build
 

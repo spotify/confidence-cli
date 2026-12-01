@@ -13,6 +13,7 @@ export const cursorIntegration: IdeIntegration = {
   cliCommand: 'cursor',
   isCliInstalled: () => isOnPath('cursor'),
   cliInstallHint: `In Cursor, open the Command Palette and run "Shell Command: Install 'cursor' command"`,
+  supersededBy: 'grok',
   onboardingNeedsFullFsAccess: true,
   mcpToolName,
   skillInvocation,

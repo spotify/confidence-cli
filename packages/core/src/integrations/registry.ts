@@ -39,3 +39,24 @@ export function readSavedIde(): IdeId | null {
   }
   return null;
 }
+
+/**
+ * The IDEs to offer in pickers: every IDE except a superseded one, which stays only for
+ * people still using it (it was their saved choice, or only its CLI is installed).
+ */
+export function getOfferedIntegrations(): IdeIntegration[] {
+  const savedIde = readSavedIde();
+  return INTEGRATIONS.filter(
+    (i) =>
+      !i.supersededBy ||
+      i.id === savedIde ||
+      (i.isCliInstalled() && !getIntegration(i.supersededBy).isCliInstalled()),
+  );
+}
+
+/** How an IDE is named in a picker; a superseded IDE points at its successor. */
+export function pickerLabel(integration: IdeIntegration): string {
+  return integration.supersededBy
+    ? `${integration.name} (now ${getIntegration(integration.supersededBy).name})`
+    : integration.name;
+}

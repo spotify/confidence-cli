@@ -17,7 +17,7 @@ exports[`when auth token is stale > allows re-authentication after expired token
  Which CLI agent would you like to use?
 
  ❯ Claude Code
-   Cursor
+   Cursor (now Grok Build)
    Codex
    Grok Build
 
@@ -41,7 +41,7 @@ exports[`when auth token is stale > allows signing in after failed refresh and p
  Which CLI agent would you like to use?
 
  ❯ Claude Code
-   Cursor
+   Cursor (now Grok Build)
    Codex
    Grok Build
 
@@ -107,7 +107,7 @@ exports[`when auth token is stale > refreshes and authenticates when choosing ex
  Which CLI agent would you like to use?
 
  ❯ Claude Code
-   Cursor
+   Cursor (now Grok Build)
    Codex
    Grok Build
 

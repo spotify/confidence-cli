@@ -17,7 +17,7 @@ exports[`--features flag > omits "Select features" from the task list when --fea
  Which CLI agent would you like to use?
 
  ❯ Claude Code
-   Cursor
+   Cursor (now Grok Build)
    Codex
    Grok Build
 

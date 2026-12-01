@@ -1,11 +1,9 @@
 import type { IdeId } from '@spotify-confidence/shared-kernel';
-import { getIntegrations } from '@spotify-confidence/core';
+import { getOfferedIntegrations, pickerLabel } from '@spotify-confidence/core';
 import { PromptPanel } from '../../../components/PromptPanel.js';
 import type { PluginPhase } from '../usePluginInstall.js';
 import { ERROR_OPTIONS, type ErrorAction } from '../actions.js';
 import { DefaultPrompt } from './DefaultPrompt.js';
-
-const ALL_INTEGRATIONS = getIntegrations();
 
 type BottomPromptProps = {
   phase: PluginPhase;
@@ -30,16 +28,18 @@ export function BottomPrompt({ phase, detected, onSelect, onError }: BottomPromp
       );
 
     case 'already-installed': {
+      const offered = getOfferedIntegrations();
       const detectedSet = new Set(detected);
-      const preferred = ALL_INTEGRATIONS.find((i) => detectedSet.has(i.id));
+      const preferred = offered.find((i) => detectedSet.has(i.id));
 
       if (!preferred) {
         return <DefaultPrompt onSelect={onSelect} />;
       }
 
-      const rest = ALL_INTEGRATIONS.filter((i) => i.id !== preferred.id)
+      const rest = offered
+        .filter((i) => i.id !== preferred.id)
         .toSorted((a, b) => Number(detectedSet.has(b.id)) - Number(detectedSet.has(a.id)))
-        .map((i) => ({ label: i.name, value: i.id }));
+        .map((i) => ({ label: pickerLabel(i), value: i.id }));
 
       return (
         <PromptPanel

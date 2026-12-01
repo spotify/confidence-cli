@@ -1,11 +1,10 @@
 import type { IdeId } from '@spotify-confidence/shared-kernel';
-import { getIntegrations } from '@spotify-confidence/core';
+import { getOfferedIntegrations, pickerLabel } from '@spotify-confidence/core';
 import type { PromptOption } from '../../components/PromptPanel.js';
 
-export const IDE_SELECT_OPTIONS: PromptOption<IdeId>[] = getIntegrations().map((i) => ({
-  label: i.name,
-  value: i.id,
-}));
+export function ideSelectOptions(): PromptOption<IdeId>[] {
+  return getOfferedIntegrations().map((i) => ({ label: pickerLabel(i), value: i.id }));
+}
 
 export type ErrorAction = 'retry' | 'exit';
 
