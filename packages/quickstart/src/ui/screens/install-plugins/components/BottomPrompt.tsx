@@ -1,8 +1,8 @@
 import type { IdeId } from '@spotify-confidence/shared-kernel';
-import { pickerLabel, type IdeIntegration } from '@spotify-confidence/core';
+import type { IdeIntegration } from '@spotify-confidence/core';
 import { PromptPanel } from '../../../components/PromptPanel.js';
 import type { PluginPhase } from '../usePluginInstall.js';
-import { ERROR_OPTIONS, type ErrorAction } from '../actions.js';
+import { ERROR_OPTIONS, ideSelectOptions, type ErrorAction } from '../actions.js';
 import { DefaultPrompt } from './DefaultPrompt.js';
 
 type BottomPromptProps = {
@@ -36,10 +36,11 @@ export function BottomPrompt({ phase, detected, offered, onSelect, onError }: Bo
         return <DefaultPrompt offered={offered} onSelect={onSelect} />;
       }
 
-      const rest = offered
-        .filter((i) => i.id !== preferred.id)
-        .toSorted((a, b) => Number(detectedSet.has(b.id)) - Number(detectedSet.has(a.id)))
-        .map((i) => ({ label: pickerLabel(i), value: i.id }));
+      const rest = ideSelectOptions(
+        offered
+          .filter((i) => i.id !== preferred.id)
+          .toSorted((a, b) => Number(detectedSet.has(b.id)) - Number(detectedSet.has(a.id))),
+      );
 
       return (
         <PromptPanel

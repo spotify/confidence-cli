@@ -43,6 +43,8 @@ export type IdeIntegration = {
   cliCommand: string;
   /** Whether `cliCommand` is on PATH, so the agent can be launched. Derived by the registry. */
   isCliInstalled: () => boolean;
+  /** How pickers name it; a superseded IDE points at its successor. Derived by the registry. */
+  label: string;
   /** How to install `cliCommand`, shown when it is missing. */
   cliInstallHint: string;
   /**
@@ -77,4 +79,4 @@ export type IdeIntegration = {
 };
 
 /** What an IDE subdir defines; the registry derives the rest. */
-export type IdeDefinition = Omit<IdeIntegration, 'isCliInstalled'>;
+export type IdeDefinition = Omit<IdeIntegration, 'isCliInstalled' | 'label'>;

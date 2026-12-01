@@ -8,6 +8,17 @@ import { writeMockBinary, writeMockOpenStub } from './fs.js';
 
 export { CHAT_PROMPT_FILE, ONBOARDING_INVOCATION_FILE } from './files.js';
 
+const MOCK_SCRIPTS = {
+  claude: CLAUDE_SCRIPT,
+  cursor: CURSOR_SCRIPT,
+  codex: CODEX_SCRIPT,
+  grok: GROK_SCRIPT,
+} as const;
+
+export type MockIdeCommand = keyof typeof MOCK_SCRIPTS;
+
+const MOCK_IDE_COMMANDS = Object.keys(MOCK_SCRIPTS) as MockIdeCommand[];
+
 /**
  * Creates a directory of executable mock IDE binaries (`claude`, `cursor`,
  * `codex`, `grok`, `open`) that the wizard will find on `PATH` during e2e tests.
@@ -20,17 +31,6 @@ export { CHAT_PROMPT_FILE, ONBOARDING_INVOCATION_FILE } from './files.js';
  * @param commands - The IDE commands to mock. @defaultValue all of them
  * @returns The absolute path to the created `bin/` directory.
  */
-const MOCK_SCRIPTS = {
-  claude: CLAUDE_SCRIPT,
-  cursor: CURSOR_SCRIPT,
-  codex: CODEX_SCRIPT,
-  grok: GROK_SCRIPT,
-} as const;
-
-export type MockIdeCommand = keyof typeof MOCK_SCRIPTS;
-
-export const MOCK_IDE_COMMANDS = Object.keys(MOCK_SCRIPTS) as MockIdeCommand[];
-
 export function createMockBinDir(
   dir: string,
   commands: readonly MockIdeCommand[] = MOCK_IDE_COMMANDS,

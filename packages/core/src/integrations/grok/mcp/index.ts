@@ -20,7 +20,6 @@ async function listServers(projectDir: string): Promise<GrokMcpServer[]> {
   return parseJson<GrokMcpServer[]>(stdout) ?? [];
 }
 
-/** The user-scope servers: the scope connect writes to. */
 async function userServers(projectDir: string): Promise<GrokMcpServer[]> {
   return (await listServers(projectDir)).filter((s) => s.scope === 'user');
 }

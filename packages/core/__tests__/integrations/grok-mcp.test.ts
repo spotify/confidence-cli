@@ -119,7 +119,13 @@ describe('grok detectMcpStatuses', () => {
   });
 
   it('ignores entries outside the user scope', async () => {
-    using _grok = fakeGrok([{ name: 'confidence-flags', scope: 'project' }]);
+    using _grok = fakeGrok([
+      {
+        name: 'confidence-flags',
+        scope: 'project',
+        headers: { Authorization: `Bearer ${buildTestJwt()}` },
+      },
+    ]);
 
     const sut = await detectMcpStatuses('/p');
 

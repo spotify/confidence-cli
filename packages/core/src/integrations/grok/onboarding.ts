@@ -6,7 +6,6 @@ import type { OnboardingOpts, OnboardingCallbacks } from '../types.js';
 import { GROK_CLI } from './cli.js';
 import { mcpToolName } from './naming.js';
 
-/** Commands onboarding may run to add the Confidence SDK, one per package manager. */
 const SDK_INSTALL_COMMANDS = [
   'npm install',
   'pnpm add',

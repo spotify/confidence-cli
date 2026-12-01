@@ -7,16 +7,23 @@ import { cursorIntegration } from './cursor/index.js';
 import { codexIntegration } from './codex/index.js';
 import { grokIntegration } from './grok/index.js';
 
-function withCliCheck(definition: IdeDefinition): IdeIntegration {
-  return { ...definition, isCliInstalled: () => isOnPath(definition.cliCommand) };
-}
-
-const INTEGRATIONS: IdeIntegration[] = [
+const DEFINITIONS: IdeDefinition[] = [
   claudeIntegration,
   cursorIntegration,
   codexIntegration,
   grokIntegration,
-].map(withCliCheck);
+];
+
+function complete(definition: IdeDefinition): IdeIntegration {
+  const successor = DEFINITIONS.find((d) => d.id === definition.supersededBy);
+  return {
+    ...definition,
+    isCliInstalled: () => isOnPath(definition.cliCommand),
+    label: successor ? `${definition.name} (now ${successor.name})` : definition.name,
+  };
+}
+
+const INTEGRATIONS: IdeIntegration[] = DEFINITIONS.map(complete);
 
 export const DEFAULT_IDE: IdeId = 'claude';
 
@@ -28,6 +35,11 @@ export function getIntegration(id: IdeId): IdeIntegration {
   const integration = INTEGRATIONS.find((i) => i.id === id);
   if (!integration) throw new Error(`Unknown IDE: ${id}`);
   return integration;
+}
+
+/** Every IDE `--ide` accepts, superseded ones included, so existing scripts keep working. */
+export function getIdeIds(): IdeId[] {
+  return INTEGRATIONS.map((i) => i.id);
 }
 
 export function isIdeId(value: string): value is IdeId {
@@ -59,10 +71,4 @@ export function getOfferedIntegrations(inUse: readonly IdeId[] = []): IdeIntegra
       i.id === savedIde ||
       (i.isCliInstalled() && !getIntegration(i.supersededBy).isCliInstalled()),
   );
-}
-
-export function pickerLabel(integration: IdeIntegration): string {
-  return integration.supersededBy
-    ? `${integration.name} (now ${getIntegration(integration.supersededBy).name})`
-    : integration.name;
 }

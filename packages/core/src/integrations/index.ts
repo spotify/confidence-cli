@@ -4,9 +4,9 @@ export {
   DEFAULT_IDE,
   getIntegrations,
   getIntegration,
+  getIdeIds,
   getOfferedIntegrations,
   isIdeId,
-  pickerLabel,
   readSavedIde,
 } from './registry.js';
 export { ProcessExitError } from './errors.js';

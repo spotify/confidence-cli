@@ -1,12 +1,13 @@
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createProjectDir } from '@spotify-confidence/testing/scaffold';
 import { stubPathCommands } from '@spotify-confidence/testing/scaffold';
 import { prepare } from '@integrations/grok/prepare.js';
 import { updatePlugin } from '@integrations/grok/plugins.js';
 import { runOnboarding } from '@integrations/grok/onboarding.js';
+import { streamJsonTextLines } from '@integrations/stream-json.js';
 
 const execFile = vi.fn().mockResolvedValue({ stdout: '' });
 const spawn = vi.fn((_cmd: string, _args: string[]) =>
@@ -46,17 +47,29 @@ describe('grok prepare', () => {
 });
 
 describe('grok updatePlugin', () => {
-  it('refreshes the marketplace before updating the plugin', async () => {
+  it('refreshes the marketplace first, since `plugin update` installs from the last fetch', async () => {
+    const marketplaces = [
+      {
+        name: 'confidence-ai-plugins',
+        source: { url: 'https://github.com/spotify/confidence-ai-plugins.git' },
+      },
+    ];
+    execFile.mockImplementation((_cmd: string, args: string[]) =>
+      Promise.resolve({ stdout: args.includes('list') ? JSON.stringify(marketplaces) : '' }),
+    );
+
     await updatePlugin('/p');
 
-    expect(execFile.mock.calls.map(([, args]) => (args as string[]).slice(0, 3).join(' '))).toEqual(
-      ['plugin marketplace update', 'plugin update confidence'],
-    );
+    const calls = execFile.mock.calls.map(([, args]) => (args as string[]).join(' '));
+    expect(calls.filter((call) => !call.endsWith('list --json'))).toEqual([
+      'plugin marketplace update confidence-ai-plugins',
+      'plugin update confidence',
+    ]);
   });
 });
 
 describe('grok runOnboarding', () => {
-  it('pre-approves only edits, Confidence MCP tools and SDK installs', () => {
+  it('pre-approves edits, Confidence MCP tools and package installs instead of every tool', () => {
     runOnboarding(
       { prompt: 'p', projectDir: '/p' },
       {
@@ -79,5 +92,24 @@ describe('grok runOnboarding', () => {
         'Bash(npm install*)',
       ]),
     );
+  });
+});
+
+describe('grok stream-json output', () => {
+  it('yields the agent text from a grok 1.0.97 transcript, skipping thinking and tool events', () => {
+    const transcript = readFileSync(
+      join(import.meta.dirname, 'fixtures/grok-stream-json.jsonl'),
+      'utf-8',
+    );
+
+    const sut = transcript.split('\n').flatMap(streamJsonTextLines);
+
+    expect(sut).toEqual([
+      'STATUS: checking',
+      "I'll reply now.",
+      'pong',
+      'STATUS: checking',
+      "I'll reply now.pong",
+    ]);
   });
 });

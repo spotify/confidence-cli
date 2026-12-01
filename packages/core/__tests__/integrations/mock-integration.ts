@@ -4,6 +4,7 @@ export function createMockIntegration(overrides?: Partial<IdeIntegration>): IdeI
   return {
     id: 'claude',
     name: 'Claude Code',
+    label: 'Claude Code',
     cliCommand: 'claude',
     isCliInstalled: vi.fn().mockReturnValue(true),
     cliInstallHint: 'install claude',
