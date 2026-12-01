@@ -1,9 +1,10 @@
 import { http, HttpResponse } from 'msw';
-import { AUTH_HOST, AUTH_TOKEN_PATH } from '@spotify-confidence/shared-kernel';
+import { AUTH_HOST, AUTH_TOKEN_PATH, AUTH_USERINFO_PATH } from '@spotify-confidence/shared-kernel';
 import { TEST_REFRESH_TOKEN } from '../../internal/config-files.js';
 import { tokenBody } from '../../internal/responses.js';
 
 const AUTH_URL = `https://${AUTH_HOST}${AUTH_TOKEN_PATH}`;
+const USERINFO_URL = `https://${AUTH_HOST}${AUTH_USERINFO_PATH}`;
 
 /** Responds to the OAuth token endpoint with the given access token. */
 export function tokenResponse(
@@ -17,4 +18,13 @@ export function tokenError(status = 401) {
   return http.post(AUTH_URL, () => HttpResponse.json({}, { status }));
 }
 
-export const authHandlers = [tokenResponse()];
+/** Responds to the OAuth userinfo endpoint with the given email. */
+export function userinfoResponse(email: string) {
+  return http.get(USERINFO_URL, () => HttpResponse.json({ email }));
+}
+
+export function userinfoError(status = 401) {
+  return http.get(USERINFO_URL, () => HttpResponse.json({}, { status }));
+}
+
+export const authHandlers = [tokenResponse(), userinfoError()];

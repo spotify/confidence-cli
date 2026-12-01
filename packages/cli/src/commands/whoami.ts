@@ -1,6 +1,7 @@
 import {
   decodeJwtPayload,
   extractRegion,
+  fetchUserEmail,
   extractOrganization,
   extractWorkspace,
 } from '@spotify-confidence/core';
@@ -15,7 +16,8 @@ export const whoamiCommand = {
     const token = await requireAuth(profile);
     if (!token) return;
 
-    const { email, exp } = decodeJwtPayload(token) as { email?: string; exp?: number };
+    const { exp } = decodeJwtPayload(token) as { exp?: number };
+    const email = await fetchUserEmail(token);
 
     print({
       data: {

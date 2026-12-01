@@ -1,3 +1,4 @@
+import { server, userinfoResponse } from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { captureOutput } from '../helpers/capture.js';
 import { runCli as run } from '../helpers/run-command.js';
@@ -11,6 +12,16 @@ describe('whoami', () => {
 
     expect(output.stdout).toContain('existing@example.com');
     expect(process.exitCode).not.toBe(1);
+  });
+
+  it('shows the email from the auth server, which access tokens do not carry', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    server.use(userinfoResponse('someone@example.com'));
+
+    await run(['whoami']);
+
+    expect(output.stdout).toContain('someone@example.com');
   });
 
   it('fails with expired message when token is expired', async () => {

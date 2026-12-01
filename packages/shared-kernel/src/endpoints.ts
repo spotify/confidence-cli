@@ -8,6 +8,7 @@ export function regionalUrl(service: string, region: Region): string {
 
 export const AUTH_HOST = `auth.${CONFIDENCE_DOMAIN}`;
 export const AUTH_TOKEN_PATH = '/oauth/token';
+export const AUTH_USERINFO_PATH = '/userinfo';
 export const AUTH_AUDIENCE = `https://${CONFIDENCE_DOMAIN}/`;
 export const AUTH_CALLBACK_PORT = 8084;
 
