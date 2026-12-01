@@ -15,6 +15,7 @@ describe('when the project is empty', () => {
     using session = createSession({ project: 'empty' });
 
     // Welcome — no framework detected
+    await session.waitForText('Could not auto-detect');
     await session.waitForText('Change framework');
     await session.press('Enter');
 

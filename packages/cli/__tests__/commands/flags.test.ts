@@ -1,38 +1,32 @@
-import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import {
+  http,
+  HttpResponse,
+  mcpText,
+  mcpToolFails,
+  mcpToolReturns,
+  server,
+} from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { server, http, HttpResponse, FLAGS_EU_BASE } from '@spotify-confidence/testing';
-import type { CallToolResult } from '@spotify-confidence/core';
-import { flagsCommand } from '@commands/flags.js';
+import { createProjectDir, writeJsonFile } from '@spotify-confidence/testing/scaffold';
+import { regionalUrl } from '@spotify-confidence/shared-kernel';
 import { captureOutput } from '../helpers/capture.js';
-import { textResult } from '../helpers/mcp-result.js';
-import { createRunner } from '../helpers/run-command.js';
+import { expectToolCall } from '../helpers/mcp-calls.js';
+import { itRequiresLogin } from '../helpers/requires-login.js';
+import { runCli as run } from '../helpers/run-command.js';
 import { simulateTTY } from '../helpers/simulate-tty.js';
-const tmpDir = join(process.env.TMPDIR ?? '/tmp', 'flags-test');
 
-beforeAll(() => mkdirSync(tmpDir, { recursive: true }));
-afterAll(() => rmSync(tmpDir, { recursive: true, force: true }));
+const FLAGS_EU = regionalUrl('flags', 'EU');
 
 const mockConfirm = vi.fn<() => Promise<boolean>>();
-const mockMcpCallTool = vi.fn<(...args: unknown[]) => Promise<CallToolResult>>();
 
 vi.mock('@inquirer/confirm', () => ({ default: () => mockConfirm() }));
-vi.mock('@spotify-confidence/core', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
-  return {
-    ...actual,
-    mcpCallTool: (...args: unknown[]) => mockMcpCallTool(...args),
-  };
-});
-
-const run = createRunner(flagsCommand);
 
 describe('flags list', () => {
   it('outputs flags in table format', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     server.use(
-      http.get(`${FLAGS_EU_BASE}/v1/flags`, () => {
+      http.get(`${FLAGS_EU}/v1/flags`, () => {
         return HttpResponse.json({
           flags: [
             {
@@ -58,7 +52,7 @@ describe('flags list', () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     server.use(
-      http.get(`${FLAGS_EU_BASE}/v1/flags`, () => {
+      http.get(`${FLAGS_EU}/v1/flags`, () => {
         return HttpResponse.json({
           flags: [{ name: 'flags/dark-mode', flagId: 'dark-mode', enabled: true, variants: [] }],
         });
@@ -81,20 +75,11 @@ describe('flags list', () => {
     expect(output.stdout).toContain('No flags found.');
   });
 
-  it('fails when not logged in', async () => {
-    using _auth = prepareAuthTokens('none');
-    using output = captureOutput();
-
-    await run(['flags', 'list']);
-
-    expect(output.stderr).toContain('Not logged in');
-  });
-
   it('reports API errors', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     server.use(
-      http.get(`${FLAGS_EU_BASE}/v1/flags`, () => {
+      http.get(`${FLAGS_EU}/v1/flags`, () => {
         return HttpResponse.json({ code: 500, message: 'Internal server error' }, { status: 500 });
       }),
     );
@@ -110,7 +95,7 @@ describe('flags get', () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     server.use(
-      http.get(`${FLAGS_EU_BASE}/v1/flags/dark-mode`, () => {
+      http.get(`${FLAGS_EU}/v1/flags/dark-mode`, () => {
         return HttpResponse.json({
           name: 'flags/dark-mode',
           flagId: 'dark-mode',
@@ -136,7 +121,7 @@ describe('flags get', () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     server.use(
-      http.get(`${FLAGS_EU_BASE}/v1/flags/dark-mode`, () => {
+      http.get(`${FLAGS_EU}/v1/flags/dark-mode`, () => {
         return HttpResponse.json({ name: 'flags/dark-mode', flagId: 'dark-mode', enabled: true });
       }),
     );
@@ -151,7 +136,7 @@ describe('flags get', () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     server.use(
-      http.get(`${FLAGS_EU_BASE}/v1/flags/missing`, () => {
+      http.get(`${FLAGS_EU}/v1/flags/missing`, () => {
         return HttpResponse.json({ code: 404, message: 'Flag not found' }, { status: 404 });
       }),
     );
@@ -166,16 +151,12 @@ describe('flags create', () => {
   it('creates a flag via MCP', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Created flag: flags/dark-mode'));
+    mcpToolReturns(mcpText('Created flag: flags/dark-mode'));
 
     await run(['flags', 'create', 'dark-mode', '--variant', 'on', '--variant', 'off']);
 
     expect(output.stdout).toContain('dark-mode');
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
-      'createFlag',
-      expect.objectContaining({ flagName: 'dark-mode' }),
-    );
+    expectToolCall('createFlag', expect.objectContaining({ flagName: 'dark-mode' }));
   });
 
   it('prints request body in dry-run mode', async () => {
@@ -192,7 +173,7 @@ describe('flags create', () => {
   it('reports MCP errors', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockRejectedValueOnce(new Error('Flag already exists'));
+    mcpToolFails('Flag already exists');
 
     await run(['flags', 'create', 'existing-flag']);
 
@@ -202,16 +183,18 @@ describe('flags create', () => {
   it('reads options from --from-file', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Created flag'));
+    mcpToolReturns(mcpText('Created flag'));
 
-    const dir = join(tmpDir, 'create');
-    mkdirSync(dir, { recursive: true });
-    const file = join(dir, 'flag.json');
-    writeFileSync(file, JSON.stringify({ description: 'From file', variants: ['a', 'b'] }));
+    using dir = createProjectDir('empty');
+    const file = writeJsonFile(dir.path, 'flag.json', {
+      description: 'From file',
+      variants: ['a', 'b'],
+    });
 
     await run(['flags', 'create', 'new-flag', '--from-file', file]);
 
     expect(output.stdout).toContain('Created flag');
+    expectToolCall('createFlag', expect.objectContaining({ description: 'From file' }));
   });
 });
 
@@ -220,7 +203,7 @@ describe('flags update', () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     server.use(
-      http.patch(`${FLAGS_EU_BASE}/v1/flags/dark-mode`, () => {
+      http.patch(`${FLAGS_EU}/v1/flags/dark-mode`, () => {
         return HttpResponse.json({
           name: 'flags/dark-mode',
           flagId: 'dark-mode',
@@ -249,7 +232,7 @@ describe('flags update', () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     server.use(
-      http.patch(`${FLAGS_EU_BASE}/v1/flags/dark-mode`, () => {
+      http.patch(`${FLAGS_EU}/v1/flags/dark-mode`, () => {
         return HttpResponse.json({
           name: 'flags/dark-mode',
           flagId: 'dark-mode',
@@ -259,10 +242,8 @@ describe('flags update', () => {
       }),
     );
 
-    const dir = join(tmpDir, 'update');
-    mkdirSync(dir, { recursive: true });
-    const file = join(dir, 'update.json');
-    writeFileSync(file, JSON.stringify({ description: 'File desc' }));
+    using dir = createProjectDir('empty');
+    const file = writeJsonFile(dir.path, 'update.json', { description: 'File desc' });
 
     await run(['flags', 'update', 'dark-mode', '--from-file', file]);
 
@@ -285,13 +266,12 @@ describe('flags toggle', () => {
   it('enables a flag with --on via MCP', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Enabled flag dark-mode for client web-app'));
+    mcpToolReturns(mcpText('Enabled flag dark-mode for client web-app'));
 
     await run(['flags', 'toggle', 'dark-mode', '--on', '--client', 'web-app']);
 
     expect(output.stdout).toContain('Enabled flag dark-mode');
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
+    expectToolCall(
       'addFlagToClient',
       expect.objectContaining({ flagName: 'dark-mode', clientName: 'web-app' }),
     );
@@ -300,13 +280,12 @@ describe('flags toggle', () => {
   it('disables a flag with --off via MCP', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Disabled flag dark-mode for client web-app'));
+    mcpToolReturns(mcpText('Disabled flag dark-mode for client web-app'));
 
     await run(['flags', 'toggle', 'dark-mode', '--off', '--client', 'web-app']);
 
     expect(output.stdout).toContain('Disabled flag dark-mode');
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
+    expectToolCall(
       'removeFlagFromClient',
       expect.objectContaining({ flagName: 'dark-mode', clientName: 'web-app' }),
     );
@@ -327,7 +306,7 @@ describe('flags toggle', () => {
   it('reports MCP errors', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockRejectedValueOnce(new Error('Flag not found'));
+    mcpToolFails('Flag not found');
 
     await run(['flags', 'toggle', 'dark-mode', '--on', '--client', 'web-app']);
 
@@ -339,9 +318,7 @@ describe('flags resolve', () => {
   it('resolves flag value', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(
-      textResult('Resolved: dark-mode = on (variant: on, reason: TARGETING_KEY_MATCH)'),
-    );
+    mcpToolReturns(mcpText('Resolved: dark-mode = on (variant: on, reason: TARGETING_KEY_MATCH)'));
 
     await run([
       'flags',
@@ -355,23 +332,13 @@ describe('flags resolve', () => {
       'web-app',
     ]);
 
-    expect(output.stdout).toContain('dark-mode');
-    expect(output.stdout).toContain('on');
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
-      'resolveFlag',
-      expect.objectContaining({
-        clientName: 'web-app',
-        entity: 'targeting_key',
-        entityValue: 'user-123',
-      }),
-    );
+    expect(output.stdout).toContain('dark-mode = on');
   });
 
   it('passes context pairs to MCP', async () => {
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Resolved'));
+    mcpToolReturns(mcpText('Resolved'));
 
     await run([
       'flags',
@@ -389,8 +356,7 @@ describe('flags resolve', () => {
       'plan=premium',
     ]);
 
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
+    expectToolCall(
       'resolveFlag',
       expect.objectContaining({
         flagName: 'dark-mode',
@@ -420,30 +386,6 @@ describe('flags resolve', () => {
 
     expect(output.stderr).toContain('Invalid context format');
   });
-
-  it('passes client option', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using _output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Resolved'));
-
-    await run([
-      'flags',
-      'resolve',
-      'dark-mode',
-      '--entity',
-      'targeting_key',
-      '--entity-value',
-      'u1',
-      '--client',
-      'web-app',
-    ]);
-
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
-      'resolveFlag',
-      expect.objectContaining({ clientName: 'web-app' }),
-    );
-  });
 });
 
 describe('flags target', () => {
@@ -451,7 +393,7 @@ describe('flags target', () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     server.use(
-      http.get(`${FLAGS_EU_BASE}/v1/flags/dark-mode`, () => {
+      http.get(`${FLAGS_EU}/v1/flags/dark-mode`, () => {
         return HttpResponse.json({
           name: 'flags/dark-mode',
           flagId: 'dark-mode',
@@ -476,7 +418,7 @@ describe('flags target', () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     server.use(
-      http.get(`${FLAGS_EU_BASE}/v1/flags/dark-mode`, () => {
+      http.get(`${FLAGS_EU}/v1/flags/dark-mode`, () => {
         return HttpResponse.json({ name: 'flags/dark-mode', flagId: 'dark-mode', rules: [] });
       }),
     );
@@ -489,13 +431,12 @@ describe('flags target', () => {
   it('adds a targeting rule via MCP', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Added targeting rule'));
+    mcpToolReturns(mcpText('Added targeting rule'));
 
     await run(['flags', 'target', 'dark-mode', '--add', 'on:80,off:20']);
 
     expect(output.stdout).toContain('Added targeting rule');
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
+    expectToolCall(
       'addTargetingRule',
       expect.objectContaining({
         flagName: 'dark-mode',
@@ -516,21 +457,18 @@ describe('flags target', () => {
   it('reads rule from --from-file', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Added targeting rule'));
+    mcpToolReturns(mcpText('Added targeting rule'));
 
-    const dir = join(tmpDir, 'target');
-    mkdirSync(dir, { recursive: true });
-    const file = join(dir, 'rule.json');
-    writeFileSync(
-      file,
-      JSON.stringify({ variantAllocations: { on: 90, off: 10 }, targetingKey: 'user_id' }),
-    );
+    using dir = createProjectDir('empty');
+    const file = writeJsonFile(dir.path, 'rule.json', {
+      variantAllocations: { on: 90, off: 10 },
+      targetingKey: 'user_id',
+    });
 
     await run(['flags', 'target', 'dark-mode', '--from-file', file]);
 
     expect(output.stdout).toContain('Added targeting rule');
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
+    expectToolCall(
       'addTargetingRule',
       expect.objectContaining({
         flagName: 'dark-mode',
@@ -559,7 +497,7 @@ describe('flags archive', () => {
     using output = captureOutput();
     mockConfirm.mockResolvedValueOnce(true);
     server.use(
-      http.post(`${FLAGS_EU_BASE}/v1/flags/dark-mode\\:archive`, () => {
+      http.post(`${FLAGS_EU}/v1/flags/dark-mode\\:archive`, () => {
         return HttpResponse.json({ name: 'flags/dark-mode', archived: true });
       }),
     );
@@ -584,7 +522,7 @@ describe('flags archive', () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     server.use(
-      http.post(`${FLAGS_EU_BASE}/v1/flags/dark-mode\\:archive`, () => {
+      http.post(`${FLAGS_EU}/v1/flags/dark-mode\\:archive`, () => {
         return HttpResponse.json({ name: 'flags/dark-mode', archived: true });
       }),
     );
@@ -619,7 +557,7 @@ describe('flags archive', () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     server.use(
-      http.post(`${FLAGS_EU_BASE}/v1/flags/dark-mode\\:archive`, () => {
+      http.post(`${FLAGS_EU}/v1/flags/dark-mode\\:archive`, () => {
         return HttpResponse.json({ code: 404, message: 'Flag not found' }, { status: 404 });
       }),
     );
@@ -628,4 +566,8 @@ describe('flags archive', () => {
 
     expect(output.stderr).toContain('Flag not found');
   });
+});
+
+describe('authentication', () => {
+  itRequiresLogin(run, [['flags', 'list']]);
 });

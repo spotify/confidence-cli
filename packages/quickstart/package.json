@@ -8,7 +8,8 @@
     "confidence-quickstart": "dist/bin/cli.js"
   },
   "exports": {
-    ".": "./dist/src/index.js"
+    ".": "./dist/src/index.js",
+    "./launch": "./dist/src/launch.js"
   },
   "files": [
     "dist"

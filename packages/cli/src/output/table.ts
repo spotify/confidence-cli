@@ -1,4 +1,4 @@
-type Column<T> = {
+export type Column<T> = {
   key: keyof T & string;
   header: string;
   width?: number;

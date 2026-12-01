@@ -1,8 +1,7 @@
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { warehouseCommand } from '@commands/warehouse.js';
 import { captureOutput } from '../helpers/capture.js';
 import { createMockIntegration } from '../helpers/mock-integration.js';
-import { createRunner } from '../helpers/run-command.js';
+import { runCli as run } from '../helpers/run-command.js';
 
 const mockIntegration = createMockIntegration({
   detectPlugin: vi.fn().mockResolvedValue(true),
@@ -28,8 +27,6 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => {
     authenticate: (...args: unknown[]) => mockAuthenticate(...args),
   };
 });
-
-const run = createRunner(warehouseCommand);
 
 describe('warehouse setup', () => {
   it('launches chat session with correct skill for bigquery', async () => {
@@ -109,14 +106,14 @@ describe('warehouse setup', () => {
     expect(mockIntegration.launchChat).not.toHaveBeenCalled();
   });
 
-  it('fails when authentication is unavailable', async () => {
+  it('fails when the browser login fails', async () => {
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
     mockAuthenticate.mockRejectedValueOnce(new Error('Authentication timed out'));
 
     await run(['warehouse', 'setup', '--warehouse-type', 'bigquery', '--ide', 'claude']);
 
-    expect(output.stderr).toContain('Authentication failed');
+    expect(output.stderr).toContain('Login failed: Authentication timed out');
     expect(mockIntegration.launchChat).not.toHaveBeenCalled();
   });
 });

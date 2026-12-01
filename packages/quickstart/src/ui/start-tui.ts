@@ -4,9 +4,17 @@ import { store, $session, type StoreOptions } from './store.js';
 import { App } from './App.js';
 import { initTelemetry } from '@spotify-confidence/core';
 
-export async function startTui(opts?: StoreOptions) {
+export type TuiOptions = StoreOptions & {
+  telemetry?: boolean;
+};
+
+export async function startTui(opts?: TuiOptions) {
   store.init(opts);
-  initTelemetry({ source: 'wizard', sessionId: $session.get().sessionId });
+  initTelemetry({
+    source: 'wizard',
+    sessionId: $session.get().sessionId,
+    enabled: opts?.telemetry,
+  });
 
   const debug = $session.get().debug;
 

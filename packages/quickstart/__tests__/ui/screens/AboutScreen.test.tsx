@@ -1,4 +1,5 @@
 import {
+  act,
   renderScreen,
   renderApp,
   createProjectDir,
@@ -7,7 +8,7 @@ import {
   waitFor,
 } from '../testing-framework/index.js';
 import { AboutScreen } from '@ui/screens/about/index.js';
-import { ScreenId } from '@spotify-confidence/core';
+import { ScreenId } from '@ui/lib/session.js';
 
 describe('AboutScreen', () => {
   it('renders title', async () => {
@@ -36,7 +37,7 @@ describe('AboutScreen', () => {
     using project = createProjectDir();
     using sut = renderApp({ screen: ScreenId.About, dir: project.path });
 
-    sut.stdin.write(ENTER);
+    await act(() => sut.stdin.write(ENTER));
 
     await waitFor(() => {
       expect(sut.lastFrame()).toContain('Confidence Quickstart');
@@ -47,7 +48,7 @@ describe('AboutScreen', () => {
     using project = createProjectDir();
     using sut = renderApp({ screen: ScreenId.About, dir: project.path });
 
-    sut.stdin.write(ESCAPE);
+    await act(() => sut.stdin.write(ESCAPE));
 
     await waitFor(() => {
       expect(sut.lastFrame()).toContain('Confidence Quickstart');

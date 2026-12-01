@@ -1,3 +1,4 @@
+import { noop } from '@spotify-confidence/shared-kernel';
 import type { Argv } from 'yargs';
 import { QUICKSTART_BUILDER, launchQuickstart } from '@features/quickstart/index.js';
 import {
@@ -160,5 +161,5 @@ export const flagsCommand = {
       .demandCommand(1, 'Run "confidence flags --help" to see available actions.')
       .strict();
   },
-  handler() {},
+  handler: noop,
 };

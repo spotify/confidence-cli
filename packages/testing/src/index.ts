@@ -1,10 +1,14 @@
-export * from './auth/index.js';
-export * from './scaffold/index.js';
-export * from './env/index.js';
-export * from './terminal/index.js';
 export { server } from './msw/server.js';
-export { handlers } from './msw/handlers.js';
-export { tokenResponse, tokenError } from './msw/handlers/auth.js';
-export { FLAGS_EU_BASE, FLAGS_US_BASE } from './msw/handlers/flags.js';
-export { registryReturns, registryFails, NPM_REGISTRY_URL } from './msw/handlers/registry.js';
+export { tokenResponse, tokenError, userinfoResponse, userinfoError } from './msw/handlers/auth.js';
+export {
+  mcpJson,
+  mcpServerUrl,
+  mcpText,
+  mcpToolCalls,
+  mcpToolFails,
+  mcpToolReturns,
+  mcpUnreachable,
+} from './msw/handlers/mcp.js';
+export { capturePublished } from './msw/handlers/telemetry.js';
+export { registryReturns, registryFails } from './msw/handlers/registry.js';
 export { http, HttpResponse } from 'msw';

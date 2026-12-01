@@ -1,22 +1,28 @@
+import { setDebug } from '@spotify-confidence/core';
 import { debug, debugMiddleware, withDebug } from '@utils/index.js';
 import { captureOutput } from '../helpers/capture.js';
-import { saveEnv } from '../helpers/env.js';
 
-describe('debugLog', () => {
-  it('writes to stderr when DEBUG is set', () => {
-    using _env = saveEnv('DEBUG');
+beforeEach(() => {
+  vi.stubEnv('DEBUG', '');
+});
+
+afterEach(() => {
+  setDebug(false);
+  vi.unstubAllEnvs();
+});
+
+describe('debug', () => {
+  it('writes to stderr when debug output is enabled', () => {
     using output = captureOutput();
-    process.env.DEBUG = 'true';
+    setDebug(true);
 
     debug('test', 'hello');
 
     expect(output.stderr).toBe('[debug] test: hello\n');
   });
 
-  it('writes nothing when DEBUG is not set', () => {
-    using _env = saveEnv('DEBUG');
+  it('writes nothing when debug output is disabled', () => {
     using output = captureOutput();
-    delete process.env.DEBUG;
 
     debug('test', 'hello');
 
@@ -26,9 +32,8 @@ describe('debugLog', () => {
 
 describe('withDebug', () => {
   it('logs fn.name when no formatter is provided', async () => {
-    using _env = saveEnv('DEBUG');
     using output = captureOutput();
-    process.env.DEBUG = 'true';
+    setDebug(true);
     async function myOperation() {
       return 42;
     }
@@ -41,9 +46,8 @@ describe('withDebug', () => {
   });
 
   it('logs timing even when the wrapped function rejects', async () => {
-    using _env = saveEnv('DEBUG');
     using output = captureOutput();
-    process.env.DEBUG = 'true';
+    setDebug(true);
     async function failingOp() {
       throw new Error('boom');
     }
@@ -56,9 +60,8 @@ describe('withDebug', () => {
   });
 
   it('includes fn.name and formatted args when a formatter is provided', async () => {
-    using _env = saveEnv('DEBUG');
     using output = captureOutput();
-    process.env.DEBUG = 'true';
+    setDebug(true);
     async function callApi(method: string, path: string) {
       return { method, path };
     }
@@ -72,17 +75,16 @@ describe('withDebug', () => {
 });
 
 describe('debugMiddleware', () => {
-  it('sets process.env.DEBUG when --debug is passed', () => {
-    using _env = saveEnv('DEBUG');
-    using _output = captureOutput();
+  it('enables debug output for the rest of the command when --debug is passed', () => {
+    using output = captureOutput();
 
     debugMiddleware({ debug: true, _: ['flags', 'list'] });
+    debug('later', 'message');
 
-    expect(process.env.DEBUG).toBe('true');
+    expect(output.stderr).toContain('[debug] later: message');
   });
 
   it('emits command and args to stderr', () => {
-    using _env = saveEnv('DEBUG');
     using output = captureOutput();
 
     debugMiddleware({ debug: true, _: ['flags', 'create'], 'flag-key': 'dark-mode' });
@@ -93,7 +95,6 @@ describe('debugMiddleware', () => {
   });
 
   it('redacts sensitive arg values', () => {
-    using _env = saveEnv('DEBUG');
     using output = captureOutput();
 
     debugMiddleware({
@@ -116,12 +117,11 @@ describe('debugMiddleware', () => {
   });
 
   it('does nothing when --debug is false', () => {
-    using _env = saveEnv('DEBUG');
     using output = captureOutput();
 
     debugMiddleware({ debug: false, _: [] });
+    debug('later', 'message');
 
-    expect(process.env.DEBUG).toBeUndefined();
     expect(output.stderr).toBe('');
   });
 });

@@ -1,10 +1,11 @@
-import { ScreenId, track } from '@spotify-confidence/core';
+import { track } from '@spotify-confidence/core';
 import type { IdeId } from '@spotify-confidence/shared-kernel';
 
 import { MainLayout } from '../../components/MainLayout.js';
 import { TaskList } from '../../components/TaskList.js';
 import { useAutoAdvance } from '../../hooks/useAutoAdvance.js';
 import { useLogger } from '../../hooks/useLog.js';
+import { useQuit } from '../../hooks/useQuit.js';
 import { useWizardTasks } from '../../hooks/useWizardTasks.js';
 import { $session } from '../../store.js';
 import { usePluginInstall } from './usePluginInstall.js';
@@ -16,9 +17,11 @@ import {
 import * as te from './telemetry-events.js';
 import { type ErrorAction } from './actions.js';
 import { BottomPrompt, MainContent } from './components/index.js';
+import { ScreenId } from '../../lib/session.js';
 
 export function InstallPluginsScreen() {
   const log = useLogger(ScreenId.InstallPlugins);
+  const quit = useQuit();
   const { phase, detected, error, selectIde } = usePluginInstall();
 
   useAutoAdvance({
@@ -45,7 +48,7 @@ export function InstallPluginsScreen() {
     if (value === 'exit') {
       log(pluginExitedAfterError(error));
       track(te.pluginExitedAfterError());
-      return process.exit(1);
+      return quit(1);
     }
 
     const ide = $session.get().ide;
@@ -53,7 +56,7 @@ export function InstallPluginsScreen() {
   }
 
   const tasks = useWizardTasks(
-    'installPlugins',
+    ScreenId.InstallPlugins,
     phase === 'done' || phase === 'already-installed'
       ? 'done'
       : phase === 'error'

@@ -1,9 +1,8 @@
-import { createAssignmentTable } from '@network/index.js';
+import { createAssignmentTable } from './api.js';
 import { printMcpResult } from '@output/index.js';
 import { withCrossCutting } from '@composition';
-import { tryHandleMcpError, dryRunGuard } from '@utils/index.js';
+import { dryRunGuard, requireKeys } from '@utils/index.js';
 import { resolveInput } from '@input/index.js';
-import { requireKeys } from '@utils/validation.js';
 
 type AssignmentTableParams = {
   'display-name': string;
@@ -23,11 +22,17 @@ const KEYS: (keyof AssignmentTableParams)[] = [
   'variant-key-column',
 ];
 
-export const createAssignmentTableCmd = withCrossCutting(
-  async function createAssignmentTableCmd(argv, token) {
-    const params = resolveInput<AssignmentTableParams>(argv, KEYS);
-    requireKeys(params, KEYS);
+function resolveCreateAssignmentTableCmdInput(
+  argv: Record<string, unknown>,
+): AssignmentTableParams {
+  const params = resolveInput<AssignmentTableParams>(argv, KEYS);
+  requireKeys(params, KEYS);
+  return params;
+}
 
+export const createAssignmentTableCmd = withCrossCutting(
+  resolveCreateAssignmentTableCmdInput,
+  async function createAssignmentTableCmd(argv, token, params) {
     const payload = {
       displayName: params['display-name'],
       sql: params.sql,
@@ -40,7 +45,6 @@ export const createAssignmentTableCmd = withCrossCutting(
 
     const result = await createAssignmentTable(token, payload);
 
-    if (tryHandleMcpError(result)) return;
     printMcpResult(result, argv);
   },
 );

@@ -3,18 +3,21 @@ import { Spinner } from '@inkjs/ui';
 import { Colors, Icons } from '../../styles.js';
 import { MainLayout } from '../../components/MainLayout.js';
 import { TaskList } from '../../components/TaskList.js';
-import { ScreenId, track } from '@spotify-confidence/core';
+import { track } from '@spotify-confidence/core';
 import { useAutoAdvance } from '../../hooks/useAutoAdvance.js';
 import { useLogger } from '../../hooks/useLog.js';
+import { useQuit } from '../../hooks/useQuit.js';
 import { useWizardTasks } from '../../hooks/useWizardTasks.js';
 import { $session } from '../../store.js';
 import { useAuthFlow } from './useAuthFlow.js';
 import { authCompleted } from './log-messages.js';
 import * as te from './telemetry-events.js';
 import { BottomPrompt } from './components/index.js';
+import { ScreenId } from '../../lib/session.js';
 
 export function AuthenticateScreen() {
   const log = useLogger(ScreenId.Authenticate);
+  const quit = useQuit();
   const { phase, error, notice, workspace, startAuth, cancelAuth, confirmExisting, resetToChoose } =
     useAuthFlow();
 
@@ -30,7 +33,7 @@ export function AuthenticateScreen() {
   });
 
   const tasks = useWizardTasks(
-    'authenticate',
+    ScreenId.Authenticate,
     phase === 'authenticated' ? 'done' : phase === 'failed' ? 'error' : 'active',
   );
 
@@ -100,7 +103,7 @@ export function AuthenticateScreen() {
           }}
           onLogin={() => {
             track(te.authBrowserStarted());
-            startAuth('login');
+            startAuth();
           }}
           onRetry={() => {
             track(te.authRetried());
@@ -108,7 +111,7 @@ export function AuthenticateScreen() {
           }}
           onQuit={() => {
             track(te.authQuit());
-            process.exit(1);
+            quit(1);
           }}
           onCancelBrowser={cancelAuth}
         />

@@ -1,23 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { IdeId } from '@spotify-confidence/shared-kernel';
 import {
   type McpServer,
   type McpServerName,
   type McpServerStatus,
+  MCP_SERVER_NAMES,
   allServersConnected,
-  getAvailableMcpServers,
-  verifyMcpServer,
-  loadMcpPreference,
-  persistMcpPreference,
-  MCP_SERVERS,
-  getIntegration,
+  getMcpServer,
+  getMcpServers,
   isValidToken,
-  ScreenId,
 } from '@spotify-confidence/core';
 import { useLogger } from '../../hooks/useLog.js';
-import { mcpDetected, mcpRegistered, mcpVerified } from './log-messages.js';
+import { useUnmountSignal } from '../../hooks/useUnmountSignal.js';
+import { useWizardEffects } from '../../hooks/useWizardEffects.js';
+import { ideOrDefault } from '../../lib/ide-config.js';
+import { failed } from '../../lib/log-messages.js';
+import { ScreenId } from '../../lib/session.js';
 import { useSession, $session, store } from '../../store.js';
-import { useInitialMcpDetection } from './useInitialMcpDetection.js';
+import { mcpDetected, mcpRegistered, mcpVerified } from './log-messages.js';
 
 export type McpPhase =
   | 'detecting'
@@ -31,27 +30,29 @@ export type McpPhase =
 export type McpConnectState = {
   phase: McpPhase;
   serverStatuses: Record<string, McpServerStatus>;
-  available: ReturnType<typeof getAvailableMcpServers>;
+  available: McpServer[];
   connectedNames: string[];
   connect: (value: string) => void;
   skip: () => void;
 };
 
+type Statuses = Partial<Record<McpServerName, McpServerStatus>>;
+
 export function useMcpConnect(): McpConnectState {
+  const effects = useWizardEffects();
+  const unmounted = useUnmountSignal();
   const session = useSession();
   const log = useLogger(ScreenId.ConnectTools);
-  const ide = (session.ide ?? 'claude') as IdeId;
-  const integration = getIntegration(ide);
-  const initial = useInitialMcpDetection();
-  const [phase, setPhase] = useState<McpPhase>(initial.phase);
-  const [serverStatuses, setServerStatuses] = useState<Record<string, McpServerStatus>>({});
-  const available = useMemo(() => getAvailableMcpServers(), []);
+  const ide = ideOrDefault(session.ide);
+  const projectDir = session.projectDir;
+  const available = useMemo(() => getMcpServers(), []);
+  const [serverStatuses, setServerStatuses] = useState<Statuses>({});
+  // While set, overrides the phase otherwise derived from serverStatuses.
+  const [phaseOverride, setPhaseOverride] = useState<McpPhase | null>('detecting');
+  const phase = phaseOverride ?? resolvePhaseFromStatuses(serverStatuses);
 
   const connectedNames = useMemo(
-    () =>
-      Object.entries(serverStatuses)
-        .filter(([, status]) => status === 'connected')
-        .map(([name]) => name),
+    () => MCP_SERVER_NAMES.filter((name) => serverStatuses[name] === 'connected'),
     [serverStatuses],
   );
 
@@ -68,165 +69,108 @@ export function useMcpConnect(): McpConnectState {
     [connectedNames],
   );
 
-  function applyStatuses(updated: Record<string, McpServerStatus>) {
-    setServerStatuses((prev) => {
-      const nothingChanged = Object.entries(updated).every(([k, v]) => prev[k] === v);
-      if (nothingChanged) return prev;
-
-      const merged = { ...prev, ...updated };
-      setPhase(resolvePhaseFromStatuses(merged));
-      return merged;
-    });
-  }
-
   const registerAndVerify = useCallback(
     async function registerAndVerify(
       names: McpServerName[],
-      projectDir: string,
-      token?: string,
-    ): Promise<Record<string, McpServerStatus>> {
+      token: string | undefined,
+    ): Promise<Statuses> {
       for (const name of names) {
-        const server = MCP_SERVERS[name];
+        const url = getMcpServer(name).url;
         try {
-          await integration.connectMcpServer({
-            serverName: name,
-            serverUrl: server.url,
-            serverType: server.type,
-            serverHeaders: { ...server.headers },
-            projectDir,
-            accessToken: token,
-          });
-        } catch {
-          // Registration failed — verification will catch this
+          await effects.mcp.register(ide, { serverName: name, projectDir, accessToken: token });
+          log(mcpRegistered({ name, url, ide }));
+        } catch (err) {
+          // Verification below reports the resulting status.
+          log(failed(`Register ${name} → ${url} [${ide}]`, err));
         }
-        log(mcpRegistered({ name, url: server.url, ide }));
       }
 
       const results = await Promise.all(
         names.map(async (name) => {
-          const server = available.find((s) => s.name === name);
-          const status = await verifyMcpServer(name, { authToken: token });
-          log(mcpVerified(server?.url, status));
+          const status = await effects.mcp.verify(name, token, unmounted);
+          log(mcpVerified(getMcpServer(name).url, status));
           return [name, status] as const;
         }),
       );
 
       return Object.fromEntries(results);
     },
-    [ide, integration, available, log],
+    [effects, ide, projectDir, unmounted, log],
   );
 
   useEffect(
     function detectAndAutoConnect() {
-      if (session.dryRun) return;
-
       async function run() {
-        const statuses = await integration.detectMcpStatuses(session.projectDir);
-        const preference = loadMcpPreference();
+        const { statuses, preference } = await effects.mcp.detect(ide, projectDir);
+        if (unmounted.aborted) return;
 
         for (const [name, status] of Object.entries(statuses)) {
-          const server = available.find((s) => s.name === name);
-          log(mcpDetected(server?.url ?? name, status));
+          log(mcpDetected(getMcpServer(name as McpServerName).url, status));
         }
         setServerStatuses(statuses);
 
-        const allOk = allServersConnected(statuses);
-        const hasExplicitlyConnected = preference === 'connected';
-
-        if (allOk && hasExplicitlyConnected) {
-          setPhase('already-connected');
-          return;
-        }
-
-        if (!hasExplicitlyConnected) {
-          setPhase(resolvePhaseFromStatuses(statuses));
-          return;
-        }
+        if (preference !== 'connected') return setPhaseOverride(null);
+        if (allServersConnected(statuses)) return setPhaseOverride('already-connected');
 
         const token = $session.get().authState.token;
-        if (!token || !isValidToken(token)) {
-          setPhase(resolvePhaseFromStatuses(statuses));
-          return;
+        const needReconnect = MCP_SERVER_NAMES.filter((name) => needsReconnect(statuses[name]));
+        if (!token || !isValidToken(token) || needReconnect.length === 0) {
+          return setPhaseOverride(null);
         }
 
-        const needReconnect = available
-          .filter((s) => needsReconnect(s, statuses))
-          .map((s) => s.name as McpServerName);
-
-        if (needReconnect.length === 0) {
-          setPhase(resolvePhaseFromStatuses(statuses));
-          return;
-        }
-
-        setPhase('connecting');
-        const results = await registerAndVerify(needReconnect, session.projectDir, token);
-        const merged = { ...statuses, ...results };
-        setServerStatuses(merged);
-
-        setPhase(resolvePhaseFromStatuses(merged));
+        setPhaseOverride('connecting');
+        const results = await registerAndVerify(needReconnect, token);
+        if (unmounted.aborted) return;
+        setServerStatuses((prev) => ({ ...prev, ...results }));
+        setPhaseOverride(null);
       }
 
-      run();
+      run().catch((err) => {
+        if (unmounted.aborted) return;
+        log(failed('Detect Confidence tools', err));
+        setPhaseOverride('ask-install');
+      });
     },
-    [session.dryRun, session.projectDir, integration, available, log, registerAndVerify],
+    [effects, ide, projectDir, unmounted, log, registerAndVerify],
   );
 
   function connect(value: string) {
-    setPhase('connecting');
+    setPhaseOverride('connecting');
 
-    const remaining = available
-      .filter((s) => possibleToConnect(s, serverStatuses))
-      .map((s) => s.name as McpServerName);
+    const names =
+      value === 'all'
+        ? MCP_SERVER_NAMES.filter((name) => serverStatuses[name] !== 'connected')
+        : [value as McpServerName];
 
-    const namesToConnect: McpServerName[] = value === 'all' ? remaining : [value as McpServerName];
-
-    if ($session.get().dryRun) return connectDryRun(namesToConnect);
-    connectReal(namesToConnect);
-  }
-
-  function connectDryRun(namesToConnect: McpServerName[]) {
-    for (const name of namesToConnect) {
-      const server = available.find((s) => s.name === name);
-      log(mcpRegistered({ name, url: server?.url, ide, dryRun: true }));
-    }
-    setTimeout(() => {
-      applyStatuses(Object.fromEntries(namesToConnect.map((n) => [n, 'connected' as const])));
-    }, 1000);
-  }
-
-  async function connectReal(namesToConnect: McpServerName[]) {
-    const s = $session.get();
-    const results = await registerAndVerify(namesToConnect, s.projectDir, s.authState.token);
-    applyStatuses(results);
-    persistMcpPreference('connected');
+    registerAndVerify(names, $session.get().authState.token)
+      .then((results) => {
+        if (unmounted.aborted) return;
+        setServerStatuses((prev) => ({ ...prev, ...results }));
+        effects.mcp.savePreference('connected');
+        setPhaseOverride(null);
+      })
+      .catch((err) => {
+        if (unmounted.aborted) return;
+        log(failed('Connect Confidence tools', err));
+        setPhaseOverride(null);
+      });
   }
 
   function skip() {
-    persistMcpPreference('skipped');
-    setPhase('skipped');
+    effects.mcp.savePreference('skipped');
+    setPhaseOverride('skipped');
   }
 
   return { phase, serverStatuses, available, connectedNames, connect, skip };
 }
 
-function resolvePhaseFromStatuses(statuses: Record<string, McpServerStatus>): McpPhase {
-  if (allServersConnected(statuses)) {
-    return 'connected';
-  }
-
-  if (Object.values(statuses).some((s) => s === 'auth-expired')) {
-    return 'auth-expired';
-  }
-
+function resolvePhaseFromStatuses(statuses: Statuses): McpPhase {
+  const values = Object.values(statuses);
+  if (values.length > 0 && values.every((s) => s === 'connected')) return 'connected';
+  if (values.some((s) => s === 'auth-expired')) return 'auth-expired';
   return 'ask-install';
 }
 
-function possibleToConnect(server: McpServer, statuses: Record<string, McpServerStatus>) {
-  const status = statuses[server.name] ?? 'not-installed';
-  return status !== 'connected';
-}
-
-function needsReconnect(server: McpServer, statuses: Record<string, McpServerStatus>) {
-  const status = statuses[server.name as McpServerName];
+function needsReconnect(status: McpServerStatus | undefined): boolean {
   return status === 'installed' || status === 'auth-expired';
 }

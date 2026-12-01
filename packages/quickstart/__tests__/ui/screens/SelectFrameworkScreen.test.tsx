@@ -1,4 +1,5 @@
 import {
+  act,
   renderScreen,
   renderApp,
   createProjectDir,
@@ -8,7 +9,7 @@ import {
   waitFor,
 } from '../testing-framework/index.js';
 import { SelectFrameworkScreen } from '@ui/screens/select-framework/index.js';
-import { ScreenId } from '@spotify-confidence/core';
+import { ScreenId } from '@ui/lib/session.js';
 
 describe('SelectFrameworkScreen', () => {
   it('renders title', async () => {
@@ -30,18 +31,17 @@ describe('SelectFrameworkScreen', () => {
     using project = createProjectDir();
     using sut = renderApp({ dir: project.path });
 
-    sut.stdin.write(ARROW_DOWN + ENTER);
+    await act(() => sut.stdin.write(ARROW_DOWN + ENTER));
 
     await waitFor(() => {
-      expect(sut.lastFrame()).toContain('Currently');
-      expect(sut.lastFrame()).toContain('react');
+      expect(sut.lastFrame()).toContain('Currently: React');
     });
   });
 
   it('sets framework on selection and navigates back', async () => {
     using sut = renderApp({ screen: ScreenId.SelectFramework });
 
-    sut.stdin.write(ENTER);
+    await act(() => sut.stdin.write(ENTER));
 
     await waitFor(() => {
       expect(sut.lastFrame()).toContain('Confidence Quickstart');
@@ -52,7 +52,7 @@ describe('SelectFrameworkScreen', () => {
   it('selects a different framework', async () => {
     using sut = renderApp({ screen: ScreenId.SelectFramework });
 
-    sut.stdin.write(ARROW_DOWN + ENTER);
+    await act(() => sut.stdin.write(ARROW_DOWN + ENTER));
 
     await waitFor(() => {
       expect(sut.lastFrame()).toContain('Confidence Quickstart');
@@ -62,7 +62,7 @@ describe('SelectFrameworkScreen', () => {
   it('navigates back on Escape', async () => {
     using sut = renderApp({ screen: ScreenId.SelectFramework });
 
-    sut.stdin.write(ESCAPE);
+    await act(() => sut.stdin.write(ESCAPE));
 
     await waitFor(() => {
       expect(sut.lastFrame()).toContain('Confidence Quickstart');

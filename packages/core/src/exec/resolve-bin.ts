@@ -55,3 +55,22 @@ export function pathFromEnv(env?: NodeJS.ProcessEnv): string | undefined {
   if (!env) return undefined;
   return env.PATH ?? env.Path ?? env.path;
 }
+
+/** Whether `command` can be found on PATH (with any Windows executable extension). */
+export function isOnPath(
+  command: string,
+  options: Pick<ResolveBinOptions, 'platform' | 'pathEnv' | 'exists'> = {},
+): boolean {
+  const platform = options.platform ?? process.platform;
+  const pathEnv = options.pathEnv ?? process.env.PATH ?? process.env.Path ?? '';
+  const exists = options.exists ?? existsSync;
+  const names =
+    platform === 'win32'
+      ? ['', '.exe', '.cmd', '.bat', '.js'].map((ext) => `${command}${ext}`)
+      : [command];
+
+  return pathEnv
+    .split(delimiter)
+    .filter(Boolean)
+    .some((dir) => names.some((name) => exists(join(dir, name))));
+}

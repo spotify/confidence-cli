@@ -66,7 +66,7 @@ exports[`welcome screen navigation > navigates to SelectFramework screen > selec
                          2. Generate framework-specific integration code
                          3. Guide you through a working feature flag example
 
-                                          Currently: react
+                                          Currently: React
 
 
  ──────────────────────────────────────────────────────────────────────────────────────────────────

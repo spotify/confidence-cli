@@ -1,4 +1,4 @@
-import { isDebug } from '@spotify-confidence/core';
+import { isDebug, setDebug } from '@spotify-confidence/core';
 
 export function debug(label: string, detail: string): void {
   if (!isDebug()) return;
@@ -29,7 +29,7 @@ export function withDebug<A extends unknown[], R>(
 export function debugMiddleware(argv: Record<string, unknown>): void {
   if (!argv.debug) return;
 
-  process.env.DEBUG = 'true';
+  setDebug(true);
 
   const command = (argv._ as (string | number)[])?.join(' ') || 'unknown';
   debug('command', command);

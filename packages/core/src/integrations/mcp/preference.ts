@@ -1,8 +1,8 @@
-import { existsSync, readFileSync, writeFileSync, unlinkSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { getConfigDir } from '../../config/paths.js';
+import { ensureDir, getConfigDir } from '../../system/config-dir.js';
 
-type McpPreference = 'connected' | 'skipped';
+export type McpPreference = 'connected' | 'skipped';
 
 function preferencePath(): string {
   return join(getConfigDir(), 'mcp_preference');
@@ -21,7 +21,7 @@ export function loadMcpPreference(): McpPreference | null {
 }
 
 export function persistMcpPreference(preference: McpPreference): void {
-  mkdirSync(getConfigDir(), { recursive: true });
+  ensureDir(getConfigDir());
   writeFileSync(preferencePath(), preference, 'utf-8');
 }
 

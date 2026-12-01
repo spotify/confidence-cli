@@ -1,5 +1,5 @@
-import { listEventDefinitions } from '@network/index.js';
-import { printMcpResult } from '@output/print.js';
+import { listEventDefinitions } from './api.js';
+import { printMcpResult } from '@output/index.js';
 import { withCrossCutting } from '@composition';
 
 export const listEvents = withCrossCutting(async function listEvents(argv, token) {

@@ -1,12 +1,7 @@
 import ora from 'ora';
 import type { IdeId } from '@spotify-confidence/shared-kernel';
-import {
-  getIntegration,
-  getAvailableMcpServers,
-  MCP_SERVERS,
-  type IdeIntegration,
-} from '@spotify-confidence/core';
-import { resolveAuthToken } from './resolve-token.js';
+import { getIntegration, getMcpServers, type IdeIntegration } from '@spotify-confidence/core';
+import { tryResolveAuth } from '@utils/index.js';
 import { reportResults } from './report-results.js';
 
 export async function installMcpServers(
@@ -53,24 +48,23 @@ async function connectAllServers(opts: {
   action: 'install' | 'update';
   success: string;
 }): Promise<void> {
-  const servers = getAvailableMcpServers();
+  const servers = getMcpServers();
 
-  const token = await resolveAuthToken({ forceNew: opts.forceNewToken, profile: opts.profile });
+  const token = await tryResolveAuth(opts.profile, {
+    forceLogin: opts.forceNewToken,
+    loginWhenNonInteractive: true,
+  });
   if (!token) return;
 
   const spinner = ora(opts.spinnerLabel).start();
   const failed: string[] = [];
 
   for (const server of servers) {
-    const serverDef = MCP_SERVERS[server.name];
     spinner.text = `${opts.progressVerb} ${server.name}...`;
 
     try {
       await opts.integration.connectMcpServer({
         serverName: server.name,
-        serverUrl: server.url,
-        serverType: serverDef.type,
-        serverHeaders: serverDef.headers,
         projectDir: opts.projectDir,
         accessToken: token,
       });

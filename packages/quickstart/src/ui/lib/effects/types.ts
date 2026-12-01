@@ -1,0 +1,79 @@
+import type {
+  CheckResult,
+  McpConnectOpts,
+  McpPreference,
+  McpServerName,
+  McpServerStatus,
+  McpStatusMap,
+} from '@spotify-confidence/core';
+import type {
+  AuthState,
+  DetectedProvider,
+  IdeId,
+  OnboardingGoal,
+} from '@spotify-confidence/shared-kernel';
+
+export type McpDetection = {
+  statuses: McpStatusMap;
+  preference: McpPreference | null;
+};
+
+export type OnboardingRunInput = {
+  framework: string;
+  prompt: string;
+  projectDir: string;
+  ide: IdeId;
+  isEmptyProject: boolean;
+  goals: OnboardingGoal[];
+  token?: string;
+};
+
+export type OnboardingRunCallbacks = {
+  onStatus: (text: string) => void;
+  onStdout: (line: string) => void;
+  onStderr: (text: string) => void;
+  onComplete: (result: { codeChanges: string[]; lineCount: number }) => void;
+  /** `error` is a `ProcessExitError` when the agent exits with a non-zero code. */
+  onError: (message: string, error: Error) => void;
+};
+
+/**
+ * Every side effect the wizard performs. One implementation talks to the real
+ * system, the other simulates it for `--dry-run`. Work started with a signal
+ * stops (timers cleared, child processes killed) when the signal aborts.
+ */
+export type WizardEffects = {
+  checkSystem: () => Promise<CheckResult[]>;
+  isProjectEmpty: (projectDir: string) => boolean;
+  detectProviders: (projectDir: string) => DetectedProvider[];
+  auth: {
+    loadExisting: () => AuthState | null;
+    login: (signal: AbortSignal) => Promise<AuthState>;
+    refresh: () => Promise<AuthState>;
+  };
+  plugins: {
+    detect: (projectDir: string) => Promise<IdeId[]>;
+    install: (
+      opts: { ide: IdeId; projectDir: string; update: boolean },
+      signal: AbortSignal,
+    ) => Promise<void>;
+    rememberIde: (ide: IdeId) => void;
+  };
+  mcp: {
+    detect: (ide: IdeId, projectDir: string) => Promise<McpDetection>;
+    register: (ide: IdeId, opts: McpConnectOpts) => Promise<void>;
+    verify: (
+      name: McpServerName,
+      token: string | undefined,
+      signal: AbortSignal,
+    ) => Promise<McpServerStatus>;
+    savePreference: (preference: McpPreference) => void;
+  };
+  onboarding: {
+    run: (
+      input: OnboardingRunInput,
+      callbacks: OnboardingRunCallbacks,
+      signal: AbortSignal,
+    ) => void;
+  };
+};

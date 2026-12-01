@@ -1,17 +1,13 @@
 import { execFile } from '../../../exec/exec.js';
 import type { McpConnectOpts, McpDisconnectOpts } from '../../types.js';
+import { getMcpServer, mcpServerHeaders } from '../../mcp/servers.js';
 import { writeMcpEntry, removeMcpEntry } from './config.js';
 import { writeCliPermission, removeCliPermission } from './permissions.js';
 import { cliConfigPath, globalConfigPath } from '../paths.js';
 
 export async function connectMcpServer(opts: McpConnectOpts): Promise<void> {
-  const headers: Record<string, string> = { ...opts.serverHeaders };
-
-  if (opts.accessToken) {
-    headers['Authorization'] = `Bearer ${opts.accessToken}`;
-  }
-
-  const entry = { type: opts.serverType, url: opts.serverUrl, headers };
+  const { type, url } = getMcpServer(opts.serverName);
+  const entry = { type, url, headers: mcpServerHeaders(opts.serverName, opts.accessToken) };
 
   writeMcpEntry(globalConfigPath(), opts.serverName, entry);
   writeCliPermission(cliConfigPath(opts.projectDir), opts.serverName);
@@ -19,7 +15,9 @@ export async function connectMcpServer(opts: McpConnectOpts): Promise<void> {
   try {
     await execFile('cursor', ['agent', 'mcp', 'enable', opts.serverName]);
   } catch {
-    // `cursor` CLI is not always installed; config files were already written above
+    // Best effort: the server is installed once the config files above are written.
+    // `enable` only pre-approves it, and fails when the `cursor` CLI is missing or
+    // not logged in; Cursor then asks for approval on first use instead.
   }
 }
 

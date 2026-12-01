@@ -4,12 +4,13 @@ import { simulateAuthCallback } from './utils.js';
 /**
  * Advances the wizard past the Welcome and SystemCheck screens.
  *
- * Waits for the welcome CTA, presses Enter, then waits for the system
+ * Waits for framework detection to finish and the welcome CTA to appear, presses Enter, then waits for the system
  * check to pass. The session is left at the SelectGoal screen.
  *
  * @param session - An active terminal session showing the Welcome screen.
  */
 export async function navigatePastWelcome(session: TerminalSession): Promise<void> {
+  await session.waitForText('(detected)');
   await session.waitForText('Start setup');
   await session.press('Enter');
   await session.waitForText('All checks passed');

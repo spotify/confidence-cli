@@ -1,4 +1,4 @@
-import { resolveFlag } from '@network/index.js';
+import { resolveFlag } from './api.js';
 import { printMcpResult } from '@output/index.js';
 import { withCrossCutting } from '@composition';
 

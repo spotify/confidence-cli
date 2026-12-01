@@ -4,7 +4,7 @@ Print "STATUS: Generating quickstart report..."
 
 Always generate this file, even if earlier steps partially failed.
 
-Write a CONFIDENCE_QUICKSTART.md file in the project root with this structure:
+Write a {{REPORT_FILENAME}} file in the project root with this structure:
 
 {{REPORT_START}}
 {{HOW_TO_RUN}}

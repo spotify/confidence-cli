@@ -1,13 +1,14 @@
 import type { JsonObject } from '@spotify-confidence/shared-kernel';
-import { getFlag, updateFlag } from '@network/index.js';
-import { resolveFormat, formatJson, extractFlags, fail, message, print } from '@output/index.js';
+import { getFlag, updateFlag } from './api.js';
+import { extractFlags, markFailed, print } from '@output/index.js';
 import { withCrossCutting } from '@composition';
+import { unwrapApiResult } from '@network/index.js';
 import { dryRunGuard } from '@utils/index.js';
-import { flagStatus } from './status.js';
 import { resolveInput } from '@input/index.js';
+import { flagKey, flagStatus, shortName, variantResourceName } from './format.js';
 
 export const updateFlagCmd = withCrossCutting(async function updateFlagCmd(argv, token) {
-  const flagKey = argv['flag-key'] as string;
+  const key = argv['flag-key'] as string;
 
   const opts = resolveInput(argv, ['description', 'add-variant']);
   const description = opts.description as string | undefined;
@@ -16,54 +17,31 @@ export const updateFlagCmd = withCrossCutting(async function updateFlagCmd(argv,
   const body: JsonObject = {};
   if (description !== undefined) body.description = description;
   if (addVariants && addVariants.length > 0) {
-    const existing = await getFlag(token, flagKey);
-    if (!existing.ok) {
-      fail(existing.error.message);
-      return;
-    }
-
-    const existingVariants = existing.data.variants ?? [];
-    const existingNames = new Set(existingVariants.map((v) => v.name.split('/').pop()));
+    const existing = unwrapApiResult(await getFlag(token, key));
+    const existingVariants = existing.variants ?? [];
+    const existingNames = new Set(existingVariants.map((v) => shortName(v.name)));
     const newVariants = addVariants
       .filter((v) => !existingNames.has(v))
-      .map((v) => ({ name: `flags/${flagKey}/variants/${v}` }));
+      .map((v) => ({ name: variantResourceName(key, v) }));
     body.variants = [...existingVariants, ...newVariants];
   }
 
   if (Object.keys(body).length === 0) {
-    fail('Provide at least one of --description, --add-variant, or --from-file.');
+    markFailed('Provide at least one of --description, --add-variant, or --from-file.');
     return;
   }
 
-  if (dryRunGuard(argv, { flagKey, ...body })) return;
+  if (dryRunGuard(argv, { flagKey: key, ...body })) return;
 
-  const result = await updateFlag(token, flagKey, body);
-
-  if (!result.ok) {
-    fail(result.error.message);
-    return;
-  }
-
-  const flag = result.data;
-  const flags = extractFlags(argv);
-  const format = resolveFormat(flags);
-
-  if (format === 'json') {
-    message(formatJson(flag));
-    return;
-  }
-
+  const flag = unwrapApiResult(await updateFlag(token, key, body));
   print({
     data: {
-      'Flag Key': flag.flagId ?? flag.name.replace(/^flags\//, ''),
+      'Flag Key': flagKey(flag),
       Description: flag.description ?? '',
       Status: flagStatus(flag),
       Updated: flag.updateTime ?? '',
     },
-    columns: [
-      { key: 'key', header: 'Field', width: 14 },
-      { key: 'value', header: 'Value' },
-    ],
-    flags,
+    json: flag,
+    flags: extractFlags(argv),
   });
 });

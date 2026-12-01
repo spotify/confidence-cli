@@ -10,13 +10,6 @@ export function onboardingCompleted(
   };
 }
 
-export function onboardingDryRun(framework: string): LogMessage {
-  return {
-    input: `Agent prompt: "<onboarding prompt for ${framework}>" (dry-run)`,
-    output: 'Simulating onboarding steps',
-  };
-}
-
 export function onboardingStarted(framework: string, prompt: string): LogMessage {
   return { input: `Agent prompt "<onboarding prompt for ${framework}>"`, output: prompt };
 }

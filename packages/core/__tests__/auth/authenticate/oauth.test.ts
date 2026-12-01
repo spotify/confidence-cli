@@ -1,8 +1,9 @@
 import { execFile } from 'node:child_process';
-import { http, HttpResponse, passthrough } from 'msw';
-import { server } from '@spotify-confidence/testing';
+import { http, passthrough } from 'msw';
+import { server, tokenResponse } from '@spotify-confidence/testing';
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { authenticate, AUTH_CALLBACK_PORT } from '@auth/authenticate/index.js';
+import { AUTH_CALLBACK_PORT, JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
+import { authenticate } from '@auth/authenticate/index.js';
 
 vi.mock('node:child_process', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:child_process')>();
@@ -20,16 +21,7 @@ afterEach(() => {
 });
 
 function useTokenHandler(claims: Record<string, unknown>) {
-  server.use(
-    http.post('https://auth.confidence.dev/oauth/token', () =>
-      HttpResponse.json({
-        access_token: buildTestJwt(claims),
-        refresh_token: 'test-refresh-token',
-        token_type: 'Bearer',
-        expires_in: 86400,
-      }),
-    ),
-  );
+  server.use(tokenResponse(buildTestJwt(claims)));
 }
 
 async function waitForOpenedUrl(): Promise<string> {
@@ -80,7 +72,7 @@ describe('authenticate', () => {
 
     it('falls back to the org_login_id claim when org_id is absent', async () => {
       using _auth = prepareAuthTokens('none');
-      useTokenHandler({ 'https://confidence.dev/org_login_id': 'acme' });
+      useTokenHandler({ [JWT_CLAIMS.organization]: 'acme' });
       const sut = completeAuth;
 
       await sut('login');

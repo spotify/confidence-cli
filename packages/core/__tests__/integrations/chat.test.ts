@@ -1,129 +1,55 @@
-import { createProjectDir } from '@spotify-confidence/testing/scaffold';
-import { launchChatSession } from '@integrations/chat.js';
-import { createSession } from '../../src/session/session.js';
-import { createMockIntegration } from './mock-integration.js';
+import { spawnChat } from '@integrations/chat.js';
+import { getIntegrations } from '@integrations/registry.js';
+import { stubPathCommands } from '@spotify-confidence/testing/scaffold';
+import { waitFor } from '@spotify-confidence/testing/async';
 
-const mockIntegration = createMockIntegration();
-
-vi.mock('../../src/integrations/registry.js', () => ({
-  getIntegration: () => mockIntegration,
-}));
-
-function capturedPrompt(): string {
-  return vi.mocked(mockIntegration.launchChat).mock.calls[0][0].systemPrompt ?? '';
-}
-
-describe('launchChatSession', () => {
-  it('asks to integrate when no code changes were made', () => {
-    using project = createProjectDir('empty');
-    const session = createSession({ dir: project.path });
-
-    launchChatSession(session, 'claude');
-
-    expect(capturedPrompt()).toContain("I'd like to integrate Confidence");
+describe('spawnChat', () => {
+  afterEach(() => {
+    process.exitCode = undefined;
   });
 
-  it('summarises code changes when present', () => {
-    using project = createProjectDir('empty');
-    const session = createSession({ dir: project.path });
-    session.codeChanges = ['Added @spotify-confidence/sdk', 'Created confidence.config.ts'];
+  it('reports a missing CLI instead of crashing', async () => {
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
 
-    launchChatSession(session, 'claude');
+    spawnChat('confidence-test-missing-cli', [], { cwd: process.cwd() });
 
-    const sut = capturedPrompt();
-    expect(sut).toContain('Added @spotify-confidence/sdk');
-    expect(sut).toContain('Created confidence.config.ts');
+    await waitFor(() => {
+      expect(stderr).toHaveBeenCalledWith(
+        `Couldn't start confidence-test-missing-cli: the "confidence-test-missing-cli" command isn't on your PATH.\n`,
+      );
+    });
+    expect(process.exitCode).toBe(1);
+  });
+});
+
+describe.each(getIntegrations().map((i) => [i.name, i] as const))('%s', (_name, integration) => {
+  afterEach(() => {
+    process.exitCode = undefined;
   });
 
-  it('includes report file path when available', () => {
-    using project = createProjectDir('empty');
-    const session = createSession({ dir: project.path });
-    session.codeChanges = ['change'];
-    session.reportFile = 'CONFIDENCE_QUICKSTART.md';
+  it('is not installed when its CLI is missing from PATH', () => {
+    using _path = stubPathCommands();
 
-    launchChatSession(session, 'claude');
-
-    expect(capturedPrompt()).toContain('CONFIDENCE_QUICKSTART.md');
+    expect(integration.isCliInstalled()).toBe(false);
   });
 
-  it('warns about missing MCP tools when none connected', () => {
-    using project = createProjectDir('empty');
-    const session = createSession({ dir: project.path });
+  it('is installed when its CLI is on PATH', () => {
+    using _path = stubPathCommands(integration.cliCommand);
 
-    launchChatSession(session, 'claude');
-
-    expect(capturedPrompt()).toContain("don't have Confidence MCP tools connected");
+    expect(integration.isCliInstalled()).toBe(true);
   });
 
-  it('does not warn about MCP tools when connected', () => {
-    using project = createProjectDir('empty');
-    const session = createSession({ dir: project.path });
-    session.connectedMcps = ['confidence-flags'];
+  it('reports a missing CLI when launching chat instead of crashing', async () => {
+    using _path = stubPathCommands();
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
 
-    launchChatSession(session, 'claude');
+    integration.launchChat({ userPrompt: 'hi', cwd: process.cwd() });
 
-    expect(capturedPrompt()).not.toContain("don't have Confidence MCP tools connected");
-  });
-
-  it.each([
-    'analyze-project',
-    'explore-metric',
-    'instrument-events',
-    'onboard-confidence',
-    'onboard-confidence-dry-run',
-    'setup-session-recording',
-    'setup-warehouse',
-    'setup-warehouse-bigquery',
-    'setup-warehouse-databricks',
-    'setup-warehouse-redshift',
-    'setup-warehouse-snowflake',
-    'migrate-eppo',
-    'migrate-optimizely',
-    'migrate-posthog',
-    'migrate-statsig',
-  ])('includes /confidence:%s skill when plugin is installed', (skill) => {
-    using project = createProjectDir('empty');
-    const session = createSession({ dir: project.path });
-    session.codeChanges = ['change'];
-    session.pluginTargets = ['claude'];
-
-    launchChatSession(session, 'claude');
-
-    expect(capturedPrompt()).toContain(`/confidence:${skill}`);
-  });
-
-  it('formats skill invocations for the target IDE', () => {
-    using project = createProjectDir('empty');
-    const session = createSession({ dir: project.path });
-    session.codeChanges = ['change'];
-    session.pluginTargets = ['cursor'];
-
-    launchChatSession(session, 'cursor');
-
-    const sut = capturedPrompt();
-    expect(sut).toContain('/setup-warehouse');
-    expect(sut).not.toContain('confidence:');
-  });
-
-  it('does not mention skills when no plugin is installed', () => {
-    using project = createProjectDir('empty');
-    const session = createSession({ dir: project.path });
-    session.codeChanges = ['change'];
-
-    launchChatSession(session, 'claude');
-
-    expect(capturedPrompt()).not.toContain('Confidence AI plugin');
-  });
-
-  it('passes project dir and auth token to the integration', () => {
-    using project = createProjectDir('empty');
-    const session = createSession({ dir: project.path });
-    session.authState = { status: 'authenticated', token: 'tok_123' };
-
-    launchChatSession(session, 'claude');
-
-    expect(mockIntegration.launchChat).toHaveBeenCalledWith(
-      expect.objectContaining({ cwd: project.path, token: 'tok_123' }),
-    );
+    await waitFor(() => {
+      expect(stderr).toHaveBeenCalledWith(
+        expect.stringContaining(`"${integration.cliCommand}" command isn't on your PATH`),
+      );
+    });
+    expect(process.exitCode).toBe(1);
   });
 });

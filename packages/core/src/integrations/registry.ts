@@ -1,10 +1,13 @@
 import type { IdeId } from '@spotify-confidence/shared-kernel';
+import { getConfigValue } from '../config/config.js';
 import type { IdeIntegration } from './types.js';
 import { claudeIntegration } from './claude/index.js';
 import { cursorIntegration } from './cursor/index.js';
 import { codexIntegration } from './codex/index.js';
 
 const INTEGRATIONS: IdeIntegration[] = [claudeIntegration, cursorIntegration, codexIntegration];
+
+export const DEFAULT_IDE: IdeId = 'claude';
 
 export function getIntegrations(): IdeIntegration[] {
   return INTEGRATIONS;
@@ -14,4 +17,19 @@ export function getIntegration(id: IdeId): IdeIntegration {
   const integration = INTEGRATIONS.find((i) => i.id === id);
   if (!integration) throw new Error(`Unknown IDE: ${id}`);
   return integration;
+}
+
+export function isIdeId(value: string): value is IdeId {
+  return INTEGRATIONS.some((i) => i.id === value);
+}
+
+/** The IDE remembered in the CLI config, or null when none (or an unknown one) is saved. */
+export function readSavedIde(): IdeId | null {
+  try {
+    const saved = getConfigValue('ide');
+    if (saved && isIdeId(saved)) return saved;
+  } catch {
+    // Unreadable config means no saved IDE.
+  }
+  return null;
 }

@@ -1,7 +1,7 @@
 import { existsSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { getConfigDir } from '@config/index.js';
+import { getConfigDir } from '@system/index.js';
 import {
   readCredentials,
   writeCredentials,
@@ -18,6 +18,14 @@ describe('writeCredentials / readCredentials', () => {
     const sut = readCredentials();
 
     expect(sut).toEqual(creds);
+  });
+
+  it('treats a malformed credentials file as logged out, so logging in can replace it', () => {
+    using _auth = prepareAuthTokens('none');
+    writeCredentials({ accessToken: 'tok' });
+    writeFileSync(credentialsPath(), '{ not json');
+
+    expect(readCredentials()).toBeNull();
   });
 
   it('creates the config directory with 0700 permissions', () => {
@@ -97,8 +105,8 @@ describe('credentialsPath', () => {
     expect(() => credentialsPath('MyProfile')).toThrow(/Only lowercase letters/);
   });
 
-  it('rejects empty profile names', () => {
-    expect(() => credentialsPath('')).not.toThrow();
+  it('treats an empty profile name as the default profile', () => {
+    expect(credentialsPath('')).toBe(credentialsPath());
   });
 
   it('accepts valid profile names', () => {

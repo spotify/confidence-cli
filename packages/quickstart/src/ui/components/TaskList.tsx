@@ -1,10 +1,6 @@
 import { Box, Text } from 'ink';
+import type { TaskItem } from '../lib/wizard-steps.js';
 import { Colors, Icons } from '../styles.js';
-
-export type TaskItem = {
-  label: string;
-  status: 'pending' | 'active' | 'done' | 'error';
-};
 
 type TaskListProps = {
   tasks: TaskItem[];

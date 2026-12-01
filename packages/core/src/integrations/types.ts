@@ -1,12 +1,10 @@
 import type { ChildProcess } from 'node:child_process';
 import type { IdeId, PluginScope } from '@spotify-confidence/shared-kernel';
 import type { McpServerName, McpStatusMap } from './mcp/servers.js';
+import type { SkillName } from './skills/const.js';
 
 export type McpConnectOpts = {
   serverName: McpServerName;
-  serverUrl: string;
-  serverType: string;
-  serverHeaders: Record<string, string>;
   projectDir: string;
   accessToken?: string;
 };
@@ -21,7 +19,8 @@ export type OnboardingCallbacks = {
   onStdout: (line: string) => void;
   onStderr: (text: string) => void;
   onComplete: (lines: string[]) => void;
-  onError: (message: string) => void;
+  /** `error` is a `ProcessExitError` when the agent exits with a non-zero code. */
+  onError: (message: string, error: Error) => void;
 };
 
 export type OnboardingOpts = {
@@ -40,6 +39,22 @@ export type ChatOpts = {
 export type IdeIntegration = {
   id: IdeId;
   name: string;
+  /** The IDE's command-line tool, used to launch onboarding and chat. */
+  cliCommand: string;
+  /** Whether `cliCommand` is on PATH, so the agent can be launched. */
+  isCliInstalled: () => boolean;
+  /** How to install `cliCommand`, shown when it is missing. */
+  cliInstallHint: string;
+  /** Onboarding runs the agent outside a project sandbox, with access to the whole file system. */
+  onboardingNeedsFullFsAccess: boolean;
+  mcpToolName: (server: string, tool: string) => string;
+  skillInvocation: (skill: SkillName) => string;
+  /**
+   * Whether the IDE CLI can install and update the Confidence plugin. When false,
+   * `installPlugin` only prepares the IDE (e.g. registers the marketplace), update and
+   * uninstall are never called, and skills are delivered as local files only.
+   */
+  supportsPluginCli: boolean;
 
   prepare: () => Promise<void>;
 

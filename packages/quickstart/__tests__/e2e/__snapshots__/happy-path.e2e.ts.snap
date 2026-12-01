@@ -3,28 +3,27 @@
 exports[`happy-path flow > navigates Welcome → SystemCheck → SelectGoal → Authenticate → InstallPlugins → ConnectTools → OnboardProject → Done > authenticate 1`] = `
 " Confidence by Spotify                                              https://confidence.spotify.com/
 
- Log in to Confidence                                                 Todo (3/6)
+ Log in to Confidence                                                        Todo (3/6)
 
- Log in so the wizard can create flags and set up your project.       ● Check system
-                                                                      ● Select features
- ✔ Authenticated as test@example.com                                  ● Log in to Confidence
-                                                                      ○ Set up your agent
- Continuing...                                                        ○ Install MCPs
-                                                                      ○ Onboard project"
+ Log in so the wizard can create flags and set up your project.              ● Check system
+                                                                             ● Select features
+ ✔ Authenticated as test@example.com                                         ● Log in to Confidence
+                                                                             ○ Set up your agent
+ Continuing...                                                               ○ Install MCPs
+                                                                             ○ Onboard project"
 `;
 
 exports[`happy-path flow > navigates Welcome → SystemCheck → SelectGoal → Authenticate → InstallPlugins → ConnectTools → OnboardProject → Done > connect-tools 1`] = `
 " Confidence by Spotify                                              https://confidence.spotify.com/
 
- Teach your AI Confidence                                             Todo (4/6)
+ Teach your AI Confidence                                                    Todo (4/6)
 
- Give your AI assistant direct access to flags, docs, and             ● Check system
- integration tools via Confidence MCP. With it, you'll be able to:    ● Select features
-                                                                      ● Log in to Confidence
- ● Ask your agent to create and manage feature flags.                 ● Set up your agent
- ● Search docs and generate code, all from your IDE.                  ▶ Install MCPs
- ● Avoid context-switching or manual lookups. Your assistant has the  ○ Onboard project
-    keys.
+ Give your AI assistant direct access to flags, docs, and integration tools  ● Check system
+  via Confidence MCP. With it, you'll be able to:                            ● Select features
+                                                                             ● Log in to Confidence
+ ● Ask your agent to create and manage feature flags.                        ● Set up your agent
+ ● Search docs and generate code, all from your IDE.                         ▶ Install MCPs
+ ● Avoid context-switching or manual lookups. Your assistant has the keys.   ○ Onboard project
 
  Confidence tools:
  ─ confidence-flags
@@ -72,14 +71,14 @@ exports[`happy-path flow > navigates Welcome → SystemCheck → SelectGoal → 
 exports[`happy-path flow > navigates Welcome → SystemCheck → SelectGoal → Authenticate → InstallPlugins → ConnectTools → OnboardProject → Done > install-plugins 1`] = `
 " Confidence by Spotify                                              https://confidence.spotify.com/
 
- Select agent to set up                                               Todo (3/6)
+ Select agent to set up                                                      Todo (3/6)
 
- Your agent will get Confidence skills for flag management,           ● Check system
- warehouse setup, migrations, and onboarding — so it can help         ● Select features
- without searching the docs.                                          ● Log in to Confidence
-                                                                      ▶ Set up your agent
- ◆ Cursor and Codex require full file system access to run            ○ Install MCPs
- onboarding.                                                          ○ Onboard project
+ Your agent will get Confidence skills for flag management, warehouse        ● Check system
+ setup, migrations, and onboarding — so it can help without searching the    ● Select features
+ docs.                                                                       ● Log in to Confidence
+                                                                             ▶ Set up your agent
+ ◆ Cursor and Codex require full file system access to run onboarding.       ○ Install MCPs
+                                                                             ○ Onboard project
 
 
  ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -95,14 +94,14 @@ exports[`happy-path flow > navigates Welcome → SystemCheck → SelectGoal → 
 exports[`happy-path flow > navigates Welcome → SystemCheck → SelectGoal → Authenticate → InstallPlugins → ConnectTools → OnboardProject → Done > onboard-project 1`] = `
 " Confidence by Spotify                                              https://confidence.spotify.com/
 
- Ready to start?                                                      Todo (5/6)
+ Ready to start?                                                             Todo (5/6)
 
- The wizard will:                                                     ● Check system
- ✔ add the Confidence SDK                                             ● Select features
- ✔ create your first feature flag                                     ● Log in to Confidence
-                                                                      ● Set up your agent
- ◆ The AI agent will be able to run commands, install packages, and   ● Install MCPs
- modify files in your project.                                        ▶ Onboard project
+ The wizard will:                                                            ● Check system
+ ✔ add the Confidence SDK                                                    ● Select features
+ ✔ create your first feature flag                                            ● Log in to Confidence
+                                                                             ● Set up your agent
+ ◆ The AI agent will be able to run commands, install packages, and modify   ● Install MCPs
+ files in your project.                                                      ▶ Onboard project
 
 
  ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -117,22 +116,24 @@ exports[`happy-path flow > navigates Welcome → SystemCheck → SelectGoal → 
 exports[`happy-path flow > navigates Welcome → SystemCheck → SelectGoal → Authenticate → InstallPlugins → ConnectTools → OnboardProject → Done > select-goal 1`] = `
 " Confidence by Spotify                                              https://confidence.spotify.com/
 
- Select the features you'd like to set up                             Todo (1/6)
+ Select the features you'd like to set up                                    Todo (1/6)
 
- Toggle Confidence features to integrate with your project.           ● Check system
-                                                                      ▶ Select features
- ◆ Event tracking works best with Confidence Cloud or an existing     ○ Log in to Confidence
- warehouse setup.                                                     ○ Set up your agent
-                                                                      ○ Install MCPs
-                                                                      ○ Onboard project
+ Pick any of the Confidence features below to integrate with your project.   ● Check system
+                                                                             ▶ Select features
+ ◆ Event tracking works best with Confidence Cloud or an existing warehouse  ○ Log in to Confidence
+  setup.                                                                     ○ Set up your agent
+                                                                             ○ Install MCPs
+                                                                             ○ Onboard project
 
 
  ──────────────────────────────────────────────────────────────────────────────────────────────────
- Toggle features to set up:
+ Choose one or more features to set up:
 
- ❯ Flags
-   Events
-   Recordings (β)
+ ❯ ◯ Flags
+   ◯ Events
+   ◯ Recordings (β)
+
+ 0 of 3 selected
 
  ↑↓ navigate   space toggle   enter confirm                                                  vX.Y.Z"
 `;
@@ -140,14 +141,14 @@ exports[`happy-path flow > navigates Welcome → SystemCheck → SelectGoal → 
 exports[`happy-path flow > navigates Welcome → SystemCheck → SelectGoal → Authenticate → InstallPlugins → ConnectTools → OnboardProject → Done > system-check 1`] = `
 " Confidence by Spotify                                              https://confidence.spotify.com/
 
- System Check                                                         Todo (1/6)
+ System Check                                                                Todo (1/6)
 
- Checking that your system has everything we need.                    ● Check system
-                                                                      ○ Select features
- ✔ Node.js vX.Y.Z                                                     ○ Log in to Confidence
- ✔ Git X.Y.Z                                                          ○ Set up your agent
-                                                                      ○ Install MCPs
- All checks passed. Continuing...                                     ○ Onboard project"
+ Checking that your system has everything we need.                           ● Check system
+                                                                             ○ Select features
+ ✔ Node.js vX.Y.Z                                                            ○ Log in to Confidence
+ ✔ Git X.Y.Z                                                                 ○ Set up your agent
+                                                                             ○ Install MCPs
+ All checks passed. Continuing...                                            ○ Onboard project"
 `;
 
 exports[`happy-path flow > navigates Welcome → SystemCheck → SelectGoal → Authenticate → InstallPlugins → ConnectTools → OnboardProject → Done > welcome 1`] = `

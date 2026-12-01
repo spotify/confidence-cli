@@ -7,17 +7,24 @@ import {
   ARROW_DOWN,
   waitFor,
 } from '../testing-framework/index.js';
+import type { IdeId } from '@spotify-confidence/shared-kernel';
 import { createConfigDir } from '@spotify-confidence/testing/scaffold';
 import { InstallPluginsScreen } from '@ui/screens/install-plugins/index.js';
-import { ScreenId } from '@spotify-confidence/core';
+import { ScreenId } from '@ui/lib/session.js';
 
-vi.mock('@spotify-confidence/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@spotify-confidence/core')>()),
-  detectInstalledPlugins: vi.fn().mockResolvedValue([]),
-  prepareIde: vi.fn().mockResolvedValue(undefined),
-  installPlugin: vi.fn().mockResolvedValue(undefined),
-  updatePlugin: vi.fn().mockResolvedValue(undefined),
-}));
+vi.mock('@spotify-confidence/core', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
+  return {
+    ...actual,
+    detectInstalledPlugins: vi.fn().mockResolvedValue([]),
+    getIntegration: (id: IdeId) => ({
+      ...actual.getIntegration(id),
+      prepare: vi.fn().mockResolvedValue(undefined),
+    }),
+    installPlugin: vi.fn().mockResolvedValue(undefined),
+    updatePlugin: vi.fn().mockResolvedValue(undefined),
+  };
+});
 
 describe('InstallPluginsScreen', () => {
   it('renders title', async () => {

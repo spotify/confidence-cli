@@ -1,10 +1,16 @@
-export { SKILL_NAMES } from './const.js';
+export {
+  SKILL_NAMES,
+  type SkillName,
+  WAREHOUSE_TYPES,
+  warehouseSkillName,
+  type WarehouseType,
+} from './const.js';
 export { hasSkills } from './local.js';
 export {
   detectInstalledPlugins,
-  prepareIde,
   installPlugin,
   uninstallPlugin,
   updatePlugin,
+  type SkillDelivery,
 } from './plugin.js';
-export { skillInvocation, referenceInstruction, followInstruction } from './references.js';
+export { referenceInstruction, followInstruction } from './references.js';

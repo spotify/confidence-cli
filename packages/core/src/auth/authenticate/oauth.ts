@@ -1,24 +1,24 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { AUTH_CALLBACK_PORT, type Region, ENV_VARS } from '@spotify-confidence/shared-kernel';
 import { env } from '../../system/env.js';
 import { readCredentials, writeCredentials } from '../credentials/index.js';
 import { extractRegion, extractOrganization, extractWorkspace } from '../jwt.js';
+import { AuthCancelledError } from '../errors.js';
 import { successPage, errorPage, exchangeErrorPage } from '../callback-pages.js';
 import {
-  AUTH_BASE_URL,
   AUTH_CLIENT_ID_SIGNUP,
   AUTH_CLIENT_ID_LOGIN,
-  AUTH_CALLBACK_PORT,
   AUTH_TIMEOUT_MS,
   SESSION_EXPIRED_ERR,
 } from './constants.js';
 import { generatePKCE } from './pkce.js';
 import { openBrowser } from '../../system/browser.js';
-import { exchangeCode, buildAuthUrl, type TokenResponse } from './exchange.js';
+import { exchangeCode, refreshTokens, buildAuthUrl, type TokenResponse } from './exchange.js';
 
 export type AuthResult = {
   accessToken: string;
   refreshToken?: string;
-  region: 'EU' | 'US';
+  region: Region;
   workspace?: string;
 };
 
@@ -27,11 +27,19 @@ function persistTokens(accessToken: string, refreshToken?: string, profile?: str
   writeCredentials({ accessToken, refreshToken, organization }, profile);
 }
 
+function toAuthResult(data: TokenResponse): AuthResult {
+  return {
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token,
+    region: extractRegion(data.access_token),
+    workspace: extractWorkspace(data.access_token),
+  };
+}
+
 function resolveOrganization(profile?: string): string | undefined {
-  const override = env('CONFIDENCE_ORGANIZATION');
+  const override = env(ENV_VARS.organization);
   if (override) return override;
-  const creds = readCredentials(profile);
-  return creds?.organization ?? undefined;
+  return readCredentials(profile)?.organization;
 }
 
 export async function refreshAccessToken(profile?: string): Promise<AuthResult> {
@@ -40,34 +48,12 @@ export async function refreshAccessToken(profile?: string): Promise<AuthResult> 
     throw new Error('No refresh token available', { cause: SESSION_EXPIRED_ERR });
   }
 
-  const body = new URLSearchParams({
-    grant_type: 'refresh_token',
-    client_id: AUTH_CLIENT_ID_LOGIN,
-    refresh_token: creds.refreshToken,
+  const data = await refreshTokens({
+    clientId: AUTH_CLIENT_ID_LOGIN,
+    refreshToken: creds.refreshToken,
   });
-
-  const response = await fetch(`${AUTH_BASE_URL}/oauth/token`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: body.toString(),
-    signal: AbortSignal.timeout(10000),
-  });
-
-  if (!response.ok) {
-    throw new Error('Session expired', { cause: SESSION_EXPIRED_ERR });
-  }
-
-  const data = (await response.json()) as TokenResponse;
   persistTokens(data.access_token, data.refresh_token, profile);
-
-  const region = extractRegion(data.access_token);
-  const workspace = extractWorkspace(data.access_token);
-  return {
-    accessToken: data.access_token,
-    refreshToken: data.refresh_token,
-    region,
-    workspace,
-  };
+  return toAuthResult(data);
 }
 
 export function authenticate(opts: {
@@ -84,7 +70,7 @@ export function authenticate(opts: {
 
   return new Promise((resolve, reject) => {
     if (signal.aborted) {
-      reject(new Error('Authentication cancelled'));
+      reject(new AuthCancelledError());
       return;
     }
 
@@ -103,6 +89,8 @@ export function authenticate(opts: {
       const error = url.searchParams.get('error');
 
       if (error || !code) {
+        // A remembered organization can be stale (user removed, org renamed). Auth0's error
+        // code for that is not documented as stable, so any failure retries once without it.
         if (organization && !retriedWithoutOrganization) {
           retriedWithoutOrganization = true;
           res.writeHead(302, { Location: buildAuthUrl({ clientId, challenge, redirectUri }) });
@@ -117,18 +105,14 @@ export function authenticate(opts: {
       }
 
       try {
-        const tokenResponse = await exchangeCode({ code, clientId, verifier, redirectUri });
-        const { access_token, refresh_token } = tokenResponse;
-
-        persistTokens(access_token, refresh_token, opts.profile);
-
-        const region = extractRegion(access_token);
-        const workspace = extractWorkspace(access_token);
+        const data = await exchangeCode({ code, clientId, verifier, redirectUri });
+        persistTokens(data.access_token, data.refresh_token, opts.profile);
+        const result = toAuthResult(data);
 
         res.writeHead(200, { 'Content-Type': 'text/html' });
         res.end(successPage);
         server.close();
-        resolve({ accessToken: access_token, refreshToken: refresh_token, region, workspace });
+        resolve(result);
       } catch (err) {
         res.writeHead(200, { 'Content-Type': 'text/html' });
         res.end(exchangeErrorPage);
@@ -147,7 +131,7 @@ export function authenticate(opts: {
       'abort',
       () => {
         server.close();
-        reject(new Error('Authentication cancelled'));
+        reject(new AuthCancelledError());
       },
       { once: true },
     );

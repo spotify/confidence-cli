@@ -3,22 +3,24 @@
 exports[`SelectGoal screen > shows goal options for a browser framework > select-goal 1`] = `
 " Confidence by Spotify                                              https://confidence.spotify.com/
 
- Select the features you'd like to set up                             Todo (1/6)
+ Select the features you'd like to set up                                    Todo (1/6)
 
- Toggle Confidence features to integrate with your project.           ● Check system
-                                                                      ▶ Select features
- ◆ Event tracking works best with Confidence Cloud or an existing     ○ Log in to Confidence
- warehouse setup.                                                     ○ Set up your agent
-                                                                      ○ Install MCPs
-                                                                      ○ Onboard project
+ Pick any of the Confidence features below to integrate with your project.   ● Check system
+                                                                             ▶ Select features
+ ◆ Event tracking works best with Confidence Cloud or an existing warehouse  ○ Log in to Confidence
+  setup.                                                                     ○ Set up your agent
+                                                                             ○ Install MCPs
+                                                                             ○ Onboard project
 
 
  ──────────────────────────────────────────────────────────────────────────────────────────────────
- Toggle features to set up:
+ Choose one or more features to set up:
 
- ❯ Flags
-   Events
-   Recordings (β)
+ ❯ ◯ Flags
+   ◯ Events
+   ◯ Recordings (β)
+
+ 0 of 3 selected
 
  ↑↓ navigate   space toggle   enter confirm                                                  vX.Y.Z"
 `;

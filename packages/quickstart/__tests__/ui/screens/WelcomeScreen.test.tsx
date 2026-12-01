@@ -1,3 +1,6 @@
+import { detectFramework } from '@spotify-confidence/core';
+import { noop } from '@spotify-confidence/shared-kernel';
+
 import {
   renderScreen,
   renderApp,
@@ -6,14 +9,19 @@ import {
   ENTER,
   waitFor,
   act,
+  delay,
 } from '../testing-framework/index.js';
 import { WelcomeScreen } from '@ui/screens/welcome/index.js';
 
-vi.mock('@spotify-confidence/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@spotify-confidence/core')>()),
-  runAllChecks: vi.fn().mockResolvedValue([]),
-  detectInstalledPlugins: vi.fn().mockResolvedValue([]),
-}));
+vi.mock('@spotify-confidence/core', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
+  return {
+    ...actual,
+    detectFramework: vi.fn(actual.detectFramework),
+    runAllChecks: vi.fn().mockResolvedValue([]),
+    detectInstalledPlugins: vi.fn().mockResolvedValue([]),
+  };
+});
 
 describe('WelcomeScreen', () => {
   it('displays title and project directory', async () => {
@@ -74,7 +82,7 @@ describe('WelcomeScreen', () => {
       expect(sut.lastFrame()).toContain('Change framework');
     });
 
-    sut.stdin.write(ARROW_DOWN + ENTER);
+    await act(() => sut.stdin.write(ARROW_DOWN + ENTER));
 
     await waitFor(() => {
       expect(sut.lastFrame()).toContain('Select Framework');
@@ -85,10 +93,35 @@ describe('WelcomeScreen', () => {
     using project = createProjectDir();
     using sut = renderApp({ dir: project.path });
 
-    sut.stdin.write(ARROW_DOWN + ARROW_DOWN + ENTER);
+    await waitFor(() => {
+      expect(sut.lastFrame()).toContain('Start setup');
+    });
+
+    await act(() => sut.stdin.write(ARROW_DOWN + ARROW_DOWN + ENTER));
 
     await waitFor(() => {
       expect(sut.lastFrame()).toContain('About Confidence');
+    });
+  });
+
+  describe('while framework detection is pending', () => {
+    it('does not start setup on Enter', async () => {
+      // Arrange
+      vi.mocked(detectFramework).mockReturnValueOnce(new Promise(noop));
+      using project = createProjectDir();
+      using sut = renderApp({ dir: project.path });
+      await waitFor(() => {
+        expect(sut.lastFrame()).toContain('Detecting your project...');
+      });
+
+      // Act
+      await act(() => sut.stdin.write(ENTER));
+      await delay(50);
+
+      // Assert
+      expect(sut.lastFrame()).toContain('Confidence Quickstart');
+      expect(sut.lastFrame()).not.toContain('Start setup');
+      expect(sut.lastFrame()).not.toContain('System Check');
     });
   });
 

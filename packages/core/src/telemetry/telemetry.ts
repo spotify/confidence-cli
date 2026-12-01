@@ -1,20 +1,16 @@
 import { randomUUID } from 'node:crypto';
+import {
+  regionalUrl,
+  TELEMETRY_KEY_URL as DEFAULT_TELEMETRY_KEY_URL,
+  TELEMETRY_PUBLISH_PATH,
+  type Region,
+  ENV_VARS,
+} from '@spotify-confidence/shared-kernel';
 import { env, isCI } from '../system/env.js';
-
-const TELEMETRY_KEY_URL = env(
-  'CONFIDENCE_TELEMETRY_KEY_URL',
-  'https://onboarding.confidence.dev/v1/agentTelemetryKey:acquire',
-);
-
-const TELEMETRY_EVENTS_URL_TEMPLATE = env(
-  'CONFIDENCE_TELEMETRY_EVENTS_URL',
-  'https://events.{region}.confidence.dev/v1/events:publish',
-);
 
 const TELEMETRY_EVENT_DEFINITION = 'eventDefinitions/agent-telemetry';
 const TELEMETRY_TIMEOUT_MS = 3000;
 
-type TelemetryRegion = 'EU' | 'US';
 type TelemetryKeyResponse = {
   clientSecret?: string;
   client_secret?: string;
@@ -33,17 +29,23 @@ export type TelemetryEvent = {
 export type TelemetryOptions = {
   source: string;
   sessionId?: string;
-  region?: TelemetryRegion;
+  region?: Region;
+  /** `false` opts out regardless of the environment (e.g. `--no-telemetry`). */
+  enabled?: boolean;
 };
 
 export type TelemetryClient = {
-  updateRegion: (region: TelemetryRegion) => void;
+  updateRegion: (region: Region) => void;
   track: (event: TelemetryEvent) => void;
   flush: () => Promise<void>;
 };
 
-function eventsUrl(region: TelemetryRegion): string {
-  return TELEMETRY_EVENTS_URL_TEMPLATE.replace('{region}', region.toLowerCase());
+function eventsUrl(region: Region): string {
+  const override = env(ENV_VARS.telemetryEventsUrl);
+  if (override) {
+    return override.replace('{region}', region.toLowerCase());
+  }
+  return `${regionalUrl('events', region)}${TELEMETRY_PUBLISH_PATH}`;
 }
 
 function createTelemetryClient(opts: TelemetryOptions): TelemetryClient {
@@ -58,7 +60,7 @@ function createTelemetryClient(opts: TelemetryOptions): TelemetryClient {
 
   async function acquireKey(): Promise<void> {
     try {
-      const res = await fetch(TELEMETRY_KEY_URL, {
+      const res = await fetch(env(ENV_VARS.telemetryKeyUrl, DEFAULT_TELEMETRY_KEY_URL), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ session_id: sessionId }),
@@ -119,19 +121,15 @@ function createTelemetryClient(opts: TelemetryOptions): TelemetryClient {
   }
 
   async function doTrack(event: TelemetryEvent): Promise<void> {
-    try {
-      if (failed) return;
-      if (!(await ensureKey())) return;
-      await publish(event);
-    } catch {
-      // Don't surface telemetry errors.
-    }
+    if (failed) return;
+    if (!(await ensureKey())) return;
+    await publish(event);
   }
 
   void ensureKey();
 
   return {
-    updateRegion(updated: TelemetryRegion): void {
+    updateRegion(updated: Region): void {
       region = updated;
     },
     track(event: TelemetryEvent): void {
@@ -153,8 +151,12 @@ function createNoopClient(): TelemetryClient {
   };
 }
 
+let optedOut = false;
+
 export function isTelemetryEnabled(): boolean {
-  const explicit = env('CONFIDENCE_TELEMETRY');
+  if (optedOut) return false;
+
+  const explicit = env(ENV_VARS.telemetry);
   if (explicit === 'true') return true;
   if (explicit === 'false') return false;
 
@@ -165,9 +167,13 @@ export function isTelemetryEnabled(): boolean {
 }
 
 let client: TelemetryClient = createNoopClient();
+/** Clients replaced by a later `initTelemetry` (e.g. cli → quickstart); still flushed. */
+let replaced: TelemetryClient[] = [];
 
 export function initTelemetry(opts: TelemetryOptions): void {
+  if (opts.enabled === false) optedOut = true;
   if (!isTelemetryEnabled()) return;
+  replaced.push(client);
   client = createTelemetryClient(opts);
 }
 
@@ -180,9 +186,11 @@ export function track(event: TelemetryEvent): void {
 }
 
 export async function flush(): Promise<void> {
-  await client.flush();
+  await Promise.all([...replaced, client].map((c) => c.flush()));
 }
 
 export function resetTelemetry(): void {
+  optedOut = false;
   client = createNoopClient();
+  replaced = [];
 }
