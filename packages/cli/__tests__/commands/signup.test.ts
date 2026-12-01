@@ -10,14 +10,17 @@ import { simulateTTY } from '../helpers/simulate-tty.js';
 import { saveEnv } from '../helpers/env.js';
 
 const mockConfirm = vi.fn<() => Promise<boolean>>();
-const mockAuthenticate = vi.fn<(opts: { mode: string; profile?: string }) => Promise<AuthResult>>();
+type AuthOpts = { mode: string; profile?: string; signal?: AbortSignal };
+const mockAuthenticate = vi.fn<(opts: AuthOpts) => Promise<AuthResult>>();
+const mockTrack = vi.fn();
 
 vi.mock('@inquirer/confirm', () => ({ default: () => mockConfirm() }));
 vi.mock('@spotify-confidence/core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
   return {
     ...actual,
-    authenticate: (opts: { mode: string; profile?: string }) => mockAuthenticate(opts),
+    authenticate: (opts: AuthOpts) => mockAuthenticate(opts),
+    getTelemetry: () => ({ track: mockTrack, updateRegion: vi.fn(), flush: vi.fn() }),
   };
 });
 
@@ -32,6 +35,7 @@ const AUTH_RESULT: AuthResult = {
 afterEach(() => {
   mockConfirm.mockReset();
   mockAuthenticate.mockReset();
+  mockTrack.mockReset();
   process.exitCode = undefined;
 });
 
@@ -68,6 +72,17 @@ describe('signup', () => {
 
     expect(output.stderr).toContain('Sign-up failed: access_denied');
     expect(process.exitCode).toBe(1);
+  });
+
+  it('reports an invalid profile name instead of throwing', async () => {
+    using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
+
+    await run(['signup', '--profile', 'Not Valid']);
+
+    expect(output.stderr).toContain('Only lowercase letters');
+    expect(process.exitCode).toBe(1);
+    expect(mockAuthenticate).not.toHaveBeenCalled();
   });
 
   it('prints the planned action in dry-run mode without authenticating', async () => {
@@ -157,6 +172,88 @@ describe('signup', () => {
 
       expect(mockConfirm).not.toHaveBeenCalled();
       expect(mockAuthenticate).toHaveBeenCalled();
+    });
+  });
+
+  describe('telemetry', () => {
+    function trackedActions() {
+      return mockTrack.mock.calls
+        .map(([event]) => event as { step: string; action: string })
+        .filter((event) => event.step === 'signup.result')
+        .map((event) => event.action);
+    }
+
+    it('tracks completed on success', async () => {
+      using _auth = prepareAuthTokens('none');
+      using _output = captureOutput();
+      mockAuthenticate.mockResolvedValue(AUTH_RESULT);
+
+      await run(['signup']);
+
+      expect(trackedActions()).toEqual(['completed']);
+    });
+
+    it('tracks failed when the browser flow errors', async () => {
+      using _auth = prepareAuthTokens('none');
+      using _output = captureOutput();
+      mockAuthenticate.mockRejectedValue(new Error('access_denied'));
+
+      await run(['signup']);
+
+      expect(trackedActions()).toEqual(['failed']);
+    });
+
+    it('tracks failed when replacing credentials is refused without a TTY', async () => {
+      using _auth = prepareAuthTokens('valid');
+      using _tty = simulateTTY(false);
+      using _output = captureOutput();
+
+      await run(['signup']);
+
+      expect(trackedActions()).toEqual(['failed']);
+    });
+
+    it('tracks aborted when the user declines replacing credentials', async () => {
+      using _auth = prepareAuthTokens('valid');
+      using _tty = simulateTTY(true);
+      using _output = captureOutput();
+      mockConfirm.mockResolvedValue(false);
+
+      await run(['signup']);
+
+      expect(trackedActions()).toEqual(['aborted']);
+    });
+
+    it('tracks aborted and exits with 130 on Ctrl+C during the browser flow', async () => {
+      // Arrange
+      using _auth = prepareAuthTokens('none');
+      using output = captureOutput();
+      const sigintListeners = process.listenerCount('SIGINT');
+      mockAuthenticate.mockImplementation(
+        ({ signal }) =>
+          new Promise((_, reject) => {
+            signal?.addEventListener('abort', () => reject(new Error('Authentication cancelled')));
+            queueMicrotask(() => process.emit('SIGINT'));
+          }),
+      );
+
+      // Act
+      await run(['signup']);
+
+      // Assert
+      expect(trackedActions()).toEqual(['aborted']);
+      expect(output.stdout).toContain('Sign-up cancelled.');
+      expect(process.exitCode).toBe(130);
+      expect(process.listenerCount('SIGINT')).toBe(sigintListeners);
+    });
+
+    it('does not track anything in dry-run mode', async () => {
+      using _auth = prepareAuthTokens('none');
+      using _output = captureOutput();
+
+      await run(['signup', '--dry-run']);
+
+      expect(trackedActions()).toEqual([]);
     });
   });
 });
