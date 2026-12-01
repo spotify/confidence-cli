@@ -12,6 +12,7 @@ import { doneOptions } from './actions.js';
 import { useScreenDescription } from './useScreenDescription.js';
 import { useSkippedOnboarding } from './useSkippedOnboarding.js';
 import { useIdeIdName } from './useIdeIdName.js';
+import { useMissingIdeCli } from './useMissingIdeCli.js';
 import { useQuit } from '../../hooks/useQuit.js';
 import { continueInIde } from './continue-in-ide.js';
 
@@ -23,6 +24,7 @@ export function DoneScreen() {
 
   const skipped = useSkippedOnboarding();
   const ideName = useIdeIdName();
+  const missingIde = useMissingIdeCli();
   const description = useScreenDescription();
 
   const isShort = useIsShort();
@@ -62,6 +64,16 @@ export function DoneScreen() {
                 ))}
             </Box>
           </>
+        )}
+
+        {missingIde && (
+          <Box flexDirection="column" marginTop={1} alignItems={align}>
+            <Text color={Colors.warning}>
+              {Icons.diamond} To continue in {missingIde.name}, install its `{missingIde.cliCommand}
+              ` command:
+            </Text>
+            <Text color={Colors.muted}>{missingIde.cliInstallHint}</Text>
+          </Box>
         )}
 
         <Box flexDirection="column" marginTop={1}>

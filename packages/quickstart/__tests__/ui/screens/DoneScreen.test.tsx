@@ -55,6 +55,7 @@ describe('DoneScreen', () => {
       expect(sut.lastFrame()).toContain('Exit');
     });
     expect(sut.lastFrame()).not.toContain(`Continue work with ${name}`);
+    expect(sut.lastFrame()).toContain(`To continue in ${name}, install its`);
   });
 
   describe('when code changes are present', () => {

@@ -13,7 +13,7 @@ export async function launchSkillChat(
 
   if (!integration.isCliInstalled()) {
     markFailed(
-      `${integration.name} isn't installed: the "${integration.cliCommand}" command isn't on your PATH. Install it, or pick another IDE with --ide.`,
+      `${integration.name} isn't installed: the "${integration.cliCommand}" command isn't on your PATH. Install it (${integration.cliInstallHint}), or pick another IDE with --ide.`,
     );
     return;
   }

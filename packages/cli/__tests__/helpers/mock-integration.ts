@@ -6,6 +6,7 @@ export function createMockIntegration(overrides?: Partial<IdeIntegration>): IdeI
     name: 'Claude Code',
     cliCommand: 'claude',
     isCliInstalled: vi.fn().mockReturnValue(true),
+    cliInstallHint: 'install claude',
     onboardingNeedsFullFsAccess: false,
     mcpToolName: (server, tool) => `mcp__${server}__${tool}`,
     skillInvocation: (skill) => `/confidence:${skill}`,

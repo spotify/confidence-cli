@@ -12,6 +12,7 @@ export const codexIntegration: IdeIntegration = {
   name: 'Codex',
   cliCommand: 'codex',
   isCliInstalled: () => isOnPath('codex'),
+  cliInstallHint: 'npm install -g @openai/codex',
   onboardingNeedsFullFsAccess: true,
   mcpToolName,
   skillInvocation,

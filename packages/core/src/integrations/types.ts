@@ -43,6 +43,8 @@ export type IdeIntegration = {
   cliCommand: string;
   /** Whether `cliCommand` is on PATH, so the agent can be launched. */
   isCliInstalled: () => boolean;
+  /** How to install `cliCommand`, shown when it is missing. */
+  cliInstallHint: string;
   /** Onboarding runs the agent outside a project sandbox, with access to the whole file system. */
   onboardingNeedsFullFsAccess: boolean;
   mcpToolName: (server: string, tool: string) => string;

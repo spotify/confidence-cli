@@ -12,6 +12,7 @@ export const claudeIntegration: IdeIntegration = {
   name: 'Claude Code',
   cliCommand: 'claude',
   isCliInstalled: () => isOnPath('claude'),
+  cliInstallHint: 'curl -fsSL https://claude.ai/install.sh | bash',
   onboardingNeedsFullFsAccess: false,
   mcpToolName,
   skillInvocation,
