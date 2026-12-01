@@ -10,7 +10,7 @@ export function BottomPrompt({ goalSelection }: GoalSelectionProps) {
   return (
     <PromptPanel
       mode="multi-select"
-      status="Toggle features to set up:"
+      status="Choose one or more features to set up:"
       options={goalOptionsFor(goalSelection.framework)}
       onSubmit={goalSelection.submitGoals}
     />

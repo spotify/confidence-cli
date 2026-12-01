@@ -56,7 +56,7 @@ describe('SelectGoalScreen', () => {
 
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Confidence Cloud');
-        expect(sut.lastFrame()).toContain('warehouse setup');
+        expect(sut.lastFrame()).toContain('existing warehouse');
       });
     });
 
@@ -97,6 +97,22 @@ describe('SelectGoalScreen', () => {
       });
     });
 
+    it('shows every feature as an unchecked box that space checks', async () => {
+      using project = createProjectDir();
+      using sut = renderApp({ screen: ScreenId.SelectGoal, dir: project.path, framework: 'react' });
+      await waitFor(() => {
+        expect(sut.lastFrame()).toContain('0 of 3 selected');
+      });
+
+      await act(() => sut.stdin.write(SPACE));
+
+      await waitFor(() => {
+        expect(sut.lastFrame()).toMatch(/◉ Flags/);
+        expect(sut.lastFrame()).toMatch(/◯ Events/);
+        expect(sut.lastFrame()).toContain('1 of 3 selected');
+      });
+    });
+
     it('shows validation message when submitting with nothing selected', async () => {
       using project = createProjectDir();
 
@@ -113,8 +129,8 @@ describe('SelectGoalScreen', () => {
       await act(() => sut.stdin.write(ENTER));
 
       await waitFor(() => {
-        expect(sut.lastFrame()).toContain('Please toggle at least one option to continue.');
-        expect(sut.lastFrame()).toContain('Toggle features to set up');
+        expect(sut.lastFrame()).toContain('Select at least one with space, then press enter.');
+        expect(sut.lastFrame()).toContain('Choose one or more features to set up');
       });
     });
 

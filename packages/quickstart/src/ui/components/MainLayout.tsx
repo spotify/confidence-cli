@@ -24,10 +24,10 @@ export function MainLayout({ main, aside, prompt }: MainLayoutProps) {
         </Box>
       ) : (
         <Box flexDirection="row" flexGrow={1}>
-          <Box flexDirection="column" flexGrow={1} flexBasis="70%" paddingRight={2}>
+          <Box flexDirection="column" flexGrow={1} flexShrink={1} paddingRight={2}>
             {main}
           </Box>
-          <Box flexDirection="column" flexBasis="30%" flexShrink={0}>
+          <Box flexDirection="column" flexShrink={0}>
             {aside}
           </Box>
         </Box>

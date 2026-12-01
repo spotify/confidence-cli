@@ -9,6 +9,8 @@ export const Icons = {
   triangleRight: '▶',
   dash: '─',
   plus: '+',
+  checkboxOn: '◉',
+  checkboxOff: '◯',
 } as const;
 
 export const Emoji = {

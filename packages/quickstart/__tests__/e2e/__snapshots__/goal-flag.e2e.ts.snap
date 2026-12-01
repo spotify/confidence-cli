@@ -3,14 +3,13 @@
 exports[`--features flag > omits "Select features" from the task list when --features is provided > task-list-without-select-features 1`] = `
 " Confidence by Spotify                                              https://confidence.spotify.com/
 
- Select agent to set up                                               Todo (2/5)
+ Select agent to set up                                                      Todo (2/5)
 
- Your agent will get Confidence skills for flag management,           ● Check system
- warehouse setup, migrations, and onboarding — so it can help         ● Log in to Confidence
- without searching the docs.                                          ▶ Set up your agent
-                                                                      ○ Install MCPs
- ◆ Cursor and Codex require full file system access to run            ○ Onboard project
- onboarding.
+ Your agent will get Confidence skills for flag management, warehouse        ● Check system
+ setup, migrations, and onboarding — so it can help without searching the    ● Log in to Confidence
+ docs.                                                                       ▶ Set up your agent
+                                                                             ○ Install MCPs
+ ◆ Cursor and Codex require full file system access to run onboarding.       ○ Onboard project
 
 
  ──────────────────────────────────────────────────────────────────────────────────────────────────
