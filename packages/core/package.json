@@ -10,7 +10,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@spotify-confidence/shared-kernel": "workspace:*",
-    "cross-spawn": "^7.0.6"
+    "cross-spawn": "^7.1.0"
   },
   "scripts": {
     "test": "vitest run",
