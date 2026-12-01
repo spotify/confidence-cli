@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CONFIG_FILE } from '@spotify-confidence/shared-kernel';
 import { ensureDir, getConfigDir } from '../system/config-dir.js';
-import { readJsonFile } from '../system/json-file.js';
+import { readJsonFile, tryReadJsonFile } from '../system/json-file.js';
 
 type ConfigKey = 'project' | 'environment' | 'output' | 'profile' | 'ide';
 
@@ -26,7 +26,7 @@ function writeConfig(config: Config): void {
 
 export function getConfigValue(key: string): string | undefined {
   validateKey(key);
-  return readConfig()[key as ConfigKey];
+  return (tryReadJsonFile<Config>(configPath()) ?? {})[key as ConfigKey];
 }
 
 export function setConfigValue(key: string, value: string): void {

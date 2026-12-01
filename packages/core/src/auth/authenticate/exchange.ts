@@ -48,11 +48,12 @@ export async function refreshTokens(opts: {
     AbortSignal.timeout(10000),
   );
 
-  if (response.status === 400 || response.status === 401) {
-    throw new Error('Session expired', { cause: SESSION_EXPIRED_ERR });
-  }
   if (!response.ok) {
-    throw new Error(`Token refresh failed: ${response.status} ${await response.text()}`);
+    const text = await response.text();
+    if (isSessionExpired(response.status, text)) {
+      throw new Error('Session expired', { cause: SESSION_EXPIRED_ERR });
+    }
+    throw new Error(`Token refresh failed: ${response.status} ${text}`);
   }
 
   return (await response.json()) as TokenResponse;
@@ -77,4 +78,17 @@ export function buildAuthUrl(opts: {
     params.set('organization', opts.organization);
   }
   return `${authBaseUrl()}/authorize?${params.toString()}`;
+}
+
+/**
+ * Auth0 rejects an expired, revoked or reused refresh token with `invalid_grant`
+ * (as 400, 401 or 403 for a revoked or reused one); any of those means logging in again.
+ */
+function isSessionExpired(status: number, body: string): boolean {
+  if (status === 400 || status === 401) return true;
+  try {
+    return (JSON.parse(body) as { error?: unknown }).error === 'invalid_grant';
+  } catch {
+    return false;
+  }
 }

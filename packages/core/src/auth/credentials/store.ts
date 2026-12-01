@@ -2,13 +2,14 @@ import { writeFileSync, existsSync, unlinkSync, rmdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Credentials } from '@spotify-confidence/shared-kernel';
 import { ensureDir } from '../../system/config-dir.js';
-import { readJsonFile } from '../../system/json-file.js';
+import { tryReadJsonFile } from '../../system/json-file.js';
 import { credentialsPath } from './paths.js';
 
 export type { Credentials };
 
+/** A malformed credentials file reads as "not logged in"; logging in rewrites it. */
 export function readCredentials(profile?: string): Credentials | null {
-  return readJsonFile<Credentials>(credentialsPath(profile)) ?? null;
+  return tryReadJsonFile<Credentials>(credentialsPath(profile)) ?? null;
 }
 
 export function writeCredentials(creds: Credentials, profile?: string): void {

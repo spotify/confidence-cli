@@ -24,6 +24,7 @@ export {
   installPlugin,
   uninstallPlugin,
   updatePlugin,
+  type SkillDelivery,
   hasSkills,
   SKILL_NAMES,
   type SkillName,

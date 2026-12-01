@@ -1,5 +1,7 @@
+import { writeFileSync } from 'node:fs';
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { loadPersistedToken, loadValidToken } from '@auth/credentials/load.js';
+import { credentialsPath } from '@auth/credentials/paths.js';
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -14,6 +16,13 @@ describe('loadPersistedToken', () => {
 
   it('returns null when no token exists', () => {
     using _auth = prepareAuthTokens('none');
+
+    expect(loadPersistedToken()).toBeNull();
+  });
+
+  it('returns null instead of throwing when the credentials file is malformed', () => {
+    using _auth = prepareAuthTokens('valid');
+    writeFileSync(credentialsPath(), '{ not json');
 
     expect(loadPersistedToken()).toBeNull();
   });

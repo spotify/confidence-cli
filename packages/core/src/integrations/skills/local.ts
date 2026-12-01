@@ -38,14 +38,18 @@ async function downloadSkill(skillsDir: string, name: string, force: boolean): P
   await writeFile(destFile, await res.text(), 'utf-8');
 }
 
-/** Downloads every skill; throws listing the skills that could not be downloaded. */
-export async function downloadSkills(skillsDir: string, force = false): Promise<void> {
+/**
+ * Downloads every skill and returns the ones that could not be downloaded. Throws only
+ * when none could, so one unpublished or unreachable skill doesn't block the rest.
+ */
+export async function downloadSkills(skillsDir: string, force = false): Promise<string[]> {
   const results = await Promise.allSettled(
     SKILL_NAMES.map((name) => downloadSkill(skillsDir, name, force)),
   );
 
   const failed = SKILL_NAMES.filter((_, i) => results[i].status === 'rejected');
-  if (failed.length > 0) {
+  if (failed.length === SKILL_NAMES.length) {
     throw new Error(`Could not download Confidence skills: ${failed.join(', ')}`);
   }
+  return failed;
 }

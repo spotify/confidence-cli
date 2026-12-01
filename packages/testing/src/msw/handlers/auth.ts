@@ -14,8 +14,8 @@ export function tokenResponse(
   return http.post(AUTH_URL, () => HttpResponse.json(tokenBody(accessToken, refreshToken)));
 }
 
-export function tokenError(status = 401) {
-  return http.post(AUTH_URL, () => HttpResponse.json({}, { status }));
+export function tokenError(status = 401, body: object = {}) {
+  return http.post(AUTH_URL, () => HttpResponse.json(body, { status }));
 }
 
 /** Responds to the OAuth userinfo endpoint with the given email. */

@@ -4,8 +4,9 @@ import {
   installPlugin,
   uninstallPlugin,
   updatePlugin,
+  type SkillDelivery,
 } from '@spotify-confidence/core';
-import { withSpinner } from '@output/index.js';
+import { warn, withSpinner } from '@output/index.js';
 
 export type PluginAction = 'install' | 'update' | 'uninstall';
 
@@ -21,7 +22,8 @@ const ACTIONS = {
     done: (ide: string) => `Confidence plugin updated for ${ide}`,
   },
   uninstall: {
-    run: uninstallPlugin,
+    run: (ide: IdeId, projectDir: string, scope?: PluginScope): Promise<SkillDelivery> =>
+      uninstallPlugin(ide, projectDir, scope).then(() => ({ missingSkills: [] })),
     progress: (ide: string) => `Uninstalling Confidence plugin from ${ide}…`,
     done: (ide: string) => `Confidence plugin removed from ${ide}`,
   },
@@ -35,11 +37,17 @@ export async function runPluginAction(opts: {
 }): Promise<void> {
   const { name } = getIntegration(opts.ideId);
   const action = ACTIONS[opts.action];
-  await withSpinner(
+  const result = await withSpinner(
     action.progress(name),
     () => action.run(opts.ideId, opts.projectDir, opts.scope),
     {
       succeed: action.done(name),
     },
   );
+
+  if (result.missingSkills.length > 0) {
+    warn(
+      `Some skills could not be downloaded and were skipped: ${result.missingSkills.join(', ')}`,
+    );
+  }
 }

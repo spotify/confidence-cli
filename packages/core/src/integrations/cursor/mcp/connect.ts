@@ -1,5 +1,4 @@
 import { execFile } from '../../../exec/exec.js';
-import { isBinaryMissing } from '../../errors.js';
 import type { McpConnectOpts, McpDisconnectOpts } from '../../types.js';
 import { getMcpServer, mcpServerHeaders } from '../../mcp/servers.js';
 import { writeMcpEntry, removeMcpEntry } from './config.js';
@@ -15,9 +14,10 @@ export async function connectMcpServer(opts: McpConnectOpts): Promise<void> {
 
   try {
     await execFile('cursor', ['agent', 'mcp', 'enable', opts.serverName]);
-  } catch (err) {
-    // `cursor` CLI is not always installed; config files were already written above
-    if (!isBinaryMissing(err)) throw err;
+  } catch {
+    // Best effort: the server is installed once the config files above are written.
+    // `enable` only pre-approves it, and fails when the `cursor` CLI is missing or
+    // not logged in; Cursor then asks for approval on first use instead.
   }
 }
 

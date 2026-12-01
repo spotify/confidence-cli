@@ -15,6 +15,29 @@ describe('refreshAccessToken', () => {
     },
   );
 
+  it('reports an expired session when a revoked refresh token is refused with 403', async () => {
+    using _auth = prepareAuthTokens('stale');
+    server.use(
+      tokenError(403, {
+        error: 'invalid_grant',
+        error_description: 'Unknown or invalid refresh token.',
+      }),
+    );
+
+    const sut = await refreshAccessToken().catch((err: unknown) => err);
+
+    expect(hasExpiredSession(sut)).toBe(true);
+  });
+
+  it('reports a 403 that is not invalid_grant as a refresh failure', async () => {
+    using _auth = prepareAuthTokens('stale');
+    server.use(tokenError(403, { error: 'access_denied' }));
+
+    const sut = await refreshAccessToken().catch((err: unknown) => err);
+
+    expect(hasExpiredSession(sut)).toBe(false);
+  });
+
   it('reports the status of other token endpoint failures instead of an expired session', async () => {
     using _auth = prepareAuthTokens('stale');
     server.use(tokenError(503));

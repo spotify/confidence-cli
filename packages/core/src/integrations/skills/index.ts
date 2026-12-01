@@ -6,5 +6,11 @@ export {
   type WarehouseType,
 } from './const.js';
 export { hasSkills } from './local.js';
-export { detectInstalledPlugins, installPlugin, uninstallPlugin, updatePlugin } from './plugin.js';
+export {
+  detectInstalledPlugins,
+  installPlugin,
+  uninstallPlugin,
+  updatePlugin,
+  type SkillDelivery,
+} from './plugin.js';
 export { referenceInstruction, followInstruction } from './references.js';

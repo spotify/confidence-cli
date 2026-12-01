@@ -11,7 +11,14 @@ export async function detectInstalledPlugins(projectDir: string): Promise<IdeId[
   return results.filter((id): id is IdeId => id !== null);
 }
 
-export function installPlugin(ide: IdeId, projectDir: string, scope?: PluginScope): Promise<void> {
+/** Skills that could not be downloaded; the rest were installed. */
+export type SkillDelivery = { missingSkills: string[] };
+
+export function installPlugin(
+  ide: IdeId,
+  projectDir: string,
+  scope?: PluginScope,
+): Promise<SkillDelivery> {
   const integration = getIntegration(ide);
   return deliverSkills({
     step: 'install',
@@ -22,7 +29,11 @@ export function installPlugin(ide: IdeId, projectDir: string, scope?: PluginScop
   });
 }
 
-export function updatePlugin(ide: IdeId, projectDir: string, scope?: PluginScope): Promise<void> {
+export function updatePlugin(
+  ide: IdeId,
+  projectDir: string,
+  scope?: PluginScope,
+): Promise<SkillDelivery> {
   const integration = getIntegration(ide);
   return deliverSkills({
     step: 'update',
@@ -42,7 +53,9 @@ export async function uninstallPlugin(
   const integration = getIntegration(ide);
 
   let cliError: unknown;
-  if (integration.supportsPluginCli && (await integration.detectPlugin(projectDir))) {
+  // Without plugin CLI support there is nothing to detect, but uninstall still undoes
+  // what install prepared (e.g. Cursor's marketplace registration).
+  if (!integration.supportsPluginCli || (await integration.detectPlugin(projectDir))) {
     try {
       await integration.uninstallPlugin(projectDir, scope);
     } catch (err) {
@@ -68,7 +81,7 @@ async function deliverSkills(opts: {
   integration: IdeIntegration;
   cliOp?: () => Promise<void>;
   forceDownload: boolean;
-}): Promise<void> {
+}): Promise<SkillDelivery> {
   const { step, integration } = opts;
   const [cliResult, localResult] = await Promise.allSettled([
     opts.cliOp?.(),
@@ -79,7 +92,8 @@ async function deliverSkills(opts: {
   const localOk = localResult.status === 'fulfilled';
 
   if (!cliOk) cliFailed(step, integration.id);
-  if (localOk || (cliOk && integration.supportsPluginCli)) return;
+  if (localOk) return { missingSkills: localResult.value };
+  if (cliOk && integration.supportsPluginCli) return { missingSkills: [] };
 
   throw cliOk ? localResult.reason : cliResult.reason;
 }

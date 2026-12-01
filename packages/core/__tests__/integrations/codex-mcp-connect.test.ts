@@ -4,7 +4,7 @@ import { createProjectDir, isolateHome } from '@spotify-confidence/testing/scaff
 
 const execFile = vi.fn().mockResolvedValue({ stdout: '' });
 
-vi.mock('../../src/exec/exec.js', () => ({
+vi.mock('@exec/exec.js', () => ({
   execFile: (cmd: string, args: string[], opts?: Record<string, unknown>) =>
     execFile(cmd, args, opts) as Promise<{ stdout: string }>,
 }));

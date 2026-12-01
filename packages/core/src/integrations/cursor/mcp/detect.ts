@@ -1,5 +1,5 @@
 import { parseBearerToken } from '../../../auth/bearer.js';
-import { readJsonConfig } from '../../json-config.js';
+import { tryReadJsonFile } from '../../../system/json-file.js';
 import {
   type McpServerName,
   type McpStatusMap,
@@ -13,7 +13,7 @@ type McpJsonConfig = {
 };
 
 export function detectMcpStatuses(_projectDir: string): Promise<McpStatusMap> {
-  const config = () => readJsonConfig<McpJsonConfig>(globalConfigPath());
+  const config = () => tryReadJsonFile<McpJsonConfig>(globalConfigPath());
   return detectShared({
     getRegisteredNames: () => onlyKnownServerNames(Object.keys(config()?.mcpServers ?? {})),
     getAuthToken: (name: McpServerName) =>

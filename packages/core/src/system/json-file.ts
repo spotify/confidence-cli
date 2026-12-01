@@ -21,3 +21,15 @@ export function readJsonFile<T>(path: string): T | undefined {
     });
   }
 }
+
+/**
+ * Reads a JSON file for read-only use: a missing, unreadable or malformed file is
+ * treated as absent. Use `readJsonFile` before writing, so a bad file is never clobbered.
+ */
+export function tryReadJsonFile<T>(path: string): T | undefined {
+  try {
+    return readJsonFile<T>(path);
+  } catch {
+    return undefined;
+  }
+}
