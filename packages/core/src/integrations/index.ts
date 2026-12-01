@@ -1,6 +1,14 @@
 export type { IdeIntegration, McpConnectOpts } from './types.js';
 
-export { DEFAULT_IDE, getIntegrations, getIntegration, isIdeId, readSavedIde } from './registry.js';
+export {
+  DEFAULT_IDE,
+  getIntegrations,
+  getIntegration,
+  getIdeIds,
+  getOfferedIntegrations,
+  isIdeId,
+  readSavedIde,
+} from './registry.js';
 export { ProcessExitError } from './errors.js';
 export { extractCodeChanges } from './utils.js';
 

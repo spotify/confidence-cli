@@ -1,6 +1,6 @@
 export type JsonObject = Record<string, unknown>;
 
-export type IdeId = 'claude' | 'cursor' | 'codex';
+export type IdeId = 'claude' | 'cursor' | 'codex' | 'grok';
 
 export type OnboardingGoal = 'feature-flags' | 'session-recordings' | 'event-tracking';
 

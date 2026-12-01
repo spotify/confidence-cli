@@ -3,28 +3,42 @@ import { join } from 'node:path';
 import { CLAUDE_SCRIPT } from './claude.js';
 import { CURSOR_SCRIPT } from './cursor.js';
 import { CODEX_SCRIPT } from './codex.js';
+import { GROK_SCRIPT } from './grok.js';
 import { writeMockBinary, writeMockOpenStub } from './fs.js';
 
 export { CHAT_PROMPT_FILE, ONBOARDING_INVOCATION_FILE } from './files.js';
 
+const MOCK_SCRIPTS = {
+  claude: CLAUDE_SCRIPT,
+  cursor: CURSOR_SCRIPT,
+  codex: CODEX_SCRIPT,
+  grok: GROK_SCRIPT,
+} as const;
+
+export type MockIdeCommand = keyof typeof MOCK_SCRIPTS;
+
+const MOCK_IDE_COMMANDS = Object.keys(MOCK_SCRIPTS) as MockIdeCommand[];
+
 /**
  * Creates a directory of executable mock IDE binaries (`claude`, `cursor`,
- * `codex`, `open`) that the wizard will find on `PATH` during e2e tests.
+ * `codex`, `grok`, `open`) that the wizard will find on `PATH` during e2e tests.
  *
  * Each binary is a self-contained Node.js script that simulates the real
  * CLI's interface just enough for the wizard's plugin installation and
  * onboarding flows to complete.
  *
  * @param dir - Parent directory in which to create the `bin/` subdirectory.
+ * @param commands - The IDE commands to mock. @defaultValue all of them
  * @returns The absolute path to the created `bin/` directory.
  */
-export function createMockBinDir(dir: string): string {
+export function createMockBinDir(
+  dir: string,
+  commands: readonly MockIdeCommand[] = MOCK_IDE_COMMANDS,
+): string {
   const binDir = join(dir, 'bin');
   mkdirSync(binDir, { recursive: true });
 
-  writeMockBinary(binDir, 'claude', CLAUDE_SCRIPT);
-  writeMockBinary(binDir, 'cursor', CURSOR_SCRIPT);
-  writeMockBinary(binDir, 'codex', CODEX_SCRIPT);
+  for (const command of commands) writeMockBinary(binDir, command, MOCK_SCRIPTS[command]);
 
   writeMockOpenStub(binDir);
 

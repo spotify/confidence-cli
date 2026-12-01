@@ -1,0 +1,8 @@
+{"type":"system","subtype":"init","apiKeySource":"login","cwd":"/project","session_id":"s","model":"grok-4.7","permissionMode":"dontAsk"}
+{"type":"user","message":{"role":"user","content":[{"type":"text","text":"Print the line 'STATUS: checking' then reply with exactly: pong"}]},"session_id":"s"}
+{"type":"thinking","subtype":"delta","text":"The user","session_id":"s","timestamp_ms":1}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"STATUS: checking\nI'll reply now."}]},"session_id":"s","timestamp_ms":2}
+{"type":"tool_call","subtype":"started","call_id":"c","tool_call":{"function":{"name":"run_terminal_command","arguments":"{\"command\":\"echo hi\"}"},"startedAtMs":"2"},"session_id":"s","timestamp_ms":2}
+{"type":"tool_call","subtype":"completed","call_id":"c","tool_call":{"function":{"name":"run_terminal_command","arguments":"{\"command\":\"echo hi\"}","result":{"success":{"type":"Bash","output":[104,105,10],"output_for_prompt":"exit: 0\nhi"}}}},"session_id":"s","timestamp_ms":3}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"pong"}]},"session_id":"s"}
+{"type":"result","subtype":"success","duration_ms":6238,"is_error":false,"result":"STATUS: checking\nI'll reply now.pong","session_id":"s","usage":{"inputTokens":1,"outputTokens":1}}

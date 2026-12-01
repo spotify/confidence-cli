@@ -41,10 +41,17 @@ export type IdeIntegration = {
   name: string;
   /** The IDE's command-line tool, used to launch onboarding and chat. */
   cliCommand: string;
-  /** Whether `cliCommand` is on PATH, so the agent can be launched. */
+  /** Whether `cliCommand` is on PATH, so the agent can be launched. Derived by the registry. */
   isCliInstalled: () => boolean;
+  /** How pickers name it; a superseded IDE points at its successor. Derived by the registry. */
+  label: string;
   /** How to install `cliCommand`, shown when it is missing. */
   cliInstallHint: string;
+  /**
+   * The IDE this one was renamed to. A superseded IDE is only offered to people still
+   * using it, so new users are steered to its successor.
+   */
+  supersededBy?: IdeId;
   /** Onboarding runs the agent outside a project sandbox, with access to the whole file system. */
   onboardingNeedsFullFsAccess: boolean;
   mcpToolName: (server: string, tool: string) => string;
@@ -70,3 +77,6 @@ export type IdeIntegration = {
   runOnboarding: (opts: OnboardingOpts, callbacks: OnboardingCallbacks) => ChildProcess | null;
   launchChat: (opts: ChatOpts) => void;
 };
+
+/** What an IDE subdir defines; the registry derives the rest. */
+export type IdeDefinition = Omit<IdeIntegration, 'isCliInstalled' | 'label'>;

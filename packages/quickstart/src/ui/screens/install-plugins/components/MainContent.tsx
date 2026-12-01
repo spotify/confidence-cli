@@ -4,25 +4,24 @@ import type { IdeId } from '@spotify-confidence/shared-kernel';
 import {
   conjoin,
   getIntegration,
-  getIntegrations,
+  type IdeIntegration,
   PLUGIN_REPO_URL,
 } from '@spotify-confidence/core';
 import { Colors, Icons } from '../../../styles.js';
 import type { PluginPhase } from '../usePluginInstall.js';
 
-const FULL_FS_ACCESS_IDES = conjoin(
-  getIntegrations()
-    .filter((i) => i.onboardingNeedsFullFsAccess)
-    .map((i) => i.name),
-);
+function fullFsAccessIdes(offered: IdeIntegration[]) {
+  return conjoin(offered.filter((i) => i.onboardingNeedsFullFsAccess).map((i) => i.name));
+}
 
 type MainContentProps = {
   phase: PluginPhase;
   detected: IdeId[];
   error: string | null;
+  offered: IdeIntegration[];
 };
 
-export function MainContent({ phase, detected, error }: MainContentProps) {
+export function MainContent({ phase, detected, error, offered }: MainContentProps) {
   return (
     <Box flexDirection="column">
       <Box marginBottom={1}>
@@ -40,7 +39,8 @@ export function MainContent({ phase, detected, error }: MainContentProps) {
       {phase === 'choose-ide' && (
         <Box marginBottom={1}>
           <Text color={Colors.warning}>
-            {Icons.diamond} {FULL_FS_ACCESS_IDES} require full file system access to run onboarding.
+            {Icons.diamond} {fullFsAccessIdes(offered)} require full file system access to run
+            onboarding.
           </Text>
         </Box>
       )}

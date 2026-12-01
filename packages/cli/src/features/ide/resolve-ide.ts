@@ -3,14 +3,11 @@ import type { IdeId } from '@spotify-confidence/shared-kernel';
 import {
   readSavedIde,
   setConfigValue,
-  getIntegrations,
+  getIdeIds,
+  getOfferedIntegrations,
   isIdeId,
   isInteractive,
 } from '@spotify-confidence/core';
-
-function ideIds(): IdeId[] {
-  return getIntegrations().map((i) => i.id);
-}
 
 export async function resolveIde(explicit?: string): Promise<IdeId> {
   if (explicit) return validateIdeId(explicit);
@@ -20,19 +17,21 @@ export async function resolveIde(explicit?: string): Promise<IdeId> {
 
 function validateIdeId(value: string): IdeId {
   if (!isIdeId(value)) {
-    throw new Error(`Unsupported IDE "${value}". Valid options: ${ideIds().join(', ')}`);
+    throw new Error(`Unsupported IDE "${value}". Valid options: ${getIdeIds().join(', ')}`);
   }
   return value;
 }
 
 async function promptForIde(): Promise<IdeId> {
   if (!isInteractive()) {
-    throw new Error(`No IDE configured. Pass --ide (${ideIds().join(', ')}) or run interactively.`);
+    throw new Error(
+      `No IDE configured. Pass --ide (${getIdeIds().join(', ')}) or run interactively.`,
+    );
   }
 
   const chosen = await select({
     message: 'Which AI coding agent are you using?',
-    choices: getIntegrations().map((i) => ({ name: i.name, value: i.id })),
+    choices: getOfferedIntegrations().map((i) => ({ name: i.label, value: i.id })),
   });
 
   setConfigValue('ide', chosen);

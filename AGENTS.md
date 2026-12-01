@@ -39,7 +39,7 @@ shared-kernel (shared leaf)
 - **`utils/`** — Generic utilities (prompt-utils, semver)
 - **`constants.ts`** — Confidence URLs + env-derived values
 - **`frameworks/`** — Framework detection (react, nextjs, node, go, java, kotlin, python, swift)
-- **`integrations/`** — IDE integration strategies (claude, cursor, codex) + MCP, skills, chat
+- **`integrations/`** — IDE integration strategies (claude, cursor, codex, grok) + MCP, skills, chat
 - **`providers/`** — Provider detection (Statsig, Eppo, PostHog, Optimizely) + dependency scanners
 
 ### packages/quickstart/ structure
@@ -64,7 +64,7 @@ shared-kernel (shared leaf)
 - **Reactive state**: `WizardStore` uses nanostores atoms. Screens subscribe via `useSyncExternalStore`.
 - **Screen navigation**: `WizardRouter` uses a state-machine transition map (`ui/lib/screen-transitions.ts`) with a history stack for back navigation. Screens navigate via the type-safe `useNavigation(ScreenId.X)` hook, calling `nav.to('event')` or `nav.back()`. Adding a branch is one new edge in the transition map.
 - **Screen slices**: Every screen is a subdirectory under `src/ui/screens/` containing the component, a barrel `index.ts`, and collocated `log-messages.ts` + `telemetry-events.ts` + `actions.ts`. Slices with side-effect hooks also contain their hooks. Shared log/telemetry factories stay in `ui/lib/`. Slices that compute initial state at mount time have a collocated `useInitial*` hook. To add a screen: create subdir in `screens/`, add component + barrel + slice files, add `ScreenId` enum value, register in `screen-registry.tsx`, add transitions in `ui/lib/screen-transitions.ts`.
-- **IDE strategy pattern**: Each IDE (Claude Code, Cursor, Codex) is a self-contained `IdeIntegration` object under `packages/core/src/integrations/`. Adding a new IDE means creating one subdir and adding it to the registry.
+- **IDE strategy pattern**: Each IDE (Claude Code, Cursor, Codex, Grok Build) is a self-contained `IdeIntegration` object under `packages/core/src/integrations/`. Adding a new IDE means creating one subdir and adding it to the registry.
 - **No product knowledge in TUI**: The TUI is a generic wizard shell. Confidence-specific domain logic belongs in the Claude Code Skill and MCP tools, not in the UI layer.
 
 ## Development
