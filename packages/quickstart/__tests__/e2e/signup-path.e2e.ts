@@ -6,7 +6,7 @@ import {
 } from '@spotify-confidence/testing/e2e';
 
 describe('signup flow', () => {
-  it('creates a new account from the Authenticate screen and continues the wizard', async () => {
+  it('signs up, creates a workspace, and continues the wizard', async () => {
     using session = createSession();
     await navigatePastWelcome(session);
     await navigatePastGoalSelection(session);
@@ -19,7 +19,21 @@ describe('signup flow', () => {
     await session.waitForText('Waiting for browser sign-up');
 
     await simulateAuthCallback();
-    await session.waitForText('Account created');
+    await session.waitForText('Signed up');
+
+    // CreateWorkspace — accept the suggested name, then fill in the rest
+    await session.waitForText('Workspace name');
+    await session.press('Enter');
+    await session.waitForText('Display name');
+    await session.write('Acme');
+    await session.press('Enter');
+    await session.waitForText('Where should your data be stored?');
+    await session.press('Enter');
+    await session.waitForText('How should your team log in?');
+    await session.press('Enter');
+    await session.waitForText('Signing in to your new workspace');
+    await simulateAuthCallback();
+    await session.waitForText('Workspace Acme (e2e) is ready');
 
     // InstallPlugins
     await session.waitForText('Select agent to set up');

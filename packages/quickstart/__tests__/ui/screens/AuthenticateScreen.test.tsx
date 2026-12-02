@@ -122,7 +122,7 @@ describe('AuthenticateScreen', () => {
       });
     });
 
-    it('keeps the sign-up step label on the following screen', async () => {
+    it('continues to workspace creation and keeps the sign-up step label', async () => {
       // Arrange
       using _auth = prepareAuthTokens('none');
       using project = createProjectDir();
@@ -141,7 +141,7 @@ describe('AuthenticateScreen', () => {
 
       // Assert
       await waitFor(() => {
-        expect(sut.lastFrame()).toContain('Select agent to set up');
+        expect(sut.lastFrame()).toContain('Create your workspace');
         expect(sut.lastFrame()).toContain('Create Confidence account');
         expect(sut.lastFrame()).not.toContain('Log in to Confidence');
       });
@@ -184,7 +184,7 @@ describe('AuthenticateScreen', () => {
       });
     });
 
-    it('shows account-created state after sign-up', async () => {
+    it('shows the signed-up state after sign-up', async () => {
       using _auth = prepareAuthTokens('none');
       using sut = renderScreen(<AuthenticateScreen />, testOpts);
       await waitFor(() => {
@@ -195,7 +195,7 @@ describe('AuthenticateScreen', () => {
       sut.stdin.write(ENTER);
 
       await waitFor(() => {
-        expect(sut.lastFrame()).toContain('Account created. Authenticated as test@example.com');
+        expect(sut.lastFrame()).toContain('Signed up. Next, set up your workspace.');
       });
     });
 

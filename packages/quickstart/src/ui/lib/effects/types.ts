@@ -1,10 +1,12 @@
 import type {
   CheckResult,
+  CreateAccountResult,
   McpConnectOpts,
   McpPreference,
   McpServerName,
   McpServerStatus,
   McpStatusMap,
+  NewAccount,
 } from '@spotify-confidence/core';
 import type {
   AuthMode,
@@ -51,6 +53,12 @@ export type WizardEffects = {
     loadExisting: () => AuthState | null;
     login: (mode: AuthMode, signal: AbortSignal) => Promise<AuthState>;
     refresh: () => Promise<AuthState>;
+    email: (token: string) => Promise<string | undefined>;
+    loginToWorkspace: (loginId: string, signal: AbortSignal) => Promise<AuthState>;
+  };
+  accounts: {
+    isLoginIdAvailable: (loginId: string) => Promise<boolean>;
+    create: (token: string, account: NewAccount) => Promise<CreateAccountResult>;
   };
   plugins: {
     detect: (projectDir: string) => Promise<IdeId[]>;

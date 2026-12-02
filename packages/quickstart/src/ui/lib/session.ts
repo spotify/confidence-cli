@@ -56,6 +56,7 @@ export enum ScreenId {
   SystemCheck = 'system-check',
   InstallPlugins = 'install-plugins',
   Authenticate = 'authenticate',
+  CreateWorkspace = 'create-workspace',
   ConnectTools = 'connect-tools',
   SelectGoal = 'select-goal',
   OnboardProject = 'onboard-project',

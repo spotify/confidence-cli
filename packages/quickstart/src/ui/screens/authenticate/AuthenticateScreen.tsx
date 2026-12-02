@@ -35,6 +35,7 @@ export function AuthenticateScreen() {
     screen: ScreenId.Authenticate,
     when: phase === 'authenticated',
     delay: 2000,
+    event: isSignup ? 'createWorkspace' : 'next',
     onAdvance() {
       const auth = $session.get().authState;
       log(authCompleted(workspace, auth.region));
@@ -90,8 +91,9 @@ export function AuthenticateScreen() {
           <Box gap={1}>
             <Text color={Colors.success}>{Icons.check}</Text>
             <Text>
-              {isSignup ? 'Account created. Authenticated' : 'Authenticated'}
-              {workspace ? ` as ${workspace}` : ''}
+              {isSignup
+                ? 'Signed up. Next, set up your workspace.'
+                : `Authenticated${workspace ? ` as ${workspace}` : ''}`}
             </Text>
           </Box>
           <Box marginTop={1}>

@@ -23,6 +23,7 @@ const CHECKS: CheckResult[] = [
 ];
 
 const LOGIN_DELAY_MS = 2000;
+const CREATE_ACCOUNT_DELAY_MS = 1500;
 const PLUGIN_INSTALL_DELAY_MS = 1000;
 const MCP_CONNECT_DELAY_MS = 1000;
 const ONBOARDING_STEP_MS = 3000;
@@ -97,6 +98,24 @@ export const dryRunEffects: WizardEffects = {
       return DEMO_AUTH;
     },
     refresh: () => Promise.resolve(DEMO_AUTH),
+    email: () => Promise.resolve('demo@example.com'),
+    async loginToWorkspace(loginId, signal) {
+      try {
+        await sleep(LOGIN_DELAY_MS, undefined, { signal });
+      } catch {
+        throw new AuthCancelledError();
+      }
+      return { ...DEMO_AUTH, workspace: loginId };
+    },
+  },
+
+  accounts: {
+    isLoginIdAvailable: () => Promise.resolve(true),
+    async create(_token, account) {
+      await sleep(CREATE_ACCOUNT_DELAY_MS);
+      const { loginId, displayName } = account;
+      return { ok: true, account: { name: `accounts/${loginId}`, loginId, displayName } };
+    },
   },
 
   plugins: {
