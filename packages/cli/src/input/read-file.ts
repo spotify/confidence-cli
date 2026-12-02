@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { JsonObject } from '@spotify-confidence/shared-kernel';
 
-function readJsonFile<T>(filePath: string): T {
+export function readJsonFile<T>(filePath: string): T {
   let content: string;
   try {
     content = readFileSync(filePath, 'utf-8');
