@@ -1,4 +1,5 @@
 export * from './api/index.js';
+export * from './accounts/index.js';
 export * from './auth/index.js';
 export * from './mcp/index.js';
 export * from './telemetry/index.js';

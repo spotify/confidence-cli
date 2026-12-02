@@ -27,16 +27,9 @@ export type AuthResult = {
   workspace?: string;
 };
 
-function persistTokens(data: TokenResponse, clientId: string, profile?: string): void {
-  writeCredentials(
-    {
-      accessToken: data.access_token,
-      refreshToken: data.refresh_token,
-      organization: extractOrganization(data.access_token),
-      clientId,
-    },
-    profile,
-  );
+function persistTokens(accessToken: string, refreshToken?: string, profile?: string): void {
+  const organization = extractOrganization(accessToken);
+  writeCredentials({ accessToken, refreshToken, organization }, profile);
 }
 
 function toAuthResult(data: TokenResponse): AuthResult {
@@ -60,20 +53,28 @@ export async function refreshAccessToken(profile?: string): Promise<AuthResult> 
     throw new Error('No refresh token available', { cause: SESSION_EXPIRED_ERR });
   }
 
-  const clientId = creds.clientId ?? AUTH_CLIENT_ID_LOGIN;
-  const data = await refreshTokens({ clientId, refreshToken: creds.refreshToken });
-  persistTokens(data, clientId, profile);
+  const data = await refreshTokens({
+    clientId: AUTH_CLIENT_ID_LOGIN,
+    refreshToken: creds.refreshToken,
+  });
+  persistTokens(data.access_token, data.refresh_token, profile);
   return toAuthResult(data);
 }
 
+/** Runs the browser OAuth flow. Only login tokens are persisted. */
 export function authenticate(opts: {
   mode: AuthMode;
   signal?: AbortSignal;
   profile?: string;
+  /** Login only: the workspace to sign in to, instead of the remembered one. */
+  organization?: string;
   onUrl?: (url: string) => void;
 }): Promise<AuthResult> {
-  const clientId = opts.mode === 'signup' ? AUTH_CLIENT_ID_SIGNUP : AUTH_CLIENT_ID_LOGIN;
-  const organization = opts.mode === 'login' ? resolveOrganization(opts.profile) : undefined;
+  const signup = opts.mode === 'signup';
+  const clientId = signup ? AUTH_CLIENT_ID_SIGNUP : AUTH_CLIENT_ID_LOGIN;
+  const organization = signup
+    ? undefined
+    : (opts.organization ?? resolveOrganization(opts.profile));
   const { verifier, challenge } = generatePKCE();
   const redirectUri = `http://localhost:${AUTH_CALLBACK_PORT}/callback`;
   const signal = opts.signal ?? AbortSignal.timeout(AUTH_TIMEOUT_MS);
@@ -116,7 +117,7 @@ export function authenticate(opts: {
 
       try {
         const data = await exchangeCode({ code, clientId, verifier, redirectUri });
-        persistTokens(data, clientId, opts.profile);
+        if (!signup) persistTokens(data.access_token, data.refresh_token, opts.profile);
         const result = toAuthResult(data);
 
         res.writeHead(200, { 'Content-Type': 'text/html' });
@@ -132,7 +133,7 @@ export function authenticate(opts: {
     });
 
     server.listen(AUTH_CALLBACK_PORT, () => {
-      const authUrl = buildAuthUrl({ clientId, challenge, redirectUri, organization });
+      const authUrl = buildAuthUrl({ clientId, challenge, redirectUri, organization, signup });
       opts.onUrl?.(authUrl);
       openBrowser(authUrl);
     });

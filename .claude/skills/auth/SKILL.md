@@ -52,26 +52,23 @@ The auth flow is implemented in `packages/core/src/auth/authenticate.ts` using N
 
 Tokens are stored in the Confidence config directory (`$CONFIDENCE_CONFIG_DIR` or `~/.config/confidence/`):
 
-| File               | Content                                                  |
-| ------------------ | -------------------------------------------------------- |
-| `credentials.json` | JWT access token, refresh token, organization, client ID |
+| File               | Content                                       |
+| ------------------ | --------------------------------------------- |
+| `credentials.json` | JWT access token, refresh token, organization |
 
-The `CONFIDENCE_TOKEN` env var overrides persisted tokens when present.
-
-## Token Refresh
-
-Refresh tokens are bound to the Auth0 client that issued them, so `refreshAccessToken()` must use the same client. The issuing client is persisted as `clientId` in `credentials.json` on every token write (login, signup and refresh). Credentials written before this field existed have no `clientId`; refresh falls back to the login client and persists it, upgrading the file in place.
+The `CONFIDENCE_TOKEN` env var overrides persisted tokens when present. Only login tokens are persisted.
 
 ## Sign-up
 
-Signup uses the signup client ID and never passes a remembered organization.
+Mirrors the `onboard-confidence` skill in `spotify/confidence-ai-plugins`:
 
-- **CLI:** `confidence signup` runs the browser flow in signup mode. If credentials already exist it asks before replacing them; without a TTY it fails unless `--force` is passed. `--dry-run` prints the planned action without opening a browser. Only saved credentials count as "already signed in"; if `CONFIDENCE_TOKEN` is set, signup still runs but warns that the env var keeps overriding the new credentials.
-- **Wizard:** the Authenticate screen offers "Create a new Confidence account" next to log in (log in stays the default). The chosen flow is stored as `authState.mode` in the wizard session, so the screen copy and the task-list label ("Create Confidence account") stay consistent across later screens. Cancelling, retrying or a failed refresh resets it to `idle`.
-- **Telemetry:**
-  - CLI: `confidence signup` emits `signup.result` with `completed`, `failed` (browser flow error or timeout, or credentials replacement refused without a TTY) or `aborted` (user declined replacing credentials, or Ctrl+C during the browser wait; exits with 130). Dry runs emit nothing.
-  - Wizard: login keeps the original `authenticate.browser` / `authenticate.result` steps so existing dashboards are unaffected; signup emits separate `authenticate.signup.browser` / `authenticate.signup.result` steps. Cancelling the browser wait (Esc) emits `aborted` on the matching result step.
-  - Events carry only a random per-run `session_id`; there is no user or organization ID, so telemetry can't be joined to accounts.
+1. **Browser sign-up** with the signup client (`screen_hint=signup`, `prompt=login`, no organization). The token has no `org_id` and can't be refreshed into one, so it's never persisted.
+2. **Create the workspace** via the onboarding API (`core/src/accounts/`): name availability check, then `POST /v1/accounts`. Failures map to typed reasons; 5xx/timeouts are retried.
+3. **Log in** with the login client and `organization=<loginId>`. Auth0 completes silently from the step-1 session; this token is persisted.
+
+- **CLI:** `confidence signup` runs all three steps, prompting for workspace details in a terminal (flags skip prompts and are required without one). It re-asks a taken name or rejected admin email, and waits for email verification.
+- **Wizard:** Authenticate runs step 1, then the `CreateWorkspace` screen runs steps 2–3 (field by field, same re-asks). It isn't in the task list; the sign-up step stays active until it finishes. The chosen flow is stored as `authState.mode`.
+- **Telemetry:** CLI emits `signup.result` (`completed` / `failed` / `aborted`). The wizard keeps login's `authenticate.*` steps and adds `authenticate.signup.*` and `create-workspace.*`; Esc on the browser wait emits `aborted`. Events carry no user or org ID.
 
 ## Remembered Workspace
 

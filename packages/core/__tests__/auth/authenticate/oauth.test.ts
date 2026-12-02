@@ -1,16 +1,9 @@
 import { execFile } from 'node:child_process';
-import { http, HttpResponse, passthrough } from 'msw';
+import { http, passthrough } from 'msw';
 import { server, tokenResponse } from '@spotify-confidence/testing';
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import {
-  AUTH_CALLBACK_PORT,
-  AUTH_HOST,
-  AUTH_TOKEN_PATH,
-  type AuthMode,
-  JWT_CLAIMS,
-} from '@spotify-confidence/shared-kernel';
-import { authenticate, refreshAccessToken } from '@auth/authenticate/index.js';
-import { AUTH_CLIENT_ID_LOGIN, AUTH_CLIENT_ID_SIGNUP } from '@auth/authenticate/constants.js';
+import { AUTH_CALLBACK_PORT, type AuthMode, JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
+import { authenticate } from '@auth/authenticate/index.js';
 import { readCredentials } from '@auth/credentials/index.js';
 
 vi.mock('node:child_process', async (importOriginal) => {
@@ -138,51 +131,42 @@ describe('authenticate', () => {
   });
 });
 
-describe('refreshAccessToken', () => {
-  function recordTokenRequests(): URLSearchParams[] {
-    const requests: URLSearchParams[] = [];
-    server.use(
-      http.post(`https://${AUTH_HOST}${AUTH_TOKEN_PATH}`, async ({ request }) => {
-        requests.push(new URLSearchParams(await request.text()));
-        return HttpResponse.json({
-          access_token: buildTestJwt({ org_id: 'org_123' }),
-          refresh_token: 'test-refresh-token',
-          token_type: 'Bearer',
-          expires_in: 86400,
-        });
-      }),
-    );
-    return requests;
-  }
-
-  it.each([
-    ['signup', AUTH_CLIENT_ID_SIGNUP],
-    ['login', AUTH_CLIENT_ID_LOGIN],
-  ] as const)('refreshes %s sessions with the client that issued them', async (mode, clientId) => {
-    // Arrange
+describe('signup', () => {
+  it('opens the sign-up form instead of the login form', async () => {
     using _auth = prepareAuthTokens('none');
-    const requests = recordTokenRequests();
-    await completeAuth(mode);
+    useTokenHandler({});
 
-    // Act
-    await refreshAccessToken();
+    const authUrl = new URL(await completeAuth('signup'));
 
-    // Assert
-    expect(readCredentials()?.clientId).toBe(clientId);
-    expect(requests.at(-1)?.get('grant_type')).toBe('refresh_token');
-    expect(requests.at(-1)?.get('client_id')).toBe(clientId);
+    expect(authUrl.searchParams.get('screen_hint')).toBe('signup');
+    expect(authUrl.searchParams.get('prompt')).toBe('login');
   });
 
-  it('falls back to the login client for credentials without a stored client', async () => {
+  it('does not save the org-less signup token', async () => {
+    using _auth = prepareAuthTokens('none');
+    useTokenHandler({});
+
+    await completeAuth('signup');
+
+    expect(readCredentials()).toBeNull();
+  });
+});
+
+describe('login into a given workspace', () => {
+  it('passes the requested organization and saves the token', async () => {
     // Arrange
-    using _auth = prepareAuthTokens('with-refresh');
-    const requests = recordTokenRequests();
+    using _auth = prepareAuthTokens('none');
+    useTokenHandler({ org_id: 'org_new' });
 
     // Act
-    await refreshAccessToken();
+    const result = authenticate({ mode: 'login', organization: 'new-workspace' });
+    const authUrl = new URL(await waitForOpenedUrl());
+    await hitCallback('?code=test-code');
+    await result;
 
     // Assert
-    expect(requests.at(-1)?.get('client_id')).toBe(AUTH_CLIENT_ID_LOGIN);
-    expect(readCredentials()?.clientId).toBe(AUTH_CLIENT_ID_LOGIN);
+    expect(authUrl.searchParams.get('organization')).toBe('new-workspace');
+    expect(authUrl.searchParams.has('screen_hint')).toBe(false);
+    expect(readCredentials()?.organization).toBe('org_new');
   });
 });

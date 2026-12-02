@@ -64,6 +64,7 @@ export function buildAuthUrl(opts: {
   challenge: string;
   redirectUri: string;
   organization?: string;
+  signup?: boolean;
 }): string {
   const params = new URLSearchParams({
     response_type: 'code',
@@ -76,6 +77,10 @@ export function buildAuthUrl(opts: {
   });
   if (opts.organization) {
     params.set('organization', opts.organization);
+  }
+  if (opts.signup) {
+    params.set('screen_hint', 'signup');
+    params.set('prompt', 'login');
   }
   return `${authBaseUrl()}/authorize?${params.toString()}`;
 }
