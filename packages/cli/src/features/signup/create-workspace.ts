@@ -47,6 +47,7 @@ export function describeFailure(failure: Failure): string {
 async function retryAfterVerification(
   token: string,
   account: NewAccount,
+  signal: AbortSignal,
 ): Promise<CreateAccountResult> {
   const verified = await confirm({
     message: "Have you verified your email? We'll try again.",
@@ -54,11 +55,12 @@ async function retryAfterVerification(
   });
   if (!verified) return { ok: false, reason: 'email-not-verified', message: 'Not verified' };
 
-  let result = await createAccount(token, account);
+  let result = await createAccount(token, account, signal);
   for (let attempt = 1; attempt < VERIFY_ATTEMPTS; attempt++) {
     if (result.ok || result.reason !== 'email-not-verified') return result;
     await sleep(VERIFY_DELAY_MS);
-    result = await createAccount(token, account);
+    signal.throwIfAborted();
+    result = await createAccount(token, account, signal);
   }
   return result;
 }
@@ -72,12 +74,13 @@ export async function createWorkspace(opts: {
   account: NewAccount;
   email: string | undefined;
   interactive: boolean;
+  signal: AbortSignal;
 }): Promise<{ ok: true; account: CreatedAccount } | Failure> {
-  const { token, email, interactive } = opts;
+  const { token, email, interactive, signal } = opts;
   let account = opts.account;
 
   message('\nCreating your workspace...');
-  let result = await createAccount(token, account);
+  let result = await createAccount(token, account, signal);
   while (!result.ok && interactive) {
     if (result.reason === 'name-taken') {
       warn(describeFailure(result));
@@ -87,14 +90,14 @@ export async function createWorkspace(opts: {
       account = { ...account, adminEmail: await askAdminEmail(undefined) };
     } else if (result.reason === 'email-not-verified') {
       message(describeFailure(result));
-      const retried = await retryAfterVerification(token, account);
+      const retried = await retryAfterVerification(token, account, signal);
       if (!retried.ok && retried.reason === 'email-not-verified') return retried;
       result = retried;
       continue;
     } else {
       return result;
     }
-    result = await createAccount(token, account);
+    result = await createAccount(token, account, signal);
   }
   return result;
 }

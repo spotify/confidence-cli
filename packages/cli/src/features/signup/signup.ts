@@ -84,7 +84,8 @@ async function signup(opts: {
     signal: browserSignal(interrupt),
     onUrl: (url) => message(`If the browser did not open, visit:\n${url}`),
   });
-  const email = await fetchUserEmail(signupAuth.accessToken);
+  const email = await fetchUserEmail(signupAuth.accessToken, interrupt);
+  interrupt.throwIfAborted();
 
   const details = await collectWorkspaceDetails({ flags, email, interactive });
   const created = await createWorkspace({
@@ -92,6 +93,7 @@ async function signup(opts: {
     account: details,
     email,
     interactive,
+    signal: interrupt,
   });
   if (!created.ok) throw new Error(describeFailure(created));
 
@@ -101,6 +103,11 @@ async function signup(opts: {
     profile,
     organization: created.account.loginId,
     signal: browserSignal(interrupt),
+  }).catch((err: unknown) => {
+    warn(
+      `Workspace ${created.account.loginId} was created. Run \`confidence login\` to log in to it.`,
+    );
+    throw err;
   });
 
   getTelemetry().updateRegion(result.region);
@@ -110,7 +117,7 @@ async function signup(opts: {
       '',
       `Workspace ${created.account.displayName} (${created.account.loginId}) is ready.`,
       `Region: ${result.region}`,
-      `Signed in as ${result.workspace ?? email ?? 'unknown'}`,
+      `Logged in as ${result.workspace ?? email ?? 'unknown'}`,
       `Open it at ${CONFIDENCE_SITE_URL}`,
     ].join('\n'),
   );
@@ -130,10 +137,10 @@ async function confirmReplacingCredentials(
 
   const who = safeWorkspace(existing) ?? 'an existing account';
   if (!interactive) {
-    throw new Error(`Already signed in as ${who}. Use --force to replace these credentials.`);
+    throw new Error(`Already logged in as ${who}. Use --force to replace these credentials.`);
   }
   const confirmed = await confirm({
-    message: `Already signed in as ${who}. Create a new account and replace these credentials?`,
+    message: `Already logged in as ${who}. Create a new account and replace these credentials?`,
     default: false,
   });
   if (!confirmed) throw new SignupAborted();

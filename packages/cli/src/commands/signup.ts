@@ -16,7 +16,7 @@ export const signupCommand = {
       .option('region', {
         type: 'string',
         choices: REGIONS,
-        describe: 'Where data is stored; cannot be changed later',
+        describe: "Where data is stored; can't be changed later",
       })
       .option('login-method', {
         type: 'string',

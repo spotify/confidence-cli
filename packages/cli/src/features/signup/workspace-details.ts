@@ -66,7 +66,7 @@ function fromFlags(flags: WorkspaceFlags, email: string | undefined): NewAccount
     );
   }
   const adminEmail = flags.adminEmail ?? email;
-  if (!adminEmail) throw new Error('Could not read your email. Pass --admin-email.');
+  if (!adminEmail) throw new Error("Couldn't read your email. Pass --admin-email.");
   return {
     loginId,
     displayName,
@@ -123,7 +123,7 @@ export async function collectWorkspaceDetails(opts: {
   const region =
     flags.region ??
     (await select<Region>({
-      message: 'Where should your data be stored? This cannot be changed later.',
+      message: "Where should your data be stored? This can't be changed later.",
       choices: REGIONS.map((value) => ({
         value,
         name: value === 'EU' ? 'EU (Europe)' : 'US (United States)',

@@ -3,11 +3,13 @@ import { join } from 'node:path';
 import {
   accountCreated,
   captureAccountCreation,
+  http,
   loginIdAvailability,
   server,
   userinfoResponse,
 } from '@spotify-confidence/testing';
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
+import { ONBOARDING_BASE_URL } from '@spotify-confidence/shared-kernel';
 import { AuthCancelledError, getConfigDir, type AuthResult } from '@spotify-confidence/core';
 import { captureOutput } from '../helpers/capture.js';
 import { runCli as run } from '../helpers/run-command.js';
@@ -197,6 +199,24 @@ describe('signup without a terminal', () => {
 
     expect(output.stderr).toContain('Sign-up failed: access_denied');
     expect(trackedActions()).toEqual(['failed']);
+  });
+
+  it('says the workspace exists when signing in to it fails', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
+    onboardingApi(accountCreated('acme'));
+    mockAuthenticate.mockImplementation(async ({ mode }) => {
+      if (mode === 'signup') return SIGNUP_AUTH;
+      throw new Error('login_required');
+    });
+
+    // Act
+    await run(['signup', ...workspaceFlags()]);
+
+    // Assert
+    expect(output.stderr).toContain('Workspace acme was created. Run `confidence login`');
+    expect(output.stderr).toContain('Sign-up failed: login_required');
   });
 
   it('refuses to replace saved credentials unless --force is set', async () => {
@@ -425,5 +445,28 @@ describe('signup in a terminal', () => {
     expect(output.stdout).toContain('Sign-up cancelled.');
     expect(process.exitCode).toBe(130);
     expect(process.listenerCount('SIGINT')).toBe(sigintListeners);
+  });
+
+  it('treats Ctrl+C while creating the workspace as cancelling', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
+    server.use(
+      loginIdAvailability(),
+      userinfoResponse('jane@acme.com'),
+      http.post(`${ONBOARDING_BASE_URL}/v1/accounts`, () => {
+        process.emit('SIGINT');
+        return new Promise<never>(() => {});
+      }),
+    );
+    browserSucceeds();
+
+    // Act
+    await run(['signup', ...workspaceFlags()]);
+
+    // Assert
+    expect(output.stdout).toContain('Sign-up cancelled.');
+    expect(process.exitCode).toBe(130);
+    expect(mockAuthenticate).toHaveBeenCalledTimes(1);
   });
 });
