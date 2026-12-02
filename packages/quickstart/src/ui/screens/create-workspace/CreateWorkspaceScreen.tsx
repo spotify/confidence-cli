@@ -62,7 +62,7 @@ export function CreateWorkspaceScreen() {
 
       {phase === 'loading' && <Spinner label="Loading your sign-up details..." />}
       {phase === 'creating' && <Spinner label="Creating your workspace..." />}
-      {phase === 'connecting' && <Spinner label="Signing in to your new workspace..." />}
+      {phase === 'connecting' && <Spinner label="Logging in to your new workspace..." />}
 
       {phase === 'ready' && (
         <Box flexDirection="column">
@@ -154,9 +154,17 @@ export function CreateWorkspaceScreen() {
             onSelect={(value) => (value === 'retry' ? flow.retry() : onQuit())}
           />
         );
+      case 'connecting':
+        return (
+          <PromptPanel
+            key={phase}
+            mode="info"
+            status="Finishing login in your browser..."
+            onCancel={flow.cancelConnect}
+          />
+        );
       case 'loading':
       case 'creating':
-      case 'connecting':
       case 'ready':
         return null;
       default: {

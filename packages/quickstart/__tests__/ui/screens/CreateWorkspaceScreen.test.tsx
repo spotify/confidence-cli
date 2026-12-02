@@ -5,7 +5,14 @@ import {
   server,
   userinfoResponse,
 } from '@spotify-confidence/testing';
-import { act, renderApp, createProjectDir, ENTER, waitFor } from '../testing-framework/index.js';
+import {
+  act,
+  renderApp,
+  createProjectDir,
+  ENTER,
+  ESCAPE,
+  waitFor,
+} from '../testing-framework/index.js';
 import { ScreenId } from '@ui/lib/session.js';
 
 // Mocking `authenticate` because it opens
@@ -204,5 +211,32 @@ describe('CreateWorkspaceScreen', () => {
       expect(sut.lastFrame()).toContain('The workspace details were rejected: Bad display name');
       expect(sut.lastFrame()).toContain('Try again');
     });
+  });
+
+  it('lets the user cancel signing in and try again without re-creating', async () => {
+    // Arrange
+    const capture = onboardingApi(accountCreated('jane'));
+    const { authenticate, AuthCancelledError } = await import('@spotify-confidence/core');
+    vi.mocked(authenticate).mockImplementationOnce(
+      ({ signal }) =>
+        new Promise((_, reject) =>
+          signal?.addEventListener('abort', () => reject(new AuthCancelledError())),
+        ),
+    );
+    using sut = renderWorkspaceScreen();
+    await fillDetails(sut);
+    await waitFor(() => {
+      expect(sut.lastFrame()).toContain('Logging in to your new workspace');
+    });
+
+    // Act
+    await act(() => sut.stdin.write(ESCAPE));
+    await answer(sut, 'Log in to it to continue', '');
+
+    // Assert
+    await waitFor(() => {
+      expect(sut.lastFrame()).toContain('Select agent to set up');
+    });
+    expect(capture.requests).toHaveLength(1);
   });
 });

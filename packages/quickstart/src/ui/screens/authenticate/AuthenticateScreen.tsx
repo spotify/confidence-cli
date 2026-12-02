@@ -80,7 +80,7 @@ export function AuthenticateScreen() {
             <Text color={Colors.muted}>
               {isSignup
                 ? "Finish creating your account in your browser. This will update when you're done."
-                : "Finish signing in in your browser. This will update when you're done."}
+                : "Finish logging in through your browser. This will update when you're done."}
             </Text>
           </Box>
         </Box>

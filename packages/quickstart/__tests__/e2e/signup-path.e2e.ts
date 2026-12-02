@@ -31,7 +31,7 @@ describe('signup flow', () => {
     await session.press('Enter');
     await session.waitForText('How should your team log in?');
     await session.press('Enter');
-    await session.waitForText('Signing in to your new workspace');
+    await session.waitForText('Logging in to your new workspace');
     await simulateAuthCallback();
     await session.waitForText('Workspace Acme (e2e) is ready');
 

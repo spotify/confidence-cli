@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  AUTH_TIMEOUT_MS,
+  AuthCancelledError,
   type LoginMethod,
   LOGIN_ID_RULES,
   type NewAccount,
@@ -42,6 +44,7 @@ export type CreateWorkspaceState = {
   submitLoginMethod: (value: LoginMethod) => void;
   submitAdminEmail: (value: string) => void;
   retry: () => void;
+  cancelConnect: () => void;
 };
 
 export function useCreateWorkspace(): CreateWorkspaceState {
@@ -52,6 +55,7 @@ export function useCreateWorkspace(): CreateWorkspaceState {
   const [suggestion, setSuggestion] = useState<string>();
   const [problem, setProblem] = useState<string | null>(null);
   const [created, setCreated] = useState<string>();
+  const connectRef = useRef<AbortController | null>(null);
   const [token] = useState(() => $session.get().authState.token ?? '');
 
   useEffect(
@@ -144,8 +148,15 @@ export function useCreateWorkspace(): CreateWorkspaceState {
 
   function connect(loginId: string) {
     ask('connecting');
+    const cancel = new AbortController();
+    connectRef.current = cancel;
+    const signal = AbortSignal.any([
+      cancel.signal,
+      unmounted,
+      AbortSignal.timeout(AUTH_TIMEOUT_MS),
+    ]);
     effects.auth
-      .loginToWorkspace(loginId, unmounted)
+      .loginToWorkspace(loginId, signal)
       .then((state) => {
         if (unmounted.aborted) return;
         store.setAuthState({ ...state, mode: 'signup' });
@@ -153,10 +164,25 @@ export function useCreateWorkspace(): CreateWorkspaceState {
       })
       .catch((err) => {
         if (unmounted.aborted) return;
+        if (cancel.signal.aborted) {
+          return ask('failed', 'Your workspace was created. Log in to it to continue.');
+        }
         track(workspaceFailed());
-        const reason = err instanceof Error ? err.message : String(err);
-        ask('failed', `Your workspace was created, but signing in to it failed: ${reason}`);
+        const reason =
+          err instanceof AuthCancelledError
+            ? 'it timed out'
+            : err instanceof Error
+              ? err.message
+              : String(err);
+        ask('failed', `Your workspace was created, but logging in to it failed: ${reason}`);
+      })
+      .finally(() => {
+        if (connectRef.current === cancel) connectRef.current = null;
       });
+  }
+
+  function cancelConnect() {
+    connectRef.current?.abort();
   }
 
   function retry() {
@@ -177,5 +203,6 @@ export function useCreateWorkspace(): CreateWorkspaceState {
     submitLoginMethod,
     submitAdminEmail,
     retry,
+    cancelConnect,
   };
 }
