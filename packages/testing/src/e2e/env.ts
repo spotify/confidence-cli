@@ -30,6 +30,7 @@ export function buildMockEnv(baseUrl: string): Record<string, string> {
   return {
     [ENV_VARS.authUrl]: baseUrl,
     [ENV_VARS.mcpUrl]: baseUrl,
+    [ENV_VARS.onboardingUrl]: baseUrl,
     [ENV_VARS.skillsUrl]: `${baseUrl}/skills`,
     [ENV_VARS.telemetryKeyUrl]: `${baseUrl}${TELEMETRY_KEY_PATH}`,
     [ENV_VARS.telemetryEventsUrl]: `${baseUrl}${TELEMETRY_PUBLISH_PATH}`,

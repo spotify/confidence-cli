@@ -11,4 +11,9 @@ export {
 } from './msw/handlers/mcp.js';
 export { capturePublished } from './msw/handlers/telemetry.js';
 export { registryReturns, registryFails } from './msw/handlers/registry.js';
+export {
+  accountCreated,
+  captureAccountCreation,
+  loginIdAvailability,
+} from './msw/handlers/onboarding.js';
 export { http, HttpResponse } from 'msw';
