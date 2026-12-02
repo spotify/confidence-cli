@@ -23,7 +23,6 @@ export type Credentials = {
   accessToken: string;
   refreshToken?: string;
   organization?: string;
-  clientId?: string;
 };
 
 /** Browser auth flow: sign in to an existing account, or create a new one. */
