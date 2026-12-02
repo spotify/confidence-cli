@@ -1,4 +1,4 @@
-import { message, error, fail, extractFlags, print } from '@output/print.js';
+import { message, error, markFailed, extractFlags, print } from '@output/print.js';
 
 describe('message', () => {
   it('writes text to stdout with a trailing newline', () => {
@@ -20,16 +20,17 @@ describe('error', () => {
   });
 });
 
-describe('fail', () => {
+describe('markFailed', () => {
   afterEach(() => {
     process.exitCode = 0;
   });
 
   it('writes to stderr and sets exitCode to 1', () => {
-    vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    const spy = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
 
-    fail('fatal error');
+    markFailed('fatal error');
 
+    expect(spy).toHaveBeenCalledWith('fatal error\n');
     expect(process.exitCode).toBe(1);
   });
 });

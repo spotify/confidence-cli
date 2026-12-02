@@ -1,11 +1,13 @@
 import { Box, Text } from 'ink';
 import { Colors, HAlign, Icons, VAlign } from '../../styles.js';
 import { PromptPanel } from '../../components/PromptPanel.js';
-import { SDK_OPTIONS, ScreenId, track, isTelemetryEnabled } from '@spotify-confidence/core';
+import { track, isTelemetryEnabled } from '@spotify-confidence/core';
 import { hasIncompatibleFramework } from '../../lib/goals.js';
+import { findSdk } from '../../lib/sdk-options.js';
 import { useLogger } from '../../hooks/useLog.js';
+import { useQuit } from '../../hooks/useQuit.js';
 import { useNavigation } from '../../hooks/useNavigation.js';
-import { useProjectDetection } from '../../hooks/useProjectDetection.js';
+import { useProjectDetection } from './useProjectDetection.js';
 import { useIsNarrow } from '../../hooks/useIsNarrow.js';
 import { useIsShort } from '../../hooks/useIsShort.js';
 import { useSession } from '../../store.js';
@@ -13,6 +15,7 @@ import { welcomeMenuSelect } from './log-messages.js';
 import { welcomeMenuSelected } from './telemetry-events.js';
 import { MENU_OPTIONS, MENU_OPTIONS_NO_START, type MenuAction } from './actions.js';
 import { tagline, intro, steps } from './content.js';
+import { ScreenId } from '../../lib/session.js';
 
 export function WelcomeScreen() {
   const session = useSession();
@@ -21,14 +24,13 @@ export function WelcomeScreen() {
   const wizardSteps = steps(session);
   const navigate = useNavigation(ScreenId.Welcome);
   const log = useLogger(ScreenId.Welcome);
+  const quit = useQuit();
   const detectionAttempted = useProjectDetection();
   const dir = session.projectDir;
 
   const frameworkId = session.framework;
   const frameworkSource = session.frameworkSource;
-  const frameworkLabel = frameworkId
-    ? (SDK_OPTIONS.find((s) => s.id === frameworkId)?.label ?? frameworkId)
-    : null;
+  const frameworkLabel = frameworkId ? (findSdk(frameworkId)?.label ?? frameworkId) : null;
 
   const narrow = useIsNarrow();
   const short = useIsShort();
@@ -61,7 +63,7 @@ export function WelcomeScreen() {
     if (value === 'start') navigate.to('start');
     else if (value === 'framework') navigate.to('framework');
     else if (value === 'about') navigate.to('about');
-    else if (value === 'quit') process.exit(0);
+    else if (value === 'quit') quit(0);
   }
 
   return (
@@ -123,12 +125,16 @@ export function WelcomeScreen() {
         </Box>
       </Box>
 
-      <PromptPanel
-        mode="select"
-        status={frameworkUnknown ? 'Select your framework' : 'Ready to get started?'}
-        options={menuOptions}
-        onSelect={handleMenuSelect}
-      />
+      {detectionAttempted ? (
+        <PromptPanel
+          mode="select"
+          status={frameworkUnknown ? 'Select your framework' : 'Ready to get started?'}
+          options={menuOptions}
+          onSelect={handleMenuSelect}
+        />
+      ) : (
+        <PromptPanel mode="info" status="Detecting your project..." />
+      )}
     </Box>
   );
 }

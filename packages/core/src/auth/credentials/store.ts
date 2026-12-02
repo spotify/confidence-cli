@@ -1,35 +1,15 @@
-import {
-  writeFileSync,
-  readFileSync,
-  existsSync,
-  mkdirSync,
-  unlinkSync,
-  rmdirSync,
-  chmodSync,
-} from 'node:fs';
+import { writeFileSync, existsSync, unlinkSync, rmdirSync } from 'node:fs';
 import { join } from 'node:path';
+import type { Credentials } from '@spotify-confidence/shared-kernel';
+import { ensureDir } from '../../system/config-dir.js';
+import { tryReadJsonFile } from '../../system/json-file.js';
 import { credentialsPath } from './paths.js';
 
-export type Credentials = {
-  accessToken: string;
-  refreshToken?: string;
-  organization?: string;
-  clientId?: string;
-};
+export type { Credentials };
 
-export function ensureDir(dir: string): void {
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
-  chmodSync(dir, 0o700);
-}
-
+/** A malformed credentials file reads as "not logged in"; logging in rewrites it. */
 export function readCredentials(profile?: string): Credentials | null {
-  const path = credentialsPath(profile);
-  if (!existsSync(path)) return null;
-  try {
-    return JSON.parse(readFileSync(path, 'utf-8')) as Credentials;
-  } catch {
-    return null;
-  }
+  return tryReadJsonFile<Credentials>(credentialsPath(profile)) ?? null;
 }
 
 export function writeCredentials(creds: Credentials, profile?: string): void {
@@ -41,16 +21,13 @@ export function writeCredentials(creds: Credentials, profile?: string): void {
 export function clearTokens(profile?: string): void {
   const path = credentialsPath(profile);
   if (!existsSync(path)) return;
+  unlinkSync(path);
+  if (!profile) return;
+
   try {
-    unlinkSync(path);
-    if (profile) {
-      try {
-        rmdirSync(join(path, '..'));
-      } catch {
-        /* non-empty dir — leave it */
-      }
-    }
-  } catch {
-    // best-effort
+    rmdirSync(join(path, '..'));
+  } catch (err) {
+    // A profile dir with other files in it is left in place
+    if ((err as NodeJS.ErrnoException).code !== 'ENOTEMPTY') throw err;
   }
 }

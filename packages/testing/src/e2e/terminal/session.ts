@@ -8,10 +8,10 @@ import { E2E_BASE_ENV } from '../env.js';
 import { isWindows } from '@spotify-confidence/shared-kernel';
 import { overlayEnv } from '../../env/index.js';
 import { resolveKey, type Modifiers } from '../../terminal/index.js';
+import { DEFAULT_TIMEOUT, delay, pollUntil } from '../../internal/timing.js';
 
 const DEFAULT_COLS = 100;
 const DEFAULT_ROWS = 40;
-const DEFAULT_TIMEOUT = 15_000;
 
 /**
  * Options for constructing a {@link TerminalSession}.
@@ -32,10 +32,6 @@ type SessionOptions = {
   /** Working directory for the spawned process. @defaultValue `process.cwd()` */
   cwd?: string;
 };
-
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 /**
  * Drives a CLI process inside a pseudo-terminal for end-to-end testing.
@@ -316,17 +312,14 @@ export class TerminalSession {
     { timeout = DEFAULT_TIMEOUT, sinceCheckpoint = true } = {},
   ): Promise<string> {
     const targets = Array.isArray(text) ? text : [text];
-    const deadline = Date.now() + timeout;
-    let poll = 25;
-
-    while (Date.now() < deadline) {
-      const haystack = sinceCheckpoint ? this.screenSinceCheckpoint : this.screen;
-      const match = targets.find((t) => haystack.includes(t));
-      if (match) return match;
-
-      await delay(poll);
-      poll = Math.min(poll * 2, 200);
-    }
+    const match = await pollUntil(
+      () => {
+        const haystack = sinceCheckpoint ? this.screenSinceCheckpoint : this.screen;
+        return targets.find((t) => haystack.includes(t));
+      },
+      { timeout },
+    );
+    if (match) return match;
 
     const label =
       targets.length === 1
@@ -335,47 +328,6 @@ export class TerminalSession {
 
     throw new Error(
       `Timed out waiting for ${label} after ${timeout}ms.\n\nLast output:\n${this.screen.slice(-2000)}`,
-    );
-  }
-
-  /**
-   * Polls the terminal output until a regex pattern matches, or throws on timeout.
-   *
-   * Behaves like {@link waitForText} but accepts a `RegExp` and returns the
-   * full `RegExpMatchArray`, giving access to capture groups.
-   *
-   * @param pattern - The regular expression to test against terminal output.
-   * @param options - Optional overrides.
-   * @param options.timeout - Maximum time to wait in ms. @defaultValue `15_000`
-   * @param options.sinceCheckpoint - Scope the search to post-checkpoint output.
-   *   @defaultValue `true`
-   * @returns The `RegExpMatchArray` from the first successful match.
-   * @throws {Error} On timeout, with the last 2 000 characters of output in the message.
-   *
-   * @example
-   * ```ts
-   * const match = await session.waitForPattern(/v(\d+\.\d+\.\d+)/);
-   * const version = match[1]; // e.g. '1.2.3'
-   * ```
-   */
-  async waitForPattern(
-    pattern: RegExp,
-    { timeout = DEFAULT_TIMEOUT, sinceCheckpoint = true } = {},
-  ): Promise<RegExpMatchArray> {
-    const deadline = Date.now() + timeout;
-    let poll = 25;
-
-    while (Date.now() < deadline) {
-      const haystack = sinceCheckpoint ? this.screenSinceCheckpoint : this.screen;
-      const match = haystack.match(pattern);
-      if (match) return match;
-
-      await delay(poll);
-      poll = Math.min(poll * 2, 200);
-    }
-
-    throw new Error(
-      `Timed out waiting for pattern ${pattern} after ${timeout}ms.\n\nLast output:\n${this.screen.slice(-2000)}`,
     );
   }
 

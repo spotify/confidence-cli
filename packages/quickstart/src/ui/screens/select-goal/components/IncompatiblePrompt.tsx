@@ -1,35 +1,31 @@
-import { useSession } from '../../../store.js';
+import { capitalize } from '@spotify-confidence/core';
 import { PromptPanel } from '../../../components/PromptPanel.js';
+import { useQuit } from '../../../hooks/useQuit.js';
+import { goalFeatures, goalNames } from '../../../lib/goals.js';
 import type { GoalSelection } from '../useGoalSelection.js';
-import {
-  type IncompatibleAction,
-  INCOMPATIBLE_OPTIONS_WITH_FALLBACK,
-  INCOMPATIBLE_OPTIONS_QUIT_ONLY,
-} from '../actions.js';
+import { type IncompatibleAction, incompatibleOptions } from '../actions.js';
 
 type IncompatiblePromptProps = {
   goalSelection: GoalSelection;
 };
 
 export function IncompatiblePrompt({ goalSelection }: IncompatiblePromptProps) {
-  const session = useSession();
-  const hasOtherGoals = session.onboardingGoals.some((g) => g !== 'session-recordings');
-  const options = hasOtherGoals
-    ? INCOMPATIBLE_OPTIONS_WITH_FALLBACK
-    : INCOMPATIBLE_OPTIONS_QUIT_ONLY;
+  const quit = useQuit();
+  const { incompatible, compatibleGoals } = goalSelection;
+  const options = incompatibleOptions(goalFeatures(incompatible), compatibleGoals.length > 0);
 
   function handleSelect(value: IncompatibleAction) {
     if (value === 'continue') {
-      goalSelection.continueWithoutRecordings();
+      goalSelection.continueWithCompatibleGoals();
     } else {
-      process.exit(1);
+      quit(1);
     }
   }
 
   return (
     <PromptPanel
       mode="select"
-      status="Session recordings are not available for this SDK."
+      status={`${capitalize(goalNames(incompatible))} are not available for this SDK.`}
       options={options}
       onSelect={handleSelect}
     />

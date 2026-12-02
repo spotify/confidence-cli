@@ -5,10 +5,6 @@ export function globalConfigPath(): string {
   return join(homedir(), '.claude.json');
 }
 
-export function projectConfigPath(projectDir: string): string {
-  return join(projectDir, '.mcp.json');
-}
-
-export function mcpConfigPath(projectDir: string): string {
+export function localSettingsPath(projectDir: string): string {
   return join(projectDir, '.claude', 'settings.local.json');
 }

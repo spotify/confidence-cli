@@ -1,48 +1,52 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
 import { Box, Text } from 'ink';
 import { Spinner } from '@inkjs/ui';
 import { Colors, Icons } from '../../styles.js';
 import { PromptPanel } from '../../components/PromptPanel.js';
 import { MainLayout } from '../../components/MainLayout.js';
 import { TaskList } from '../../components/TaskList.js';
-import { ScreenId, track } from '@spotify-confidence/core';
+import { track } from '@spotify-confidence/core';
 import { useLogger } from '../../hooks/useLog.js';
-import { useNavigation } from '../../hooks/useNavigation.js';
+import { useQuit } from '../../hooks/useQuit.js';
+import { useAutoAdvance } from '../../hooks/useAutoAdvance.js';
 import { useWizardTasks } from '../../hooks/useWizardTasks.js';
 import { useSystemCheck } from './useSystemCheck.js';
 import { systemCheckPassed, systemCheckQuit } from './log-messages.js';
 import * as te from './telemetry-events.js';
 import { FAIL_OPTIONS } from './actions.js';
+import { ScreenId } from '../../lib/session.js';
 
 export function SystemCheckScreen() {
-  const navigate = useNavigation(ScreenId.SystemCheck);
   const log = useLogger(ScreenId.SystemCheck);
+  const quit = useQuit();
   const { checks, running, allPassed, hasFailed, retry } = useSystemCheck();
 
   const formatChecksOutput = useCallback(
     function formatChecksOutput(): string {
       return checks
-        .map((c) => `${c.name} ${c.found ? '✔' : '✘'}${c.version ? ' ' + c.version : ''}`)
+        .map(
+          (c) =>
+            `${c.name} ${c.found ? Icons.check : Icons.cross}${c.version ? ' ' + c.version : ''}`,
+        )
         .join(', ');
     },
     [checks],
   );
 
-  useEffect(
-    function autoAdvanceAfterChecks() {
-      if (allPassed && !running) {
-        const timer = setTimeout(() => {
-          log(systemCheckPassed(formatChecksOutput()));
-          track(te.systemCheckPassed());
-          navigate.to('next');
-        }, 1500);
-        return () => clearTimeout(timer);
-      }
+  useAutoAdvance({
+    screen: ScreenId.SystemCheck,
+    when: allPassed && !running,
+    delay: 1500,
+    onAdvance() {
+      log(systemCheckPassed(formatChecksOutput()));
+      track(te.systemCheckPassed());
     },
-    [allPassed, running, navigate, log, formatChecksOutput],
-  );
+  });
 
-  const tasks = useWizardTasks('systemCheck', running ? 'active' : allPassed ? 'done' : 'error');
+  const tasks = useWizardTasks(
+    ScreenId.SystemCheck,
+    running ? 'active' : allPassed ? 'done' : 'error',
+  );
 
   const main = (
     <Box flexDirection="column">
@@ -101,7 +105,7 @@ export function SystemCheckScreen() {
                 } else {
                   track(te.systemCheckQuit());
                   log(systemCheckQuit(formatChecksOutput()));
-                  process.exit(1);
+                  quit(1);
                 }
               }}
             />

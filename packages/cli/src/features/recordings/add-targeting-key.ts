@@ -1,10 +1,8 @@
-import { addContextField } from '@network/index.js';
+import { addContextField } from './api.js';
 import { printMcpResult } from '@output/index.js';
 import { withCrossCutting } from '@composition';
-import { dryRunGuard } from '@utils/index.js';
+import { dryRunGuard, requireKeys } from '@utils/index.js';
 import { resolveInput } from '@input/index.js';
-import { requireKeys } from '@utils/validation.js';
-import { tryHandleMcpError } from './format-mcp-error.js';
 
 type FieldParams = {
   'field-name': string;
@@ -15,7 +13,7 @@ type FieldParams = {
   client: string[];
 };
 
-export const addTargetingKey = withCrossCutting(async function addTargetingKey(argv, token) {
+function resolveAddTargetingKeyInput(argv: Record<string, unknown>): FieldParams {
   const params = resolveInput<FieldParams>(argv, [
     'field-name',
     'field-type',
@@ -24,20 +22,24 @@ export const addTargetingKey = withCrossCutting(async function addTargetingKey(a
     'entity-reference',
     'client',
   ]);
-
   requireKeys(params, ['field-name', 'field-type']);
+  return params;
+}
 
-  const payload = {
-    fieldName: params['field-name'],
-    fieldType: params['field-type'],
-    displayName: params['display-name'],
-    isEntity: params['is-entity'],
-    entityReference: params['entity-reference'],
-    clients: params.client,
-  };
-  if (dryRunGuard(argv, payload)) return;
+export const addTargetingKey = withCrossCutting(
+  resolveAddTargetingKeyInput,
+  async function addTargetingKey(argv, token, params) {
+    const payload = {
+      fieldName: params['field-name'],
+      fieldType: params['field-type'],
+      displayName: params['display-name'],
+      isEntity: params['is-entity'],
+      entityReference: params['entity-reference'],
+      clients: params.client,
+    };
+    if (dryRunGuard(argv, payload)) return;
 
-  const result = await addContextField(token, payload);
-  if (tryHandleMcpError(result)) return;
-  printMcpResult(result, argv);
-});
+    const result = await addContextField(token, payload);
+    printMcpResult(result, argv);
+  },
+);

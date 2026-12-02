@@ -1,6 +1,6 @@
-import { http, HttpResponse } from 'msw';
-import { server } from '@spotify-confidence/testing';
+import { server, tokenError, tokenResponse } from '@spotify-confidence/testing';
 import {
+  act,
   renderScreen,
   renderApp,
   createProjectDir,
@@ -12,7 +12,7 @@ import {
   waitFor,
 } from '../testing-framework/index.js';
 import { AuthenticateScreen } from '@ui/screens/authenticate/index.js';
-import { ScreenId } from '@spotify-confidence/core';
+import { ScreenId } from '@ui/lib/session.js';
 
 // Mocking `authenticate` because it opens
 // a real browser and starts a local HTTP server.
@@ -61,7 +61,7 @@ describe('AuthenticateScreen', () => {
         ide: 'cursor',
       });
 
-      sut.stdin.write(ENTER);
+      await act(() => sut.stdin.write(ENTER));
 
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Authenticated');
@@ -77,7 +77,7 @@ describe('AuthenticateScreen', () => {
       using _auth = prepareAuthTokens('none');
       using sut = renderScreen(<AuthenticateScreen />, testOpts);
 
-      sut.stdin.write(ENTER);
+      await act(() => sut.stdin.write(ENTER));
 
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Authenticated');
@@ -150,11 +150,11 @@ describe('AuthenticateScreen', () => {
     it('goes back to log-in labels after cancelling sign-up', async () => {
       // Arrange
       using _auth = prepareAuthTokens('none');
-      const { authenticate } = await import('@spotify-confidence/core');
+      const { authenticate, AuthCancelledError } = await import('@spotify-confidence/core');
       vi.mocked(authenticate).mockImplementationOnce(
         ({ signal }) =>
           new Promise((_, reject) =>
-            signal?.addEventListener('abort', () => reject(new Error('Authentication cancelled'))),
+            signal?.addEventListener('abort', () => reject(new AuthCancelledError())),
           ),
       );
       using sut = renderScreen(<AuthenticateScreen />, testOpts);
@@ -240,14 +240,7 @@ describe('AuthenticateScreen', () => {
       using _auth = prepareAuthTokens('with-refresh');
 
       server.use(
-        http.post('https://auth.confidence.dev/oauth/token', () =>
-          HttpResponse.json({
-            access_token: buildTestJwt({ email: 'existing@example.com' }),
-            refresh_token: 'new-refresh-token',
-            token_type: 'Bearer',
-            expires_in: 86400,
-          }),
-        ),
+        tokenResponse(buildTestJwt({ email: 'existing@example.com' }), 'new-refresh-token'),
       );
 
       using sut = renderScreen(<AuthenticateScreen />, testOpts);
@@ -256,7 +249,7 @@ describe('AuthenticateScreen', () => {
       });
 
       // Act
-      sut.stdin.write(ENTER);
+      await act(() => sut.stdin.write(ENTER));
 
       // Assert
       await waitFor(() => {
@@ -268,12 +261,7 @@ describe('AuthenticateScreen', () => {
       // Arrange
       using _auth = prepareAuthTokens('with-refresh');
 
-      server.use(
-        http.post(
-          'https://auth.confidence.dev/oauth/token',
-          () => new HttpResponse(null, { status: 401 }),
-        ),
-      );
+      server.use(tokenError(401));
 
       using sut = renderScreen(<AuthenticateScreen />, testOpts);
       await waitFor(() => {
@@ -281,7 +269,7 @@ describe('AuthenticateScreen', () => {
       });
 
       // Act
-      sut.stdin.write(ENTER);
+      await act(() => sut.stdin.write(ENTER));
 
       // Assert
       await waitFor(() => {
@@ -299,7 +287,7 @@ describe('AuthenticateScreen', () => {
 
       using sut = renderScreen(<AuthenticateScreen />, testOpts);
 
-      sut.stdin.write(ENTER);
+      await act(() => sut.stdin.write(ENTER));
 
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('failed');
@@ -323,14 +311,14 @@ describe('AuthenticateScreen', () => {
       using sut = renderScreen(<AuthenticateScreen />, testOpts);
 
       // Trigger first attempt (fails)
-      sut.stdin.write(ENTER);
+      await act(() => sut.stdin.write(ENTER));
 
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Try again');
       });
 
       // Act — retry (succeeds)
-      sut.stdin.write(ENTER);
+      await act(() => sut.stdin.write(ENTER));
 
       // Assert
       await waitFor(() => {

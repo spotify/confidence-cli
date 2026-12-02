@@ -3,15 +3,14 @@ export {
   refreshAccessToken,
   hasExpiredSession,
   hasMalformedToken,
-  AUTH_CALLBACK_PORT,
   AUTH_TIMEOUT_MS,
   type AuthResult,
 } from './authenticate/index.js';
 export {
-  ensureDir,
-  loadPersistedToken,
+  loadValidToken,
   readCredentials,
   clearTokens,
+  type StoredToken,
 } from './credentials/index.js';
 export {
   decodeJwtPayload,
@@ -20,4 +19,5 @@ export {
   extractWorkspace,
   isValidToken,
 } from './jwt.js';
-export { successPage, errorPage, exchangeErrorPage } from './callback-pages.js';
+export { AuthCancelledError } from './errors.js';
+export { fetchUserEmail } from './userinfo.js';

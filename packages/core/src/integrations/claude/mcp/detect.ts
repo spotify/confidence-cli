@@ -1,12 +1,14 @@
-import { realpathSync, readFileSync } from 'node:fs';
+import { realpathSync } from 'node:fs';
 import { normalize } from 'node:path';
+import { parseBearerToken } from '../../../auth/bearer.js';
 import { resolveGitRoot } from '../../../system/fs.js';
-import { onlyKnownServerNames } from '../../mcp/config.js';
+import { tryReadJsonFile } from '../../../system/json-file.js';
 import {
   type McpServerName,
   type McpStatusMap,
   detectMcpStatuses as detectShared,
 } from '../../mcp/servers.js';
+import { onlyKnownServerNames } from '../../mcp/servers.js';
 import { globalConfigPath } from '../paths.js';
 
 type McpServerEntry = { headers?: Record<string, string> };
@@ -20,20 +22,22 @@ function normalizedProjects(config: ClaudeGlobalConfig): Record<string, ClaudePr
 }
 
 function readProjectMcpServers(projectDir: string): Record<string, McpServerEntry> {
+  const config = tryReadJsonFile<ClaudeGlobalConfig>(globalConfigPath());
+  if (!config) return {};
+
+  const projects = normalizedProjects(config);
+  let resolved: string;
   try {
-    const resolved = realpathSync(projectDir);
-    const config = JSON.parse(readFileSync(globalConfigPath(), 'utf-8')) as ClaudeGlobalConfig;
-    const projects = normalizedProjects(config);
-
-    const byResolved =
-      projects[resolved]?.mcpServers ?? projects[normalize(projectDir)]?.mcpServers;
-    if (byResolved) return byResolved;
-
-    const gitRoot = resolveGitRoot(resolved);
-    return (gitRoot ? projects[gitRoot]?.mcpServers : undefined) ?? {};
+    resolved = realpathSync(projectDir);
   } catch {
     return {};
   }
+
+  const byResolved = projects[resolved]?.mcpServers ?? projects[normalize(projectDir)]?.mcpServers;
+  if (byResolved) return byResolved;
+
+  const gitRoot = resolveGitRoot(resolved);
+  return (gitRoot ? projects[gitRoot]?.mcpServers : undefined) ?? {};
 }
 
 function getLocalScopeMcpNames(projectDir: string): string[] {
@@ -41,8 +45,9 @@ function getLocalScopeMcpNames(projectDir: string): string[] {
 }
 
 function getLocalScopeAuthToken(projectDir: string, serverName: McpServerName): string | null {
-  const bearer = readProjectMcpServers(projectDir)[serverName]?.headers?.['Authorization'];
-  return bearer?.startsWith('Bearer ') ? bearer.slice(7) : null;
+  return parseBearerToken(
+    readProjectMcpServers(projectDir)[serverName]?.headers?.['Authorization'],
+  );
 }
 
 export function detectMcpStatuses(projectDir: string): Promise<McpStatusMap> {

@@ -1,3 +1,4 @@
+import { JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
 import { buildTestJwt, buildExpiredJwt } from '@spotify-confidence/testing/auth';
 import { decodeJwtPayload, isValidToken, extractWorkspace } from '@auth/jwt.js';
 
@@ -20,7 +21,7 @@ describe('decodeJwtPayload', () => {
 
 describe('isValidToken', () => {
   it('returns true for a non-expired token', () => {
-    const token = buildTestJwt({ 'https://confidence.dev/region': 'EU' });
+    const token = buildTestJwt({ [JWT_CLAIMS.region]: 'EU' });
 
     expect(isValidToken(token)).toBe(true);
   });
@@ -33,7 +34,7 @@ describe('isValidToken', () => {
 describe('extractWorkspace', () => {
   it('extracts workspace from account_name', () => {
     const token = buildTestJwt({
-      'https://confidence.dev/account_name': 'Acme Corp',
+      [JWT_CLAIMS.accountName]: 'Acme Corp',
       email: 'user@acme.com',
     });
 

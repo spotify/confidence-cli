@@ -1,10 +1,8 @@
 import { resolve } from 'node:path';
-import { buildTestJwt } from '@spotify-confidence/testing/auth';
-import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { mcpCommand } from '@commands/mcp.js';
+import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { captureOutput } from '../helpers/capture.js';
 import { createMockIntegration } from '../helpers/mock-integration.js';
-import { createRunner } from '../helpers/run-command.js';
+import { runCli as run } from '../helpers/run-command.js';
 
 const mockIntegration = createMockIntegration({
   detectMcpStatuses: vi.fn().mockResolvedValue({
@@ -27,12 +25,6 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => {
     authenticate: (...args: unknown[]) => mockAuthenticate(...args),
   };
 });
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
-
-const run = createRunner(mcpCommand);
 
 describe('mcp list', () => {
   it('outputs available servers as JSON', async () => {
@@ -180,6 +172,7 @@ describe('--dry-run', () => {
 
 describe('--profile', () => {
   it('forwards profile to authenticate during install', async () => {
+    using _auth = prepareAuthTokens('none');
     using _output = captureOutput();
 
     await run(['mcp', 'install', '--ide', 'claude', '--profile', 'staging']);

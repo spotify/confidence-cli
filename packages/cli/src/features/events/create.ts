@@ -1,5 +1,5 @@
 import type { JsonObject } from '@spotify-confidence/shared-kernel';
-import { createEventDefinition } from '@network/index.js';
+import { createEventDefinition } from './api.js';
 import { printMcpResult } from '@output/index.js';
 import { withCrossCutting } from '@composition';
 import { dryRunGuard } from '@utils/index.js';

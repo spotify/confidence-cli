@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
-import { authenticate, refreshAccessToken, track } from '@spotify-confidence/core';
-import type { AuthMode } from '@spotify-confidence/shared-kernel';
-import { $session, store, useSession } from '../../store.js';
+import { AuthCancelledError, track } from '@spotify-confidence/core';
+import type { AuthMode, AuthState } from '@spotify-confidence/shared-kernel';
+import { useUnmountSignal } from '../../hooks/useUnmountSignal.js';
+import { useWizardEffects } from '../../hooks/useWizardEffects.js';
+import { store, useSession } from '../../store.js';
 import { useInitialAuth } from './useInitialAuth.js';
 import { authFailed, authRefreshFailed } from './telemetry-events.js';
 
@@ -21,13 +23,21 @@ export type AuthFlowState = {
 };
 
 export function useAuthFlow(): AuthFlowState {
+  const effects = useWizardEffects();
+  const unmounted = useUnmountSignal();
   const initial = useInitialAuth();
   const [phase, setPhase] = useState<AuthPhase>(initial.phase);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [workspace, setWorkspace] = useState<string | null>(initial.workspace);
   const mode: AuthMode = useSession().authState.mode ?? 'login';
-  const abortRef = useRef<AbortController | null>(null);
+  const loginRef = useRef<AbortController | null>(null);
+
+  function authenticated(state: AuthState) {
+    store.setAuthState(state);
+    setWorkspace(state.workspace ?? null);
+    setPhase('authenticated');
+  }
 
   function startAuth(mode: AuthMode) {
     store.setAuthState({ status: 'pending', mode });
@@ -35,99 +45,54 @@ export function useAuthFlow(): AuthFlowState {
     setError(null);
     setNotice(null);
 
-    if ($session.get().dryRun) return startDryRunAuth(mode);
-    startRealAuth(mode);
-  }
+    const login = new AbortController();
+    loginRef.current = login;
 
-  function startDryRunAuth(mode: AuthMode) {
-    const timer = setTimeout(() => {
-      store.setAuthState({
-        status: 'authenticated',
-        region: 'EU',
-        workspace: 'demo@example.com',
-        mode,
-      });
-      setWorkspace('demo@example.com');
-      setPhase('authenticated');
-    }, 2000);
-    abortRef.current = {
-      abort: () => {
-        clearTimeout(timer);
-        store.setAuthState({ status: 'idle' });
-        setPhase('choose-action');
-      },
-    } as unknown as AbortController;
-  }
-
-  function startRealAuth(mode: AuthMode) {
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    authenticate({ mode, signal: controller.signal })
-      .then((result) => {
-        store.setAuthState({
-          status: 'authenticated',
-          token: result.accessToken,
-          refreshToken: result.refreshToken,
-          region: result.region,
-          workspace: result.workspace,
-          mode,
-        });
-        setWorkspace(result.workspace ?? null);
-        setPhase('authenticated');
+    effects.auth
+      .login(mode, AbortSignal.any([login.signal, unmounted]))
+      .then((state) => {
+        if (unmounted.aborted) return;
+        authenticated({ ...state, mode });
       })
       .catch((err) => {
-        const msg = err instanceof Error ? err.message : 'Authentication failed';
-        if (msg === 'Authentication cancelled') {
+        if (unmounted.aborted) return;
+        if (err instanceof AuthCancelledError) {
           store.setAuthState({ status: 'idle' });
           setPhase('choose-action');
           return;
         }
+        const msg = err instanceof Error ? err.message : 'Authentication failed';
         setError(msg);
         store.setAuthState({ status: 'failed', error: msg, mode });
         track(authFailed(mode));
         setPhase('failed');
       })
       .finally(() => {
-        abortRef.current = null;
+        if (loginRef.current === login) loginRef.current = null;
       });
   }
 
   function cancelAuth() {
-    abortRef.current?.abort();
+    loginRef.current?.abort();
   }
 
   function confirmExisting() {
     setPhase('checking');
     setError(null);
 
-    if ($session.get().dryRun) return confirmDryRun();
-    confirmReal();
-
-    function confirmDryRun() {
-      setPhase('authenticated');
-    }
-
-    function confirmReal() {
-      refreshAccessToken()
-        .then((result) => {
-          store.setAuthState({
-            status: 'authenticated',
-            token: result.accessToken,
-            refreshToken: result.refreshToken,
-            region: result.region,
-            workspace: result.workspace,
-          });
-          setWorkspace(result.workspace ?? null);
-          setPhase('authenticated');
-        })
-        .catch(() => {
-          store.setAuthState({ status: 'idle' });
-          setNotice('Your session expired. Log in again.');
-          track(authRefreshFailed());
-          setPhase('choose-action');
-        });
-    }
+    effects.auth
+      .refresh()
+      .then((state) => {
+        if (unmounted.aborted) return;
+        authenticated(state);
+      })
+      .catch(() => {
+        if (unmounted.aborted) return;
+        store.setAuthState({ status: 'idle' });
+        setNotice('Your session expired. Log in again.');
+        track(authRefreshFailed());
+        setPhase('choose-action');
+      });
   }
 
   function resetToChoose() {

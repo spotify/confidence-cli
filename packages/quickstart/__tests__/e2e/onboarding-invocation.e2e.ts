@@ -20,6 +20,8 @@ const IDE_CASES = [
   },
   {
     name: 'Cursor',
+    // Cursor is only offered without `grok`: it has been superseded by Grok Build.
+    ideCommands: ['claude', 'cursor', 'codex'],
     downPresses: 1,
     command: 'cursor',
     expectedArgs: ['--print', '--output-format', 'stream-json', '--approve-mcps', '--auto-review'],
@@ -33,7 +35,7 @@ const IDE_CASES = [
   },
   {
     name: 'Codex',
-    downPresses: 2,
+    downPresses: 1,
     command: 'codex',
     expectedArgs: [
       'exec',
@@ -51,11 +53,27 @@ const IDE_CASES = [
       'confidence-flags:',
     ],
   },
+  {
+    name: 'Grok Build',
+    downPresses: 2,
+    command: 'grok',
+    env: { XAI_API_KEY: 'test-key' },
+    expectedArgs: ['-p', '--output-format', 'stream-json', '--permission-mode', 'dontAsk'],
+    expectedPromptSnippets: [
+      'Confidence SDK',
+      '.config/confidence/skills/analyze-project/SKILL.md',
+      'existing codebase',
+      'confidence-flags__',
+    ],
+  },
 ] as const;
 
 describe.each(IDE_CASES)('$name onboarding invocation', (ide) => {
   it(`spawns ${ide.command} with the correct args and onboarding prompt`, async () => {
-    using session = createSession();
+    using session = createSession({
+      ideCommands: 'ideCommands' in ide ? ide.ideCommands : undefined,
+      env: 'env' in ide ? ide.env : undefined,
+    });
 
     await navigateToPlugins(session);
     await selectIdeAndOnboard(session, ide.downPresses);

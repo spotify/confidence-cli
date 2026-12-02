@@ -1,14 +1,9 @@
-import { spawn } from '../../exec/exec.js';
+import { spawnChat } from '../chat.js';
 import type { ChatOpts } from '../types.js';
+import { tokenEnv } from '../utils.js';
 
 export function launchChat({ userPrompt, systemPrompt, cwd, token }: ChatOpts): void {
-  const env = token ? { ...globalThis.process.env, CONFIDENCE_ACCESS_TOKEN: token } : undefined;
   const prompt = [systemPrompt, userPrompt].filter(Boolean).join('\n\n');
 
-  spawn('codex', ['-C', cwd, prompt], {
-    cwd,
-    stdio: 'inherit',
-    detached: false,
-    env,
-  });
+  spawnChat('codex', ['-C', cwd, prompt], { cwd, env: tokenEnv(token) });
 }

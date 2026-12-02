@@ -1,4 +1,4 @@
-import { readJsonConfig, readOrCreateJsonConfig, writeJsonConfig } from './json-config.js';
+import { readJsonConfig, readOrCreateJsonConfig, writeJsonConfig } from '../../json-config.js';
 
 export function writeMcpEntry(configPath: string, serverName: string, entry: unknown): void {
   const config = readOrCreateJsonConfig(configPath);

@@ -1,8 +1,12 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
+import { isWindows } from '@spotify-confidence/shared-kernel';
+import { CONFIG_DIR_ENV, ENV_VARS } from '@spotify-confidence/shared-kernel';
+import { TEST_REFRESH_TOKEN, writeConfig, writeCredentials } from '../internal/config-files.js';
 import { TerminalSession } from './terminal/index.js';
 import { createProjectDir, type ProjectType } from '../scaffold/index.js';
+import { createMockBinDir, type MockIdeCommand } from './mocks/binaries/index.js';
 
 /**
  * Creates an isolated {@link TerminalSession} pre-configured for e2e testing.
@@ -23,11 +27,14 @@ import { createProjectDir, type ProjectType } from '../scaffold/index.js';
  *   wizard finds it on startup.
  * @param options.refreshToken - Refresh token written alongside the auth
  *   token. Pass `null` to simulate a missing refresh token.
- *   @defaultValue `'e2e-refresh-token'`
+ *   @defaultValue `'test-refresh-token'`
  * @param options.config - Pre-seed Confidence config values (e.g. `{ ide: 'cursor' }`).
  *   Written to `config.json` in the session's config directory.
  * @param options.systemPath - Override `PATH` to control which system
  *   binaries the wizard's system check can find.
+ *   @defaultValue the directories of `node` and `git`, plus `/usr/bin` and `/bin`
+ * @param options.ideCommands - Which mock IDE commands are on `PATH`. The IDE
+ *   picker depends on them. @defaultValue all of them
  * @returns A disposable {@link TerminalSession} ready for interaction.
  *
  * @example
@@ -44,9 +51,10 @@ export function createSession({
   extraArgs = [],
   env = {},
   token,
-  refreshToken = 'e2e-refresh-token',
+  refreshToken = TEST_REFRESH_TOKEN,
   config,
-  systemPath,
+  systemPath = defaultSystemPath(),
+  ideCommands,
 }: {
   project?: ProjectType;
   extraArgs?: string[];
@@ -55,23 +63,27 @@ export function createSession({
   refreshToken?: string | null;
   config?: Record<string, string>;
   systemPath?: string;
+  ideCommands?: readonly MockIdeCommand[];
 } = {}): TerminalSession {
-  const mockBinDir = process.env.E2E_MOCK_BIN_DIR!;
   const { path: projectDir } = createProjectDir(project);
+  const ownBinDir = ideCommands && mkdtempSync(join(tmpdir(), 'e2e-bin-'));
+  const mockBinDir = ownBinDir
+    ? createMockBinDir(ownBinDir, ideCommands)
+    : process.env.E2E_MOCK_BIN_DIR!;
 
   const sessionEnv: Record<string, string> = {
-    PATH: `${mockBinDir}${delimiter}${systemPath ?? process.env.PATH}`,
+    PATH: `${mockBinDir}${delimiter}${systemPath}`,
     ...env,
   };
 
   if (token || config) {
     const configDir = mkdtempSync(join(tmpdir(), 'e2e-config-'));
     seedConfigDir(configDir, { token, refreshToken, config });
-    sessionEnv.CONFIDENCE_CONFIG_DIR = configDir;
+    sessionEnv[CONFIG_DIR_ENV] = configDir;
   }
 
   if (token) {
-    sessionEnv.CONFIDENCE_TOKEN ??= token;
+    sessionEnv[ENV_VARS.token] ??= token;
   }
 
   const session = new TerminalSession({
@@ -82,6 +94,7 @@ export function createSession({
   });
 
   session.addTempDir(projectDir);
+  if (ownBinDir) session.addTempDir(ownBinDir);
   return session;
 }
 
@@ -94,12 +107,24 @@ function seedConfigDir(
   },
 ): void {
   if (opts.token) {
-    const credentials: Record<string, string> = { accessToken: opts.token };
-    if (opts.refreshToken) credentials.refreshToken = opts.refreshToken;
-    writeFileSync(join(dir, 'credentials.json'), JSON.stringify(credentials), 'utf-8');
+    writeCredentials(dir, {
+      accessToken: opts.token,
+      ...(opts.refreshToken ? { refreshToken: opts.refreshToken } : {}),
+    });
   }
 
-  if (opts.config) {
-    writeFileSync(join(dir, 'config.json'), JSON.stringify(opts.config), 'utf-8');
-  }
+  if (opts.config) writeConfig(dir, opts.config);
+}
+
+/**
+ * Only what the wizard's system check needs, so real IDE CLIs on the machine running the
+ * tests never change what the wizard offers. Windows keeps the full `PATH`.
+ */
+function defaultSystemPath(): string {
+  const path = process.env.PATH ?? '';
+  if (isWindows) return path;
+
+  const gitDir = path.split(delimiter).find((dir) => dir && existsSync(join(dir, 'git')));
+  const dirs = [dirname(process.execPath), gitDir, '/usr/bin', '/bin'];
+  return [...new Set(dirs.filter(Boolean))].join(delimiter);
 }

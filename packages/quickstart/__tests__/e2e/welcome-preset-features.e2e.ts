@@ -5,6 +5,7 @@ describe('welcome screen with preset features', () => {
     using session = createSession({ extraArgs: ['--features', 'flags'] });
 
     await session.waitForText('Feature flags, set up with AI in minutes');
+    await session.waitForText('(detected)');
     await session.waitForText('Start setup');
     expect(session.snapshot()).toMatchSnapshot('welcome-preset-flags');
   });
@@ -15,6 +16,7 @@ describe('welcome screen with preset features', () => {
     });
 
     await session.waitForText('Feature flags and event tracking, set up with AI in minutes');
+    await session.waitForText('(detected)');
     await session.waitForText('Start setup');
     expect(session.snapshot()).toMatchSnapshot('welcome-preset-flags-events');
   });
@@ -23,6 +25,7 @@ describe('welcome screen with preset features', () => {
     using session = createSession({ extraArgs: ['--features', 'events'] });
 
     await session.waitForText('set up event tracking in your project');
+    await session.waitForText('(detected)');
     await session.waitForText('Start setup');
     expect(session.snapshot()).toMatchSnapshot('welcome-preset-events');
   });

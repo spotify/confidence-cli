@@ -1,9 +1,8 @@
 import { resolve } from 'node:path';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { pluginCommand } from '@commands/plugin.js';
 import { captureOutput } from '../helpers/capture.js';
 import { createMockIntegration } from '../helpers/mock-integration.js';
-import { createRunner } from '../helpers/run-command.js';
+import { runCli as run } from '../helpers/run-command.js';
 
 const mockIntegration = createMockIntegration();
 
@@ -22,12 +21,6 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => {
     uninstallPlugin: (...args: unknown[]) => mockUninstallPlugin(...args),
   };
 });
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
-
-const run = createRunner(pluginCommand);
 
 describe('--dry-run', () => {
   it('prints payload and skips install', async () => {

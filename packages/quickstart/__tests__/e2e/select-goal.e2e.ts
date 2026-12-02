@@ -31,8 +31,8 @@ describe('SelectGoal screen', () => {
     await navigateToGoalSelection(session);
     await session.press('Enter');
 
-    await session.waitForText('Please toggle at least one option to continue.');
-    await session.waitForText('Toggle features to set up');
+    await session.waitForText('Select at least one with space, then press enter.');
+    await session.waitForText('Choose one or more features to set up');
   });
 
   it('shows goal selection for non-browser project without recording option', async () => {

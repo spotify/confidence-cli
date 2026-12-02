@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Box, Text, useInput } from 'ink';
-import { MultiSelect, Select, TextInput } from '@inkjs/ui';
+import { Select, TextInput } from '@inkjs/ui';
 import { APP_VERSION } from '../../meta.js';
 import { Colors, HAlign } from '../styles.js';
 import { useIsNarrow } from '../hooks/useIsNarrow.js';
+import { CheckboxList } from './CheckboxList.js';
 
 export type PromptOption<T extends string = string> = {
   label: string;
@@ -47,7 +48,7 @@ type PromptPanelProps<T extends string = string> =
   | PromptPanelInfoProps;
 
 const MAX_VISIBLE_OPTIONS = 8;
-const EMPTY_SELECTION_MESSAGE = 'Please toggle at least one option to continue.';
+const EMPTY_SELECTION_MESSAGE = 'Select at least one with space, then press enter.';
 
 export function PromptPanel<T extends string = string>(props: PromptPanelProps<T>) {
   const narrow = useIsNarrow();
@@ -84,7 +85,7 @@ export function PromptPanel<T extends string = string>(props: PromptPanelProps<T
             />
           )}
           {props.mode === 'multi-select' && (
-            <MultiSelect
+            <CheckboxList
               options={props.options}
               onSubmit={(values: string[]) => {
                 setIsValid(values.length > 0);
@@ -92,7 +93,6 @@ export function PromptPanel<T extends string = string>(props: PromptPanelProps<T
                   props.onSubmit(values as T[]);
                 }
               }}
-              visibleOptionCount={Math.min(props.options.length, MAX_VISIBLE_OPTIONS)}
             />
           )}
           {props.mode === 'input' && (

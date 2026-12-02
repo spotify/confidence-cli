@@ -8,7 +8,7 @@ import {
   readCredentials,
   type TelemetryEvent,
 } from '@spotify-confidence/core';
-import { message, fail, warn } from '@output/print.js';
+import { markFailed, message, warn } from '@output/index.js';
 import { dryRunGuard } from '@utils/dry-run.js';
 
 export async function runSignup(argv: Record<string, unknown>): Promise<void> {
@@ -21,7 +21,7 @@ export async function runSignup(argv: Record<string, unknown>): Promise<void> {
     const who = safeWorkspace(existing) ?? 'an existing account';
     if (!process.stdin.isTTY) {
       getTelemetry().track(signupFailed());
-      fail(`Already signed in as ${who}. Use --force to replace these credentials.`);
+      markFailed(`Already signed in as ${who}. Use --force to replace these credentials.`);
       return;
     }
 
@@ -66,7 +66,7 @@ export async function runSignup(argv: Record<string, unknown>): Promise<void> {
     }
     getTelemetry().track(signupFailed());
     const msg = err instanceof Error ? err.message : 'Sign-up failed';
-    fail(`Sign-up failed: ${msg}`);
+    markFailed(`Sign-up failed: ${msg}`);
   } finally {
     process.off('SIGINT', onSigint);
   }

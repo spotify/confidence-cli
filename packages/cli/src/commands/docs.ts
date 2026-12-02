@@ -1,3 +1,4 @@
+import { noop } from '@spotify-confidence/shared-kernel';
 import type { Argv } from 'yargs';
 import { searchDocs, grepDocs, readDocs } from '@features/docs/index.js';
 import { safely } from '@utils/index.js';
@@ -31,5 +32,5 @@ export const docsCommand = {
       .demandCommand(1)
       .strict();
   },
-  handler() {},
+  handler: noop,
 };

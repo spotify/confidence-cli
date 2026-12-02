@@ -14,6 +14,9 @@ export default defineConfig({
       '@utils': fileURLToPath(new URL('./src/utils', import.meta.url)),
       '@composition': fileURLToPath(new URL('./src/composition.ts', import.meta.url)),
       '@meta': fileURLToPath(new URL('./src/meta.ts', import.meta.url)),
+      '@spotify-confidence/quickstart/launch': fileURLToPath(
+        new URL('../quickstart/src/launch.ts', import.meta.url),
+      ),
       '@spotify-confidence/quickstart': fileURLToPath(
         new URL('../quickstart/src/index.ts', import.meta.url),
       ),

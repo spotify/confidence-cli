@@ -42,16 +42,15 @@ Spawns the CLI in a pty with an isolated temp project dir. Returns a disposable 
 
 ### `TerminalSession`
 
-| Method                  | Purpose                                                      |
-| ----------------------- | ------------------------------------------------------------ |
-| `press(key)`            | Named key (`'Enter'`, `'ArrowDown'`, `'Space'`) or character |
-| `pressRepeat(key, n)`   | Press a key `n` times                                        |
-| `waitForText(text)`     | Poll until text appears (scoped to since last checkpoint)    |
-| `waitForText([a, b])`   | Poll until any string appears; returns the matched one       |
-| `waitForPattern(regex)` | Poll until regex matches; returns `RegExpMatchArray`         |
-| `checkpoint()`          | Mark position — subsequent waits/snapshots scope after this  |
-| `snapshot()`            | VT100-rendered, normalized output since checkpoint           |
-| `waitForExit()`         | Wait for exit; returns exit code                             |
+| Method                | Purpose                                                      |
+| --------------------- | ------------------------------------------------------------ |
+| `press(key)`          | Named key (`'Enter'`, `'ArrowDown'`, `'Space'`) or character |
+| `pressRepeat(key, n)` | Press a key `n` times                                        |
+| `waitForText(text)`   | Poll until text appears (scoped to since last checkpoint)    |
+| `waitForText([a, b])` | Poll until any string appears; returns the matched one       |
+| `checkpoint()`        | Mark position — subsequent waits/snapshots scope after this  |
+| `snapshot()`          | VT100-rendered, normalized output since checkpoint           |
+| `waitForExit()`       | Wait for exit; returns exit code                             |
 
 ### Navigation Helpers
 

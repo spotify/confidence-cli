@@ -1,18 +1,17 @@
 import ora from 'ora';
 import { execFile, isNewerVersion } from '@spotify-confidence/core';
+import { CLI_PACKAGE_NAME } from '@spotify-confidence/shared-kernel';
 import { CLI_VERSION } from '@meta';
-import { fetchLatestVersion } from '@network/index.js';
-import { message, fail } from '@output/print.js';
+import { fetchLatestVersion } from './registry.js';
+import { message, markFailed } from '@output/index.js';
 import { dryRunGuard } from '@utils/index.js';
 import { detectPackageManager, type PackageManager } from './detect-pm.js';
 
-const PACKAGE_NAME = '@spotify-confidence/cli';
-
 const UPDATE_COMMANDS: Record<Exclude<PackageManager, 'npx'>, [string, string[]]> = {
-  npm: ['npm', ['install', '-g', `${PACKAGE_NAME}@latest`]],
-  pnpm: ['pnpm', ['add', '-g', `${PACKAGE_NAME}@latest`]],
-  yarn: ['yarn', ['global', 'add', `${PACKAGE_NAME}@latest`]],
-  bun: ['bun', ['install', '-g', `${PACKAGE_NAME}@latest`]],
+  npm: ['npm', ['install', '-g', `${CLI_PACKAGE_NAME}@latest`]],
+  pnpm: ['pnpm', ['add', '-g', `${CLI_PACKAGE_NAME}@latest`]],
+  yarn: ['yarn', ['global', 'add', `${CLI_PACKAGE_NAME}@latest`]],
+  bun: ['bun', ['install', '-g', `${CLI_PACKAGE_NAME}@latest`]],
 };
 
 async function isYarnBerry(): Promise<boolean> {
@@ -33,7 +32,7 @@ export async function runUpdate(argv: Record<string, unknown> = {}): Promise<voi
     latest = await fetchLatestVersion();
   } catch {
     spinner.stop();
-    fail('Could not reach the npm registry. Check your network connection and try again.');
+    markFailed('Could not reach the npm registry. Check your network connection and try again.');
     return;
   }
 
@@ -49,7 +48,7 @@ export async function runUpdate(argv: Record<string, unknown> = {}): Promise<voi
   if (pm === 'npx') {
     message(
       `A newer version is available: v${CLI_VERSION} → v${latest}\n` +
-        `You're running via npx. Run \`npx ${PACKAGE_NAME}@latest\` to use the latest version.`,
+        `You're running via npx. Run \`npx ${CLI_PACKAGE_NAME}@latest\` to use the latest version.`,
     );
     return;
   }
@@ -58,7 +57,7 @@ export async function runUpdate(argv: Record<string, unknown> = {}): Promise<voi
     message(
       `A newer version is available: v${CLI_VERSION} → v${latest}\n` +
         `Yarn Berry (v2+) does not support global installs. Reinstall with:\n` +
-        `  npm install -g ${PACKAGE_NAME}@latest`,
+        `  npm install -g ${CLI_PACKAGE_NAME}@latest`,
     );
     return;
   }
@@ -68,7 +67,7 @@ export async function runUpdate(argv: Record<string, unknown> = {}): Promise<voi
   if (
     dryRunGuard(argv, {
       action: 'update',
-      package: PACKAGE_NAME,
+      package: CLI_PACKAGE_NAME,
       from: CLI_VERSION,
       to: latest,
       command: `${cmd} ${args.join(' ')}`,
@@ -77,15 +76,15 @@ export async function runUpdate(argv: Record<string, unknown> = {}): Promise<voi
     return;
   }
 
-  const updateSpinner = ora(`Updating ${PACKAGE_NAME} v${CLI_VERSION} → v${latest}...`).start();
+  const updateSpinner = ora(`Updating ${CLI_PACKAGE_NAME} v${CLI_VERSION} → v${latest}...`).start();
 
   try {
     await execFile(cmd, args);
-    updateSpinner.succeed(`Updated ${PACKAGE_NAME} v${CLI_VERSION} → v${latest}.`);
+    updateSpinner.succeed(`Updated ${CLI_PACKAGE_NAME} v${CLI_VERSION} → v${latest}.`);
   } catch (err) {
     updateSpinner.fail('Update failed.');
     const msg = err instanceof Error ? err.message : String(err);
-    fail(
+    markFailed(
       msg.includes('EACCES')
         ? `Permission denied. Fix your npm global prefix to avoid this:\n` +
             `  https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally`

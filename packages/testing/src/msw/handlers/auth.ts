@@ -1,28 +1,30 @@
 import { http, HttpResponse } from 'msw';
+import { AUTH_HOST, AUTH_TOKEN_PATH, AUTH_USERINFO_PATH } from '@spotify-confidence/shared-kernel';
+import { TEST_REFRESH_TOKEN } from '../../internal/config-files.js';
+import { tokenBody } from '../../internal/responses.js';
 
-const AUTH_URL = 'https://auth.confidence.dev/oauth/token';
+const AUTH_URL = `https://${AUTH_HOST}${AUTH_TOKEN_PATH}`;
+const USERINFO_URL = `https://${AUTH_HOST}${AUTH_USERINFO_PATH}`;
 
-export const authHandlers = [
-  http.post(AUTH_URL, () => {
-    return HttpResponse.json({
-      access_token: 'test-access-token',
-      refresh_token: 'test-refresh-token',
-      token_type: 'Bearer',
-      expires_in: 86400,
-    });
-  }),
-];
-
-export function tokenResponse(accessToken: string) {
-  return http.post(AUTH_URL, () =>
-    HttpResponse.json({
-      access_token: accessToken,
-      refresh_token: 'test-refresh-token',
-      token_type: 'Bearer',
-    }),
-  );
+/** Responds to the OAuth token endpoint with the given access token. */
+export function tokenResponse(
+  accessToken = 'test-access-token',
+  refreshToken = TEST_REFRESH_TOKEN,
+) {
+  return http.post(AUTH_URL, () => HttpResponse.json(tokenBody(accessToken, refreshToken)));
 }
 
-export function tokenError(status = 401) {
-  return http.post(AUTH_URL, () => HttpResponse.json({}, { status }));
+export function tokenError(status = 401, body: object = {}) {
+  return http.post(AUTH_URL, () => HttpResponse.json(body, { status }));
 }
+
+/** Responds to the OAuth userinfo endpoint with the given email. */
+export function userinfoResponse(email: string) {
+  return http.get(USERINFO_URL, () => HttpResponse.json({ email }));
+}
+
+export function userinfoError(status = 401) {
+  return http.get(USERINFO_URL, () => HttpResponse.json({}, { status }));
+}
+
+export const authHandlers = [tokenResponse(), userinfoError()];

@@ -1,8 +1,6 @@
 import { server } from './server.js';
+import { resetMcpTools } from './handlers/mcp.js';
 
-// Future-proofing:
-// currently no hosts are allowed to be hit
-// but we may need some later.
 const ALLOWED_HOSTS: string[] = [];
 
 beforeAll(() =>
@@ -19,5 +17,8 @@ beforeAll(() =>
   }),
 );
 
-afterEach(() => server.resetHandlers());
+afterEach(() => {
+  server.resetHandlers();
+  resetMcpTools();
+});
 afterAll(() => server.close());

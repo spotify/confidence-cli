@@ -1,23 +1,22 @@
 import type { IdeId } from '@spotify-confidence/shared-kernel';
-import { getIntegrations } from '@spotify-confidence/core';
+import type { IdeIntegration } from '@spotify-confidence/core';
 import { PromptPanel } from '../../../components/PromptPanel.js';
 import type { PluginPhase } from '../usePluginInstall.js';
-import { ERROR_OPTIONS, type ErrorAction } from '../actions.js';
+import { ERROR_OPTIONS, ideSelectOptions, type ErrorAction } from '../actions.js';
 import { DefaultPrompt } from './DefaultPrompt.js';
-
-const ALL_INTEGRATIONS = getIntegrations();
 
 type BottomPromptProps = {
   phase: PluginPhase;
   detected: IdeId[];
+  offered: IdeIntegration[];
   onSelect: (value: IdeId) => void;
   onError: (value: ErrorAction) => void;
 };
 
-export function BottomPrompt({ phase, detected, onSelect, onError }: BottomPromptProps) {
+export function BottomPrompt({ phase, detected, offered, onSelect, onError }: BottomPromptProps) {
   switch (phase) {
     case 'choose-ide':
-      return <DefaultPrompt onSelect={onSelect} />;
+      return <DefaultPrompt offered={offered} onSelect={onSelect} />;
 
     case 'error':
       return (
@@ -31,15 +30,17 @@ export function BottomPrompt({ phase, detected, onSelect, onError }: BottomPromp
 
     case 'already-installed': {
       const detectedSet = new Set(detected);
-      const preferred = ALL_INTEGRATIONS.find((i) => detectedSet.has(i.id));
+      const preferred = offered.find((i) => detectedSet.has(i.id));
 
       if (!preferred) {
-        return <DefaultPrompt onSelect={onSelect} />;
+        return <DefaultPrompt offered={offered} onSelect={onSelect} />;
       }
 
-      const rest = ALL_INTEGRATIONS.filter((i) => i.id !== preferred.id)
-        .toSorted((a, b) => Number(detectedSet.has(b.id)) - Number(detectedSet.has(a.id)))
-        .map((i) => ({ label: i.name, value: i.id }));
+      const rest = ideSelectOptions(
+        offered
+          .filter((i) => i.id !== preferred.id)
+          .toSorted((a, b) => Number(detectedSet.has(b.id)) - Number(detectedSet.has(a.id))),
+      );
 
       return (
         <PromptPanel
@@ -52,7 +53,6 @@ export function BottomPrompt({ phase, detected, onSelect, onError }: BottomPromp
     }
 
     case 'detecting':
-    case 'restoring':
     case 'installing':
     case 'updating':
     case 'done':

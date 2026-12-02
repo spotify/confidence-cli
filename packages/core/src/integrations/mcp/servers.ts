@@ -1,26 +1,52 @@
+import {
+  ENV_VARS,
+  MCP_BASE_URL as DEFAULT_MCP_BASE_URL,
+  MCP_SERVER_PATHS,
+} from '@spotify-confidence/shared-kernel';
+import { bearerAuthorization } from '../../auth/bearer.js';
 import { isValidToken } from '../../auth/jwt.js';
 import { env } from '../../system/env.js';
 
-const MCP_BASE_URL = env('CONFIDENCE_MCP_URL', 'https://mcp.confidence.dev');
+export type McpServerName = keyof typeof MCP_SERVER_PATHS;
 
-export const MCP_SERVERS = {
-  'confidence-flags': {
-    type: 'http' as const,
-    url: `${MCP_BASE_URL}/mcp/flags`,
-    headers: { 'x-confidence-mcp-consumer': 'plugin' },
-  },
-  'confidence-docs': {
-    type: 'http' as const,
-    url: `${MCP_BASE_URL}/mcp/docs`,
-    headers: { 'x-confidence-mcp-consumer': 'plugin' },
-  },
-};
+export const MCP_SERVER_NAMES = Object.keys(MCP_SERVER_PATHS) as McpServerName[];
 
-export type McpServerName = keyof typeof MCP_SERVERS;
 export type McpServer = {
   name: McpServerName;
+  type: 'http';
   url: string;
+  headers: Readonly<Record<string, string>>;
 };
+
+const SERVER_HEADERS = { 'x-confidence-mcp-consumer': 'plugin' } as const;
+
+export function getMcpServer(name: McpServerName): McpServer {
+  const baseUrl = env(ENV_VARS.mcpUrl, DEFAULT_MCP_BASE_URL);
+  return {
+    name,
+    type: 'http',
+    url: `${baseUrl}${MCP_SERVER_PATHS[name]}`,
+    headers: SERVER_HEADERS,
+  };
+}
+
+export function onlyKnownServerNames(names: string[]): McpServerName[] {
+  return MCP_SERVER_NAMES.filter((name) => names.includes(name));
+}
+
+export function getMcpServers(): McpServer[] {
+  return MCP_SERVER_NAMES.map(getMcpServer);
+}
+
+/** The server's static headers plus `Authorization` when a token is given. */
+export function mcpServerHeaders(
+  name: McpServerName,
+  accessToken?: string | null,
+): Record<string, string> {
+  const headers: Record<string, string> = { ...getMcpServer(name).headers };
+  if (accessToken) headers['Authorization'] = bearerAuthorization(accessToken);
+  return headers;
+}
 
 export type McpServerStatus = 'not-installed' | 'installed' | 'auth-expired' | 'connected';
 export type McpStatusMap = Record<McpServerName, McpServerStatus>;
@@ -29,19 +55,14 @@ export function allServersConnected(statuses: Record<string, McpServerStatus>): 
   return Object.values(statuses).every((s) => s === 'connected');
 }
 
-export function getAvailableMcpServers(): McpServer[] {
-  return Object.entries(MCP_SERVERS).map(([name, cfg]) => ({ name, url: cfg.url }) as McpServer);
-}
-
 export async function detectMcpStatuses(deps: {
   getRegisteredNames: () => string[];
   getAuthToken: (name: McpServerName) => string | null;
 }): Promise<McpStatusMap> {
   const registered = deps.getRegisteredNames();
-  const names = Object.keys(MCP_SERVERS) as McpServerName[];
 
   const statuses = await Promise.all(
-    names.map(async (name): Promise<[McpServerName, McpServerStatus]> => {
+    MCP_SERVER_NAMES.map(async (name): Promise<[McpServerName, McpServerStatus]> => {
       if (!registered.includes(name)) {
         return [name, 'not-installed'];
       }
@@ -67,20 +88,13 @@ export async function verifyMcpServer(
     if (!isValidToken(opts.authToken)) return 'auth-expired';
   }
 
-  const server = MCP_SERVERS[serverName];
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    ...server.headers,
-  };
-
-  if (opts?.authToken) {
-    headers['Authorization'] = `Bearer ${opts.authToken}`;
-  }
-
   try {
-    const { status } = await fetch(server.url, {
+    const { status } = await fetch(getMcpServer(serverName).url, {
       method: 'POST',
-      headers,
+      headers: {
+        'Content-Type': 'application/json',
+        ...mcpServerHeaders(serverName, opts?.authToken),
+      },
       body: '{}',
       signal: AbortSignal.timeout(5000),
     });

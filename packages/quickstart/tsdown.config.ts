@@ -6,7 +6,7 @@ const STEPS_SRC = 'src/features/onboarding/steps';
 const STEPS_DIST = 'dist';
 
 export default defineConfig({
-  entry: ['bin/cli.ts', 'src/index.ts'],
+  entry: ['bin/cli.ts', 'src/index.ts', 'src/launch.ts'],
   outDir: 'dist',
   format: 'esm',
   platform: 'node',

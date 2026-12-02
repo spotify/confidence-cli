@@ -1,21 +1,25 @@
-import { createCryptoKey } from '@network/index.js';
+import { createCryptoKey } from './api.js';
 import { printMcpResult } from '@output/index.js';
 import { withCrossCutting } from '@composition';
-import { tryHandleMcpError, dryRunGuard } from '@utils/index.js';
+import { dryRunGuard, requireKeys } from '@utils/index.js';
 import { resolveInput } from '@input/index.js';
-import { requireKeys } from '@utils/validation.js';
 
 type CryptoKeyParams = {
   'crypto-key-id': string;
 };
 
-export const createCryptoKeyCmd = withCrossCutting(async function createCryptoKeyCmd(argv, token) {
+function resolveCreateCryptoKeyCmdInput(argv: Record<string, unknown>): CryptoKeyParams {
   const params = resolveInput<CryptoKeyParams>(argv, ['crypto-key-id']);
   requireKeys(params, ['crypto-key-id']);
+  return params;
+}
 
-  if (dryRunGuard(argv, { cryptoKeyId: params['crypto-key-id'] })) return;
+export const createCryptoKeyCmd = withCrossCutting(
+  resolveCreateCryptoKeyCmdInput,
+  async function createCryptoKeyCmd(argv, token, params) {
+    if (dryRunGuard(argv, { cryptoKeyId: params['crypto-key-id'] })) return;
 
-  const result = await createCryptoKey(token, params['crypto-key-id']);
-  if (tryHandleMcpError(result)) return;
-  printMcpResult(result, argv);
-});
+    const result = await createCryptoKey(token, params['crypto-key-id']);
+    printMcpResult(result, argv);
+  },
+);

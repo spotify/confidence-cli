@@ -1,9 +1,7 @@
+import { server, userinfoResponse } from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { whoamiCommand } from '@commands/whoami.js';
 import { captureOutput } from '../helpers/capture.js';
-import { createRunner } from '../helpers/run-command.js';
-
-const run = createRunner(whoamiCommand);
+import { runCli as run } from '../helpers/run-command.js';
 
 describe('whoami', () => {
   it('prints user info when logged in', async () => {
@@ -14,6 +12,16 @@ describe('whoami', () => {
 
     expect(output.stdout).toContain('existing@example.com');
     expect(process.exitCode).not.toBe(1);
+  });
+
+  it('shows the email from the auth server, which access tokens do not carry', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    server.use(userinfoResponse('someone@example.com'));
+
+    await run(['whoami']);
+
+    expect(output.stdout).toContain('someone@example.com');
   });
 
   it('fails with expired message when token is expired', async () => {
@@ -38,10 +46,10 @@ describe('whoami', () => {
 
   it('never triggers a browser login', async () => {
     using _auth = prepareAuthTokens('expired');
-    using _output = captureOutput();
+    using output = captureOutput();
 
     await run(['whoami']);
 
-    expect(_output.stdout).not.toContain('Opening browser');
+    expect(output.stdout).not.toContain('Opening browser');
   });
 });

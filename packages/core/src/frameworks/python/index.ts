@@ -1,3 +1,4 @@
+import { docsUrl } from '../../constants.js';
 import type { FrameworkConfig } from '../types.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -5,7 +6,7 @@ import { join } from 'node:path';
 export const pythonFramework: FrameworkConfig = {
   id: 'python',
   name: 'Python',
-  docsUrl: 'https://confidence.spotify.com/docs/sdk/python',
+  docsUrl: docsUrl('sdks/server/python'),
   sdkPackage: 'spotify-confidence-sdk',
   detect: async (dir) => {
     return (

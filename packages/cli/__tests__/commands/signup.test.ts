@@ -1,13 +1,10 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { getConfigDir } from '@spotify-confidence/core';
-import type { AuthResult } from '@spotify-confidence/core';
-import { signupCommand } from '@commands/signup.js';
+import { AuthCancelledError, getConfigDir, type AuthResult } from '@spotify-confidence/core';
 import { captureOutput } from '../helpers/capture.js';
-import { createRunner } from '../helpers/run-command.js';
+import { runCli as run } from '../helpers/run-command.js';
 import { simulateTTY } from '../helpers/simulate-tty.js';
-import { saveEnv } from '../helpers/env.js';
 
 const mockConfirm = vi.fn<() => Promise<boolean>>();
 type AuthOpts = { mode: string; profile?: string; signal?: AbortSignal };
@@ -24,8 +21,6 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => {
   };
 });
 
-const run = createRunner(signupCommand);
-
 const AUTH_RESULT: AuthResult = {
   accessToken: 'tok',
   region: 'EU',
@@ -37,6 +32,7 @@ afterEach(() => {
   mockAuthenticate.mockReset();
   mockTrack.mockReset();
   process.exitCode = undefined;
+  vi.unstubAllEnvs();
 });
 
 describe('signup', () => {
@@ -97,10 +93,9 @@ describe('signup', () => {
 
   it('does not treat CONFIDENCE_TOKEN as saved credentials, but warns it still overrides', async () => {
     using _auth = prepareAuthTokens('none');
-    using _env = saveEnv('CONFIDENCE_TOKEN');
     using _tty = simulateTTY(false);
     using output = captureOutput();
-    process.env.CONFIDENCE_TOKEN = 'env-token';
+    vi.stubEnv('CONFIDENCE_TOKEN', 'env-token');
     mockAuthenticate.mockResolvedValue(AUTH_RESULT);
 
     await run(['signup']);
@@ -232,7 +227,7 @@ describe('signup', () => {
       mockAuthenticate.mockImplementation(
         ({ signal }) =>
           new Promise((_, reject) => {
-            signal?.addEventListener('abort', () => reject(new Error('Authentication cancelled')));
+            signal?.addEventListener('abort', () => reject(new AuthCancelledError()));
             queueMicrotask(() => process.emit('SIGINT'));
           }),
       );
