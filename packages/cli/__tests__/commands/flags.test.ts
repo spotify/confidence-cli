@@ -145,6 +145,52 @@ describe('flags get', () => {
 
     expect(output.stderr).toContain('Flag not found');
   });
+
+  it('reports an unreadable response instead of crashing', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    server.use(
+      http.get(
+        `${FLAGS_EU}/v1/flags/dark-mode`,
+        () => new HttpResponse('not json', { status: 200 }),
+      ),
+    );
+
+    await run(['flags', 'get', 'dark-mode']);
+
+    expect(output.stderr).toContain('Invalid JSON response from API.');
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('reports the HTTP status text when the error body is not JSON', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    server.use(
+      http.get(
+        `${FLAGS_EU}/v1/flags/dark-mode`,
+        () => new HttpResponse('<html>upstream</html>', { status: 502 }),
+      ),
+    );
+
+    await run(['flags', 'get', 'dark-mode']);
+
+    expect(output.stderr).toContain('Bad Gateway');
+    expect(output.stderr).not.toContain('upstream');
+  });
+
+  it('keeps the message of an error with a string code', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    server.use(
+      http.get(`${FLAGS_EU}/v1/flags/dark-mode`, () =>
+        HttpResponse.json({ code: 'NOT_FOUND', message: 'No such flag' }, { status: 404 }),
+      ),
+    );
+
+    await run(['flags', 'get', 'dark-mode']);
+
+    expect(output.stderr).toContain('No such flag');
+  });
 });
 
 describe('flags create', () => {
