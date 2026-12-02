@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@inquirer/confirm": "^6.4.0",
+    "@inquirer/input": "^5.2.1",
     "@inquirer/select": "^5.3.0",
     "@spotify-confidence/quickstart": "workspace:*",
     "ora": "^9.4.1",

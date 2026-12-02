@@ -2,39 +2,40 @@ import confirm from '@inquirer/confirm';
 import {
   AUTH_TIMEOUT_MS,
   authenticate,
+  CONFIDENCE_SITE_URL,
   env,
   extractWorkspace,
+  fetchUserEmail,
   getTelemetry,
+  isLoginIdAvailable,
   readCredentials,
   type TelemetryEvent,
 } from '@spotify-confidence/core';
+import { ENV_VARS } from '@spotify-confidence/shared-kernel';
 import { markFailed, message, warn } from '@output/index.js';
 import { dryRunGuard } from '@utils/dry-run.js';
+import { createWorkspace, describeFailure } from './create-workspace.js';
+import {
+  collectWorkspaceDetails,
+  readWorkspaceFlags,
+  validateWorkspaceFlags,
+  type WorkspaceFlags,
+} from './workspace-details.js';
+
+class SignupAborted extends Error {}
 
 export async function runSignup(argv: Record<string, unknown>): Promise<void> {
   const profile = argv.profile as string | undefined;
+  const interactive = Boolean(process.stdin.isTTY);
+  const flags = readWorkspaceFlags(argv);
 
-  if (dryRunGuard(argv, { action: 'signup', profile: profile ?? null })) return;
+  if (dryRunGuard(argv, { action: 'signup', profile: profile ?? null, workspace: flags })) return;
 
-  const existing = readCredentials(profile)?.accessToken;
-  if (existing && !argv.force) {
-    const who = safeWorkspace(existing) ?? 'an existing account';
-    if (!process.stdin.isTTY) {
-      getTelemetry().track(signupFailed());
-      markFailed(`Already signed in as ${who}. Use --force to replace these credentials.`);
-      return;
-    }
-
-    const confirmed = await confirm({
-      message: `Already signed in as ${who}. Create a new account and replace these credentials?`,
-      default: false,
-    });
-
-    if (!confirmed) {
-      getTelemetry().track(signupAborted());
-      message('Aborted.');
-      return;
-    }
+  const problems = validateWorkspaceFlags(flags, interactive);
+  if (problems.length > 0) {
+    getTelemetry().track(signupFailed());
+    markFailed(problems.join('\n'));
+    return;
   }
 
   const interrupt = new AbortController();
@@ -42,34 +43,108 @@ export async function runSignup(argv: Record<string, unknown>): Promise<void> {
   process.once('SIGINT', onSigint);
 
   try {
-    message('Opening browser to create your Confidence account...');
-    const result = await authenticate({
-      mode: 'signup',
+    await signup({
       profile,
-      signal: AbortSignal.any([interrupt.signal, AbortSignal.timeout(AUTH_TIMEOUT_MS)]),
-      onUrl: (url) => message(`If the browser did not open, visit:\n${url}`),
+      flags,
+      interactive,
+      interrupt: interrupt.signal,
+      force: Boolean(argv.force),
     });
-    getTelemetry().updateRegion(result.region);
-    getTelemetry().track(signupCompleted());
-    message(`Account created. Signed in as ${result.workspace ?? 'unknown'} (${result.region})`);
-    if (env('CONFIDENCE_TOKEN')) {
-      warn(
-        'CONFIDENCE_TOKEN is set and overrides saved credentials. Unset it to use the new account.',
-      );
-    }
   } catch (err) {
-    if (interrupt.signal.aborted) {
+    if (err instanceof SignupAborted || interrupt.signal.aborted || isPromptExit(err)) {
       getTelemetry().track(signupAborted());
       message('Sign-up cancelled.');
-      process.exitCode = 130;
+      if (!(err instanceof SignupAborted)) process.exitCode = 130;
       return;
     }
     getTelemetry().track(signupFailed());
-    const msg = err instanceof Error ? err.message : 'Sign-up failed';
-    markFailed(`Sign-up failed: ${msg}`);
+    markFailed(`Sign-up failed: ${(err as Error).message}`);
   } finally {
     process.off('SIGINT', onSigint);
   }
+}
+
+async function signup(opts: {
+  profile: string | undefined;
+  flags: WorkspaceFlags;
+  interactive: boolean;
+  interrupt: AbortSignal;
+  force: boolean;
+}): Promise<void> {
+  const { profile, flags, interactive, interrupt } = opts;
+  if (!opts.force) await confirmReplacingCredentials(profile, interactive);
+
+  if (flags.loginId && !(await isLoginIdAvailable(flags.loginId))) {
+    throw new Error(`The workspace name "${flags.loginId}" is taken. Choose another --workspace.`);
+  }
+
+  message('Opening browser to create your Confidence login...');
+  const signupAuth = await authenticate({
+    mode: 'signup',
+    signal: browserSignal(interrupt),
+    onUrl: (url) => message(`If the browser did not open, visit:\n${url}`),
+  });
+  const email = await fetchUserEmail(signupAuth.accessToken);
+
+  const details = await collectWorkspaceDetails({ flags, email, interactive });
+  const created = await createWorkspace({
+    token: signupAuth.accessToken,
+    account: details,
+    email,
+    interactive,
+  });
+  if (!created.ok) throw new Error(describeFailure(created));
+
+  message('Connecting to your new workspace... (the browser opens and closes on its own)');
+  const result = await authenticate({
+    mode: 'login',
+    profile,
+    organization: created.account.loginId,
+    signal: browserSignal(interrupt),
+  });
+
+  getTelemetry().updateRegion(result.region);
+  getTelemetry().track(signupCompleted());
+  message(
+    [
+      '',
+      `Workspace ${created.account.displayName} (${created.account.loginId}) is ready.`,
+      `Region: ${result.region}`,
+      `Signed in as ${result.workspace ?? email ?? 'unknown'}`,
+      `Open it at ${CONFIDENCE_SITE_URL}`,
+    ].join('\n'),
+  );
+  if (env(ENV_VARS.token)) {
+    warn(
+      'CONFIDENCE_TOKEN is set and overrides saved credentials. Unset it to use the new account.',
+    );
+  }
+}
+
+async function confirmReplacingCredentials(
+  profile: string | undefined,
+  interactive: boolean,
+): Promise<void> {
+  const existing = readCredentials(profile)?.accessToken;
+  if (!existing) return;
+
+  const who = safeWorkspace(existing) ?? 'an existing account';
+  if (!interactive) {
+    throw new Error(`Already signed in as ${who}. Use --force to replace these credentials.`);
+  }
+  const confirmed = await confirm({
+    message: `Already signed in as ${who}. Create a new account and replace these credentials?`,
+    default: false,
+  });
+  if (!confirmed) throw new SignupAborted();
+}
+
+function browserSignal(interrupt: AbortSignal): AbortSignal {
+  return AbortSignal.any([interrupt, AbortSignal.timeout(AUTH_TIMEOUT_MS)]);
+}
+
+function isPromptExit(err: unknown): boolean {
+  return err instanceof Error && err.name === 'ExitPromptError';
 }
 
 function safeWorkspace(token: string): string | undefined {
