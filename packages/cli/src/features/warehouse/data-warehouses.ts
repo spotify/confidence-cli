@@ -58,7 +58,7 @@ function publicConfig(config: unknown): Record<string, unknown> {
   return result;
 }
 
-export const WAREHOUSES: ResourceType = { collection: 'dataWarehouses' };
+export const WAREHOUSES: ResourceType = { service: 'metrics', collection: 'dataWarehouses' };
 
 const withoutSecrets: Projection = (warehouse) =>
   warehouse.config === undefined

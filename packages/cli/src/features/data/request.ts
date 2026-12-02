@@ -1,11 +1,9 @@
 import { inspect } from 'node:util';
 
 import { apiFailure, isRecord, requireString } from '@spotify-confidence/core';
-import { extractFlags, isJsonOutput, print } from '@output/index.js';
+import { confirmOrForce, extractFlags, isJsonOutput, print } from '@output/index.js';
 import { dryRunGuard, printApiError, requireAuth } from '@utils/index.js';
 import type { DataOperation } from './operations.js';
-
-const LIST_COLUMNS = ['name', 'displayName', 'state'] as const;
 
 export async function executeDataRequest(
   argv: Record<string, unknown>,
@@ -15,6 +13,7 @@ export async function executeDataRequest(
     const operation = build();
     const { request, local } = operation;
     if (dryRunGuard(argv, local ? { request, local } : { request })) return;
+    if (operation.confirm !== undefined && !(await confirmOrForce(argv, operation.confirm))) return;
 
     const profile =
       argv.profile === undefined ? undefined : requireString(argv.profile, '--profile');
@@ -31,17 +30,21 @@ export async function executeDataRequest(
   }
 }
 
-function printResult(data: unknown, argv: Record<string, unknown>, list?: string): void {
+function printResult(
+  data: unknown,
+  argv: Record<string, unknown>,
+  list?: DataOperation['list'],
+): void {
   const flags = extractFlags(argv);
   const record = isRecord(data) ? data : { value: data };
-  const items = list === undefined ? undefined : record[list];
+  const items = list === undefined ? undefined : record[list.key];
   if (!Array.isArray(items) || isJsonOutput(flags)) {
     print({ data: mapValues(record, cell), json: data, flags });
     return;
   }
 
   const rows = items.filter(isRecord);
-  const columns = LIST_COLUMNS.filter((key) => rows.some((row) => row[key] !== undefined));
+  const columns = list!.columns.filter((key) => rows.some((row) => row[key] !== undefined));
   const pageToken = record.nextPageToken;
   print({
     data: rows.map((row) => Object.fromEntries(columns.map((key) => [key, cell(row[key])]))),

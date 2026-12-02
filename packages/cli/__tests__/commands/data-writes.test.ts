@@ -1,4 +1,4 @@
-import { metricsFails, metricsRequests, metricsReturns } from '@spotify-confidence/testing';
+import { restFails, restRequests, restReturns } from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { createProjectDir, writeJsonFile } from '@spotify-confidence/testing/scaffold';
 import { captureOutput } from '../helpers/capture.js';
@@ -22,13 +22,13 @@ describe.each([
     using _output = captureOutput();
     using project = createProjectDir('empty');
     const file = inputFile(project.path, { displayName: 'Purchases' });
-    metricsReturns(`POST /v1/${collection}`, { body: { name: `${collection}/p` } });
+    restReturns('metrics', `POST /v1/${collection}`, { body: { name: `${collection}/p` } });
 
     // Act
     await sut([...args, 'create', '--from-file', file, '--id', 'p']);
 
     // Assert
-    expect(metricsRequests()).toEqual([
+    expect(restRequests('metrics')).toEqual([
       expect.objectContaining({ body: { displayName: 'Purchases' }, params: { [idParam]: 'p' } }),
     ]);
   });
@@ -39,7 +39,7 @@ describe.each([
     using output = captureOutput();
     using project = createProjectDir('empty');
     const file = inputFile(project.path, {});
-    metricsReturns(`POST /v1/${collection}`, {
+    restReturns('metrics', `POST /v1/${collection}`, {
       body: { name: `${collection}/p`, state: 'PENDING' },
     });
 
@@ -56,13 +56,16 @@ describe.each([
     using output = captureOutput();
     using project = createProjectDir('empty');
     const file = inputFile(project.path, {});
-    metricsReturns(`POST /v1/${collection}`, { status: 500, body: { message: 'Internal' } });
+    restReturns('metrics', `POST /v1/${collection}`, {
+      status: 500,
+      body: { message: 'Internal' },
+    });
 
     // Act
     await sut([...args, 'create', '--from-file', file, '--id', 'p']);
 
     // Assert
-    expect(metricsRequests()).toHaveLength(1);
+    expect(restRequests('metrics')).toHaveLength(1);
     expect(output.stderr).toContain('outcome is unknown');
   });
 
@@ -72,7 +75,10 @@ describe.each([
     using output = captureOutput();
     using project = createProjectDir('empty');
     const file = inputFile(project.path, {});
-    metricsReturns(`POST /v1/${collection}`, { status: 400, body: { message: 'sql is required' } });
+    restReturns('metrics', `POST /v1/${collection}`, {
+      status: 400,
+      body: { message: 'sql is required' },
+    });
 
     // Act
     await sut([...args, 'create', '--from-file', file]);
@@ -128,7 +134,7 @@ describe('data create input', () => {
     const file = inputFile(project.path, {});
     await sut(['data', 'fact-tables', 'create', '--from-file', file, '--id', id]);
 
-    expect(metricsRequests()).toHaveLength(0);
+    expect(restRequests('metrics')).toHaveLength(0);
   });
 });
 
@@ -143,7 +149,7 @@ describe('data create hints', () => {
       using _auth = prepareAuthTokens('valid');
       using project = createProjectDir('empty');
       const file = inputFile(project.path, {});
-      metricsFails(`POST /v1/${collection}`);
+      restFails('metrics', `POST /v1/${collection}`);
       let hint: string[];
       {
         using output = captureOutput();
@@ -168,7 +174,7 @@ describe('data sql preview', () => {
     using output = captureOutput();
     using project = createProjectDir('empty');
     const file = inputFile(project.path, { query: 'SELECT 1' });
-    metricsReturns('POST /v1/sqlQuery:preview', { body: { job: 'sqlJobs/j' } });
+    restReturns('metrics', 'POST /v1/sqlQuery:preview', { body: { job: 'sqlJobs/j' } });
 
     // Act
     await sut(['data', 'sql', 'preview', '--from-file', file, '--json']);
@@ -183,13 +189,13 @@ describe('data sql preview', () => {
     using _output = captureOutput();
     using project = createProjectDir('empty');
     const file = inputFile(project.path, { query: 'SELECT 1' });
-    metricsReturns('POST /v1/sqlQuery:preview', { body: { job: 'sqlJobs/j' } });
+    restReturns('metrics', 'POST /v1/sqlQuery:preview', { body: { job: 'sqlJobs/j' } });
 
     // Act
     await sut(['data', 'sql', 'preview', '--from-file', file]);
 
     // Assert
-    expect(metricsRequests()[0].body).toEqual({ query: 'SELECT 1' });
+    expect(restRequests('metrics')[0].body).toEqual({ query: 'SELECT 1' });
   });
 
   it('rejects input with anything besides the query', async () => {
@@ -212,7 +218,7 @@ describe('data sql preview', () => {
     await sut(['data', 'sql', 'preview', '--from-file', file, '--timeout', timeout]);
 
     expect(output.stderr).toContain('--timeout');
-    expect(metricsRequests()).toHaveLength(0);
+    expect(restRequests('metrics')).toHaveLength(0);
   });
 });
 
@@ -224,8 +230,8 @@ describe('data sql preview --wait', () => {
     using project = createProjectDir('empty');
     const file = inputFile(project.path, { query: 'SELECT 1' });
     const states = [undefined, 'NEW_STATE', 'RUNNING', 2];
-    metricsReturns('POST /v1/sqlQuery:preview', { body: { job: 'sqlJobs/j' } });
-    metricsReturns('GET /v1/sqlJobs/j', () => ({
+    restReturns('metrics', 'POST /v1/sqlQuery:preview', { body: { job: 'sqlJobs/j' } });
+    restReturns('metrics', 'GET /v1/sqlJobs/j', () => ({
       body: { name: 'sqlJobs/j', state: states.shift() },
     }));
 
@@ -242,15 +248,15 @@ describe('data sql preview --wait', () => {
     using output = captureOutput();
     using project = createProjectDir('empty');
     const file = inputFile(project.path, { query: 'SELECT 1' });
-    metricsReturns('POST /v1/sqlQuery:preview', { body: { job: 'sqlJobs/j' } });
-    metricsReturns('GET /v1/sqlJobs/j', { body: { name: 'sqlJobs/j', state: 'FAILED' } });
+    restReturns('metrics', 'POST /v1/sqlQuery:preview', { body: { job: 'sqlJobs/j' } });
+    restReturns('metrics', 'GET /v1/sqlJobs/j', { body: { name: 'sqlJobs/j', state: 'FAILED' } });
 
     // Act
     await sut(['data', 'sql', 'preview', '--from-file', file, '--wait']);
 
     // Assert
     expect(output.stderr).toContain('ended in state FAILED');
-    expect(output.stderr).toContain('"confidence data sql status"');
+    expect(output.stderr).toContain('"confidence data sql status --name sqlJobs/j"');
   });
 
   it('times out without cancelling the job', async () => {
@@ -259,8 +265,8 @@ describe('data sql preview --wait', () => {
     using output = captureOutput();
     using project = createProjectDir('empty');
     const file = inputFile(project.path, { query: 'SELECT 1' });
-    metricsReturns('POST /v1/sqlQuery:preview', { body: { job: 'sqlJobs/j' } });
-    metricsReturns('GET /v1/sqlJobs/j', { body: { name: 'sqlJobs/j', state: 'RUNNING' } });
+    restReturns('metrics', 'POST /v1/sqlQuery:preview', { body: { job: 'sqlJobs/j' } });
+    restReturns('metrics', 'GET /v1/sqlJobs/j', { body: { name: 'sqlJobs/j', state: 'RUNNING' } });
 
     // Act
     await sut(['data', 'sql', 'preview', '--from-file', file, '--wait', '--timeout', '0.2']);
@@ -276,13 +282,13 @@ describe('data sql preview --wait', () => {
     using _output = captureOutput();
     using project = createProjectDir('empty');
     const file = inputFile(project.path, { query: 'SELECT 1' });
-    metricsReturns('POST /v1/sqlQuery:preview', { body: { job: 'factTables/x' } });
+    restReturns('metrics', 'POST /v1/sqlQuery:preview', { body: { job: 'factTables/x' } });
 
     // Act
     await sut(['data', 'sql', 'preview', '--from-file', file, '--wait']);
 
     // Assert
-    expect(metricsRequests()).toHaveLength(1);
+    expect(restRequests('metrics')).toHaveLength(1);
   });
 });
 
@@ -290,7 +296,7 @@ describe('data sql status', () => {
   it('names a numeric job state', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    metricsReturns('GET /v1/sqlJobs/j', { body: { name: 'sqlJobs/j', state: 7 } });
+    restReturns('metrics', 'GET /v1/sqlJobs/j', { body: { name: 'sqlJobs/j', state: 7 } });
 
     await sut(['data', 'sql', 'status', '--name', 'sqlJobs/j', '--json']);
 
@@ -300,7 +306,9 @@ describe('data sql status', () => {
   it('shows a state the CLI does not know yet', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    metricsReturns('GET /v1/sqlJobs/j', { body: { name: 'sqlJobs/j', state: 'NEW_STATE' } });
+    restReturns('metrics', 'GET /v1/sqlJobs/j', {
+      body: { name: 'sqlJobs/j', state: 'NEW_STATE' },
+    });
 
     await sut(['data', 'sql', 'status', '--name', 'sqlJobs/j', '--json']);
 
@@ -313,7 +321,7 @@ describe('data sql schema', () => {
     // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    metricsReturns('GET /v1/sqlJobs/j', {
+    restReturns('metrics', 'GET /v1/sqlJobs/j', {
       body: {
         name: 'sqlJobs/j',
         state: 'COMPLETED',
@@ -351,7 +359,7 @@ describe('data sql schema', () => {
     // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    metricsReturns('GET /v1/sqlJobs/j', { body: { name: 'sqlJobs/j', ...result } });
+    restReturns('metrics', 'GET /v1/sqlJobs/j', { body: { name: 'sqlJobs/j', ...result } });
 
     // Act
     await sut(['data', 'sql', 'schema', '--name', 'sqlJobs/j', '--json']);
@@ -366,7 +374,7 @@ describe('warehouse secrets', () => {
     // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    metricsReturns('GET /v1/dataWarehouses/w', {
+    restReturns('metrics', 'GET /v1/dataWarehouses/w', {
       body: {
         name: 'dataWarehouses/w',
         config: {
@@ -395,7 +403,7 @@ describe('warehouse secrets', () => {
     // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    metricsReturns('GET /v1/dataWarehouses', {
+    restReturns('metrics', 'GET /v1/dataWarehouses', {
       body: {
         dataWarehouses: [
           { name: 'dataWarehouses/w', config: { dataBricksConfig: { clientSecret: 's1' } } },

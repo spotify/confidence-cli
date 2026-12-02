@@ -38,9 +38,10 @@ export const DEFAULT_WAIT_SECONDS = 60;
 export const MAX_WAIT_SECONDS = 3600;
 const POLL_INTERVAL_MS = 1000;
 
-export const SQL_JOBS: ResourceType & Pick<CreatableType, 'command'> = {
+export const SQL_JOBS: ResourceType & Pick<CreatableType, 'getCommand'> = {
+  service: 'metrics',
   collection: 'sqlJobs',
-  command: 'data sql',
+  getCommand: (name) => `data sql status --name ${name}`,
 };
 
 const withStateName: Projection = (job) => {
@@ -66,7 +67,7 @@ export async function previewSqlCmd(argv: Record<string, unknown>): Promise<void
       request,
       local: { wait, timeoutSeconds: timeout },
       run: async (token) => {
-        const started = await sendOnce(token, request, {
+        const started = await sendOnce(token, SQL_JOBS.service, request, {
           read: (data) => {
             const job = requireString(requireRecord(data, 'SQL preview response').job, 'job');
             checkResourceName(job, SQL_JOBS);
@@ -135,7 +136,7 @@ async function waitForSqlJob(
   const signal = AbortSignal.timeout(timeoutMs);
   const fail = (message: string) =>
     apiFailure(
-      `${message} Inspect ${name} with "confidence ${SQL_JOBS.command} status". The job was not cancelled.`,
+      `${message} Inspect it with "confidence ${SQL_JOBS.getCommand(name)}". The job was not cancelled.`,
     );
 
   try {

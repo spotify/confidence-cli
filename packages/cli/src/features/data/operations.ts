@@ -1,5 +1,5 @@
 import { apiFailure, type ApiResponse } from '@spotify-confidence/core';
-import { send, type DataRequest } from './api.js';
+import { send, type DataRequest, type Service } from './api.js';
 import {
   getRequest,
   getResource,
@@ -13,20 +13,24 @@ import {
   type ResourceType,
 } from './resources.js';
 
+const LIST_COLUMNS = ['name', 'displayName', 'state'];
+
 export type DataOperation = {
   request: DataRequest;
   local?: Record<string, unknown>;
-  list?: string;
+  list?: { key: string; columns: readonly string[] };
+  confirm?: string;
   run: (token: string) => Promise<ApiResponse<unknown>>;
 };
 
 export async function sendOnce<T>(
   token: string,
+  service: Service,
   request: DataRequest,
   options: { read: (data: unknown) => T; check: string },
 ): Promise<ApiResponse<T>> {
   try {
-    const result = await send(token, request);
+    const result = await send(token, service, request);
     if (result.ok) return { ok: true, data: options.read(result.data) };
     const rejected = result.status >= 400 && result.status < 500;
     return rejected ? result : unknownOutcome(result.error.message, options.check);
@@ -51,7 +55,7 @@ export function listOperation(
 ): DataOperation {
   return {
     request: listRequest(type, options),
-    list: type.collection,
+    list: { key: type.collection, columns: LIST_COLUMNS },
     ...(options.all ? { local: { all: true } } : {}),
     run: (token) => listResources(token, type, options, project),
   };
@@ -83,11 +87,14 @@ export function createOperation(
   const expectedName = id === undefined ? undefined : qualify(type, id);
   const check =
     expectedName === undefined
-      ? `Check "confidence ${type.command} list"`
-      : `Check "confidence ${type.command} get --name ${expectedName}"`;
+      ? `Check "confidence ${type.listCommand}"`
+      : `Check "confidence ${type.getCommand(expectedName)}"`;
   return {
     request,
     run: (token) =>
-      sendOnce(token, request, { read: (data) => readResource(type, data, expectedName), check }),
+      sendOnce(token, type.service, request, {
+        read: (data) => readResource(type, data, expectedName),
+        check,
+      }),
   };
 }

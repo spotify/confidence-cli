@@ -6,7 +6,9 @@ import { executeDataRequest } from './request.js';
 
 export const FACT_TABLES: CreatableType = {
   collection: 'factTables',
-  command: 'data fact-tables',
+  service: 'metrics',
+  listCommand: 'data fact-tables list',
+  getCommand: (name) => `data fact-tables get --name ${name}`,
   idParam: 'factTableId',
 };
 

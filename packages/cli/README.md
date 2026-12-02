@@ -71,6 +71,7 @@ confidence quickstart      # Launch the interactive setup wizard
 | -------------------------------------- | --------------------------------------- |
 | `confidence events setup`              | Set up event tracking via guided wizard |
 | `confidence events list`               | List all event definitions              |
+| `confidence events get <name>`         | Get an event definition                 |
 | `confidence events create --name <id>` | Create a new event definition           |
 | `confidence events update <name>`      | Update an event definition's schema     |
 | `confidence events delete <name>`      | Delete an event definition              |
@@ -224,7 +225,7 @@ The CLI auto-detects the best output format: tables in interactive terminals, JS
 ```bash
 confidence events list --json              # Force JSON
 confidence whoami --output plain           # Force plain text
-confidence events list | jq '.data[].name' # Pipe-friendly JSON
+confidence events list | jq '.data.eventDefinitions[].name' # Pipe-friendly JSON
 ```
 
 ## License

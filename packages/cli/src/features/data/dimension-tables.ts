@@ -6,7 +6,9 @@ import { executeDataRequest } from './request.js';
 
 export const DIMENSION_TABLES: CreatableType = {
   collection: 'dimensionTables',
-  command: 'data dimension-tables',
+  service: 'metrics',
+  listCommand: 'data dimension-tables list',
+  getCommand: (name) => `data dimension-tables get --name ${name}`,
   idParam: 'dimensionTableId',
 };
 

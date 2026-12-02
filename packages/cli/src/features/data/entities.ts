@@ -3,7 +3,7 @@ import type { ResourceType } from './resources.js';
 import { listOptions, resourceName } from './options.js';
 import { executeDataRequest } from './request.js';
 
-export const ENTITIES: ResourceType = { collection: 'entities' };
+export const ENTITIES: ResourceType = { service: 'metrics', collection: 'entities' };
 
 export async function listEntitiesCmd(argv: Record<string, unknown>): Promise<void> {
   await executeDataRequest(argv, () => listOperation(ENTITIES, listOptions(argv)));

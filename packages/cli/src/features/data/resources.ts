@@ -1,11 +1,15 @@
 import { requireRecord, requireString, type ApiResponse } from '@spotify-confidence/core';
-import { send, type DataRequest } from './api.js';
+import { send, type DataRequest, type Service } from './api.js';
 
 export type Resource = Record<string, unknown> & { name: string };
 
-export type ResourceType = { collection: string };
+export type ResourceType = { service: Service; collection: string };
 
-export type CreatableType = ResourceType & { command: string; idParam: string };
+export type CreatableType = ResourceType & {
+  idParam: string;
+  listCommand: string;
+  getCommand: (name: string) => string;
+};
 
 export type Projection = (resource: Resource) => Resource;
 
@@ -73,7 +77,7 @@ export async function listResources(
   if (pageToken) seen.add(pageToken);
 
   for (let page = 0; page < MAX_PAGES; page++) {
-    const result = await send(token, listRequest(type, { ...options, pageToken }));
+    const result = await send(token, type.service, listRequest(type, { ...options, pageToken }));
     if (!result.ok) return result;
     const { resources, nextPageToken, rest } = readPage(type, result.data);
     const shown = resources.map(project);
@@ -112,7 +116,7 @@ export async function getResource(
   name: string,
   options: { signal?: AbortSignal; project?: Projection } = {},
 ): Promise<ApiResponse<Resource>> {
-  const result = await send(token, { ...getRequest(name), signal: options.signal });
+  const result = await send(token, type.service, { ...getRequest(name), signal: options.signal });
   if (!result.ok) return result;
   return { ok: true, data: (options.project ?? identity)(readResource(type, result.data, name)) };
 }
