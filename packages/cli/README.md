@@ -62,7 +62,6 @@ confidence quickstart      # Launch the interactive setup wizard
 | `confidence flags create <flag-key>`  | Create a new flag                                      |
 | `confidence flags update <flag-key>`  | Update flag description or variants                    |
 | `confidence flags toggle <flag-key>`  | Enable or disable a flag for a client                  |
-| `confidence flags resolve <flag-key>` | Resolve flag value for given context                   |
 | `confidence flags target <flag-key>`  | View or update targeting rules                         |
 | `confidence flags archive <flag-key>` | Archive a flag                                         |
 
