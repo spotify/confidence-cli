@@ -118,4 +118,31 @@ describe('createAccount', () => {
     expect(result.ok).toBe(true);
     expect(capture.requests).toHaveLength(2);
   });
+
+  it('treats a name conflict after a timed-out attempt as created', async () => {
+    // Arrange
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    const capture = captureAccountCreation(
+      { status: 504, body: { message: 'deadline exceeded' } },
+      { status: 409, body: { message: 'Already exists' } },
+    );
+    server.use(capture.handler);
+
+    // Act
+    const pending = createAccount('token', ACCOUNT);
+    await vi.waitFor(() => expect(capture.requests).toHaveLength(1));
+    await vi.advanceTimersByTimeAsync(3_000);
+    const result = await pending;
+
+    // Assert
+    expect(result).toEqual({ ok: true, account: expect.objectContaining({ loginId: 'acme' }) });
+  });
+
+  it('stops when the signal aborts', async () => {
+    server.use(captureAccountCreation(accountCreated('acme')).handler);
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(createAccount('token', ACCOUNT, controller.signal)).rejects.toThrow();
+  });
 });

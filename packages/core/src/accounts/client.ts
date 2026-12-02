@@ -14,8 +14,22 @@ const CREATE_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 3_000;
 const UNDER_REVIEW_CODE = 9;
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(resolve, ms);
+    signal?.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer);
+        reject(signal.reason);
+      },
+      { once: true },
+    );
+  });
+}
+
+function timeoutSignal(ms: number, signal?: AbortSignal): AbortSignal {
+  return signal ? AbortSignal.any([signal, AbortSignal.timeout(ms)]) : AbortSignal.timeout(ms);
 }
 
 function onboardingUrl(path: string): string {
@@ -27,7 +41,7 @@ export async function isLoginIdAvailable(loginId: string): Promise<boolean> {
   const url = new URL(onboardingUrl('/v1/loginIdAvailability:check'));
   url.searchParams.set('login_id', loginId);
   const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
-  if (!res.ok) throw new Error(`Could not check workspace name: ${res.status}`);
+  if (!res.ok) throw new Error(`Couldn't check workspace name: ${res.status}`);
   const { available } = (await res.json()) as { available?: boolean };
   return available === true;
 }
@@ -68,16 +82,21 @@ function classify(status: number, code: number | undefined, message: string): Cr
   return 'unavailable';
 }
 
-async function postAccount(token: string, body: string): Promise<CreateAccountResult> {
+async function postAccount(
+  token: string,
+  body: string,
+  signal?: AbortSignal,
+): Promise<CreateAccountResult> {
   let res: Response;
   try {
     res = await fetch(onboardingUrl('/v1/accounts'), {
       method: 'POST',
       headers: { Authorization: bearerAuthorization(token), 'Content-Type': 'application/json' },
       body,
-      signal: AbortSignal.timeout(CREATE_TIMEOUT_MS),
+      signal: timeoutSignal(CREATE_TIMEOUT_MS, signal),
     });
   } catch (err) {
+    if (signal?.aborted) throw signal.reason;
     return { ok: false, reason: 'unavailable', message: (err as Error).message };
   }
 
@@ -88,20 +107,29 @@ async function postAccount(token: string, body: string): Promise<CreateAccountRe
   return { ok: false, reason: classify(res.status, error.code, message), message };
 }
 
+function createdByEarlierAttempt(result: CreateAccountResult): boolean {
+  return !result.ok && (result.reason === 'name-taken' || result.reason === 'already-has-account');
+}
+
 /**
  * Creates a Confidence workspace for the user behind `token` (a signup-client token).
- * Retries when the service is unavailable or times out.
+ * Retries when the service is unavailable or times out; throws when `signal` aborts.
  */
 export async function createAccount(
   token: string,
   account: NewAccount,
+  signal?: AbortSignal,
 ): Promise<CreateAccountResult> {
   const body = requestBody(account);
-  let result = await postAccount(token, body);
+  let result = await postAccount(token, body, signal);
   for (let attempt = 1; attempt < CREATE_ATTEMPTS; attempt++) {
     if (result.ok || result.reason !== 'unavailable') return result;
-    await sleep(RETRY_DELAY_MS);
-    result = await postAccount(token, body);
+    await sleep(RETRY_DELAY_MS, signal);
+    result = await postAccount(token, body, signal);
+    if (createdByEarlierAttempt(result)) {
+      const { loginId, displayName } = account;
+      return { ok: true, account: { name: `accounts/${loginId}`, loginId, displayName } };
+    }
   }
   return result;
 }

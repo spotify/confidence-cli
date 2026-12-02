@@ -8,10 +8,14 @@ import { decodeJwtPayload } from './jwt.js';
  * claim, so it comes from the OAuth `/userinfo` endpoint, falling back to the
  * token's own claim when that endpoint can't be reached.
  */
-export async function fetchUserEmail(token: string): Promise<string | undefined> {
+export async function fetchUserEmail(
+  token: string,
+  signal?: AbortSignal,
+): Promise<string | undefined> {
   try {
     const res = await fetch(`${authBaseUrl()}${AUTH_USERINFO_PATH}`, {
       headers: { authorization: bearerAuthorization(token) },
+      signal,
     });
     if (res.ok) {
       const { email } = (await res.json()) as { email?: unknown };
