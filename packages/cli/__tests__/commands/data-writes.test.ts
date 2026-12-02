@@ -217,13 +217,13 @@ describe('data sql preview', () => {
 });
 
 describe('data sql preview --wait', () => {
-  it('polls through running states until the job completes', async () => {
+  it('keeps polling through unset, unknown and running states until the job completes', async () => {
     // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     using project = createProjectDir('empty');
     const file = inputFile(project.path, { query: 'SELECT 1' });
-    const states = ['PENDING', 'RUNNING', 2];
+    const states = [undefined, 'NEW_STATE', 'RUNNING', 2];
     metricsReturns('POST /v1/sqlQuery:preview', { body: { job: 'sqlJobs/j' } });
     metricsReturns('GET /v1/sqlJobs/j', () => ({
       body: { name: 'sqlJobs/j', state: states.shift() },
@@ -297,14 +297,14 @@ describe('data sql status', () => {
     expect(JSON.parse(output.stdout).data.state).toBe('THROTTLED');
   });
 
-  it('fails on a state the CLI does not know', async () => {
+  it('shows a state the CLI does not know yet', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    metricsReturns('GET /v1/sqlJobs/j', { body: { name: 'sqlJobs/j', state: 'EXPLODED' } });
+    metricsReturns('GET /v1/sqlJobs/j', { body: { name: 'sqlJobs/j', state: 'NEW_STATE' } });
 
-    await sut(['data', 'sql', 'status', '--name', 'sqlJobs/j']);
+    await sut(['data', 'sql', 'status', '--name', 'sqlJobs/j', '--json']);
 
-    expect(output.stderr).toContain('unsupported state');
+    expect(JSON.parse(output.stdout).data.state).toBe('NEW_STATE');
   });
 });
 

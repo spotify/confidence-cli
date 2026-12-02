@@ -30,10 +30,9 @@ const JOB_STATES = [
   'PENDING',
   'PENDING_RETRY',
   'THROTTLED',
-] as const;
-type JobState = (typeof JOB_STATES)[number];
+];
 
-const FAILED_STATES: ReadonlySet<JobState> = new Set(['FAILED', 'CANCELLED', 'STATE_UNSPECIFIED']);
+const FAILED_STATES: ReadonlySet<unknown> = new Set(['FAILED', 'CANCELLED']);
 
 export const DEFAULT_WAIT_SECONDS = 60;
 export const MAX_WAIT_SECONDS = 3600;
@@ -47,11 +46,7 @@ export const SQL_JOBS: ResourceType & Pick<CreatableType, 'command'> = {
 const withStateName: Projection = (job) => {
   // Proto JSON omits an enum field holding its default (0, STATE_UNSPECIFIED).
   const raw = job.state ?? 0;
-  const state = typeof raw === 'number' ? JOB_STATES[raw] : raw;
-  if (typeof state !== 'string' || !JOB_STATES.some((value) => value === state)) {
-    throw new Error(`SQL job ${job.name} has an unsupported state.`);
-  }
-  return { ...job, state };
+  return { ...job, state: typeof raw === 'number' ? (JOB_STATES[raw] ?? raw) : raw };
 };
 
 export async function previewSqlCmd(argv: Record<string, unknown>): Promise<void> {
@@ -147,9 +142,9 @@ async function waitForSqlJob(
     for (;;) {
       const result = await getResource(token, SQL_JOBS, name, { signal, project: withStateName });
       if (!result.ok) return fail(signal.aborted ? 'SQL wait timed out.' : result.error.message);
-      const state = result.data.state as JobState;
+      const { state } = result.data;
       if (state === 'COMPLETED') return result;
-      if (FAILED_STATES.has(state)) return fail(`SQL job ended in state ${state}.`);
+      if (FAILED_STATES.has(state)) return fail(`SQL job ended in state ${String(state)}.`);
       await delay(POLL_INTERVAL_MS, undefined, { signal });
     }
   } catch (err) {
