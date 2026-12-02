@@ -1,16 +1,8 @@
-import {
-  http,
-  HttpResponse,
-  mcpText,
-  mcpToolFails,
-  mcpToolReturns,
-  server,
-} from '@spotify-confidence/testing';
+import { http, HttpResponse, restRequests, restReturns, server } from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { createProjectDir, writeJsonFile } from '@spotify-confidence/testing/scaffold';
 import { regionalUrl } from '@spotify-confidence/shared-kernel';
 import { captureOutput } from '../helpers/capture.js';
-import { expectToolCall } from '../helpers/mcp-calls.js';
 import { itRequiresLogin } from '../helpers/requires-login.js';
 import { runCli as run } from '../helpers/run-command.js';
 import { simulateTTY } from '../helpers/simulate-tty.js';
@@ -194,53 +186,107 @@ describe('flags get', () => {
 });
 
 describe('flags create', () => {
-  it('creates a flag via MCP', async () => {
+  it('creates a boolean flag with enabled and disabled variants by default', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
-    mcpToolReturns(mcpText('Created flag: flags/dark-mode'));
+    using _output = captureOutput();
+    restReturns('flags', 'POST /v1/flags', { body: { name: 'flags/dark-mode' } });
 
-    await run(['flags', 'create', 'dark-mode', '--variant', 'on', '--variant', 'off']);
+    // Act
+    await run(['flags', 'create', 'dark-mode', '-d', 'Dark theme']);
 
-    expect(output.stdout).toContain('dark-mode');
-    expectToolCall('createFlag', expect.objectContaining({ flagName: 'dark-mode' }));
+    // Assert
+    expect(restRequests('flags')).toEqual([
+      expect.objectContaining({
+        params: { flagId: 'dark-mode' },
+        body: {
+          schema: { schema: { enabled: { boolSchema: {} } } },
+          variants: [
+            { name: 'flags/dark-mode/variants/disabled', value: { enabled: false } },
+            { name: 'flags/dark-mode/variants/enabled', value: { enabled: true } },
+          ],
+          description: 'Dark theme',
+        },
+      }),
+    ]);
   });
 
-  it('prints request body in dry-run mode', async () => {
+  it('uses the given variants and enables the flag for the named client', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
+    using _output = captureOutput();
+    restReturns('iam', 'GET /v1/clients', {
+      body: { clients: [{ name: 'clients/web', displayName: 'web-app' }] },
+    });
+    restReturns('flags', 'POST /v1/flags', { body: { name: 'flags/dark-mode' } });
 
-    await run(['flags', 'create', 'dark-mode', '--variant', 'on', '--dry-run']);
+    // Act
+    await run(['flags', 'create', 'dark-mode', '--variant', 'on', '--client', 'web-app']);
 
-    const parsed = JSON.parse(output.stdout);
-    expect(parsed.flagKey).toBe('dark-mode');
-    expect(parsed.variants).toEqual(['on']);
+    // Assert
+    const post = restRequests('flags').find((request) => request.method === 'POST');
+    expect(post?.body).toMatchObject({
+      variants: [{ name: 'flags/dark-mode/variants/on' }],
+      clients: ['clients/web'],
+    });
   });
 
-  it('reports MCP errors', async () => {
+  it('creates nothing when the client does not exist', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mcpToolFails('Flag already exists');
+    restReturns('iam', 'GET /v1/clients', {
+      body: { clients: [{ name: 'clients/web', displayName: 'web-app' }] },
+    });
 
-    await run(['flags', 'create', 'existing-flag']);
+    // Act
+    await run(['flags', 'create', 'dark-mode', '--client', 'mobile']);
 
-    expect(output.stderr).toContain('Flag already exists');
+    // Assert
+    expect(output.stderr).toContain('No client named "mobile"');
+    expect(restRequests('flags')).toHaveLength(0);
+  });
+
+  it('prints the request in dry-run mode without sending', async () => {
+    using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
+
+    await run(['flags', 'create', 'dark-mode', '--client', 'web-app', '--dry-run']);
+
+    expect(JSON.parse(output.stdout)).toMatchObject({
+      request: { method: 'POST', path: '/v1/flags', params: { flagId: 'dark-mode' } },
+      local: { client: 'web-app' },
+    });
+  });
+
+  it('passes an API error through', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    restReturns('flags', 'POST /v1/flags', {
+      status: 409,
+      body: { code: 6, message: 'flags/dark-mode already exists' },
+    });
+
+    // Act
+    await run(['flags', 'create', 'dark-mode']);
+
+    // Assert
+    expect(output.stderr).toContain('already exists');
   });
 
   it('reads options from --from-file', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mcpToolReturns(mcpText('Created flag'));
+    using project = createProjectDir('empty');
+    const file = writeJsonFile(project.path, 'flag.json', { description: 'From file' });
 
-    using dir = createProjectDir('empty');
-    const file = writeJsonFile(dir.path, 'flag.json', {
-      description: 'From file',
-      variants: ['a', 'b'],
-    });
+    // Act
+    await run(['flags', 'create', 'dark-mode', '--from-file', file, '--dry-run']);
 
-    await run(['flags', 'create', 'new-flag', '--from-file', file]);
-
-    expect(output.stdout).toContain('Created flag');
-    expectToolCall('createFlag', expect.objectContaining({ description: 'From file' }));
+    // Assert
+    expect(JSON.parse(output.stdout).request.body.description).toBe('From file');
   });
 });
 
@@ -309,54 +355,88 @@ describe('flags update', () => {
 });
 
 describe('flags toggle', () => {
-  it('enables a flag with --on via MCP', async () => {
+  it('adds the client to the flag with --on', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
-    mcpToolReturns(mcpText('Enabled flag dark-mode for client web-app'));
+    using _output = captureOutput();
+    restReturns('iam', 'GET /v1/clients', {
+      body: { clients: [{ name: 'clients/web', displayName: 'web-app' }] },
+    });
+    restReturns('flags', 'GET /v1/flags/dark-mode', {
+      body: { name: 'flags/dark-mode', clients: ['clients/ios'] },
+    });
+    restReturns('flags', 'PATCH /v1/flags/dark-mode', { body: { name: 'flags/dark-mode' } });
 
+    // Act
     await run(['flags', 'toggle', 'dark-mode', '--on', '--client', 'web-app']);
 
-    expect(output.stdout).toContain('Enabled flag dark-mode');
-    expectToolCall(
-      'addFlagToClient',
-      expect.objectContaining({ flagName: 'dark-mode', clientName: 'web-app' }),
-    );
+    // Assert
+    const patch = restRequests('flags').find((request) => request.method === 'PATCH');
+    expect(patch).toMatchObject({
+      params: { updateMask: 'clients' },
+      body: { clients: ['clients/ios', 'clients/web'] },
+    });
   });
 
-  it('disables a flag with --off via MCP', async () => {
+  it('removes the client from the flag with --off', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
-    mcpToolReturns(mcpText('Disabled flag dark-mode for client web-app'));
+    using _output = captureOutput();
+    restReturns('iam', 'GET /v1/clients', {
+      body: { clients: [{ name: 'clients/web', displayName: 'web-app' }] },
+    });
+    restReturns('flags', 'GET /v1/flags/dark-mode', {
+      body: { name: 'flags/dark-mode', clients: ['clients/ios', 'clients/web'] },
+    });
+    restReturns('flags', 'PATCH /v1/flags/dark-mode', { body: { name: 'flags/dark-mode' } });
 
+    // Act
     await run(['flags', 'toggle', 'dark-mode', '--off', '--client', 'web-app']);
 
-    expect(output.stdout).toContain('Disabled flag dark-mode');
-    expectToolCall(
-      'removeFlagFromClient',
-      expect.objectContaining({ flagName: 'dark-mode', clientName: 'web-app' }),
-    );
+    // Assert
+    const patch = restRequests('flags').find((request) => request.method === 'PATCH');
+    expect(patch?.body).toEqual({ clients: ['clients/ios'] });
   });
 
-  it('prints request body in dry-run mode', async () => {
+  it('changes nothing when the flag is already in that state', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
+    using _output = captureOutput();
+    restReturns('iam', 'GET /v1/clients', {
+      body: { clients: [{ name: 'clients/web', displayName: 'web-app' }] },
+    });
+    restReturns('flags', 'GET /v1/flags/dark-mode', {
+      body: { name: 'flags/dark-mode', clients: ['clients/web'] },
+    });
 
-    await run(['flags', 'toggle', 'dark-mode', '--on', '--client', 'web-app', '--dry-run']);
-
-    const parsed = JSON.parse(output.stdout);
-    expect(parsed.flagKey).toBe('dark-mode');
-    expect(parsed.enabled).toBe(true);
-    expect(parsed.client).toBe('web-app');
-  });
-
-  it('reports MCP errors', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
-    mcpToolFails('Flag not found');
-
+    // Act
     await run(['flags', 'toggle', 'dark-mode', '--on', '--client', 'web-app']);
 
-    expect(output.stderr).toContain('Flag not found');
+    // Assert
+    expect(restRequests('flags').map((request) => request.method)).toEqual(['GET']);
+  });
+
+  it('accepts a client resource name without looking it up', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using _output = captureOutput();
+    restReturns('flags', 'GET /v1/flags/dark-mode', { body: { name: 'flags/dark-mode' } });
+    restReturns('flags', 'PATCH /v1/flags/dark-mode', { body: { name: 'flags/dark-mode' } });
+
+    // Act
+    await run(['flags', 'toggle', 'dark-mode', '--on', '--client', 'clients/web']);
+
+    // Assert
+    expect(restRequests('iam')).toHaveLength(0);
+  });
+
+  it('prints the request in dry-run mode without sending', async () => {
+    using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
+
+    await run(['flags', 'toggle', 'dark-mode', '--off', '--client', 'web-app', '--dry-run']);
+
+    expect(JSON.parse(output.stdout).local).toEqual({ client: 'web-app', enabled: false });
   });
 });
 
@@ -400,65 +480,135 @@ describe('flags target', () => {
     expect(output.stdout).toContain('No targeting rules configured.');
   });
 
-  it('adds a targeting rule via MCP', async () => {
+  it('adds a rule splitting buckets between the variants', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
-    mcpToolReturns(mcpText('Added targeting rule'));
+    using _output = captureOutput();
+    restReturns('flags', 'GET /v1/flags/dark-mode', {
+      body: {
+        name: 'flags/dark-mode',
+        variants: [
+          { name: 'flags/dark-mode/variants/on' },
+          { name: 'flags/dark-mode/variants/off' },
+        ],
+      },
+    });
+    restReturns('flags', 'POST /v1/segments', { body: { name: 'segments/s1' } });
+    restReturns('flags', 'POST /v1/flags/dark-mode/rules', {
+      body: { name: 'flags/dark-mode/rules/r1' },
+    });
 
+    // Act
     await run(['flags', 'target', 'dark-mode', '--add', 'on:80,off:20']);
 
-    expect(output.stdout).toContain('Added targeting rule');
-    expectToolCall(
-      'addTargetingRule',
-      expect.objectContaining({
-        flagName: 'dark-mode',
-        variantAllocations: JSON.stringify({ on: 80, off: 20 }),
-      }),
-    );
+    // Assert
+    const rule = restRequests('flags').find((request) => request.path.endsWith('/rules'));
+    expect(rule?.body).toMatchObject({
+      segment: 'segments/s1',
+      targetingKeySelector: 'user_id',
+      assignmentSpec: {
+        bucketCount: 10000,
+        assignments: [
+          {
+            variant: { variant: 'flags/dark-mode/variants/on' },
+            bucketRanges: [{ lower: 0, upper: 8000 }],
+          },
+          {
+            variant: { variant: 'flags/dark-mode/variants/off' },
+            bucketRanges: [{ lower: 8000, upper: 10000 }],
+          },
+        ],
+      },
+    });
+  });
+
+  it('sends the rest of the buckets to the next rule when allocations sum below 100', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using _output = captureOutput();
+    restReturns('flags', 'GET /v1/flags/dark-mode', {
+      body: { name: 'flags/dark-mode', variants: [{ name: 'flags/dark-mode/variants/on' }] },
+    });
+    restReturns('flags', 'POST /v1/segments', { body: { name: 'segments/s1' } });
+    restReturns('flags', 'POST /v1/flags/dark-mode/rules', {
+      body: { name: 'flags/dark-mode/rules/r1' },
+    });
+
+    // Act
+    await run(['flags', 'target', 'dark-mode', '--add', 'on:25']);
+
+    // Assert
+    const rule = restRequests('flags').find((request) => request.path.endsWith('/rules'));
+    expect(rule?.body).toMatchObject({
+      assignmentSpec: {
+        assignments: [
+          { bucketRanges: [{ lower: 0, upper: 2500 }] },
+          { assignmentId: 'fallthrough', bucketRanges: [{ lower: 2500, upper: 10000 }] },
+        ],
+      },
+    });
+  });
+
+  it('creates nothing when a variant does not exist', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    restReturns('flags', 'GET /v1/flags/dark-mode', {
+      body: { name: 'flags/dark-mode', variants: [{ name: 'flags/dark-mode/variants/on' }] },
+    });
+
+    // Act
+    await run(['flags', 'target', 'dark-mode', '--add', 'nope:100']);
+
+    // Assert
+    expect(output.stderr).toContain('Variant nope does not exist');
+    expect(restRequests('flags').map((request) => request.method)).toEqual(['GET']);
+  });
+
+  it('names the segment it created when the rule fails', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    restReturns('flags', 'GET /v1/flags/dark-mode', {
+      body: { name: 'flags/dark-mode', variants: [{ name: 'flags/dark-mode/variants/on' }] },
+    });
+    restReturns('flags', 'POST /v1/segments', { body: { name: 'segments/s1' } });
+    restReturns('flags', 'POST /v1/flags/dark-mode/rules', {
+      status: 400,
+      body: { message: 'Invalid rule' },
+    });
+
+    // Act
+    await run(['flags', 'target', 'dark-mode', '--add', 'on:100']);
+
+    // Assert
+    expect(output.stderr).toContain('Segment segments/s1 was created but no rule uses it.');
   });
 
   it('fails on invalid allocation format', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
 
-    await run(['flags', 'target', 'dark-mode', '--add', 'bad-format']);
+    await run(['flags', 'target', 'dark-mode', '--add', 'on80']);
 
     expect(output.stderr).toContain('Invalid allocation format');
   });
 
-  it('reads rule from --from-file', async () => {
-    using _auth = prepareAuthTokens('valid');
+  it('reads the rule from --from-file', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
     using output = captureOutput();
-    mcpToolReturns(mcpText('Added targeting rule'));
-
-    using dir = createProjectDir('empty');
-    const file = writeJsonFile(dir.path, 'rule.json', {
-      variantAllocations: { on: 90, off: 10 },
-      targetingKey: 'user_id',
+    using project = createProjectDir('empty');
+    const file = writeJsonFile(project.path, 'rule.json', {
+      variantAllocations: { on: 100 },
+      targetingKey: 'visitor_id',
     });
 
-    await run(['flags', 'target', 'dark-mode', '--from-file', file]);
+    // Act
+    await run(['flags', 'target', 'dark-mode', '--from-file', file, '--dry-run']);
 
-    expect(output.stdout).toContain('Added targeting rule');
-    expectToolCall(
-      'addTargetingRule',
-      expect.objectContaining({
-        flagName: 'dark-mode',
-        variantAllocations: JSON.stringify({ on: 90, off: 10 }),
-        targetingKey: 'user_id',
-      }),
-    );
-  });
-
-  it('prints request body in dry-run mode', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
-
-    await run(['flags', 'target', 'dark-mode', '--add', 'on:80,off:20', '--dry-run']);
-
-    const parsed = JSON.parse(output.stdout);
-    expect(parsed.flagKey).toBe('dark-mode');
-    expect(parsed.variantAllocations).toEqual({ on: 80, off: 20 });
+    // Assert
+    expect(JSON.parse(output.stdout).local.then.body.targetingKeySelector).toBe('visitor_id');
   });
 });
 

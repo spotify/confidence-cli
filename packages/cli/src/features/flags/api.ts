@@ -1,6 +1,6 @@
 import type { JsonObject } from '@spotify-confidence/shared-kernel';
-import { extractRegion, type ApiResponse, type CallToolResult } from '@spotify-confidence/core';
-import { mcpCallTool, apiRequest, serverOpts } from '@network/index.js';
+import { extractRegion, type ApiResponse } from '@spotify-confidence/core';
+import { apiRequest } from '@network/index.js';
 
 function restOpts(token: string) {
   return { token, region: extractRegion(token), service: 'flags' } as const;
@@ -62,21 +62,6 @@ export async function getFlag(token: string, flagKey: string): Promise<ApiRespon
   });
 }
 
-export async function createFlag(
-  token: string,
-  flagKey: string,
-  opts?: { description?: string; variants?: string[]; client?: string },
-): Promise<CallToolResult> {
-  const args: JsonObject = { flagName: flagKey };
-  if (opts?.client) args.clientName = opts.client;
-  if (opts?.description) args.description = opts.description;
-  if (opts?.variants) {
-    args.variants = JSON.stringify(opts.variants.map((v) => ({ name: v, value: {} })));
-  }
-
-  return mcpCallTool(serverOpts(token), 'createFlag', args);
-}
-
 export async function updateFlag(
   token: string,
   flagKey: string,
@@ -89,32 +74,6 @@ export async function updateFlag(
     body,
     params: { update_mask: Object.keys(body).join(',') },
   });
-}
-
-export async function toggleFlag(
-  token: string,
-  flagKey: string,
-  opts: { enabled: boolean; client: string },
-): Promise<CallToolResult> {
-  const tool = opts.enabled ? 'addFlagToClient' : 'removeFlagFromClient';
-  return mcpCallTool(serverOpts(token), tool, {
-    flagName: flagKey,
-    clientName: opts.client,
-  });
-}
-
-export async function addTargetingRule(
-  token: string,
-  flagKey: string,
-  rule: { variantAllocations: Record<string, number>; targetingKey?: string },
-): Promise<CallToolResult> {
-  const args: JsonObject = {
-    flagName: flagKey,
-    variantAllocations: JSON.stringify(rule.variantAllocations),
-  };
-  if (rule.targetingKey) args.targetingKey = rule.targetingKey;
-
-  return mcpCallTool(serverOpts(token), 'addTargetingRule', args);
 }
 
 export async function archiveFlag(
