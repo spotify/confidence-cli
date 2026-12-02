@@ -1,6 +1,6 @@
 import { message } from '@output/index.js';
 
-function isDryRun(argv: Record<string, unknown>): boolean {
+export function isDryRun(argv: Record<string, unknown>): boolean {
   return Boolean(argv['dry-run']);
 }
 

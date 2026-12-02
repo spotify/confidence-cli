@@ -29,4 +29,6 @@ export type ApiRequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   params?: Record<string, string>;
+  signal?: AbortSignal;
+  redirect?: 'follow' | 'error';
 };
