@@ -9,7 +9,11 @@ import {
   createAssignmentTableCmd,
   createCryptoKeyCmd,
   runWarehouseSetup,
+  getWarehouseCmd,
+  listWarehousesCmd,
+  WAREHOUSES,
 } from '@features/warehouse/index.js';
+import { listFlags, nameFlag } from '@features/data/index.js';
 import { safely } from '@utils/index.js';
 import { ideOption } from './options.js';
 
@@ -35,6 +39,13 @@ export const warehouseCommand = {
   describe: 'Manage data warehouse connections',
   builder(yargs: Argv) {
     return yargs
+      .command('list', 'List data warehouses', (y: Argv) => listFlags(y), safely(listWarehousesCmd))
+      .command(
+        'get',
+        'Get a data warehouse',
+        (y: Argv) => nameFlag(y, WAREHOUSES),
+        safely(getWarehouseCmd),
+      )
       .command(
         'setup',
         'Launch guided warehouse setup in your AI coding agent',
@@ -140,7 +151,7 @@ export const warehouseCommand = {
       )
       .demandCommand(
         1,
-        'Available actions: setup, validate, create, connector, assignment-table, crypto-key. Run "confidence warehouse --help" for details.',
+        'Available actions: list, get, setup, validate, create, connector, assignment-table, crypto-key. Run "confidence warehouse --help" for details.',
       )
       .strict();
   },

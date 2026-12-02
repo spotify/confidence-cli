@@ -18,6 +18,7 @@ import { updateCommand } from './update.js';
 import { pluginCommand } from './plugin.js';
 import { migrateCommand } from './migrate.js';
 import { warehouseCommand } from './warehouse.js';
+import { dataCommand } from './data.js';
 
 export function buildCli(args: string[]): Argv {
   const cli = yargs(args);
@@ -76,6 +77,7 @@ export function buildCli(args: string[]): Argv {
     .command(pluginCommand)
     .command(migrateCommand)
     .command(warehouseCommand)
+    .command(dataCommand)
     .example('$0 login', 'Sign in to Confidence')
     .example('$0 flags setup', 'Set up feature flags in your project')
     .example('$0 docs search "feature flags"', 'Search the documentation')

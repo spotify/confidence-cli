@@ -82,14 +82,50 @@ confidence quickstart      # Launch the interactive setup wizard
 
 ### Data Warehouses
 
-| Command                                              | Description                                        |
-| ---------------------------------------------------- | -------------------------------------------------- |
-| `confidence warehouse validate`                      | Validate warehouse configuration                   |
-| `confidence warehouse create`                        | Create a data warehouse connection                 |
-| `confidence warehouse connector create-flag-applied` | Create flag assignment data connector              |
-| `confidence warehouse connector create-event`        | Create event data connector                        |
-| `confidence warehouse assignment-table create`       | Create an assignment table for experiment analysis |
-| `confidence warehouse crypto-key create`             | Create a crypto key (Snowflake)                    |
+| Command                                               | Description                                        |
+| ----------------------------------------------------- | -------------------------------------------------- |
+| `confidence warehouse list`                           | List data warehouse connections                    |
+| `confidence warehouse get --name dataWarehouses/<id>` | Get a data warehouse connection                    |
+| `confidence warehouse validate`                       | Validate warehouse configuration                   |
+| `confidence warehouse create`                         | Create a data warehouse connection                 |
+| `confidence warehouse connector create-flag-applied`  | Create flag assignment data connector              |
+| `confidence warehouse connector create-event`         | Create event data connector                        |
+| `confidence warehouse assignment-table create`        | Create an assignment table for experiment analysis |
+| `confidence warehouse crypto-key create`              | Create a crypto key (Snowflake)                    |
+
+### Data
+
+Data commands, and `warehouse list` / `warehouse get`, call the regional Metrics API directly with your credentials (or `--profile`). They don't need an MCP server.
+
+| Command                                                       | Description                                       |
+| ------------------------------------------------------------- | ------------------------------------------------- |
+| `confidence data fact-tables list\|get\|create`               | List, get, or create fact tables                  |
+| `confidence data dimension-tables list\|get\|create`          | List, get, or create dimension tables             |
+| `confidence data entities list\|get`                          | List or get entities                              |
+| `confidence data sql preview --from-file query.json [--wait]` | Start a preview query (may incur warehouse costs) |
+| `confidence data sql status\|schema --name sqlJobs/<id>`      | Inspect a SQL job, or only its schema and issues  |
+
+```bash
+confidence data fact-tables list --filter 'displayName:purchases' --json
+confidence data fact-tables get --name factTables/purchases
+confidence data fact-tables create --from-file fact.json --id purchases --dry-run
+confidence data sql preview --from-file query.json --wait --timeout 60
+```
+
+Every data command follows the same rules:
+
+- **Names**: `get`, `status` and `schema` take a qualified `--name <collection>/<id>`, and fail if the response names a different resource.
+- **Lists**: one page by default, with `--page-size` (1–1000) and `--page-token`. `--all` follows every page, up to 1000 pages, and fails on a repeated token rather than printing partial results. Fact and dimension tables also take `--filter`, `--order-by` and `--show-deleted`.
+- **Create**: `--from-file` holds the resource itself as proto JSON (not a wrapper). The service validates it and the CLI prints its errors. `--id` picks the ID; otherwise the service generates one. The write is sent exactly once. If the connection drops, the server fails with a 5xx, or the response can't be read, the outcome is unknown: the CLI says so and tells you what to check before retrying.
+- **`--dry-run`** prints the exact request (method, path, params, body) and any CLI-side options such as `--all` after validating local input. It authenticates nothing and sends no API request.
+- **Output**: `--json` keeps the full response, including state and errors. A resource in a failed state still exits 0; inspect its `state`.
+
+Things the CLI deliberately never does:
+
+- `warehouse get` / `list` never print secrets (for example a Databricks `clientSecret` or Redshift `secretAccessKey`), even if the server returns them.
+- `sql schema` never fetches or prints sample rows. It reads the job's result schema and issues only.
+- `fact-tables create` rejects `skipSqlPreview: true`, so the service always validates the SQL.
+- `sql preview` input is only `{ "query": "..." }`. Preview is never retried, and a timed-out `--wait` doesn't cancel the job; use `sql status`.
 
 ### SDK
 

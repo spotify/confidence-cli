@@ -9,6 +9,14 @@ export {
   mcpToolReturns,
   mcpUnreachable,
 } from './msw/handlers/mcp.js';
+export {
+  metricsFails,
+  metricsRequests,
+  metricsReturns,
+  metricsUrl,
+  type MetricsReply,
+  type MetricsRequest,
+} from './msw/handlers/metrics.js';
 export { capturePublished } from './msw/handlers/telemetry.js';
 export { registryReturns, registryFails } from './msw/handlers/registry.js';
 export { http, HttpResponse } from 'msw';

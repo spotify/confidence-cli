@@ -31,6 +31,7 @@ For parent commands with subcommands, use `noop` from `@spotify-confidence/share
 
 - **Standalone** — `login`, `logout`, `whoami`, `config`, `update` — directly perform their action
 - **API commands** — `flags`, `events`, `recordings`, `docs`, `warehouse` — CRUD operations against Confidence APIs via each feature's `features/<x>/api.ts` client (`@network/*` holds only the shared HTTP client and config)
+- **Data commands** — `data fact-tables|dimension-tables|entities|sql`, plus `warehouse list|get` — call the Metrics REST API directly (see below)
 - **Integration** — `mcp`, `plugin`, `sdk`, `migrate` — manage IDE tooling and SDK setup
 - **Setup** — `flags setup`, `events setup`, `recordings setup` — delegate to quickstart TUI with pre-selected features
 - **TUI launcher** — `quickstart` — launches the full interactive wizard
@@ -50,6 +51,26 @@ All structured output goes through `src/output/`:
 - **`formatTable()`** — dynamically-sized columns with Unicode separators
 
 Commands never call `JSON.stringify` directly.
+
+## Data Commands
+
+`features/data/` holds the Metrics API resource client the data commands share:
+
+- **`api.ts`** — `send()`, one authenticated request to the token's regional Metrics API. Redirects are refused, so a write is never replayed or sent elsewhere.
+- **`resources.ts`** — resource types, name validation, list paging (`--all` follows page tokens up to 1000 pages and fails on a repeated token), and gets that check the response names the requested resource.
+- **`operations.ts`** — each command builds one `DataOperation`: the request it sends first, `local` options that change how the CLI runs it (such as `--all`), whether the result is a list, and `run`. Creates go through `sendOnce`: only a 4xx counts as rejected; after a 5xx, dropped connection or unreadable response the outcome is unknown, so the CLI says so and names the command to check instead of retrying.
+- **`request.ts`** — `executeDataRequest(argv, build)` validates input by building the operation, then either prints `{ request, local }` for `--dry-run` (no login, nothing sent) or runs it. Every failure prints through `printApiError`, which redacts tokens.
+
+`warehouse list|get` live in `features/warehouse/data-warehouses.ts` on the same client.
+
+Rules the data commands keep:
+
+- Never print warehouse secrets: configs are reduced to an allowlist of public fields, since the API marks secrets `INPUT_ONLY` but the CLI should not rely on that.
+- Never fetch or print SQL sample rows, which can hold customer data. `sql schema` reads the job itself, so it also works after the result table expires.
+- Reject `skipSqlPreview: true` on table creates, so the service always validates the SQL. `skipSqlPreview: false` (as returned by `get`) is accepted.
+- Protobuf JSON leaves out default enum values and empty repeated fields, so a missing list is empty and a missing job state is `STATE_UNSPECIFIED`.
+
+Tests mock the Metrics API with `metricsReturns`, `metricsFails` and `metricsRequests` from `@spotify-confidence/testing`.
 
 ## Quickstart Integration
 
