@@ -28,5 +28,6 @@ export {
   readResource,
   type Projection,
   type Resource,
+  type ListOptions,
   type ResourceType,
 } from './resources.js';

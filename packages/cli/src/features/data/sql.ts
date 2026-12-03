@@ -1,18 +1,9 @@
 import { requireString } from '@spotify-confidence/core';
-import {
-  allowOnly,
-  getOperation,
-  readJsonObject,
-  resourceName,
-  runRestOperation,
-} from '@network/rest/index.js';
-import {
-  MAX_WAIT_SECONDS,
-  previewSqlOperation,
-  schemaOnly,
-  SQL_JOBS,
-  withStateName,
-} from './api.js';
+import { allowOnly, readJsonObject, resourceName, runRestOperation } from '@network/rest/index.js';
+import { previewSqlOperation, sqlSchemaOperation, sqlStatusOperation, SQL_JOBS } from './api.js';
+
+export const DEFAULT_WAIT_SECONDS = 60;
+export const MAX_WAIT_SECONDS = 3600;
 
 export async function previewSqlCmd(argv: Record<string, unknown>): Promise<void> {
   await runRestOperation(argv, () => {
@@ -30,13 +21,9 @@ export async function previewSqlCmd(argv: Record<string, unknown>): Promise<void
 }
 
 export async function sqlStatusCmd(argv: Record<string, unknown>): Promise<void> {
-  await runRestOperation(argv, () =>
-    getOperation(SQL_JOBS, resourceName(argv, SQL_JOBS), withStateName),
-  );
+  await runRestOperation(argv, () => sqlStatusOperation(resourceName(argv, SQL_JOBS)));
 }
 
 export async function sqlSchemaCmd(argv: Record<string, unknown>): Promise<void> {
-  await runRestOperation(argv, () =>
-    getOperation(SQL_JOBS, resourceName(argv, SQL_JOBS), schemaOnly),
-  );
+  await runRestOperation(argv, () => sqlSchemaOperation(resourceName(argv, SQL_JOBS)));
 }

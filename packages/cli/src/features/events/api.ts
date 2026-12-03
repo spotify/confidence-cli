@@ -25,7 +25,6 @@ export const EVENT_DEFINITIONS: ResourceType = {
   getCommand: (name) => `events get ${name}`,
 };
 
-/** Adds fields to an event definition's schema, keeping the fields it already has. */
 export function updateEventOperation(name: string, added: JsonObject): RestOperation {
   const request: RestCall = {
     method: 'PATCH',

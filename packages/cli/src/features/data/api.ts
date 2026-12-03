@@ -6,7 +6,10 @@ import {
   type ApiResponse,
 } from '@spotify-confidence/core';
 import {
+  checkHint,
   checkResourceName,
+  createOperation,
+  getOperation,
   getResource,
   pickKeys,
   sendOnce,
@@ -16,6 +19,38 @@ import {
   type RestCall,
   type RestOperation,
 } from '@network/rest/index.js';
+
+export const ENTITIES: ResourceType = { service: 'metrics', collection: 'entities' };
+export const FACT_TABLES: ResourceType = {
+  collection: 'factTables',
+  service: 'metrics',
+  listCommand: 'data fact-tables list',
+  getCommand: (name) => `data fact-tables get --name ${name}`,
+  idParam: 'factTableId',
+};
+
+export const DIMENSION_TABLES: ResourceType = {
+  collection: 'dimensionTables',
+  service: 'metrics',
+  listCommand: 'data dimension-tables list',
+  getCommand: (name) => `data dimension-tables get --name ${name}`,
+  idParam: 'dimensionTableId',
+};
+
+/**
+ * Creates a fact or dimension table from the given body. `skipSqlPreview: true` is refused so the
+ * service always validates the SQL.
+ */
+export function createTableOperation(
+  type: ResourceType,
+  body: Record<string, unknown>,
+  id: string | undefined,
+): RestOperation {
+  if (body.skipSqlPreview === true) {
+    throw new Error('skipSqlPreview: true is not supported: the service must validate the SQL.');
+  }
+  return createOperation(type, body, { id });
+}
 
 // confidence/metrics/v1 SqlJob.State, in enum order: proto JSON may send the number.
 const JOB_STATES = [
@@ -31,23 +66,20 @@ const JOB_STATES = [
 
 const FAILED_STATES: ReadonlySet<unknown> = new Set(['FAILED', 'CANCELLED']);
 
-export const DEFAULT_WAIT_SECONDS = 60;
-export const MAX_WAIT_SECONDS = 3600;
 const POLL_INTERVAL_MS = 1000;
 
-export const SQL_JOBS: ResourceType & Required<Pick<ResourceType, 'getCommand'>> = {
+export const SQL_JOBS: ResourceType = {
   service: 'metrics',
   collection: 'sqlJobs',
   getCommand: (name) => `data sql status --name ${name}`,
 };
 
-export const withStateName: Projection = (job) => {
+const withStateName: Projection = (job) => {
   // Proto JSON omits an enum field holding its default (0, STATE_UNSPECIFIED).
   const raw = job.state ?? 0;
   return { ...job, state: typeof raw === 'number' ? (JOB_STATES[raw] ?? raw) : raw };
 };
 
-/** Starts a SQL preview job and, with `wait`, polls it until it ends or `timeoutSeconds` pass. */
 export function previewSqlOperation(opts: {
   query: string;
   wait: boolean;
@@ -73,7 +105,7 @@ export function previewSqlOperation(opts: {
   };
 }
 
-export const schemaOnly: Projection = (job) => {
+const schemaOnly: Projection = (job) => {
   const { name, state } = withStateName(job);
   const keys = ['successfulQueryResult', 'failedQueryResult', 'pendingQueryResult'] as const;
   const present = keys.filter((key) => job[key] !== undefined);
@@ -114,9 +146,7 @@ async function waitForSqlJob(
 ): Promise<ApiResponse<Resource>> {
   const signal = AbortSignal.timeout(timeoutMs);
   const fail = (message: string) =>
-    apiFailure(
-      `${message} Inspect it with "confidence ${SQL_JOBS.getCommand(name)}". The job was not cancelled.`,
-    );
+    apiFailure(`${message} ${checkHint(SQL_JOBS, name)}. The job was not cancelled.`);
 
   try {
     for (;;) {
@@ -136,4 +166,13 @@ async function waitForSqlJob(
           : 'Could not check the SQL job.',
     );
   }
+}
+
+export function sqlStatusOperation(name: string): RestOperation {
+  return getOperation(SQL_JOBS, name, withStateName);
+}
+
+/** The job's result schema and issues, never its sample rows. */
+export function sqlSchemaOperation(name: string): RestOperation {
+  return getOperation(SQL_JOBS, name, schemaOnly);
 }

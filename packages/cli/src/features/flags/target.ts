@@ -1,7 +1,7 @@
-import { runRestOperation, type RestOperation } from '@network/rest/index.js';
+import { getOperation, runRestOperation, type RestOperation } from '@network/rest/index.js';
 import { validateAllocations } from '@utils/index.js';
 import { resolveInput } from '@input/index.js';
-import { addRuleOperation, getFlagOperation, type FlagRule } from './api.js';
+import { addRuleOperation, FLAGS, type FlagRule } from './api.js';
 import { printRules } from './format.js';
 import { flagName } from './input.js';
 
@@ -49,7 +49,7 @@ function addRule(argv: Record<string, unknown>): RestOperation {
 
 function showRulesOperation(argv: Record<string, unknown>): RestOperation {
   return {
-    ...getFlagOperation(flagName(argv)),
+    ...getOperation(FLAGS, flagName(argv)),
     render: (flag, flags) => {
       const rules = (flag as { rules?: FlagRule[] }).rules ?? [];
       printRules(rules, flags, { json: rules, empty: 'No targeting rules configured.' });

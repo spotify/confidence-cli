@@ -223,10 +223,11 @@ describe('data --dry-run', () => {
 
   it('sends nothing, without needing a login', async () => {
     using _auth = prepareAuthTokens('none');
-    using _output = captureOutput();
+    using output = captureOutput();
 
     await sut(['data', 'entities', 'list', '--dry-run']);
 
+    expect(JSON.parse(output.stdout).request.path).toBe('/v1/entities');
     expect(restRequests('metrics')).toHaveLength(0);
   });
 });

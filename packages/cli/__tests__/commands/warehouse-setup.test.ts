@@ -56,15 +56,15 @@ describe('warehouse setup', () => {
     );
   });
 
-  it('passes auth token to chat session', async () => {
+  it("passes the logged-in user's token to the chat session", async () => {
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
 
     await run(['warehouse', 'setup', '--warehouse-type', 'bigquery', '--ide', 'claude']);
 
-    expect(mockIntegration.launchChat).toHaveBeenCalledWith(
-      expect.objectContaining({ token: expect.any(String) }),
-    );
+    const [{ token }] = vi.mocked(mockIntegration.launchChat).mock.calls[0] as [{ token: string }];
+    const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
+    expect(payload.email).toBe('existing@example.com');
   });
 
   it('fails when plugin is not installed', async () => {

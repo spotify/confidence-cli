@@ -1,56 +1,30 @@
-import {
-  createOperation,
-  runRestOperation,
-  type Projection,
-  type ResourceType,
-} from '@network/rest/index.js';
+import type { WarehouseType } from '@spotify-confidence/core';
+import { runRestOperation, type RestOperation } from '@network/rest/index.js';
 import { requireKeys } from '@utils/index.js';
 import { resolveInput } from '@input/index.js';
-import { buildConfig, type ConfigTarget } from './config.js';
-import { WAREHOUSES, withoutSecrets } from './data-warehouses.js';
+import {
+  createAssignmentTableOperation,
+  createCryptoKeyOperation,
+  createEventConnectionOperation,
+  createFlagAppliedConnectionOperation,
+  createWarehouseOperation,
+} from './api.js';
 import { resolveWarehouseConfig } from './utils.js';
 
-const FLAG_APPLIED_CONNECTIONS: ResourceType = {
-  service: 'connectors',
-  collection: 'flagAppliedConnections',
-};
-const EVENT_CONNECTIONS: ResourceType = { service: 'connectors', collection: 'eventConnections' };
-const ASSIGNMENT_TABLES: ResourceType = { service: 'metrics', collection: 'assignmentTables' };
-const CRYPTO_KEYS: ResourceType = {
-  service: 'iam',
-  collection: 'cryptoKeys',
-  idParam: 'cryptoKeyId',
-};
-
-function createFromConfig(options: {
-  type: ResourceType;
-  target: ConfigTarget;
-  wrap?: (config: Record<string, unknown>) => Record<string, unknown>;
-  project?: Projection;
-}) {
-  const { type, target, wrap = (config) => config, project } = options;
+function fromConfig(
+  operation: (warehouseType: WarehouseType, config: Record<string, unknown>) => RestOperation,
+) {
   return async function create(argv: Record<string, unknown>): Promise<void> {
     await runRestOperation(argv, () => {
       const { warehouseType, config } = resolveWarehouseConfig(argv);
-      return createOperation(type, wrap(buildConfig(target, warehouseType, config)), { project });
+      return operation(warehouseType, config);
     });
   };
 }
 
-export const createWarehouseCmd = createFromConfig({
-  type: WAREHOUSES,
-  target: 'warehouse',
-  wrap: (config) => ({ config }),
-  project: withoutSecrets,
-});
-export const createFlagAppliedConnectionCmd = createFromConfig({
-  type: FLAG_APPLIED_CONNECTIONS,
-  target: 'flagApplied',
-});
-export const createEventConnectionCmd = createFromConfig({
-  type: EVENT_CONNECTIONS,
-  target: 'event',
-});
+export const createWarehouseCmd = fromConfig(createWarehouseOperation);
+export const createFlagAppliedConnectionCmd = fromConfig(createFlagAppliedConnectionOperation);
+export const createEventConnectionCmd = fromConfig(createEventConnectionOperation);
 
 type AssignmentTableParams = {
   'display-name': string;
@@ -74,13 +48,13 @@ export async function createAssignmentTableCmd(argv: Record<string, unknown>): P
   await runRestOperation(argv, () => {
     const params = resolveInput<AssignmentTableParams>(argv, ASSIGNMENT_TABLE_KEYS);
     requireKeys(params, ASSIGNMENT_TABLE_KEYS);
-    return createOperation(ASSIGNMENT_TABLES, {
+    return createAssignmentTableOperation({
       displayName: params['display-name'],
       sql: params.sql,
-      entityColumn: { name: params['entity-column'] },
-      timestampColumn: { name: params['timestamp-column'] },
-      exposureKeyColumn: { name: params['exposure-key-column'] },
-      variantKeyColumn: { name: params['variant-key-column'] },
+      entityColumn: params['entity-column'],
+      timestampColumn: params['timestamp-column'],
+      exposureKeyColumn: params['exposure-key-column'],
+      variantKeyColumn: params['variant-key-column'],
     });
   });
 }
@@ -89,6 +63,6 @@ export async function createCryptoKeyCmd(argv: Record<string, unknown>): Promise
   await runRestOperation(argv, () => {
     const params = resolveInput<{ 'crypto-key-id': string }>(argv, ['crypto-key-id']);
     requireKeys(params, ['crypto-key-id']);
-    return createOperation(CRYPTO_KEYS, { kind: 'SNOWFLAKE' }, { id: params['crypto-key-id'] });
+    return createCryptoKeyOperation(params['crypto-key-id']);
   });
 }
