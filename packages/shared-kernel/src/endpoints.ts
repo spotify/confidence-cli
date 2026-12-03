@@ -31,6 +31,9 @@ export const MCP_SERVER_PATHS = {
   'confidence-docs': '/mcp/docs',
 } as const;
 
+/** The docs site's own MCP server (Mintlify), public and without login. */
+export const DOCS_MCP_URL = 'https://confidence.spotify.com/docs/mcp';
+
 export const PLUGIN_REPO_SLUG = 'spotify/confidence-ai-plugins';
 export const PLUGIN_REPO_URL = `https://github.com/${PLUGIN_REPO_SLUG}/`;
 export const SKILLS_RAW_BASE_URL = `https://raw.githubusercontent.com/${PLUGIN_REPO_SLUG}/main/skills`;

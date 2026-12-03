@@ -7,28 +7,43 @@ import type { McpClientOptions } from './types.js';
 
 export type { CallToolResult };
 
-export async function createMcpClient(opts: McpClientOptions): Promise<Client> {
-  const client = new Client({ name: 'confidence-cli', version: opts.clientVersion ?? '0.0.0' });
-  // Only IDE plugin registrations carry the plugin consumer header; CLI calls stay unattributed.
-  const transport = new StreamableHTTPClientTransport(new URL(getMcpServer(opts.server).url), {
-    requestInit: { headers: { Authorization: bearerAuthorization(opts.token) } },
-  });
-  await client.connect(transport);
-  return client;
-}
-
-export async function mcpCallTool(
-  opts: McpClientOptions,
+async function callTool(
+  url: string,
+  headers: Record<string, string>,
   toolName: string,
-  args?: Record<string, unknown>,
+  args: Record<string, unknown> | undefined,
+  clientVersion = '0.0.0',
 ): Promise<CallToolResult> {
-  const client = await createMcpClient(opts);
+  const client = new Client({ name: 'confidence-cli', version: clientVersion });
+  // Only IDE plugin registrations carry the plugin consumer header; CLI calls stay unattributed.
+  await client.connect(
+    new StreamableHTTPClientTransport(new URL(url), { requestInit: { headers } }),
+  );
   try {
     const result = await client.callTool({ name: toolName, arguments: args }, CallToolResultSchema);
     return result as CallToolResult;
   } finally {
     await client.close();
   }
+}
+
+/** Calls a tool on a Confidence MCP server as the logged-in user. */
+export async function mcpCallTool(
+  opts: McpClientOptions,
+  toolName: string,
+  args?: Record<string, unknown>,
+): Promise<CallToolResult> {
+  const headers = { Authorization: bearerAuthorization(opts.token) };
+  return callTool(getMcpServer(opts.server).url, headers, toolName, args, opts.clientVersion);
+}
+
+/** Calls a tool on an MCP server that needs no login, such as the docs site's. */
+export async function publicMcpCallTool(
+  url: string,
+  toolName: string,
+  args?: Record<string, unknown>,
+): Promise<CallToolResult> {
+  return callTool(url, {}, toolName, args);
 }
 
 function readMcpText(result: CallToolResult): string {

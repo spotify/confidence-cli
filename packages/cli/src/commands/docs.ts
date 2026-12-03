@@ -10,17 +10,22 @@ export const docsCommand = {
     return yargs
       .command(
         'search <query>',
-        'Search Confidence documentation',
+        'Search the docs, tolerating typos and related wording',
         (y: Argv) =>
-          y
-            .positional('query', { type: 'string', demandOption: true })
-            .option('page-token', { type: 'string', describe: 'Pagination token' }),
+          y.positional('query', { type: 'string', demandOption: true }).option('limit', {
+            type: 'number',
+            default: 10,
+            describe: 'Maximum results (at most 10)',
+          }),
         safely(searchDocs),
       )
       .command(
         'grep <pattern>',
-        'Grep through documentation',
-        (y: Argv) => y.positional('pattern', { type: 'string', demandOption: true }),
+        'Find docs lines matching a regular expression (case-insensitive)',
+        (y: Argv) =>
+          y
+            .positional('pattern', { type: 'string', demandOption: true })
+            .option('limit', { type: 'number', default: 100, describe: 'Maximum matching lines' }),
         safely(grepDocs),
       )
       .command(

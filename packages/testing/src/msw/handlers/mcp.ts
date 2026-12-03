@@ -1,8 +1,9 @@
 import { http, HttpResponse } from 'msw';
-import { MCP_BASE_URL, MCP_SERVER_PATHS } from '@spotify-confidence/shared-kernel';
+import { DOCS_MCP_URL, MCP_BASE_URL, MCP_SERVER_PATHS } from '@spotify-confidence/shared-kernel';
 import { mcpResponse, type McpToolReply, type McpToolResult } from '../../internal/responses.js';
 
-type McpServerName = keyof typeof MCP_SERVER_PATHS;
+/** The Confidence MCP servers, plus `docs-site`: the docs site's own public server. */
+type McpServerName = keyof typeof MCP_SERVER_PATHS | 'docs-site';
 
 export type McpToolCall = {
   server: McpServerName;
@@ -10,13 +11,20 @@ export type McpToolCall = {
   arguments: Record<string, unknown>;
 };
 
-const SERVER_NAMES = Object.keys(MCP_SERVER_PATHS) as McpServerName[];
+const SERVER_URLS: Record<McpServerName, string> = {
+  ...(Object.fromEntries(
+    Object.entries(MCP_SERVER_PATHS).map(([name, path]) => [name, `${MCP_BASE_URL}${path}`]),
+  ) as Record<keyof typeof MCP_SERVER_PATHS, string>),
+  'docs-site': DOCS_MCP_URL,
+};
+
+const SERVER_NAMES = Object.keys(SERVER_URLS) as McpServerName[];
 
 const queuedReplies: McpToolReply[] = [];
 const recordedCalls: McpToolCall[] = [];
 
 export function mcpServerUrl(name: McpServerName): string {
-  return `${MCP_BASE_URL}${MCP_SERVER_PATHS[name]}`;
+  return SERVER_URLS[name];
 }
 
 function answerToolCall(server: McpServerName, params: unknown): McpToolReply {
