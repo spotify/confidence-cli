@@ -3,7 +3,10 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import {
   AuthCancelledError,
   type CheckResult,
+  type CreateAccountResult,
+  createdAccountFor,
   MCP_SERVER_NAMES,
+  type NewAccount,
   type McpStatusMap,
 } from '@spotify-confidence/core';
 import { type AuthState, type OnboardingGoal, noop } from '@spotify-confidence/shared-kernel';
@@ -82,6 +85,15 @@ function notInstalled(): McpStatusMap {
 }
 
 /** Simulates every side effect with canned data and delays; touches nothing on disk or network. */
+async function fakeCreate(
+  _token: string,
+  account: NewAccount,
+  signal: AbortSignal,
+): Promise<CreateAccountResult> {
+  await sleep(CREATE_ACCOUNT_DELAY_MS, undefined, { signal });
+  return { ok: true, account: createdAccountFor(account, 'demo') };
+}
+
 export const dryRunEffects: WizardEffects = {
   checkSystem: () => Promise.resolve(CHECKS),
   isProjectEmpty: () => false,
@@ -89,33 +101,21 @@ export const dryRunEffects: WizardEffects = {
 
   auth: {
     loadExisting: () => null,
-    async login(_mode, signal) {
+    async login({ organization, signal }) {
       try {
         await sleep(LOGIN_DELAY_MS, undefined, { signal });
       } catch {
         throw new AuthCancelledError();
       }
-      return DEMO_AUTH;
+      return organization ? { ...DEMO_AUTH, workspace: organization } : DEMO_AUTH;
     },
     refresh: () => Promise.resolve(DEMO_AUTH),
-    email: () => Promise.resolve('demo@example.com'),
-    async loginToWorkspace(loginId, signal) {
-      try {
-        await sleep(LOGIN_DELAY_MS, undefined, { signal });
-      } catch {
-        throw new AuthCancelledError();
-      }
-      return { ...DEMO_AUTH, workspace: loginId };
-    },
+    userInfo: () => Promise.resolve({ email: 'demo@example.com', emailVerified: true }),
   },
 
   accounts: {
-    isLoginIdAvailable: () => Promise.resolve(true),
-    async create(_token, account, signal) {
-      await sleep(CREATE_ACCOUNT_DELAY_MS, undefined, { signal });
-      const { loginId, displayName } = account;
-      return { ok: true, account: { name: `accounts/${loginId}`, loginId, displayName } };
-    },
+    isCountrySupported: () => Promise.resolve(true),
+    create: fakeCreate,
   },
 
   plugins: {

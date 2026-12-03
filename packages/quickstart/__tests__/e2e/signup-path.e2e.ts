@@ -21,15 +21,11 @@ describe('signup flow', () => {
     await simulateAuthCallback();
     await session.waitForText('Signed up');
 
-    // CreateWorkspace — accept the suggested name, then fill in the rest
+    // CreateWorkspace — name and region
     await session.waitForText('Workspace name');
-    await session.press('Enter');
-    await session.waitForText('Display name');
     await session.write('Acme');
     await session.press('Enter');
     await session.waitForText('Where should your data be stored?');
-    await session.press('Enter');
-    await session.waitForText('How should your team log in?');
     await session.press('Enter');
     await session.waitForText('Logging in to your new workspace');
     await simulateAuthCallback();

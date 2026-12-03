@@ -10,7 +10,7 @@ import { useLogger } from '../../hooks/useLog.js';
 import { useQuit } from '../../hooks/useQuit.js';
 import { useWizardTasks } from '../../hooks/useWizardTasks.js';
 import { ScreenId } from '../../lib/session.js';
-import { FAIL_OPTIONS, LOGIN_METHOD_OPTIONS, REGION_OPTIONS, VERIFY_OPTIONS } from './actions.js';
+import { FAIL_OPTIONS, REGION_OPTIONS, VERIFY_OPTIONS } from './actions.js';
 import { workspaceCreated } from './log-messages.js';
 import * as te from './telemetry-events.js';
 import { useCreateWorkspace } from './useCreateWorkspace.js';
@@ -19,14 +19,14 @@ export function CreateWorkspaceScreen() {
   const log = useLogger(ScreenId.CreateWorkspace);
   const quit = useQuit();
   const flow = useCreateWorkspace();
-  const { phase, details, problem } = flow;
+  const { phase, created, problem } = flow;
 
   useAutoAdvance({
     screen: ScreenId.CreateWorkspace,
     when: phase === 'ready',
     delay: 2000,
     onAdvance() {
-      log(workspaceCreated(details.loginId ?? '', details.region ?? ''));
+      log(workspaceCreated(created?.loginId ?? ''));
       track(te.workspaceCompleted());
     },
   });
@@ -60,7 +60,7 @@ export function CreateWorkspaceScreen() {
         </Box>
       )}
 
-      {phase === 'loading' && <Spinner label="Loading your sign-up details..." />}
+      {phase === 'loading' && <Spinner label="Checking your sign-up..." />}
       {phase === 'creating' && <Spinner label="Creating your workspace..." />}
       {phase === 'connecting' && <Spinner label="Logging in to your new workspace..." />}
 
@@ -69,7 +69,7 @@ export function CreateWorkspaceScreen() {
           <Box gap={1}>
             <Text color={Colors.success}>{Icons.check}</Text>
             <Text>
-              Workspace {details.displayName} ({details.loginId}) is ready
+              Workspace {created?.displayName} ({created?.loginId}) is ready
             </Text>
           </Box>
           <Box marginTop={1}>
@@ -86,22 +86,12 @@ export function CreateWorkspaceScreen() {
 
   function renderPrompt() {
     switch (phase) {
-      case 'login-id':
-        return (
-          <PromptPanel
-            key={phase}
-            mode="input"
-            status="Workspace name (used in URLs and to log in):"
-            placeholder={flow.suggestion}
-            onSubmit={flow.submitLoginId}
-          />
-        );
       case 'display-name':
         return (
           <PromptPanel
             key={phase}
             mode="input"
-            status="Display name (e.g. your company):"
+            status="Workspace name (usually your company name):"
             onSubmit={flow.submitDisplayName}
           />
         );
@@ -110,28 +100,9 @@ export function CreateWorkspaceScreen() {
           <PromptPanel
             key={phase}
             mode="select"
-            status="Where should your data be stored?"
+            status="Where should your data be stored? This can't be changed later."
             options={REGION_OPTIONS}
             onSelect={flow.submitRegion}
-          />
-        );
-      case 'login-method':
-        return (
-          <PromptPanel
-            key={phase}
-            mode="select"
-            status="How should your team log in?"
-            options={LOGIN_METHOD_OPTIONS}
-            onSelect={flow.submitLoginMethod}
-          />
-        );
-      case 'admin-email':
-        return (
-          <PromptPanel
-            key={phase}
-            mode="input"
-            status="Admin email (a work address):"
-            onSubmit={flow.submitAdminEmail}
           />
         );
       case 'verify-email':
@@ -141,7 +112,7 @@ export function CreateWorkspaceScreen() {
             mode="select"
             status="Verify your email, then continue."
             options={VERIFY_OPTIONS}
-            onSelect={(value) => (value === 'verified' ? flow.retry() : onQuit())}
+            onSelect={(value) => (value === 'verified' ? flow.checkVerified() : onQuit())}
           />
         );
       case 'failed':

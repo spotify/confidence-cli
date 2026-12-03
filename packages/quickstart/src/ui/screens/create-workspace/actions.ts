@@ -1,17 +1,10 @@
-import type { LoginMethod } from '@spotify-confidence/core';
-import type { Region } from '@spotify-confidence/shared-kernel';
+import { REGION_LABELS, REGIONS, type Region } from '@spotify-confidence/shared-kernel';
 import type { PromptOption } from '../../components/PromptPanel.js';
 
-export const REGION_OPTIONS: PromptOption<Region>[] = [
-  { label: 'Europe (EU)', value: 'EU' },
-  { label: 'United States (US)', value: 'US' },
-];
-
-export const LOGIN_METHOD_OPTIONS: PromptOption<LoginMethod>[] = [
-  { label: 'Google and email/password', value: 'both' },
-  { label: 'Google only', value: 'google' },
-  { label: 'Email/password only', value: 'password' },
-];
+export const REGION_OPTIONS: PromptOption<Region>[] = REGIONS.map((value) => ({
+  label: REGION_LABELS[value],
+  value,
+}));
 
 export type VerifyAction = 'verified' | 'quit';
 

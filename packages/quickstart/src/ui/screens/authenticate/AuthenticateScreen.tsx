@@ -13,6 +13,7 @@ import { useAuthFlow } from './useAuthFlow.js';
 import { authCompleted } from './log-messages.js';
 import * as te from './telemetry-events.js';
 import { BottomPrompt } from './components/index.js';
+import { AUTH_COPY } from '../../lib/auth-copy.js';
 import { ScreenId } from '../../lib/session.js';
 
 export function AuthenticateScreen() {
@@ -29,13 +30,13 @@ export function AuthenticateScreen() {
     confirmExisting,
     resetToChoose,
   } = useAuthFlow();
-  const isSignup = mode === 'signup';
+  const copy = AUTH_COPY[mode];
 
   useAutoAdvance({
     screen: ScreenId.Authenticate,
     when: phase === 'authenticated',
     delay: 2000,
-    event: isSignup ? 'createWorkspace' : 'next',
+    event: mode === 'signup' ? 'createWorkspace' : 'next',
     onAdvance() {
       const auth = $session.get().authState;
       log(authCompleted(workspace, auth.region));
@@ -52,15 +53,11 @@ export function AuthenticateScreen() {
     <Box flexDirection="column">
       <Box marginBottom={1}>
         <Text color={Colors.primary} bold>
-          {isSignup ? 'Create your Confidence account' : 'Log in to Confidence'}
+          {copy.title}
         </Text>
       </Box>
       <Box marginBottom={1}>
-        <Text color={Colors.muted}>
-          {isSignup
-            ? 'Create an account so the wizard can create flags and set up your project.'
-            : 'Log in so the wizard can create flags and set up your project.'}
-        </Text>
+        <Text color={Colors.muted}>{copy.intro}</Text>
       </Box>
 
       {notice && (
@@ -73,15 +70,9 @@ export function AuthenticateScreen() {
 
       {phase === 'waiting-browser' && (
         <Box flexDirection="column">
-          <Spinner
-            label={isSignup ? 'Waiting for browser sign-up...' : 'Waiting for browser login...'}
-          />
+          <Spinner label={copy.spinner} />
           <Box marginTop={1}>
-            <Text color={Colors.muted}>
-              {isSignup
-                ? "Finish creating your account in your browser. This will update when you're done."
-                : "Finish logging in through your browser. This will update when you're done."}
-            </Text>
+            <Text color={Colors.muted}>{copy.waiting}</Text>
           </Box>
         </Box>
       )}
@@ -90,11 +81,7 @@ export function AuthenticateScreen() {
         <Box flexDirection="column">
           <Box gap={1}>
             <Text color={Colors.success}>{Icons.check}</Text>
-            <Text>
-              {isSignup
-                ? 'Signed up. Next, set up your workspace.'
-                : `Authenticated${workspace ? ` as ${workspace}` : ''}`}
-            </Text>
+            <Text>{copy.done(workspace)}</Text>
           </Box>
           <Box marginTop={1}>
             <Text color={Colors.success}>Continuing...</Text>

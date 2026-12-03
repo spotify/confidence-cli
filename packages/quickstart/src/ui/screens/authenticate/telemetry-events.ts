@@ -1,11 +1,12 @@
 import type { TelemetryEvent } from '@spotify-confidence/core';
 import type { AuthMode } from '@spotify-confidence/shared-kernel';
+import { AUTH_COPY } from '../../lib/auth-copy.js';
 
 function resultStep(mode: AuthMode): string {
-  return mode === 'signup' ? 'authenticate.signup.result' : 'authenticate.result';
+  return `${AUTH_COPY[mode].telemetryPrefix}.result`;
 }
 
-export function authCompleted(mode: AuthMode = 'login'): TelemetryEvent {
+export function authCompleted(mode: AuthMode): TelemetryEvent {
   return { step: resultStep(mode), action: 'completed', sentiment: 'positive' };
 }
 
@@ -22,8 +23,7 @@ export function authExistingConfirmed(): TelemetryEvent {
 }
 
 export function authBrowserStarted(mode: AuthMode): TelemetryEvent {
-  const step = mode === 'signup' ? 'authenticate.signup.browser' : 'authenticate.browser';
-  return { step, action: 'started' };
+  return { step: `${AUTH_COPY[mode].telemetryPrefix}.browser`, action: 'started' };
 }
 
 export function authRetried(): TelemetryEvent {

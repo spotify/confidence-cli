@@ -2,147 +2,113 @@ import { useEffect, useRef, useState } from 'react';
 import {
   AUTH_TIMEOUT_MS,
   AuthCancelledError,
+  type CreatedAccount,
   DISPLAY_NAME_RULES,
+  describeAccountFailure,
+  EMAIL_NOT_VERIFIED,
   isValidDisplayName,
-  type LoginMethod,
-  LOGIN_ID_RULES,
-  type NewAccount,
-  isValidLoginId,
-  suggestLoginIds,
   track,
 } from '@spotify-confidence/core';
 import type { Region } from '@spotify-confidence/shared-kernel';
 import { useUnmountSignal } from '../../hooks/useUnmountSignal.js';
 import { useWizardEffects } from '../../hooks/useWizardEffects.js';
+import type { WizardEffects } from '../../lib/effects/types.js';
 import { $session, store } from '../../store.js';
-import { describeFailure } from './describe-failure.js';
 import { workspaceFailed } from './telemetry-events.js';
 
 export type WorkspacePhase =
   | 'loading'
-  | 'login-id'
+  | 'verify-email'
   | 'display-name'
   | 'region'
-  | 'login-method'
-  | 'admin-email'
   | 'creating'
-  | 'verify-email'
   | 'connecting'
   | 'ready'
   | 'failed';
 
-type Details = Partial<NewAccount>;
-
 export type CreateWorkspaceState = {
   phase: WorkspacePhase;
-  details: Details;
-  suggestion: string | undefined;
+  /** Set once the workspace exists. */
+  created: CreatedAccount | null;
   problem: string | null;
-  submitLoginId: (value: string) => void;
+  checkVerified: () => void;
   submitDisplayName: (value: string) => void;
   submitRegion: (value: Region) => void;
-  submitLoginMethod: (value: LoginMethod) => void;
-  submitAdminEmail: (value: string) => void;
   retry: () => void;
   cancelConnect: () => void;
 };
+
+async function firstPhase(
+  effects: WizardEffects,
+  token: string | null,
+  signal: AbortSignal,
+): Promise<[WorkspacePhase, string | null]> {
+  if (!token) return ['failed', describeAccountFailure({ reason: 'unauthorized', message: '' })];
+  const { emailVerified } = await effects.auth
+    .userInfo(token, signal)
+    .catch(() => ({ emailVerified: undefined }));
+  return emailVerified === false ? ['verify-email', EMAIL_NOT_VERIFIED] : ['display-name', null];
+}
 
 export function useCreateWorkspace(): CreateWorkspaceState {
   const effects = useWizardEffects();
   const unmounted = useUnmountSignal();
   const [phase, setPhase] = useState<WorkspacePhase>('loading');
-  const [details, setDetails] = useState<Details>({});
-  const [suggestion, setSuggestion] = useState<string>();
+  const [displayName, setDisplayName] = useState<string>();
+  const [region, setRegion] = useState<Region>();
+  const [created, setCreated] = useState<CreatedAccount | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [created, setCreated] = useState<string>();
   const connectRef = useRef<AbortController | null>(null);
-  const [token] = useState(() => $session.get().authState.token ?? '');
-
-  useEffect(
-    function loadSignupEmail() {
-      effects.auth
-        .email(token)
-        .catch(() => undefined)
-        .then((email) => {
-          if (unmounted.aborted) return;
-          setSuggestion(email ? suggestLoginIds(email)[0] : undefined);
-          setDetails((d) => ({ ...d, adminEmail: email }));
-          setPhase('login-id');
-        });
-    },
-    [effects, token, unmounted],
-  );
+  const [token] = useState(() => $session.get().signupToken);
 
   function ask(next: WorkspacePhase, message: string | null = null) {
     setProblem(message);
     setPhase(next);
   }
 
-  function submitLoginId(value: string) {
-    const loginId = value.trim() || suggestion || '';
-    if (!isValidLoginId(loginId)) return ask('login-id', LOGIN_ID_RULES);
-    effects.accounts
-      .isLoginIdAvailable(loginId)
-      .catch(() => true)
-      .then((available) => {
+  useEffect(
+    function checkOnMount() {
+      firstPhase(effects, token, unmounted).then(([next, message]) => {
         if (unmounted.aborted) return;
-        if (!available) return ask('login-id', `"${loginId}" is taken. Choose another.`);
-        const next = { ...details, loginId };
-        setDetails(next);
-        if (next.displayName) create(next);
-        else ask('display-name');
+        setProblem(message);
+        setPhase(next);
       });
+    },
+    [effects, token, unmounted],
+  );
+
+  function checkVerified() {
+    ask('loading');
+    firstPhase(effects, token, unmounted).then(([next, message]) => {
+      if (!unmounted.aborted) ask(next, message);
+    });
   }
 
   function submitDisplayName(value: string) {
-    const displayName = value.trim();
-    if (!isValidDisplayName(displayName)) return ask('display-name', DISPLAY_NAME_RULES);
-    setDetails((d) => ({ ...d, displayName }));
+    const name = value.trim();
+    if (!isValidDisplayName(name)) return ask('display-name', DISPLAY_NAME_RULES);
+    setDisplayName(name);
     ask('region');
   }
 
-  function submitRegion(region: Region) {
-    setDetails((d) => ({ ...d, region }));
-    ask('login-method');
+  function submitRegion(value: Region) {
+    setRegion(value);
+    if (displayName) create(displayName, value);
   }
 
-  function submitLoginMethod(loginMethod: LoginMethod) {
-    const next = { ...details, loginMethod };
-    setDetails(next);
-    if (next.adminEmail) create(next);
-    else ask('admin-email');
-  }
-
-  function submitAdminEmail(value: string) {
-    const adminEmail = value.trim();
-    if (!adminEmail.includes('@')) return ask('admin-email', 'Enter an email address.');
-    const next = { ...details, adminEmail };
-    setDetails(next);
-    create(next);
-  }
-
-  function create(account: Details) {
+  function create(name: string, where: Region) {
+    if (!token) return;
     ask('creating');
     effects.accounts
-      .create(token, account as NewAccount, unmounted)
+      .create(token, { displayName: name, region: where }, unmounted)
       .then((result) => {
         if (unmounted.aborted) return;
         if (result.ok) {
-          setCreated(result.account.loginId);
+          setCreated(result.account);
           return connect(result.account.loginId);
         }
-        const message = describeFailure(result.reason, result.message);
-        switch (result.reason) {
-          case 'name-taken':
-            return ask('login-id', message);
-          case 'work-email-required':
-            return ask('admin-email', message);
-          case 'email-not-verified':
-            return ask('verify-email', message);
-          default:
-            track(workspaceFailed());
-            return ask('failed', message);
-        }
+        track(workspaceFailed());
+        ask('failed', describeAccountFailure(result));
       })
       .catch((err: unknown) => {
         if (unmounted.aborted) return;
@@ -162,10 +128,11 @@ export function useCreateWorkspace(): CreateWorkspaceState {
       AbortSignal.timeout(AUTH_TIMEOUT_MS),
     ]);
     effects.auth
-      .loginToWorkspace(loginId, signal)
+      .login({ mode: 'login', organization: loginId, signal })
       .then((state) => {
         if (unmounted.aborted) return;
         store.setAuthState({ ...state, mode: 'signup' });
+        store.setSignupToken(null);
         ask('ready');
       })
       .catch((err) => {
@@ -192,22 +159,18 @@ export function useCreateWorkspace(): CreateWorkspaceState {
   }
 
   function retry() {
-    if (created) connect(created);
-    else if (details.loginId && details.displayName && details.region && details.loginMethod)
-      create(details);
-    else ask('login-id');
+    if (created) return connect(created.loginId);
+    if (displayName && region) return create(displayName, region);
+    checkVerified();
   }
 
   return {
     phase,
-    details,
-    suggestion,
+    created,
     problem,
-    submitLoginId,
+    checkVerified,
     submitDisplayName,
     submitRegion,
-    submitLoginMethod,
-    submitAdminEmail,
     retry,
     cancelConnect,
   };

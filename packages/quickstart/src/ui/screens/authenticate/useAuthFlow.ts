@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { AuthCancelledError, track } from '@spotify-confidence/core';
+import { AuthCancelledError, COUNTRY_NOT_SUPPORTED, track } from '@spotify-confidence/core';
 import type { AuthMode, AuthState } from '@spotify-confidence/shared-kernel';
 import { useUnmountSignal } from '../../hooks/useUnmountSignal.js';
 import { useWizardEffects } from '../../hooks/useWizardEffects.js';
@@ -39,6 +39,18 @@ export function useAuthFlow(): AuthFlowState {
     setPhase('authenticated');
   }
 
+  function signedUp(state: AuthState) {
+    store.setSignupToken(state.token ?? null);
+    store.setAuthState({ status: 'pending', mode: 'signup' });
+    setPhase('authenticated');
+  }
+
+  async function countryCheck(mode: AuthMode, signal: AbortSignal) {
+    if (mode !== 'signup') return;
+    if (!(await effects.accounts.isCountrySupported(signal)))
+      throw new Error(COUNTRY_NOT_SUPPORTED);
+  }
+
   function startAuth(mode: AuthMode) {
     store.setAuthState({ status: 'pending', mode });
     setPhase('waiting-browser');
@@ -48,15 +60,17 @@ export function useAuthFlow(): AuthFlowState {
     const login = new AbortController();
     loginRef.current = login;
 
-    effects.auth
-      .login(mode, AbortSignal.any([login.signal, unmounted]))
+    const signal = AbortSignal.any([login.signal, unmounted]);
+    countryCheck(mode, signal)
+      .then(() => effects.auth.login({ mode, signal }))
       .then((state) => {
         if (unmounted.aborted) return;
+        if (mode === 'signup') return signedUp(state);
         authenticated({ ...state, mode });
       })
       .catch((err) => {
         if (unmounted.aborted) return;
-        if (err instanceof AuthCancelledError) {
+        if (err instanceof AuthCancelledError || login.signal.aborted) {
           store.setAuthState({ status: 'idle' });
           setPhase('choose-action');
           return;
