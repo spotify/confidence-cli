@@ -22,6 +22,7 @@ export { registryReturns, registryFails } from './msw/handlers/registry.js';
 export {
   accountCreated,
   captureAccountCreation,
-  loginIdAvailability,
+  accountRefused,
+  countryCheck,
 } from './msw/handlers/onboarding.js';
 export { http, HttpResponse } from 'msw';

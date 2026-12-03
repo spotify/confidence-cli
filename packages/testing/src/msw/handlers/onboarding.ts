@@ -1,17 +1,30 @@
 import { http, HttpResponse } from 'msw';
-import { ONBOARDING_BASE_URL } from '@spotify-confidence/shared-kernel';
+import {
+  COUNTRY_VALIDATE_PATH,
+  ONBOARDING_ACCOUNTS_PATH,
+  ONBOARDING_BASE_URL,
+} from '@spotify-confidence/shared-kernel';
 
-const AVAILABILITY_URL = `${ONBOARDING_BASE_URL}/v1/loginIdAvailability:check`;
-const ACCOUNTS_URL = `${ONBOARDING_BASE_URL}/v1/accounts`;
+const COUNTRY_URL = `${ONBOARDING_BASE_URL}${COUNTRY_VALIDATE_PATH}`;
+const ACCOUNTS_URL = `${ONBOARDING_BASE_URL}${ONBOARDING_ACCOUNTS_PATH}`;
 
 type QueuedResponse = { status: number; body: object };
 
-/** Answers workspace-name availability checks; names in `taken` are unavailable. */
-export function loginIdAvailability(taken: string[] = []) {
-  return http.get(AVAILABILITY_URL, ({ request }) => {
-    const loginId = new URL(request.url).searchParams.get('login_id') ?? '';
-    return HttpResponse.json({ available: !taken.includes(loginId) });
-  });
+/** Answers the sign-up country check. */
+export function countryCheck(allowed = true) {
+  return http.get(COUNTRY_URL, () => HttpResponse.json({ allowed }));
+}
+
+/** A failed account creation carrying a `google.rpc.ErrorInfo` reason, as the backend sends. */
+export function accountRefused(reason: string, message = 'Refused'): QueuedResponse {
+  return {
+    status: 400,
+    body: {
+      code: 9,
+      message,
+      details: [{ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason }],
+    },
+  };
 }
 
 /** A successful account creation response for `loginId`. */
@@ -35,3 +48,5 @@ export function captureAccountCreation(...responses: QueuedResponse[]) {
   });
   return { requests, handler };
 }
+
+export const onboardingHandlers = [countryCheck()];
