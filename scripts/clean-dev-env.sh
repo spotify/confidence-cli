@@ -145,6 +145,25 @@ if $clean_mcp; then
     ((removed++)) || true
   fi
 
+  # Grok Build: uninstall plugin and remove the marketplace it was installed from
+  if command -v grok >/dev/null 2>&1; then
+    if grok plugin uninstall "$plugin_name" --confirm >/dev/null 2>&1; then
+      echo "Uninstalled Grok plugin"
+      ((removed++)) || true
+    fi
+    grok_marketplace=$(grok plugin marketplace list --json 2>/dev/null | node -e '
+      let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => {
+        try {
+          const m = JSON.parse(s).find((m) => m.source?.url?.includes(process.argv[1]));
+          if (m) console.log(m.name);
+        } catch {}
+      });' "$marketplace_repo") || true
+    if [[ -n "$grok_marketplace" ]] && grok plugin marketplace remove "$grok_marketplace" >/dev/null 2>&1; then
+      echo "Removed Grok marketplace $grok_marketplace"
+      ((removed++)) || true
+    fi
+  fi
+
   # --- MCP server entries from config files ---
 
   remove_all_mcp_entries() {
@@ -230,6 +249,17 @@ if $clean_mcp; then
 
   remove_toml_mcp_entries "$PROJECT_DIR/.codex/config.toml"
   remove_toml_mcp_entries "$HOME/.codex/config.toml"
+
+  # Clean Grok Build MCP config: project scope via CLI, user scope (config.toml) directly
+  if command -v grok >/dev/null 2>&1; then
+    for server in confidence-flags confidence-docs; do
+      if (cd "$PROJECT_DIR" && grok mcp remove --scope project "$server") >/dev/null 2>&1; then
+        echo "Removed Grok MCP server $server from project scope"
+        ((removed++)) || true
+      fi
+    done
+  fi
+  remove_toml_mcp_entries "${GROK_HOME:-$HOME/.grok}/config.toml"
 
   # --- MCP tool permissions from .claude/settings*.json ---
 

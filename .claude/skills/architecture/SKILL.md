@@ -1,7 +1,7 @@
 ---
 name: architecture
 description: Monorepo structure, dependency graph, domain boundaries, and package-level constraints for the Confidence CLI project
-version: '0.5'
+version: '0.6'
 ---
 
 # Architecture Guidelines
@@ -14,7 +14,7 @@ Structural rules, domain boundaries, and constraints for the Confidence CLI mono
 | ------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `packages/shared-kernel/` | No        | Cross-domain types, `endpoints.ts`, `goals.ts`, helpers (`noop`, `isDefined`, `isWindows`). Breaks circular deps between core and testing |
 | `packages/eslint-config/` | No        | Shared ESLint config (base + react presets)                                                                                               |
-| `packages/core/`          | No        | Shared infrastructure (api, auth, config, telemetry, exec, system, sdk, mcp, frameworks, integrations, providers)                         |
+| `packages/core/`          | No        | Shared infrastructure (accounts, api, auth, config, telemetry, exec, system, sdk, mcp, frameworks, integrations, providers, utils)        |
 | `packages/testing/`       | No        | Test infrastructure (sub-paths: `/auth`, `/scaffold`, `/terminal`, `/async`, `/msw`, `/e2e`)                                              |
 | `packages/quickstart/`    | Yes       | TUI wizard — `@spotify-confidence/quickstart`                                                                                             |
 | `packages/cli/`           | Yes       | CLI — `@spotify-confidence/cli`                                                                                                           |
@@ -39,11 +39,11 @@ import { buildTestJwt } from '@spotify-confidence/testing/auth';
 
 **Intra-package** — use path aliases for cross-domain, relative for within-domain:
 
-| Package    | Aliases                                                                                  |
-| ---------- | ---------------------------------------------------------------------------------------- |
-| quickstart | `@commands/*`, `@features/*`, `@ui/*`                                                    |
-| cli        | `@commands/*`, `@features/*`, `@input/*`, `@output/*`, `@network/*`, `@utils/*`, `@meta` |
-| core       | Relative imports in `src/`; tsconfig aliases in `__tests__/` only                        |
+| Package    | Aliases                                                                                                  |
+| ---------- | -------------------------------------------------------------------------------------------------------- |
+| quickstart | `@commands/*`, `@features/*`, `@ui/*`                                                                    |
+| cli        | `@commands/*`, `@features/*`, `@input/*`, `@output/*`, `@network/*`, `@utils/*`, `@meta`, `@composition` |
+| core       | Relative imports in `src/`; tsconfig aliases in `__tests__/` only                                        |
 
 ## Domain Boundaries
 

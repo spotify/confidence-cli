@@ -1,7 +1,7 @@
 ---
 name: auth
 description: OAuth2 PKCE authentication flow with Confidence via Auth0
-version: '0.3'
+version: '0.4'
 ---
 
 # Authentication Skill
@@ -10,7 +10,7 @@ Handles OAuth2 PKCE authentication with Confidence via Auth0.
 
 ## Flow
 
-1. **Check existing credentials** — Look for persisted token at `$CONFIDENCE_CONFIG_DIR/credentials.json` (or `$TMPDIR/confidence_token` legacy path). Validate JWT expiry.
+1. **Check existing credentials** — Look for persisted token at `$CONFIDENCE_CONFIG_DIR/credentials.json`. Validate JWT expiry; refresh if expired.
 2. **Prompt user** — If valid token exists, offer to reuse or re-authenticate. If no token, ask whether to create a new account or sign in.
 3. **Browser-based OAuth2 PKCE** — Start local HTTP server on port 8084, open browser to Auth0 authorize endpoint, wait for callback with authorization code.
 4. **Token exchange** — Exchange authorization code + PKCE verifier for access token and refresh token.
@@ -32,19 +32,19 @@ Handles OAuth2 PKCE authentication with Confidence via Auth0.
 ## Constraints
 
 - **Never expose tokens, org IDs, JWT claims, or auth internals** to the user.
-- **Port 8084** is fixed — kill any existing process on that port before starting the auth server.
-- **Token validation** must check JWT expiry before each API call. Re-authenticate if expired.
-- **Regional endpoints** are derived from the JWT region claim: `{service}.{eu|us}.confidence.dev` (flags, iam, resolver).
+- **Port 8084** is fixed — if it's taken, the auth server fails to start with an error.
+- **Token validation** must check JWT expiry before each API call. Refresh if expired; if that fails, ask the user to run `confidence login`.
+- **Regional endpoints** are derived from the JWT region claim: `{service}.{eu|us}.confidence.dev` .
 - **PKCE is required** — use S256 code challenge method with crypto-random verifier.
 - All auth errors must be presented as plain-English messages, never raw API errors.
 
 ## Implementation
 
-The auth flow is implemented in `packages/core/src/auth/authenticate.ts` using Node.js built-ins:
+The auth flow is implemented in `packages/core/src/auth/authenticate/` using Node.js built-ins:
 
 - `node:crypto` for PKCE code verifier/challenge generation
 - `node:http` for local callback server
-- `child_process.exec` for opening the browser (platform-aware)
+- `execFile` for opening the browser (platform-aware)
 - `fetch` for token exchange with Auth0
 - JWT payload decoded manually (base64url) — no external JWT library needed
 
