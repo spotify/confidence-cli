@@ -1,7 +1,7 @@
 ---
 name: cli
 description: Structure, commands, output formatting, and conventions for the packages/cli/ package
-version: '0.3'
+version: '0.4'
 ---
 
 # CLI Package
@@ -37,6 +37,8 @@ For parent commands with subcommands, use `noop` from `@spotify-confidence/share
 - **TUI launcher** — `quickstart` — launches the full interactive wizard
 
 Shared yargs option definitions live in `src/commands/options.ts`.
+
+Wrap authed handlers with `withCrossCutting()` from `@composition`. Handle `--dry-run` with `dryRunGuard(argv, payload)` (`@utils/dry-run.ts`); no telemetry is sent on dry runs.
 
 ### Path Aliases
 

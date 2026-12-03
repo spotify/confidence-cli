@@ -1,7 +1,7 @@
 ---
 name: development-harness
 description: Quality gates, commit conventions, pre-commit hooks, and CI/CD processes for the Confidence CLI monorepo
-version: '0.3'
+version: '0.4'
 ---
 
 # Development Harness
@@ -10,7 +10,7 @@ Quality gates, commit conventions, and CI/CD for the monorepo.
 
 ## Quality Harness
 
-Run `pnpm qa` before committing and pushing — it runs typecheck + lint + test. Use `pnpm lint:fix` to auto-fix formatting.
+Run `pnpm qa` before committing and pushing — it runs typecheck + lint + test. Use `pnpm lint:fix` in `packages/cli` or `packages/quickstart` to auto-fix formatting.
 
 Pre-commit hooks (Husky + lint-staged) auto-format staged files on every commit.
 
@@ -32,8 +32,8 @@ refactor(core): extract shared types to lib module
 
 ## CI/CD
 
-**PR checks** (`.github/workflows/ci.yml`): typecheck + lint + test + commit message validation. Both must pass before merging.
+**PR checks**: `ci.yml` (typecheck + lint + test + e2e) and `pr.yml` (Conventional Commit PR title). All must pass before merging.
 
 **Release** (`.github/workflows/release.yml`): release-please opens a PR on `main` with changelog + version bumps. Merging the Release PR triggers GitHub Release + npm publish. No manual version bumping — versions are derived from commit messages.
 
-Required secrets: `GITHUB_TOKEN` (automatic), `NPM_TOKEN` (repository secret).
+npm publishing uses trusted publishing (OIDC); no `NPM_TOKEN` needed.

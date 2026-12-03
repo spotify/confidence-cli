@@ -4,7 +4,7 @@ description: >
   E2E test framework using node-pty, terminal sessions, mock servers,
   and navigation helpers. Framework lives in packages/testing/src/e2e/,
   imported via @spotify-confidence/testing/e2e.
-version: '0.2'
+version: '0.3'
 ---
 
 # E2E Testing
@@ -22,7 +22,7 @@ pnpm test:e2e       # Build + run all e2e tests (not included in pnpm test / pnp
 - **Framework** — `packages/testing/src/e2e/` (session factory, terminal session, mocks, navigation helpers)
 - **Tests** — `packages/quickstart/__tests__/e2e/*.e2e.ts`
 - **Global setup** — `packages/quickstart/__tests__/e2e/global-setup.ts` (starts mock server + IDE binaries, sets `E2E_CLI_PATH` / `E2E_MOCK_BIN_DIR`)
-- **Config** — `packages/quickstart/vitest.config.e2e.ts` (120s timeout, serial, no MSW)
+- **Config** — `packages/quickstart/vitest.config.e2e.ts` (60s timeout, serial, no MSW, retries timeouts)
 
 Import everything from one sub-path:
 

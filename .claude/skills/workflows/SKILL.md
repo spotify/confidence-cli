@@ -1,7 +1,7 @@
 ---
 name: workflows
 description: GitHub Actions workflow security rules and conventions (hash-pinned actions, minimal permissions, injection prevention)
-version: '0.2'
+version: '0.3'
 ---
 
 # GitHub Actions Workflows
@@ -16,17 +16,17 @@ All `uses:` references to external actions **must** be pinned to a full commit S
 
 ```yaml
 # Correct — hash-pinned with version comment:
-- uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+- uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
 # Wrong — tag reference (mutable, can be force-pushed):
-- uses: actions/checkout@v4
+- uses: actions/checkout@v5
 ```
 
-Mutable tags (`v4`, `v4.3.1`) can be force-pushed by the action owner — or by an attacker who compromises the repo. A SHA pin is immutable: even if the tag moves, your workflow runs the exact code you audited.
+Mutable tags (`v5`, `v5.1.0`) can be force-pushed by the action owner — or by an attacker who compromises the repo. A SHA pin is immutable: even if the tag moves, your workflow runs the exact code you audited.
 
 1. **Pin to the commit SHA of a tagged release** — not an arbitrary commit.
 2. **Add a trailing `# vX.Y.Z` comment** matching the release tag.
-3. **Pin to a specific patch version** (e.g. `v4.3.1`), not a major tag (`v4`).
+3. **Pin to a specific patch version** (e.g. `v5.1.0`), not a major tag (`v5`).
 4. **When updating**, change the SHA and comment together. A stale comment gives false confidence.
 
 ### Looking Up SHAs
@@ -62,7 +62,7 @@ Controllable contexts include: `github.event.issue.title`, `github.event.pull_re
 `actions/checkout` persists git credentials on disk by default. Later steps or artifact uploads can inadvertently leak them. Always disable unless the job needs to push.
 
 ```yaml
-- uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+- uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
   with:
     persist-credentials: false
 ```
@@ -172,3 +172,4 @@ Retrieve digests via: `docker inspect node:24 --format='{{.RepoDigests}}'`
 | ------------------------------- | ------------------------------- |
 | `.github/workflows/ci.yml`      | PR quality gate (QA checks)     |
 | `.github/workflows/release.yml` | Release-please + npm publishing |
+| `.github/workflows/pr.yml`      | Semantic PR title lint          |
