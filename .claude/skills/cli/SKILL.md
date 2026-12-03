@@ -64,7 +64,7 @@ Commands never call `JSON.stringify` directly.
 - **`render.ts`** — `renderRecord` (the default) and `renderList(key, columns)`; an operation can pass its own `render`.
 - **`request.ts`** — `runRestOperation(argv, build)` validates input by building the operation, then either prints `{ request, local }` for `--dry-run` (no login, nothing sent) or runs it. Every failure prints through `printApiError`, which redacts tokens.
 
-`features/data/` holds the Metrics data commands on this client; `warehouse list|get` live in `features/warehouse/data-warehouses.ts` and `events` in `features/events/event-definitions.ts`. The flag writes live in `features/flags/` (`create.ts`, `toggle.ts`, `target.ts`) and resolve `--client` display names through `features/iam/clients.ts`. An operation can set `confirm` (asked after `--dry-run`, before login).
+Each API-backed feature keeps its requests in `features/<x>/api.ts`: its `ResourceType`s and one function per request that returns a `RestOperation` (`createFlagOperation`, `updateEventOperation`, `previewSqlOperation`, ...), including any extra calls in `run`, such as resolving `--client` display names through `features/iam/clients.ts`. Command handlers only read and validate `argv`, then pass the result to `runRestOperation(argv, () => xOperation(...))`, optionally adding a `render`. A handler may still call the generic `listOperation`, `getOperation` or `createOperation` directly, since those take only a resource type and a name or body. It never builds a `RestCall`, calls `send`/`sendOnce`, or shapes a request body for a custom endpoint itself. An operation can set `confirm` (asked after `--dry-run`, before login).
 
 Rules the data commands keep:
 

@@ -11,11 +11,5 @@ export {
   getFactTableCmd,
   listFactTablesCmd,
 } from './fact-tables.js';
-export {
-  DEFAULT_WAIT_SECONDS,
-  MAX_WAIT_SECONDS,
-  previewSqlCmd,
-  SQL_JOBS,
-  sqlSchemaCmd,
-  sqlStatusCmd,
-} from './sql.js';
+export { DEFAULT_WAIT_SECONDS, MAX_WAIT_SECONDS, SQL_JOBS } from './api.js';
+export { previewSqlCmd, sqlSchemaCmd, sqlStatusCmd } from './sql.js';

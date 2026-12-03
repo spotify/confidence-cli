@@ -1,7 +1,7 @@
 import { isRecord } from '@spotify-confidence/core';
 import { markFailed, isJsonOutput, message, print, type FormatFlags } from '@output/index.js';
-import { runRestOperation, send, type RestCall } from '@network/rest/index.js';
-import { buildConfig } from './config.js';
+import { runRestOperation } from '@network/rest/index.js';
+import { validateConfigOperation } from './api.js';
 import { resolveWarehouseConfig } from './utils.js';
 
 type ValidationRow = {
@@ -41,11 +41,6 @@ function render(data: unknown, flags: FormatFlags): void {
 export async function validateConfig(argv: Record<string, unknown>): Promise<void> {
   await runRestOperation(argv, () => {
     const { warehouseType, config } = resolveWarehouseConfig(argv);
-    const request: RestCall = {
-      method: 'POST',
-      path: '/v1/dataWarehouseConfig:validate',
-      body: buildConfig('validate', warehouseType, config),
-    };
-    return { request, render, run: (token) => send(token, 'metrics', request) };
+    return { ...validateConfigOperation(warehouseType, config), render };
   });
 }
