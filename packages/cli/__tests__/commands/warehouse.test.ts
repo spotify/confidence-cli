@@ -1,492 +1,338 @@
-import { mcpJson, mcpText, mcpToolCalls, mcpToolReturns } from '@spotify-confidence/testing';
+import { restFails, restRequests, restReturns } from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { createProjectDir, writeJsonFile } from '@spotify-confidence/testing/scaffold';
 import { captureOutput } from '../helpers/capture.js';
-import { expectToolCall } from '../helpers/mcp-calls.js';
 import { itRequiresLogin } from '../helpers/requires-login.js';
-import { runCli as run } from '../helpers/run-command.js';
+import { runCli as sut } from '../helpers/run-command.js';
+
+function withConfig(command: string[], type: string, config: unknown): string[] {
+  return [
+    'warehouse',
+    ...command,
+    '--warehouse-type',
+    type,
+    '--config-json',
+    JSON.stringify(config),
+  ];
+}
+
+const ASSIGNMENT_TABLE_ARGS = [
+  'warehouse',
+  'assignment-table',
+  'create',
+  '--display-name',
+  'Assignments',
+  '--sql',
+  'SELECT 1',
+  '--entity-column',
+  'user_id',
+  '--timestamp-column',
+  'ts',
+  '--exposure-key-column',
+  'flag',
+  '--variant-key-column',
+  'variant',
+];
 
 describe('warehouse validate', () => {
-  it('shows validation results as table', async () => {
+  it('shows each check and passes when all succeed', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mcpToolReturns(
-      mcpJson({
+    restReturns('metrics', 'POST /v1/dataWarehouseConfig:validate', {
+      body: {
         successful: true,
-        validation: [
-          { key: 'CONNECTION', description: 'Can connect', success: true },
-          { key: 'PERMISSIONS', description: 'Has permissions', success: true },
-        ],
-      }),
-    );
+        validation: [{ key: 'CONNECTION', description: 'Can connect', success: true }],
+      },
+    });
 
-    await run([
-      'warehouse',
-      'validate',
-      '--warehouse-type',
-      'bigquery',
-      '--config-json',
-      '{"gcpProjectId":"my-project"}',
+    // Act
+    await sut([
+      ...withConfig(['validate'], 'bigquery', { gcpProjectId: 'p' }),
       '--output',
       'table',
     ]);
 
+    // Assert
     expect(output.stdout).toContain('Validation passed');
-    expect(output.stdout).toContain('PASS');
-    expect(output.stdout).toContain('CONNECTION');
+    expect(output.stdout).toMatch(/PASS.*CONNECTION/u);
   });
 
-  it('reports failures with non-zero exit code', async () => {
+  it('exits nonzero when a check fails', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mcpToolReturns(
-      mcpJson({
+    restReturns('metrics', 'POST /v1/dataWarehouseConfig:validate', {
+      body: {
         successful: false,
-        validation: [
-          {
-            key: 'PERMISSIONS',
-            description: 'Has permissions',
-            success: false,
-            error: 'Missing bigquery.jobs.create',
-          },
-        ],
-      }),
-    );
+        validation: [{ key: 'PERMISSIONS', success: false, error: 'Missing bigquery.jobs.create' }],
+      },
+    });
 
-    await run([
-      'warehouse',
-      'validate',
-      '--warehouse-type',
-      'bigquery',
-      '--config-json',
-      '{"gcpProjectId":"my-project"}',
+    // Act
+    await sut([
+      ...withConfig(['validate'], 'bigquery', { gcpProjectId: 'p' }),
       '--output',
       'table',
     ]);
 
-    expect(output.stdout).toContain('Validation failed');
-    expect(output.stdout).toContain('FAIL');
+    // Assert
+    expect(output.stdout).toContain('Missing bigquery.jobs.create');
     expect(process.exitCode).toBe(1);
   });
 
-  it('outputs full response with --json', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
-    mcpToolReturns(
-      mcpJson({
-        successful: true,
-        validation: [{ key: 'CONNECTION', description: 'Can connect', success: true }],
-      }),
-    );
-
-    await run([
-      'warehouse',
-      'validate',
-      '--warehouse-type',
-      'bigquery',
-      '--config-json',
-      '{"gcpProjectId":"my-project"}',
-      '--json',
-    ]);
-
-    const parsed = JSON.parse(output.stdout);
-    expect(parsed.data.successful).toBe(true);
-  });
-
-  it('passes correct args to MCP tool', async () => {
+  it('sends the config under the warehouse type, accepting snake_case keys', async () => {
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
-    mcpToolReturns(mcpJson({ successful: true, validation: [] }));
 
-    await run([
-      'warehouse',
-      'validate',
-      '--warehouse-type',
-      'snowflake',
-      '--config-json',
-      '{"account":"abc"}',
-    ]);
+    await sut(withConfig(['validate'], 'snowflake', { account: 'a', exposure_schema: 's' }));
 
-    expectToolCall(
-      'validateWarehouseConfig',
-      expect.objectContaining({ warehouseType: 'snowflake', configJson: '{"account":"abc"}' }),
-    );
+    expect(restRequests('metrics')[0].body).toEqual({
+      snowflakeConfig: { account: 'a', exposureSchema: 's' },
+    });
+  });
+
+  it('rejects databricks before sending', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+
+    await sut(withConfig(['validate'], 'databricks', { host: 'h' }));
+
+    expect(output.stderr).toContain('does not support databricks');
+    expect(restRequests('metrics')).toHaveLength(0);
   });
 });
 
 describe('warehouse create', () => {
-  it('creates a warehouse and outputs result', async () => {
+  it('sends the config and prints the warehouse without secrets', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mcpToolReturns(mcpText('Created warehouse: dataWarehouses/abc123'));
-
-    await run([
-      'warehouse',
-      'create',
-      '--warehouse-type',
-      'bigquery',
-      '--config-json',
-      '{"gcpProjectId":"my-project","dataset":"confidence"}',
-    ]);
-
-    expect(output.stdout).toContain('dataWarehouses/abc123');
-  });
-
-  it('passes correct args to MCP tool', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using _output = captureOutput();
-    mcpToolReturns(mcpText('Created'));
-
-    const configJson = '{"gcpProjectId":"proj","dataset":"ds"}';
-    await run([
-      'warehouse',
-      'create',
-      '--warehouse-type',
-      'databricks',
-      '--config-json',
-      configJson,
-    ]);
-
-    expectToolCall(
-      'createWarehouse',
-      expect.objectContaining({ warehouseType: 'databricks', configJson }),
-    );
-  });
-
-  it('stringifies config-json object from --from-file', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using _output = captureOutput();
-    using project = createProjectDir('empty');
-    mcpToolReturns(mcpText('Created'));
-
-    const file = writeJsonFile(project.path, 'config.json', {
-      warehouseType: 'bigquery',
-      configJson: { gcpProjectId: 'my-project', dataset: 'confidence' },
+    restReturns('metrics', 'POST /v1/dataWarehouses', {
+      body: {
+        name: 'dataWarehouses/dw1',
+        config: { dataBricksConfig: { host: 'h', clientSecret: 'shh' } },
+      },
     });
 
-    await run(['warehouse', 'create', '--from-file', file]);
+    // Act
+    await sut([
+      ...withConfig(['create'], 'databricks', { host: 'h', client_secret: 'shh' }),
+      '--json',
+    ]);
 
-    expectToolCall(
-      'createWarehouse',
-      expect.objectContaining({
-        warehouseType: 'bigquery',
-        configJson: '{"gcpProjectId":"my-project","dataset":"confidence"}',
-      }),
-    );
+    // Assert
+    expect(restRequests('metrics')[0].body).toEqual({
+      config: { dataBricksConfig: { host: 'h', clientSecret: 'shh' } },
+    });
+    expect(JSON.parse(output.stdout).data).toEqual({
+      name: 'dataWarehouses/dw1',
+      config: { dataBricksConfig: { host: 'h' } },
+    });
+  });
+
+  it('reads the config from --from-file', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    using project = createProjectDir('empty');
+    const file = writeJsonFile(project.path, 'params.json', {
+      'warehouse-type': 'bigquery',
+      'config-json': { gcpProjectId: 'p', dataset: 'd' },
+    });
+
+    // Act
+    await sut(['warehouse', 'create', '--from-file', file, '--dry-run']);
+
+    // Assert
+    expect(JSON.parse(output.stdout).request.body).toEqual({
+      config: { bigQueryConfig: { gcpProjectId: 'p', dataset: 'd' } },
+    });
+  });
+
+  it('rejects config keys the warehouse type does not have', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+
+    await sut(withConfig(['create'], 'bigquery', { gcpProjectId: 'p', table: 't' }));
+
+    expect(output.stderr).toContain('remove table');
+    expect(restRequests('metrics')).toHaveLength(0);
+  });
+
+  it('reports an unknown outcome on a server error, without retrying', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    restReturns('metrics', 'POST /v1/dataWarehouses', { status: 503, body: { message: 'Down' } });
+
+    // Act
+    await sut(withConfig(['create'], 'bigquery', { gcpProjectId: 'p' }));
+
+    // Assert
+    expect(restRequests('metrics')).toHaveLength(1);
+    expect(output.stderr).toContain('"confidence warehouse list"');
   });
 });
 
 describe('warehouse connector create-flag-applied', () => {
-  it('creates a flag applied connector', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
-    mcpToolReturns(mcpText('Created flag applied connection'));
-
-    await run([
-      'warehouse',
-      'connector',
-      'create-flag-applied',
-      '--warehouse-type',
-      'bigquery',
-      '--config-json',
-      '{"table":"confidence_flag_applied"}',
-    ]);
-
-    expect(output.stdout).toContain('Created flag applied connection');
-  });
-
-  it('passes correct args to MCP tool', async () => {
+  it.each([
+    {
+      type: 'bigquery',
+      config: { serviceAccount: 'sa', project: 'p', dataset: 'd', table: 't' },
+      body: {
+        bigQuery: {
+          bigQueryConfig: { serviceAccount: 'sa', project: 'p', dataset: 'd' },
+          table: 't',
+        },
+      },
+    },
+    {
+      type: 'databricks',
+      config: { host: 'h', warehouse_id: 'w', schema: 's', table: 't' },
+      body: {
+        databricks: {
+          databricksConfig: { connectionConfig: { host: 'h', warehouseId: 'w' }, schema: 's' },
+          table: 't',
+        },
+      },
+    },
+  ])('nests the $type config into the connection', async ({ type, config, body }) => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
-    mcpToolReturns(mcpText('Created'));
+    restReturns('connectors', 'POST /v1/flagAppliedConnections', {
+      body: { name: 'flagAppliedConnections/c1' },
+    });
 
-    await run([
-      'warehouse',
-      'connector',
-      'create-flag-applied',
-      '--warehouse-type',
-      'redshift',
-      '--config-json',
-      '{"cluster":"my-cluster"}',
-    ]);
+    // Act
+    await sut(withConfig(['connector', 'create-flag-applied'], type, config));
 
-    expectToolCall(
-      'createFlagAppliedConnection',
-      expect.objectContaining({
-        warehouseType: 'redshift',
-        configJson: '{"cluster":"my-cluster"}',
-      }),
-    );
+    // Assert
+    expect(restRequests('connectors')[0].body).toEqual(body);
+  });
+
+  it('reports an unknown outcome when the connection drops', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    restFails('connectors', 'POST /v1/flagAppliedConnections');
+
+    await sut(withConfig(['connector', 'create-flag-applied'], 'redshift', { cluster: 'c' }));
+
+    expect(output.stderr).toContain('outcome is unknown');
   });
 });
 
 describe('warehouse connector create-event', () => {
-  it('creates an event connector', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
-    mcpToolReturns(mcpText('Created event connection'));
-
-    await run([
-      'warehouse',
-      'connector',
-      'create-event',
-      '--warehouse-type',
-      'snowflake',
-      '--config-json',
-      '{"tablePrefix":"events_"}',
-    ]);
-
-    expect(output.stdout).toContain('Created event connection');
-  });
-
-  it('passes correct args to MCP tool', async () => {
+  it('puts the Snowflake warehouse on the load job', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
-    mcpToolReturns(mcpText('Created'));
+    restReturns('connectors', 'POST /v1/eventConnections', {
+      body: { name: 'eventConnections/e1' },
+    });
 
-    await run([
-      'warehouse',
-      'connector',
-      'create-event',
-      '--warehouse-type',
-      'snowflake',
-      '--config-json',
-      '{"tablePrefix":"events_"}',
-    ]);
-
-    expectToolCall(
-      'createEventConnection',
-      expect.objectContaining({
-        warehouseType: 'snowflake',
-        configJson: '{"tablePrefix":"events_"}',
+    // Act
+    await sut(
+      withConfig(['connector', 'create-event'], 'snowflake', {
+        account: 'a',
+        warehouse: 'COMPUTE_WH',
+        tablePrefix: 'ev_',
       }),
     );
+
+    // Assert
+    expect(restRequests('connectors')[0].body).toEqual({
+      snowflake: {
+        snowflakeConfig: { account: 'a' },
+        loadJob: { warehouse: 'COMPUTE_WH' },
+        tablePrefix: 'ev_',
+      },
+    });
+  });
+
+  it('requires a warehouse for Snowflake', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+
+    await sut(withConfig(['connector', 'create-event'], 'snowflake', { account: 'a' }));
+
+    expect(output.stderr).toContain('--config-json needs "warehouse"');
+    expect(restRequests('connectors')).toHaveLength(0);
   });
 });
 
 describe('warehouse assignment-table create', () => {
-  it('creates an assignment table', async () => {
+  it('sends each column as a column reference', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mcpToolReturns(mcpText('Created assignment table'));
+    restReturns('metrics', 'POST /v1/assignmentTables', {
+      body: { name: 'assignmentTables/a1', state: 'ACTIVE' },
+    });
 
-    await run([
-      'warehouse',
-      'assignment-table',
-      'create',
-      '--display-name',
-      'Flag Assignments',
-      '--sql',
-      'SELECT * FROM assignments',
-      '--entity-column',
-      'targeting_key',
-      '--timestamp-column',
-      'assignment_time',
-      '--exposure-key-column',
-      'rule',
-      '--variant-key-column',
-      'assignment_id',
-    ]);
+    // Act
+    await sut([...ASSIGNMENT_TABLE_ARGS, '--json']);
 
-    expect(output.stdout).toContain('Created assignment table');
+    // Assert
+    expect(restRequests('metrics')[0].body).toEqual({
+      displayName: 'Assignments',
+      sql: 'SELECT 1',
+      entityColumn: { name: 'user_id' },
+      timestampColumn: { name: 'ts' },
+      exposureKeyColumn: { name: 'flag' },
+      variantKeyColumn: { name: 'variant' },
+    });
+    expect(JSON.parse(output.stdout).data.name).toBe('assignmentTables/a1');
   });
 
-  it('passes correct args to MCP tool', async () => {
+  it('fails when a column is missing', async () => {
     using _auth = prepareAuthTokens('valid');
-    using _output = captureOutput();
-    mcpToolReturns(mcpText('Created'));
+    using output = captureOutput();
 
-    await run([
-      'warehouse',
-      'assignment-table',
-      'create',
-      '--display-name',
-      'My Table',
-      '--sql',
-      'SELECT col FROM t',
-      '--entity-column',
-      'user_id',
-      '--timestamp-column',
-      'ts',
-      '--exposure-key-column',
-      'exp',
-      '--variant-key-column',
-      'var',
-    ]);
+    await sut(ASSIGNMENT_TABLE_ARGS.slice(0, -2));
 
-    expectToolCall(
-      'createAssignmentTable',
-      expect.objectContaining({
-        displayName: 'My Table',
-        sql: 'SELECT col FROM t',
-        entityColumn: 'user_id',
-        timestampColumn: 'ts',
-        exposureKeyColumn: 'exp',
-        variantKeyColumn: 'var',
-      }),
-    );
+    expect(output.stderr).toContain('variant-key-column');
+    expect(restRequests('metrics')).toHaveLength(0);
   });
 });
 
 describe('warehouse crypto-key create', () => {
-  it('creates a crypto key', async () => {
+  it('creates a Snowflake key with the chosen ID and prints its public key', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mcpToolReturns(mcpText('Created crypto key: cryptoKeys/snowflake-key'));
-
-    await run(['warehouse', 'crypto-key', 'create', '--crypto-key-id', 'snowflake-key']);
-
-    expect(output.stdout).toContain('cryptoKeys/snowflake-key');
-  });
-
-  it('passes correct args to MCP tool', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using _output = captureOutput();
-    mcpToolReturns(mcpText('Created'));
-
-    await run(['warehouse', 'crypto-key', 'create', '--crypto-key-id', 'my-key']);
-
-    expectToolCall('createCryptoKey', expect.objectContaining({ cryptoKeyId: 'my-key' }));
-  });
-});
-
-describe('warehouse MCP error handling', () => {
-  it('reports MCP errors to stderr', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
-    mcpToolReturns({
-      isError: true,
-      content: [{ type: 'text', text: 'Warehouse type not supported' }],
+    restReturns('iam', 'POST /v1/cryptoKeys', {
+      body: { name: 'cryptoKeys/sf', kind: 'SNOWFLAKE', publicKey: 'MIIB' },
     });
 
-    await run(['warehouse', 'create', '--warehouse-type', 'bigquery', '--config-json', '{}']);
+    // Act
+    await sut(['warehouse', 'crypto-key', 'create', '--crypto-key-id', 'sf', '--json']);
 
-    expect(output.stderr).toContain('Warehouse type not supported');
-  });
-});
-
-describe('dry-run', () => {
-  it('prints payload for warehouse create', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
-
-    await run([
-      'warehouse',
-      'create',
-      '--warehouse-type',
-      'bigquery',
-      '--config-json',
-      '{"gcpProjectId":"my-project"}',
-      '--dry-run',
-    ]);
-
-    const parsed = JSON.parse(output.stdout);
-    expect(parsed.warehouseType).toBe('bigquery');
-    expect(parsed.configJson).toContain('gcpProjectId');
-    expect(mcpToolCalls()).toHaveLength(0);
+    // Assert
+    expect(restRequests('iam')[0]).toMatchObject({
+      params: { cryptoKeyId: 'sf' },
+      body: { kind: 'SNOWFLAKE' },
+    });
+    expect(JSON.parse(output.stdout).data.publicKey).toBe('MIIB');
   });
 
-  it('prints payload for connector create-event', async () => {
-    using _auth = prepareAuthTokens('valid');
+  it('prints the request in dry-run mode without sending', async () => {
+    using _auth = prepareAuthTokens('none');
     using output = captureOutput();
 
-    await run([
-      'warehouse',
-      'connector',
-      'create-event',
-      '--warehouse-type',
-      'bigquery',
-      '--config-json',
-      '{}',
-      '--dry-run',
-    ]);
+    await sut(['warehouse', 'crypto-key', 'create', '--crypto-key-id', 'sf', '--dry-run']);
 
-    const parsed = JSON.parse(output.stdout);
-    expect(parsed.warehouseType).toBe('bigquery');
-    expect(mcpToolCalls()).toHaveLength(0);
-  });
-
-  it('prints payload for connector create-flag-applied', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
-
-    await run([
-      'warehouse',
-      'connector',
-      'create-flag-applied',
-      '--warehouse-type',
-      'bigquery',
-      '--config-json',
-      '{}',
-      '--dry-run',
-    ]);
-
-    const parsed = JSON.parse(output.stdout);
-    expect(parsed.warehouseType).toBe('bigquery');
-    expect(mcpToolCalls()).toHaveLength(0);
-  });
-
-  it('prints payload for assignment-table create', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
-
-    await run([
-      'warehouse',
-      'assignment-table',
-      'create',
-      '--display-name',
-      'test-table',
-      '--sql',
-      'SELECT *',
-      '--entity-column',
-      'user_id',
-      '--timestamp-column',
-      'ts',
-      '--exposure-key-column',
-      'exp',
-      '--variant-key-column',
-      'var',
-      '--dry-run',
-    ]);
-
-    const parsed = JSON.parse(output.stdout);
-    expect(parsed.displayName).toBe('test-table');
-    expect(parsed.sql).toBe('SELECT *');
-    expect(parsed.entityColumn).toBe('user_id');
-    expect(mcpToolCalls()).toHaveLength(0);
-  });
-
-  it('prints payload for crypto-key create', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
-
-    await run(['warehouse', 'crypto-key', 'create', '--crypto-key-id', 'key-123', '--dry-run']);
-
-    const parsed = JSON.parse(output.stdout);
-    expect(parsed.cryptoKeyId).toBe('key-123');
-    expect(mcpToolCalls()).toHaveLength(0);
+    expect(JSON.parse(output.stdout).request.path).toBe('/v1/cryptoKeys');
+    expect(restRequests('iam')).toHaveLength(0);
   });
 });
 
 describe('authentication', () => {
-  itRequiresLogin(run, [
-    ['warehouse', 'validate', '--warehouse-type', 'bigquery', '--config-json', '{}'],
-    [
-      'warehouse',
-      'assignment-table',
-      'create',
-      '--display-name',
-      'Test',
-      '--sql',
-      'SELECT 1',
-      '--entity-column',
-      'a',
-      '--timestamp-column',
-      'b',
-      '--exposure-key-column',
-      'c',
-      '--variant-key-column',
-      'd',
-    ],
+  itRequiresLogin(sut, [
+    withConfig(['validate'], 'bigquery', {}),
+    withConfig(['create'], 'bigquery', {}),
+    withConfig(['connector', 'create-event'], 'bigquery', {}),
+    ASSIGNMENT_TABLE_ARGS,
   ]);
 });
