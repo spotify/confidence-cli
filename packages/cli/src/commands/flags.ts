@@ -7,7 +7,6 @@ import {
   createFlagCmd,
   updateFlagCmd,
   toggleFlagCmd,
-  resolveFlagCmd,
   targetFlagCmd,
   archiveFlagCmd,
 } from '@features/flags/index.js';
@@ -98,34 +97,6 @@ export const flagsCommand = {
               return true;
             }),
         safely(toggleFlagCmd),
-      )
-      .command(
-        'resolve <flag-key>',
-        'Resolve flag value for given context',
-        (y: Argv) =>
-          y
-            .positional('flag-key', { type: 'string', demandOption: true })
-            .option('entity', {
-              type: 'string',
-              describe: 'Targeting key field (e.g. targeting_key)',
-              demandOption: true,
-            })
-            .option('entity-value', {
-              type: 'string',
-              describe: 'Targeting key value (e.g. user-123)',
-              demandOption: true,
-            })
-            .option('context', {
-              type: 'string',
-              array: true,
-              describe: 'Additional context key=value pair',
-            })
-            .option('client', {
-              type: 'string',
-              describe: 'Client name for resolution',
-              demandOption: true,
-            }),
-        safely(resolveFlagCmd),
       )
       .command(
         'target <flag-key>',
