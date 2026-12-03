@@ -61,7 +61,7 @@ shared-kernel (shared leaf)
 
 ## Key Patterns
 
-- **Reactive state**: `WizardStore` uses nanostores atoms. Screens subscribe via `useSyncExternalStore`.
+- **Reactive state**: session state is the nanostores `$session` atom in `ui/store.ts`, changed through `store` setters. Screens read it with `useSession()`.
 - **Screen navigation**: `WizardRouter` uses a state-machine transition map (`ui/lib/screen-transitions.ts`) with a history stack for back navigation. Screens navigate via the type-safe `useNavigation(ScreenId.X)` hook, calling `nav.to('event')` or `nav.back()`. Adding a branch is one new edge in the transition map.
 - **Screen slices**: Every screen is a subdirectory under `src/ui/screens/` containing the component, a barrel `index.ts`, and collocated `log-messages.ts` + `telemetry-events.ts` + `actions.ts`. Slices with side-effect hooks also contain their hooks. Shared log/telemetry factories stay in `ui/lib/`. Slices that compute initial state at mount time have a collocated `useInitial*` hook. To add a screen: create subdir in `screens/`, add component + barrel + slice files, add `ScreenId` enum value, register in `screen-registry.tsx`, add transitions in `ui/lib/screen-transitions.ts`.
 - **IDE strategy pattern**: Each IDE (Claude Code, Cursor, Codex, Grok Build) is a self-contained `IdeIntegration` object under `packages/core/src/integrations/`. Adding a new IDE means creating one subdir and adding it to the registry.
@@ -132,7 +132,7 @@ The stable `node-pty` release (v1.1.0) doesn't ship prebuilt binaries for Node.j
 - Screens go in `packages/quickstart/src/ui/screens/` (as slices), reusable components in `components/`.
 - Shared modules (`hooks/`, `lib/`, `components/`) must never import from screen slices. If a type is needed by both, put it in `ui/lib/`.
 - Framework integrations each get their own subdir under `packages/core/src/frameworks/`.
-- All state mutations go through `WizardStore` setters so reactivity works.
+- All state mutations go through `store` setters so reactivity works.
 - Enums for screen IDs, not string literals.
 - Prefer `AbortController` for removing event listeners instead of manual `removeEventListener`.
 - All commits must follow Conventional Commits. The `commit-msg` hook enforces this via commitlint.

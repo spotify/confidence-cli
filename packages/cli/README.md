@@ -213,10 +213,10 @@ Things the CLI deliberately never does:
 
 These options are available on `migrate`, `mcp`, `plugin`, `sdk`, and `warehouse` commands:
 
-| Option  | Description                                  |
-| ------- | -------------------------------------------- |
-| `--dir` | Target project directory                     |
-| `--ide` | AI coding agent: `claude`, `cursor`, `codex` |
+| Option  | Description                                                          |
+| ------- | -------------------------------------------------------------------- |
+| `--dir` | Target project directory                                             |
+| `--ide` | AI coding agent: `claude`, `codex`, `grok` (`cursor` still accepted) |
 
 ## Output Formats
 

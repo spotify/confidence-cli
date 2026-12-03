@@ -18,7 +18,7 @@
 
 - **Zero-to-flags in one command** — run `npx @spotify-confidence/quickstart` and the interactive wizard handles the rest
 - **Auto-detects your stack** — React, Next.js, Node, Python, Swift, Kotlin, Java, and Go; installs the matching Confidence SDK
-- **Connects your AI assistant** — configures MCP servers and IDE plugins for Claude Code, Cursor, or Codex so your agent can manage flags inline
+- **Connects your AI assistant** — configures MCP servers and IDE plugins for Claude Code, Codex, or Grok Build (formerly Cursor) so your agent can manage flags inline
 - **Guided onboarding** — generates project context files that teach your AI assistant how your Confidence setup works
 - **Migrating from another platform?** Pair with [Confidence AI Plugins](https://github.com/spotify/confidence-ai-plugins) for one-command migrations from PostHog, Eppo, Statsig, or Optimizely
 
@@ -59,6 +59,7 @@ During the **project onboarding** step, the wizard spawns your chosen AI agent t
 
 - **Claude Code** — Spawned in non-interactive (`--print`) mode using its standard permission model. It can read files and execute tools within your project directory as allowed by your existing Claude Code settings. No elevated trust flags are applied.
 - **Cursor** — Spawned in agent mode with `--trust`, which grants full read/write access to files in your project directory and allows it to run shell commands (e.g. `npm install`) without individual approval prompts. MCP server connections are also auto-approved (`--approve-mcps`).
+- **Grok Build** — Spawned in headless (`-p`) mode with `--permission-mode dontAsk`, which denies any tool not on an allowlist. The allowlist lets it edit and write files, call the Confidence MCP tools, and run SDK install commands (e.g. `npm install`, `pip install`) without approval prompts; Grok's read-only commands also run.
 - **Codex** — Spawned in `exec` mode with `--sandbox danger-full-access`, which grants unrestricted filesystem and network access. It can read and write any file, run shell commands, and make network requests without sandboxing restrictions. Full access is required because the onboarding agent needs to install npm packages, modify project configuration files, and download SDK dependencies — operations that Codex's default sandbox would block.
 
 All agents are scoped to your project directory and run with a timeout. The wizard installs a Confidence skill/plugin and connects MCP servers _before_ spawning the agent, so configuration files may already be written to your project at that point.
