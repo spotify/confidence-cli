@@ -8,6 +8,11 @@ export const REGIONS = ['EU', 'US'] as const;
 
 export type Region = (typeof REGIONS)[number];
 
+export const REGION_LABELS: Record<Region, string> = {
+  EU: 'Europe (EU)',
+  US: 'United States (US)',
+};
+
 export type PluginScope = 'project' | 'local' | 'global';
 
 export type ProviderId = 'eppo' | 'optimizely' | 'posthog' | 'statsig';

@@ -10,7 +10,7 @@ export type {
   ProviderId,
   DetectedProvider,
 } from './types.js';
-export { REGIONS } from './types.js';
+export { REGIONS, REGION_LABELS } from './types.js';
 export { noop } from './noop.js';
 export { isDefined } from './guards.js';
 export { isWindows } from './platform.js';
@@ -31,6 +31,8 @@ export {
   AUTH_CALLBACK_PORT,
   MCP_BASE_URL,
   ONBOARDING_BASE_URL,
+  ONBOARDING_ACCOUNTS_PATH,
+  COUNTRY_VALIDATE_PATH,
   MCP_SERVER_PATHS,
   PLUGIN_REPO_SLUG,
   PLUGIN_REPO_URL,
