@@ -9,32 +9,15 @@ import {
   type Projection,
   type ResourceType,
 } from '@network/rest/index.js';
+import { WAREHOUSE_CONFIGS } from './config.js';
 
-// Public DataWarehouseConfig fields from confidence/metrics/v1; INPUT_ONLY secrets are left out.
-const PUBLIC_CONFIG_FIELDS: Record<string, readonly string[]> = {
-  bigQueryConfig: [
-    'gcpProjectId',
-    'bigQueryLocation',
-    'dataset',
-    'serviceAccount',
-    'processingProjectId',
-    'interactiveProjectId',
-    'exportJobsServiceAccount',
-    'readOnlyServiceAccount',
-    'customSqlMaximumBytesBilled',
-  ],
-  dataBricksConfig: ['host', 'warehouseId', 'clientId', 'exposureSchema', 'resultsSchema'],
-  redshiftConfig: ['exposureSchema', 'region', 'roleArn', 'cluster', 'database', 'dataApiEndpoint'],
-  snowflakeConfig: [
-    'account',
-    'user',
-    'authenticationKey',
-    'role',
-    'warehouse',
-    'exposureDatabase',
-    'exposureSchema',
-  ],
-};
+// The CLI shows only fields it knows are public instead of trusting the API to leave out secrets.
+const PUBLIC_CONFIG_FIELDS = Object.fromEntries(
+  Object.values(WAREHOUSE_CONFIGS).map(({ key, fields }) => [
+    key,
+    Object.keys(fields).filter((field) => fields[field] !== 'secret'),
+  ]),
+);
 
 function pick(value: unknown, fields: readonly string[]): Record<string, unknown> {
   return isRecord(value) ? pickKeys(value, fields) : {};
@@ -58,9 +41,14 @@ function publicConfig(config: unknown): Record<string, unknown> {
   return result;
 }
 
-export const WAREHOUSES: ResourceType = { service: 'metrics', collection: 'dataWarehouses' };
+export const WAREHOUSES: ResourceType = {
+  service: 'metrics',
+  collection: 'dataWarehouses',
+  listCommand: 'warehouse list',
+  getCommand: (name) => `warehouse get --name ${name}`,
+};
 
-const withoutSecrets: Projection = (warehouse) =>
+export const withoutSecrets: Projection = (warehouse) =>
   warehouse.config === undefined
     ? warehouse
     : { ...warehouse, config: publicConfig(warehouse.config) };
