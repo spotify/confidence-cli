@@ -14,7 +14,12 @@ export const AUTH_CALLBACK_PORT = 8084;
 
 export const MCP_BASE_URL = `https://mcp.${CONFIDENCE_DOMAIN}`;
 
-export const TELEMETRY_KEY_URL = `https://onboarding.${CONFIDENCE_DOMAIN}/v1/agentTelemetryKey:acquire`;
+export const ONBOARDING_BASE_URL = `https://onboarding.${CONFIDENCE_DOMAIN}`;
+
+export const ONBOARDING_ACCOUNTS_PATH = '/v1/accounts';
+export const COUNTRY_VALIDATE_PATH = '/v1/country:validate';
+
+export const TELEMETRY_KEY_URL = `${ONBOARDING_BASE_URL}/v1/agentTelemetryKey:acquire`;
 export const TELEMETRY_PUBLISH_PATH = '/v1/events:publish';
 
 export const MCP_SERVER_PATHS = {
@@ -47,6 +52,7 @@ export const ENV_VARS = {
   authUrl: 'CONFIDENCE_AUTH_URL',
   skillsUrl: 'CONFIDENCE_SKILLS_URL',
   mcpUrl: 'CONFIDENCE_MCP_URL',
+  onboardingUrl: 'CONFIDENCE_ONBOARDING_URL',
   telemetryKeyUrl: 'CONFIDENCE_TELEMETRY_KEY_URL',
   telemetryEventsUrl: 'CONFIDENCE_TELEMETRY_EVENTS_URL',
   apiBaseUrl: 'CONFIDENCE_API_BASE_URL',

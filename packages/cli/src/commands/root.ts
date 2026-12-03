@@ -4,6 +4,7 @@ import { APP_NAME, CLI_VERSION } from '@meta';
 import { debugMiddleware, telemetryMiddleware } from '@utils/index.js';
 import { explicitFlagsMiddleware } from '@input/index.js';
 import { loginCommand } from './login.js';
+import { signupCommand } from './signup.js';
 import { logoutCommand } from './logout.js';
 import { whoamiCommand } from './whoami.js';
 import { configCommand } from './config.js';
@@ -63,6 +64,7 @@ export function buildCli(args: string[]): Argv {
     .middleware(debugMiddleware)
     .middleware(telemetryMiddleware)
     .command(loginCommand)
+    .command(signupCommand)
     .command(logoutCommand)
     .command(whoamiCommand)
     .command(configCommand)
@@ -79,6 +81,7 @@ export function buildCli(args: string[]): Argv {
     .command(warehouseCommand)
     .command(dataCommand)
     .example('$0 login', 'Sign in to Confidence')
+    .example('$0 signup', 'Create a new Confidence account')
     .example('$0 flags setup', 'Set up feature flags in your project')
     .example('$0 docs search "feature flags"', 'Search the documentation')
     .example('$0 events list', 'List all event definitions')

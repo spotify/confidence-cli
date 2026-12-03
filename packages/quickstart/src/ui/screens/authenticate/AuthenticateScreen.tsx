@@ -13,22 +13,34 @@ import { useAuthFlow } from './useAuthFlow.js';
 import { authCompleted } from './log-messages.js';
 import * as te from './telemetry-events.js';
 import { BottomPrompt } from './components/index.js';
+import { AUTH_COPY } from '../../lib/auth-copy.js';
 import { ScreenId } from '../../lib/session.js';
 
 export function AuthenticateScreen() {
   const log = useLogger(ScreenId.Authenticate);
   const quit = useQuit();
-  const { phase, error, notice, workspace, startAuth, cancelAuth, confirmExisting, resetToChoose } =
-    useAuthFlow();
+  const {
+    phase,
+    error,
+    notice,
+    workspace,
+    mode,
+    startAuth,
+    cancelAuth,
+    confirmExisting,
+    resetToChoose,
+  } = useAuthFlow();
+  const copy = AUTH_COPY[mode];
 
   useAutoAdvance({
     screen: ScreenId.Authenticate,
     when: phase === 'authenticated',
     delay: 2000,
+    event: mode === 'signup' ? 'createWorkspace' : 'next',
     onAdvance() {
       const auth = $session.get().authState;
       log(authCompleted(workspace, auth.region));
-      track(te.authCompleted());
+      track(te.authCompleted(mode));
     },
   });
 
@@ -41,13 +53,11 @@ export function AuthenticateScreen() {
     <Box flexDirection="column">
       <Box marginBottom={1}>
         <Text color={Colors.primary} bold>
-          Log in to Confidence
+          {copy.title}
         </Text>
       </Box>
       <Box marginBottom={1}>
-        <Text color={Colors.muted}>
-          Log in so the wizard can create flags and set up your project.
-        </Text>
+        <Text color={Colors.muted}>{copy.intro}</Text>
       </Box>
 
       {notice && (
@@ -60,11 +70,9 @@ export function AuthenticateScreen() {
 
       {phase === 'waiting-browser' && (
         <Box flexDirection="column">
-          <Spinner label="Waiting for browser login..." />
+          <Spinner label={copy.spinner} />
           <Box marginTop={1}>
-            <Text color={Colors.muted}>
-              Finish signing in in your browser. This will update when you're done.
-            </Text>
+            <Text color={Colors.muted}>{copy.waiting}</Text>
           </Box>
         </Box>
       )}
@@ -73,7 +81,7 @@ export function AuthenticateScreen() {
         <Box flexDirection="column">
           <Box gap={1}>
             <Text color={Colors.success}>{Icons.check}</Text>
-            <Text>Authenticated{workspace ? ` as ${workspace}` : ''}</Text>
+            <Text>{copy.done(workspace)}</Text>
           </Box>
           <Box marginTop={1}>
             <Text color={Colors.success}>Continuing...</Text>
@@ -101,9 +109,9 @@ export function AuthenticateScreen() {
             track(te.authExistingConfirmed());
             confirmExisting();
           }}
-          onLogin={() => {
-            track(te.authBrowserStarted());
-            startAuth();
+          onStart={(nextMode) => {
+            track(te.authBrowserStarted(nextMode));
+            startAuth(nextMode);
           }}
           onRetry={() => {
             track(te.authRetried());
@@ -113,7 +121,10 @@ export function AuthenticateScreen() {
             track(te.authQuit());
             quit(1);
           }}
-          onCancelBrowser={cancelAuth}
+          onCancelBrowser={() => {
+            track(te.authCancelled(mode));
+            cancelAuth();
+          }}
         />
       }
     />

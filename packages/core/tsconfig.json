@@ -5,6 +5,7 @@
     "rootDir": ".",
     "typeRoots": ["./node_modules/@types", "./types"],
     "paths": {
+      "@accounts/*": ["./src/accounts/*"],
       "@auth/*": ["./src/auth/*"],
       "@telemetry/*": ["./src/telemetry/*"],
       "@exec/*": ["./src/exec/*"],

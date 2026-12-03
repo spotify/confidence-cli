@@ -1,5 +1,10 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { AUTH_CALLBACK_PORT, type Region, ENV_VARS } from '@spotify-confidence/shared-kernel';
+import {
+  AUTH_CALLBACK_PORT,
+  type AuthMode,
+  type Region,
+  ENV_VARS,
+} from '@spotify-confidence/shared-kernel';
 import { env } from '../../system/env.js';
 import { readCredentials, writeCredentials } from '../credentials/index.js';
 import { extractRegion, extractOrganization, extractWorkspace } from '../jwt.js';
@@ -56,14 +61,20 @@ export async function refreshAccessToken(profile?: string): Promise<AuthResult> 
   return toAuthResult(data);
 }
 
+/** Runs the browser OAuth flow. Only login tokens are persisted. */
 export function authenticate(opts: {
-  mode: 'signup' | 'login';
+  mode: AuthMode;
   signal?: AbortSignal;
   profile?: string;
+  /** Login only: the workspace to sign in to, instead of the remembered one. */
+  organization?: string;
   onUrl?: (url: string) => void;
 }): Promise<AuthResult> {
-  const clientId = opts.mode === 'signup' ? AUTH_CLIENT_ID_SIGNUP : AUTH_CLIENT_ID_LOGIN;
-  const organization = opts.mode === 'login' ? resolveOrganization(opts.profile) : undefined;
+  const signup = opts.mode === 'signup';
+  const clientId = signup ? AUTH_CLIENT_ID_SIGNUP : AUTH_CLIENT_ID_LOGIN;
+  const organization = signup
+    ? undefined
+    : (opts.organization ?? resolveOrganization(opts.profile));
   const { verifier, challenge } = generatePKCE();
   const redirectUri = `http://localhost:${AUTH_CALLBACK_PORT}/callback`;
   const signal = opts.signal ?? AbortSignal.timeout(AUTH_TIMEOUT_MS);
@@ -106,7 +117,7 @@ export function authenticate(opts: {
 
       try {
         const data = await exchangeCode({ code, clientId, verifier, redirectUri });
-        persistTokens(data.access_token, data.refresh_token, opts.profile);
+        if (!signup) persistTokens(data.access_token, data.refresh_token, opts.profile);
         const result = toAuthResult(data);
 
         res.writeHead(200, { 'Content-Type': 'text/html' });
@@ -122,7 +133,7 @@ export function authenticate(opts: {
     });
 
     server.listen(AUTH_CALLBACK_PORT, () => {
-      const authUrl = buildAuthUrl({ clientId, challenge, redirectUri, organization });
+      const authUrl = buildAuthUrl({ clientId, challenge, redirectUri, organization, signup });
       opts.onUrl?.(authUrl);
       openBrowser(authUrl);
     });

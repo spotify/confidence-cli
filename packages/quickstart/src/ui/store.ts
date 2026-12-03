@@ -68,6 +68,11 @@ export const store = {
       authState,
     }),
 
+  setSignupToken: (signupToken: string | null): void =>
+    updateSession({
+      signupToken,
+    }),
+
   setIde: (ide: IdeId): void =>
     updateSession({
       ide,

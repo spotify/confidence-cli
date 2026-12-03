@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
-import { AuthCancelledError, track } from '@spotify-confidence/core';
-import type { AuthState } from '@spotify-confidence/shared-kernel';
+import { AuthCancelledError, COUNTRY_NOT_SUPPORTED, track } from '@spotify-confidence/core';
+import type { AuthMode, AuthState } from '@spotify-confidence/shared-kernel';
 import { useUnmountSignal } from '../../hooks/useUnmountSignal.js';
 import { useWizardEffects } from '../../hooks/useWizardEffects.js';
-import { store } from '../../store.js';
+import { store, useSession } from '../../store.js';
 import { useInitialAuth } from './useInitialAuth.js';
 import { authFailed, authRefreshFailed } from './telemetry-events.js';
 
@@ -15,7 +15,8 @@ export type AuthFlowState = {
   error: string | null;
   notice: string | null;
   workspace: string | null;
-  startAuth: () => void;
+  mode: AuthMode;
+  startAuth: (mode: AuthMode) => void;
   cancelAuth: () => void;
   confirmExisting: () => void;
   resetToChoose: () => void;
@@ -29,6 +30,7 @@ export function useAuthFlow(): AuthFlowState {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [workspace, setWorkspace] = useState<string | null>(initial.workspace);
+  const mode: AuthMode = useSession().authState.mode ?? 'login';
   const loginRef = useRef<AbortController | null>(null);
 
   function authenticated(state: AuthState) {
@@ -37,7 +39,20 @@ export function useAuthFlow(): AuthFlowState {
     setPhase('authenticated');
   }
 
-  function startAuth() {
+  function signedUp(state: AuthState) {
+    store.setSignupToken(state.token ?? null);
+    store.setAuthState({ status: 'pending', mode: 'signup' });
+    setPhase('authenticated');
+  }
+
+  async function countryCheck(mode: AuthMode, signal: AbortSignal) {
+    if (mode !== 'signup') return;
+    if (!(await effects.accounts.isCountrySupported(signal)))
+      throw new Error(COUNTRY_NOT_SUPPORTED);
+  }
+
+  function startAuth(mode: AuthMode) {
+    store.setAuthState({ status: 'pending', mode });
     setPhase('waiting-browser');
     setError(null);
     setNotice(null);
@@ -45,22 +60,25 @@ export function useAuthFlow(): AuthFlowState {
     const login = new AbortController();
     loginRef.current = login;
 
-    effects.auth
-      .login(AbortSignal.any([login.signal, unmounted]))
+    const signal = AbortSignal.any([login.signal, unmounted]);
+    countryCheck(mode, signal)
+      .then(() => effects.auth.login({ mode, signal }))
       .then((state) => {
         if (unmounted.aborted) return;
-        authenticated(state);
+        if (mode === 'signup') return signedUp(state);
+        authenticated({ ...state, mode });
       })
       .catch((err) => {
         if (unmounted.aborted) return;
-        if (err instanceof AuthCancelledError) {
+        if (err instanceof AuthCancelledError || login.signal.aborted) {
+          store.setAuthState({ status: 'idle' });
           setPhase('choose-action');
           return;
         }
         const msg = err instanceof Error ? err.message : 'Authentication failed';
         setError(msg);
-        store.setAuthState({ status: 'failed', error: msg });
-        track(authFailed());
+        store.setAuthState({ status: 'failed', error: msg, mode });
+        track(authFailed(mode));
         setPhase('failed');
       })
       .finally(() => {
@@ -94,6 +112,7 @@ export function useAuthFlow(): AuthFlowState {
   function resetToChoose() {
     setPhase('choose-action');
     setNotice(null);
+    store.setAuthState({ status: 'idle' });
   }
 
   return {
@@ -101,6 +120,7 @@ export function useAuthFlow(): AuthFlowState {
     error,
     notice,
     workspace,
+    mode,
     startAuth,
     cancelAuth,
     confirmExisting,

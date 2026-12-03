@@ -6,6 +6,7 @@ import { SelectFrameworkScreen } from './screens/select-framework/index.js';
 import { SystemCheckScreen } from './screens/system-check/index.js';
 import { InstallPluginsScreen } from './screens/install-plugins/index.js';
 import { AuthenticateScreen } from './screens/authenticate/index.js';
+import { CreateWorkspaceScreen } from './screens/create-workspace/index.js';
 import { ConnectToolsScreen } from './screens/connect-tools/index.js';
 import { SelectGoalScreen } from './screens/select-goal/index.js';
 import { OnboardProjectScreen } from './screens/onboard-project/index.js';
@@ -38,6 +39,10 @@ export function createScreens(): ScreenRegistry {
     },
     [ScreenId.Authenticate]: {
       element: <AuthenticateScreen />,
+      completion: 'in_progress',
+    },
+    [ScreenId.CreateWorkspace]: {
+      element: <CreateWorkspaceScreen />,
       completion: 'in_progress',
     },
     [ScreenId.ConnectTools]: {

@@ -1,14 +1,17 @@
 import {
   type AuthResult,
   authenticate,
+  createAccount,
   detectInstalledPlugins,
   detectProviders,
   extractCodeChanges,
   extractRegion,
   extractWorkspace,
+  fetchUserInfo,
   getIntegration,
   installPlugin,
   isDirectoryEmpty,
+  isCountrySupported,
   loadMcpPreference,
   loadValidToken,
   persistMcpPreference,
@@ -50,8 +53,14 @@ export const realEffects: WizardEffects = {
 
   auth: {
     loadExisting: loadExistingAuth,
-    login: (signal) => authenticate({ mode: 'login', signal }).then(toAuthState),
+    login: (opts) => authenticate(opts).then(toAuthState),
     refresh: () => refreshAccessToken().then(toAuthState),
+    userInfo: fetchUserInfo,
+  },
+
+  accounts: {
+    isCountrySupported,
+    create: createAccount,
   },
 
   plugins: {

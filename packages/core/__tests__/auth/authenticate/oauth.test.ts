@@ -2,8 +2,9 @@ import { execFile } from 'node:child_process';
 import { http, passthrough } from 'msw';
 import { server, tokenResponse } from '@spotify-confidence/testing';
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { AUTH_CALLBACK_PORT, JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
+import { AUTH_CALLBACK_PORT, type AuthMode, JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
 import { authenticate } from '@auth/authenticate/index.js';
+import { readCredentials } from '@auth/credentials/index.js';
 
 vi.mock('node:child_process', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:child_process')>();
@@ -37,7 +38,7 @@ async function hitCallback(query: string, init?: RequestInit): Promise<Response>
   return vi.waitFor(() => fetch(`${CALLBACK_URL}${query}`, init));
 }
 
-async function completeAuth(mode: 'signup' | 'login'): Promise<string> {
+async function completeAuth(mode: AuthMode): Promise<string> {
   const result = authenticate({ mode });
   const authUrl = await waitForOpenedUrl();
   await hitCallback('?code=test-code');
@@ -127,5 +128,45 @@ describe('authenticate', () => {
       expect(retryUrl).toContain('/authorize?');
       expect(retryUrl).not.toContain('organization=');
     });
+  });
+});
+
+describe('signup', () => {
+  it('opens the sign-up form instead of the login form', async () => {
+    using _auth = prepareAuthTokens('none');
+    useTokenHandler({});
+
+    const authUrl = new URL(await completeAuth('signup'));
+
+    expect(authUrl.searchParams.get('screen_hint')).toBe('signup');
+    expect(authUrl.searchParams.get('prompt')).toBe('login');
+  });
+
+  it('does not save the org-less signup token', async () => {
+    using _auth = prepareAuthTokens('none');
+    useTokenHandler({});
+
+    await completeAuth('signup');
+
+    expect(readCredentials()).toBeNull();
+  });
+});
+
+describe('login into a given workspace', () => {
+  it('passes the requested organization and saves the token', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    useTokenHandler({ org_id: 'org_new' });
+
+    // Act
+    const result = authenticate({ mode: 'login', organization: 'new-workspace' });
+    const authUrl = new URL(await waitForOpenedUrl());
+    await hitCallback('?code=test-code');
+    await result;
+
+    // Assert
+    expect(authUrl.searchParams.get('organization')).toBe('new-workspace');
+    expect(authUrl.searchParams.has('screen_hint')).toBe(false);
+    expect(readCredentials()?.organization).toBe('org_new');
   });
 });

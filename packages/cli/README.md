@@ -25,7 +25,8 @@ Requires Node.js 24+.
 ## Quick Start
 
 ```bash
-confidence login           # Sign in via browser OAuth
+confidence signup          # Create an account and workspace (or `login` if you have one)
+confidence login           # Log in via browser OAuth
 confidence flags setup     # Set up feature flags in your project
 confidence events list     # List all event definitions
 confidence quickstart      # Launch the interactive setup wizard
@@ -37,9 +38,19 @@ confidence quickstart      # Launch the interactive setup wizard
 
 | Command             | Description                                      |
 | ------------------- | ------------------------------------------------ |
-| `confidence login`  | Sign in to Confidence via browser OAuth          |
+| `confidence login`  | Log in to Confidence via browser OAuth           |
+| `confidence signup` | Create a new Confidence account and workspace    |
 | `confidence logout` | Clear stored credentials                         |
 | `confidence whoami` | Show current user, org, region, and token expiry |
+
+`confidence signup` works like self-serve sign-up on the web. It checks that sign-up is available in your country, signs you up in the browser, and waits until your email is verified. It then creates the workspace and logs you in to it. Confidence picks the workspace's login ID. In a terminal it asks for the workspace name and region; without one, pass `--display-name` and `--region`.
+
+| Option           | Description                                                 |
+| ---------------- | ----------------------------------------------------------- |
+| `--display-name` | Workspace name, usually your company name                   |
+| `--region`       | Where data is stored (`EU` or `US`); can't be changed later |
+| `--admin-email`  | First admin (work email); defaults to the sign-up email     |
+| `--force`        | Replace existing credentials without asking                 |
 
 ### Feature Flags
 

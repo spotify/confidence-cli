@@ -9,6 +9,7 @@ export const SCREEN_LABELS: Record<ScreenId, string> = {
   [ScreenId.SystemCheck]: 'Check system',
   [ScreenId.SelectGoal]: 'Select features',
   [ScreenId.Authenticate]: 'Log in to Confidence',
+  [ScreenId.CreateWorkspace]: 'Create workspace',
   [ScreenId.InstallPlugins]: 'Set up your agent',
   [ScreenId.ConnectTools]: 'Install MCPs',
   [ScreenId.OnboardProject]: 'Onboard project',
@@ -23,7 +24,11 @@ export type TaskItem = {
 
 export type WizardStep = Exclude<
   ScreenId,
-  ScreenId.Welcome | ScreenId.About | ScreenId.SelectFramework | ScreenId.Done
+  | ScreenId.Welcome
+  | ScreenId.About
+  | ScreenId.SelectFramework
+  | ScreenId.CreateWorkspace
+  | ScreenId.Done
 >;
 
 function followNext(from: ScreenId): WizardStep[] {

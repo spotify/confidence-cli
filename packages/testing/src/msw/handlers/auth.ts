@@ -19,8 +19,8 @@ export function tokenError(status = 401, body: object = {}) {
 }
 
 /** Responds to the OAuth userinfo endpoint with the given email. */
-export function userinfoResponse(email: string) {
-  return http.get(USERINFO_URL, () => HttpResponse.json({ email }));
+export function userinfoResponse(email: string, emailVerified = true) {
+  return http.get(USERINFO_URL, () => HttpResponse.json({ email, email_verified: emailVerified }));
 }
 
 export function userinfoError(status = 401) {

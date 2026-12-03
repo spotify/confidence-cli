@@ -5,6 +5,7 @@ import { skillsHandlers } from './handlers/skills.js';
 import { eventsHandlers } from './handlers/events.js';
 import { flagsHandlers } from './handlers/flags.js';
 import { metricsHandlers } from './handlers/metrics.js';
+import { onboardingHandlers } from './handlers/onboarding.js';
 
 export const handlers = [
   ...authHandlers,
@@ -14,4 +15,5 @@ export const handlers = [
   ...eventsHandlers,
   ...flagsHandlers,
   ...metricsHandlers,
+  ...onboardingHandlers,
 ];

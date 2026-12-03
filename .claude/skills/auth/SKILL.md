@@ -1,7 +1,7 @@
 ---
 name: auth
 description: OAuth2 PKCE authentication flow with Confidence via Auth0
-version: '0.2'
+version: '0.3'
 ---
 
 # Authentication Skill
@@ -56,7 +56,24 @@ Tokens are stored in the Confidence config directory (`$CONFIDENCE_CONFIG_DIR` o
 | ------------------ | --------------------------------------------- |
 | `credentials.json` | JWT access token, refresh token, organization |
 
-The `CONFIDENCE_TOKEN` env var overrides persisted tokens when present.
+The `CONFIDENCE_TOKEN` env var overrides persisted tokens when present. Only login tokens are persisted.
+
+## Sign-up
+
+Matches self-serve sign-up in the web app (`konfidens-standalone-web-app`, `components/SignUp`) and the `onboard-confidence` skill:
+
+1. **Country check:** `GET /v1/country:validate` runs before the browser opens. If the check itself fails, sign-up continues.
+2. **Browser sign-up** with the signup client (`screen_hint=signup`, `prompt=login`, no organization). The token has no `org_id` and can't be refreshed into one, so it's never persisted.
+3. **Verified email:** `email_verified` from `/userinfo` must be true before creating. Unverified email is an Auth0 state; `POST /v1/accounts` never reports it.
+4. **Create the workspace:** `POST /v1/accounts` is sent once, with the display name, region, an optional admin email and both auth connections. The backend generates the login ID from the admin email, retries ID conflicts itself, and rejects `allowedLoginEmailDomains` for self-serve sign-up. So the client sends no `loginId` and reads it from the response. Failures map from the `google.rpc.ErrorInfo` reason (`ACCOUNT_ALREADY_EXISTS`, `ACCOUNT_UNDER_REVIEW`). The free-email 400 has no reason, so it's matched on "work email" in the message. The user retries; the client never does.
+5. **Log in** with the login client and `organization=<loginId from the response>`. Auth0 completes silently from the step-2 session; this token is persisted.
+
+The workspace name follows the web app's rule: 3-21 ASCII characters, starting with a letter and ending with a letter or digit.
+
+- **CLI:** `confidence signup` runs every step. In a terminal it asks for the name and region and waits for email verification; without one, `--display-name` and `--region` are required.
+- **Wizard:** Authenticate runs steps 1-2 and keeps the sign-up token in `session.signupToken`, never in `authState`. The `CreateWorkspace` screen runs steps 3-5. It isn't in the task list; the sign-up step stays active until it finishes. The chosen flow is stored as `authState.mode`, and per-mode copy lives in `ui/lib/auth-copy.ts`.
+- **Telemetry:** CLI emits `signup.result` (`completed` / `failed` / `aborted`). The wizard keeps login's `authenticate.*` steps and adds `authenticate.signup.*` and `create-workspace.*`; Esc on the browser wait emits `aborted`. Events carry no user or org ID.
+- **Not yet:** joinable workspaces (`GET /v1/accounts:queryJoinableWorkspaces`). For now, `ACCOUNT_ALREADY_EXISTS` points the user to `confidence login`.
 
 ## Remembered Workspace
 

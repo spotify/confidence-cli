@@ -2,6 +2,9 @@ import { createServer, type Server } from 'node:http';
 import { buildTestJwt } from '../../auth/index.js';
 import {
   AUTH_TOKEN_PATH,
+  AUTH_USERINFO_PATH,
+  COUNTRY_VALIDATE_PATH,
+  ONBOARDING_ACCOUNTS_PATH,
   MCP_SERVER_PATHS,
   TELEMETRY_PUBLISH_PATH,
 } from '@spotify-confidence/shared-kernel';
@@ -39,6 +42,8 @@ export type MockServer = {
  * - `GET /skills/:skill/SKILL.md` — returns placeholder skill content
  * - `POST .../agentTelemetryKey` — returns a test telemetry key
  * - `POST .../events:publish` — accepts and discards telemetry events
+ * - `GET /userinfo` — returns a test email
+ * - `GET /v1/country:validate`, `POST /v1/accounts` — sign-up is allowed and creates workspace `e2e`
  *
  * @returns A promise that resolves with a disposable {@link MockServer}.
  *
@@ -103,6 +108,25 @@ export function startMockServer(): Promise<MockServer> {
 
         if (req.method === 'POST' && url.pathname === TELEMETRY_PUBLISH_PATH) {
           res.end(JSON.stringify({}));
+          return;
+        }
+
+        if (req.method === 'GET' && url.pathname === AUTH_USERINFO_PATH) {
+          res.end(JSON.stringify({ email: 'e2e@example.com', email_verified: true }));
+          return;
+        }
+
+        if (req.method === 'GET' && url.pathname === COUNTRY_VALIDATE_PATH) {
+          res.end(JSON.stringify({ allowed: true }));
+          return;
+        }
+
+        if (req.method === 'POST' && url.pathname === ONBOARDING_ACCOUNTS_PATH) {
+          const body = parseJson(Buffer.concat(chunks)) as {
+            account?: { displayName?: string };
+          } | null;
+          const displayName = body?.account?.displayName ?? '';
+          res.end(JSON.stringify({ name: 'accounts/e2e', loginId: 'e2e', displayName }));
           return;
         }
 

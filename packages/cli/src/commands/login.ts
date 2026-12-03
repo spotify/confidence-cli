@@ -1,4 +1,4 @@
-import { markFailed, message } from '@output/index.js';
+import { hint, markFailed, message } from '@output/index.js';
 import { browserLogin } from '@utils/index.js';
 
 export const loginCommand = {
@@ -13,6 +13,7 @@ export const loginCommand = {
       });
     } catch (err) {
       markFailed(`Login failed: ${(err as Error).message}`);
+      hint('No account yet? Run `confidence signup` to create one.');
     }
   },
 };

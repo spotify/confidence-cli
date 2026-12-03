@@ -19,4 +19,10 @@ export {
 } from './msw/handlers/metrics.js';
 export { capturePublished } from './msw/handlers/telemetry.js';
 export { registryReturns, registryFails } from './msw/handlers/registry.js';
+export {
+  accountCreated,
+  captureAccountCreation,
+  accountRefused,
+  countryCheck,
+} from './msw/handlers/onboarding.js';
 export { http, HttpResponse } from 'msw';
