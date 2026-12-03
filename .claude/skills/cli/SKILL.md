@@ -31,7 +31,7 @@ For parent commands with subcommands, use `noop` from `@spotify-confidence/share
 
 - **Standalone** — `login`, `signup`, `logout`, `whoami`, `config`, `update` — directly perform their action
 - **API commands** — `flags`, `events`, `recordings`, `docs`, `warehouse` — CRUD operations against Confidence APIs via each feature's `features/<x>/api.ts` client (`@network/*` holds only the shared HTTP client and config)
-- **REST commands** — `data fact-tables|dimension-tables|entities|sql` (Metrics API), `warehouse` (Metrics, Connectors and IAM APIs), `events` (Events API), `flags create|toggle|target` and `recordings targeting-key show|add` (Flags and IAM APIs) — call the Confidence REST APIs through the shared client (see below). `flags list|get|update|archive` still use the older `apiRequest` client, and the other `recordings` commands still use the MCP.
+- **REST commands** — `data fact-tables|dimension-tables|entities|sql` (Metrics API), `warehouse` (Metrics, Connectors and IAM APIs), `events` (Events API), `flags` and `recordings targeting-key show|add` (Flags and IAM APIs) — call the Confidence REST APIs through the shared client (see below). The other `recordings` commands still use the MCP.
 - **Integration** — `mcp`, `plugin`, `sdk`, `migrate` — manage IDE tooling and SDK setup
 - **Setup** — `flags setup`, `events setup`, `recordings setup` — delegate to quickstart TUI with pre-selected features
 - **TUI launcher** — `quickstart` — launches the full interactive wizard
