@@ -6,6 +6,10 @@ export function regionalUrl(service: string, region: Region): string {
   return `https://${service}.${region.toLowerCase()}.${CONFIDENCE_DOMAIN}`;
 }
 
+/** Regional REST APIs the CLI calls, as `https://<service>.<region>.confidence.dev`. */
+export const REST_SERVICES = ['metrics', 'events'] as const;
+export type RestService = (typeof REST_SERVICES)[number];
+
 export const AUTH_HOST = `auth.${CONFIDENCE_DOMAIN}`;
 export const AUTH_TOKEN_PATH = '/oauth/token';
 export const AUTH_USERINFO_PATH = '/userinfo';

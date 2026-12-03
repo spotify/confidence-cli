@@ -1,6 +1,8 @@
-export { listEvents } from './list.js';
-export { getEvent } from './get.js';
-export { createEvent } from './create.js';
-export { updateEvent } from './update.js';
-export { deleteEvent } from './delete.js';
-export { eventUsage } from './usage.js';
+export {
+  createEvent,
+  deleteEvent,
+  eventUsage,
+  getEvent,
+  listEvents,
+  updateEvent,
+} from './event-definitions.js';

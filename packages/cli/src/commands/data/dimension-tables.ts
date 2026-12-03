@@ -3,14 +3,11 @@ import { noop } from '@spotify-confidence/shared-kernel';
 import {
   createDimensionTableCmd,
   DIMENSION_TABLES,
-  fromFileFlag,
-  idFlag,
   getDimensionTableCmd,
   listDimensionTablesCmd,
-  listFlags,
-  nameFlag,
 } from '@features/data/index.js';
 import { safely } from '@utils/index.js';
+import { fromFileFlag, idFlag, listFlags, nameFlag } from '@network/rest/index.js';
 
 export const dimensionTablesCommand = {
   command: 'dimension-tables',

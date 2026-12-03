@@ -5,20 +5,21 @@ import {
   requireString,
   type ApiResponse,
 } from '@spotify-confidence/core';
-import type { DataRequest } from './api.js';
-import { getOperation, sendOnce } from './operations.js';
 import {
+  allowOnly,
   checkResourceName,
+  getOperation,
   getResource,
   pickKeys,
-  type CreatableType,
+  readJsonObject,
+  resourceName,
+  runRestOperation,
+  sendOnce,
   type Projection,
   type Resource,
   type ResourceType,
-} from './resources.js';
-import { allowOnly, readJsonObject } from './input.js';
-import { resourceName } from './options.js';
-import { executeDataRequest } from './request.js';
+  type RestCall,
+} from '@network/rest/index.js';
 
 // confidence/metrics/v1 SqlJob.State, in enum order: proto JSON may send the number.
 const JOB_STATES = [
@@ -38,9 +39,10 @@ export const DEFAULT_WAIT_SECONDS = 60;
 export const MAX_WAIT_SECONDS = 3600;
 const POLL_INTERVAL_MS = 1000;
 
-export const SQL_JOBS: ResourceType & Pick<CreatableType, 'command'> = {
+export const SQL_JOBS: ResourceType & Required<Pick<ResourceType, 'getCommand'>> = {
+  service: 'metrics',
   collection: 'sqlJobs',
-  command: 'data sql',
+  getCommand: (name) => `data sql status --name ${name}`,
 };
 
 const withStateName: Projection = (job) => {
@@ -50,7 +52,7 @@ const withStateName: Projection = (job) => {
 };
 
 export async function previewSqlCmd(argv: Record<string, unknown>): Promise<void> {
-  await executeDataRequest(argv, () => {
+  await runRestOperation(argv, () => {
     const input = readJsonObject(argv['from-file'], 'SQL preview input');
     allowOnly(input, ['query'], 'SQL preview input');
     const query = requireString(input.query, 'query');
@@ -61,12 +63,12 @@ export async function previewSqlCmd(argv: Record<string, unknown>): Promise<void
       );
     }
     const wait = argv.wait === true;
-    const request: DataRequest = { method: 'POST', path: '/v1/sqlQuery:preview', body: { query } };
+    const request: RestCall = { method: 'POST', path: '/v1/sqlQuery:preview', body: { query } };
     return {
       request,
       local: { wait, timeoutSeconds: timeout },
       run: async (token) => {
-        const started = await sendOnce(token, request, {
+        const started = await sendOnce(token, SQL_JOBS.service, request, {
           read: (data) => {
             const job = requireString(requireRecord(data, 'SQL preview response').job, 'job');
             checkResourceName(job, SQL_JOBS);
@@ -82,13 +84,13 @@ export async function previewSqlCmd(argv: Record<string, unknown>): Promise<void
 }
 
 export async function sqlStatusCmd(argv: Record<string, unknown>): Promise<void> {
-  await executeDataRequest(argv, () =>
+  await runRestOperation(argv, () =>
     getOperation(SQL_JOBS, resourceName(argv, SQL_JOBS), withStateName),
   );
 }
 
 export async function sqlSchemaCmd(argv: Record<string, unknown>): Promise<void> {
-  await executeDataRequest(argv, () =>
+  await runRestOperation(argv, () =>
     getOperation(SQL_JOBS, resourceName(argv, SQL_JOBS), schemaOnly),
   );
 }
@@ -135,7 +137,7 @@ async function waitForSqlJob(
   const signal = AbortSignal.timeout(timeoutMs);
   const fail = (message: string) =>
     apiFailure(
-      `${message} Inspect ${name} with "confidence ${SQL_JOBS.command} status". The job was not cancelled.`,
+      `${message} Inspect it with "confidence ${SQL_JOBS.getCommand(name)}". The job was not cancelled.`,
     );
 
   try {

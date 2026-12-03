@@ -3,14 +3,11 @@ import { noop } from '@spotify-confidence/shared-kernel';
 import {
   createFactTableCmd,
   FACT_TABLES,
-  fromFileFlag,
-  idFlag,
   getFactTableCmd,
   listFactTablesCmd,
-  listFlags,
-  nameFlag,
 } from '@features/data/index.js';
 import { safely } from '@utils/index.js';
+import { fromFileFlag, idFlag, listFlags, nameFlag } from '@network/rest/index.js';
 
 export const factTablesCommand = {
   command: 'fact-tables',

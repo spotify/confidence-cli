@@ -10,13 +10,13 @@ export {
   mcpUnreachable,
 } from './msw/handlers/mcp.js';
 export {
-  metricsFails,
-  metricsRequests,
-  metricsReturns,
-  metricsUrl,
-  type MetricsReply,
-  type MetricsRequest,
-} from './msw/handlers/metrics.js';
+  restFails,
+  restRequests,
+  restReturns,
+  type RestReply,
+  type RestRequest,
+  type RestService,
+} from './msw/handlers/rest.js';
 export { capturePublished } from './msw/handlers/telemetry.js';
 export { registryReturns, registryFails } from './msw/handlers/registry.js';
 export {

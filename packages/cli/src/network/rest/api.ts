@@ -1,8 +1,9 @@
 import { extractRegion, type ApiResponse } from '@spotify-confidence/core';
-import { apiRequest } from '@network/index.js';
+import type { RestService } from '@spotify-confidence/shared-kernel';
+import { apiRequest } from '../client.js';
 
-export type DataRequest = {
-  method: 'GET' | 'POST';
+export type RestCall = {
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   path: string;
   params?: Record<string, string>;
   body?: unknown;
@@ -10,13 +11,14 @@ export type DataRequest = {
 
 export function send<T = unknown>(
   token: string,
-  request: DataRequest & { signal?: AbortSignal },
+  service: RestService,
+  request: RestCall & { signal?: AbortSignal },
 ): Promise<ApiResponse<T>> {
   return apiRequest<T>({
     ...request,
     token,
     region: extractRegion(token),
-    service: 'metrics',
+    service,
     redirect: 'error',
   });
 }

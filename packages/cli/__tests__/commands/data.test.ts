@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { metricsRequests, metricsReturns } from '@spotify-confidence/testing';
+import { restRequests, restReturns } from '@spotify-confidence/testing';
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { createConfigDir, writeJsonFile } from '@spotify-confidence/testing/scaffold';
 import { captureOutput } from '../helpers/capture.js';
@@ -39,7 +39,7 @@ describe.each([
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     const resource = { name: `${collection}/a`, extra: 'kept' };
-    metricsReturns(`GET /v1/${collection}`, {
+    restReturns('metrics', `GET /v1/${collection}`, {
       body: { [collection]: [resource], nextPageToken: 'next' },
     });
 
@@ -56,7 +56,7 @@ describe.each([
     // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    metricsReturns(`GET /v1/${collection}/a`, { body: { name: `${collection}/a` } });
+    restReturns('metrics', `GET /v1/${collection}/a`, { body: { name: `${collection}/a` } });
 
     // Act
     await sut([...args, 'get', '--name', `${collection}/a`, '--json']);
@@ -71,7 +71,7 @@ describe('data list', () => {
     // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    metricsReturns('GET /v1/entities', ({ params }) => ({
+    restReturns('metrics', 'GET /v1/entities', ({ params }) => ({
       body:
         params.pageToken === 'p2'
           ? { entities: [{ name: 'entities/b' }] }
@@ -91,7 +91,7 @@ describe('data list', () => {
     // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    metricsReturns('GET /v1/entities', {
+    restReturns('metrics', 'GET /v1/entities', {
       body: { entities: [{ name: 'entities/a' }], nextPageToken: 'same' },
     });
 
@@ -110,7 +110,11 @@ describe('data list', () => {
 
     await sut(['data', 'fact-tables', 'list', ...args]);
 
-    expect(metricsRequests()[0].params).toEqual({ filter: 'x', orderBy: 'y', showDeleted: 'true' });
+    expect(restRequests('metrics')[0].params).toEqual({
+      filter: 'x',
+      orderBy: 'y',
+      showDeleted: 'true',
+    });
   });
 
   it.each(['0', '1001'])('rejects --page-size %s before sending', async (size) => {
@@ -120,7 +124,7 @@ describe('data list', () => {
     await sut(['data', 'entities', 'list', '--page-size', size]);
 
     expect(output.stderr).toContain('--page-size');
-    expect(metricsRequests()).toHaveLength(0);
+    expect(restRequests('metrics')).toHaveLength(0);
   });
 });
 
@@ -129,7 +133,7 @@ describe('data get', () => {
     // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    metricsReturns('GET /v1/entities/a', { body: { name: 'entities/b' } });
+    restReturns('metrics', 'GET /v1/entities/a', { body: { name: 'entities/b' } });
 
     // Act
     await sut(['data', 'entities', 'get', '--name', 'entities/a']);
@@ -148,7 +152,7 @@ describe('data get', () => {
       await sut(['data', 'entities', 'get', '--name', name]);
 
       expect(output.stderr).toContain('entities/<id>');
-      expect(metricsRequests()).toHaveLength(0);
+      expect(restRequests('metrics')).toHaveLength(0);
     },
   );
 
@@ -156,7 +160,7 @@ describe('data get', () => {
     // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    metricsReturns('GET /v1/entities/a', {
+    restReturns('metrics', 'GET /v1/entities/a', {
       status: 403,
       body: { code: 7, message: 'Denied\n\u001b[31m Bearer secret', details: [{ secret: 'x' }] },
     });
@@ -181,7 +185,7 @@ describe('data auth', () => {
       await sut(['data', 'entities', 'list']);
 
       expect(output.stderr).toMatch(/Not logged in|Token expired/u);
-      expect(metricsRequests()).toHaveLength(0);
+      expect(restRequests('metrics')).toHaveLength(0);
     },
   );
 
@@ -198,7 +202,7 @@ describe('data auth', () => {
     await sut(['data', 'entities', 'list', '--profile', 'us']);
 
     // Assert
-    expect(metricsRequests()).toEqual([
+    expect(restRequests('metrics')).toEqual([
       expect.objectContaining({ region: 'US', authorization: `Bearer ${token}` }),
     ]);
   });
@@ -223,7 +227,7 @@ describe('data --dry-run', () => {
 
     await sut(['data', 'entities', 'list', '--dry-run']);
 
-    expect(metricsRequests()).toHaveLength(0);
+    expect(restRequests('metrics')).toHaveLength(0);
   });
 });
 
@@ -232,7 +236,7 @@ describe('data table output', () => {
     // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    metricsReturns('GET /v1/factTables', {
+    restReturns('metrics', 'GET /v1/factTables', {
       body: {
         factTables: [
           { name: 'factTables/a', displayName: 'Checkouts', state: 'ACTIVE', sql: 'x' },
@@ -254,7 +258,7 @@ describe('data table output', () => {
     // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    metricsReturns('GET /v1/entities', {
+    restReturns('metrics', 'GET /v1/entities', {
       body: { entities: [{ name: 'entities/a' }], nextPageToken: 'p2' },
     });
 
@@ -269,7 +273,7 @@ describe('data table output', () => {
     // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    metricsReturns('GET /v1/factTables/a', {
+    restReturns('metrics', 'GET /v1/factTables/a', {
       body: {
         name: 'factTables/a',
         entities: [{ column: { name: 'user_id' }, entity: 'entities/user' }],
@@ -288,7 +292,9 @@ describe('data table output', () => {
     // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    metricsReturns('GET /v1/entities/a', { body: { name: 'entities/a', tags: ['x', 'y'] } });
+    restReturns('metrics', 'GET /v1/entities/a', {
+      body: { name: 'entities/a', tags: ['x', 'y'] },
+    });
 
     // Act
     await sut(['data', 'entities', 'get', '--name', 'entities/a', '--output', 'table']);

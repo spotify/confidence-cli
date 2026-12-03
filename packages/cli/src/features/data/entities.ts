@@ -1,14 +1,18 @@
-import { getOperation, listOperation } from './operations.js';
-import type { ResourceType } from './resources.js';
-import { listOptions, resourceName } from './options.js';
-import { executeDataRequest } from './request.js';
+import {
+  getOperation,
+  listOperation,
+  listOptions,
+  resourceName,
+  runRestOperation,
+  type ResourceType,
+} from '@network/rest/index.js';
 
-export const ENTITIES: ResourceType = { collection: 'entities' };
+export const ENTITIES: ResourceType = { service: 'metrics', collection: 'entities' };
 
 export async function listEntitiesCmd(argv: Record<string, unknown>): Promise<void> {
-  await executeDataRequest(argv, () => listOperation(ENTITIES, listOptions(argv)));
+  await runRestOperation(argv, () => listOperation(ENTITIES, listOptions(argv)));
 }
 
 export async function getEntityCmd(argv: Record<string, unknown>): Promise<void> {
-  await executeDataRequest(argv, () => getOperation(ENTITIES, resourceName(argv, ENTITIES)));
+  await runRestOperation(argv, () => getOperation(ENTITIES, resourceName(argv, ENTITIES)));
 }

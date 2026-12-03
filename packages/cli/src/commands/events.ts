@@ -10,6 +10,7 @@ import {
   eventUsage,
 } from '@features/events/index.js';
 import { safely } from '@utils/index.js';
+import { listFlags } from '@network/rest/index.js';
 
 export const eventsCommand = {
   command: 'events <action>',
@@ -24,12 +25,7 @@ export const eventsCommand = {
           await launchQuickstart(argv as Record<string, unknown>, { features: ['events'] });
         },
       )
-      .command(
-        'list',
-        'List event definitions',
-        (y: Argv) => y.option('page-token', { type: 'string', describe: 'Pagination token' }),
-        safely(listEvents),
-      )
+      .command('list', 'List event definitions', (y: Argv) => listFlags(y), safely(listEvents))
       .command(
         'get <name>',
         'Get an event definition',
