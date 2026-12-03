@@ -4,10 +4,8 @@ import {
   listOptions,
   resourceName,
   runRestOperation,
-  type ResourceType,
 } from '@network/rest/index.js';
-
-export const ENTITIES: ResourceType = { service: 'metrics', collection: 'entities' };
+import { ENTITIES } from './api.js';
 
 export async function listEntitiesCmd(argv: Record<string, unknown>): Promise<void> {
   await runRestOperation(argv, () => listOperation(ENTITIES, listOptions(argv)));

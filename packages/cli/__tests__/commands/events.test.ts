@@ -254,13 +254,14 @@ describe('events delete', () => {
     expect(restRequests('events')).toHaveLength(0);
   });
 
-  it('skips confirmation with --force', async () => {
+  it('deletes without asking, even without a TTY, with --force', async () => {
     using _auth = prepareAuthTokens('valid');
+    using _tty = simulateTTY(false);
     using _output = captureOutput();
 
     await sut(['events', 'delete', 'purchase', '--force']);
 
-    expect(mockConfirm).not.toHaveBeenCalled();
+    expect(restRequests('events').map((request) => request.method)).toEqual(['DELETE']);
   });
 
   it('fails without a TTY when --force is not set', async () => {

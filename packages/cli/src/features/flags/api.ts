@@ -4,7 +4,6 @@ import { apiRequest } from '@network/index.js';
 import {
   checkHint,
   createOperation,
-  getOperation,
   getResource,
   readResource,
   sendOnce,
@@ -109,10 +108,6 @@ export const FLAGS: ResourceType = {
 };
 
 const SEGMENTS: ResourceType = { service: 'flags', collection: 'segments' };
-
-export function getFlagOperation(name: string): RestOperation {
-  return getOperation(FLAGS, name);
-}
 
 /** Creates a flag with the given variants, or a boolean `enabled` schema with `disabled` and `enabled`. */
 export function createFlagOperation(opts: {

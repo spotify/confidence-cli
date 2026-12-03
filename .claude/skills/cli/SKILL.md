@@ -31,7 +31,7 @@ For parent commands with subcommands, use `noop` from `@spotify-confidence/share
 
 - **Standalone** — `login`, `signup`, `logout`, `whoami`, `config`, `update` — directly perform their action
 - **API commands** — `flags`, `events`, `recordings`, `docs`, `warehouse` — CRUD operations against Confidence APIs via each feature's `features/<x>/api.ts` client (`@network/*` holds only the shared HTTP client and config)
-- **REST commands** — `data fact-tables|dimension-tables|entities|sql` and `warehouse list|get` (Metrics API), `events` (Events API), and `flags create|toggle|target` (Flags and IAM APIs) — call the Confidence REST APIs directly (see below)
+- **REST commands** — `data fact-tables|dimension-tables|entities|sql` (Metrics API), `warehouse` (Metrics, Connectors and IAM APIs), `events` (Events API), `flags create|toggle|target` and `recordings targeting-key show|add` (Flags and IAM APIs) — call the Confidence REST APIs through the shared client (see below). `flags list|get|update|archive` still use the older `apiRequest` client, and the other `recordings` commands still use the MCP.
 - **Integration** — `mcp`, `plugin`, `sdk`, `migrate` — manage IDE tooling and SDK setup
 - **Setup** — `flags setup`, `events setup`, `recordings setup` — delegate to quickstart TUI with pre-selected features
 - **TUI launcher** — `quickstart` — launches the full interactive wizard
@@ -64,7 +64,7 @@ Commands never call `JSON.stringify` directly.
 - **`render.ts`** — `renderRecord` (the default) and `renderList(key, columns)`; an operation can pass its own `render`.
 - **`request.ts`** — `runRestOperation(argv, build)` validates input by building the operation, then either prints `{ request, local }` for `--dry-run` (no login, nothing sent) or runs it. Every failure prints through `printApiError`, which redacts tokens.
 
-`features/data/` holds the Metrics data commands on this client; `warehouse list|get` live in `features/warehouse/data-warehouses.ts` and `events` in `features/events/event-definitions.ts`. The flag writes live in `features/flags/` (`create.ts`, `toggle.ts`, `target.ts`) and resolve `--client` display names through `features/iam/clients.ts`. An operation can set `confirm` (asked after `--dry-run`, before login).
+Each API-backed feature keeps its requests in `features/<x>/api.ts`: its `ResourceType`s and one function per request that returns a `RestOperation` (`createFlagOperation`, `updateEventOperation`, `previewSqlOperation`, ...), including any extra calls in `run`, such as resolving `--client` display names through `features/iam/clients.ts`. Command handlers only read and validate `argv`, then pass the result to `runRestOperation(argv, () => xOperation(...))`; a handler may add its own `render` for output. A handler may still call the generic `listOperation`, `getOperation` or `createOperation` directly, since those take only a resource type and a name or body. It never builds a `RestCall`, calls `send`/`sendOnce`, or shapes a request body for a custom endpoint itself. An operation can set `confirm` (asked after `--dry-run`, before login).
 
 Rules the data commands keep:
 
@@ -73,7 +73,7 @@ Rules the data commands keep:
 - Reject `skipSqlPreview: true` on table creates, so the service always validates the SQL. `skipSqlPreview: false` (as returned by `get`) is accepted.
 - Protobuf JSON leaves out default enum values and empty repeated fields, so a missing list is empty and a missing job state is `STATE_UNSPECIFIED`.
 
-Tests mock the Metrics and Events APIs with `restReturns`, `restFails` and `restRequests` from `@spotify-confidence/testing`, e.g. `restReturns('metrics', 'GET /v1/entities', { body })`.
+Tests mock every REST service (`REST_SERVICES`: metrics, events, flags, iam, connectors) with `restReturns`, `restFails` and `restRequests` from `@spotify-confidence/testing`, e.g. `restReturns('metrics', 'GET /v1/entities', { body })`.
 
 ## Quickstart Integration
 

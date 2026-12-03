@@ -1,5 +1,4 @@
 import {
-  createOperation,
   getOperation,
   listOperation,
   listOptions,
@@ -7,17 +6,8 @@ import {
   resourceId,
   resourceName,
   runRestOperation,
-  type ResourceType,
 } from '@network/rest/index.js';
-import { rejectSkipSqlPreview } from './input.js';
-
-export const FACT_TABLES: ResourceType = {
-  collection: 'factTables',
-  service: 'metrics',
-  listCommand: 'data fact-tables list',
-  getCommand: (name) => `data fact-tables get --name ${name}`,
-  idParam: 'factTableId',
-};
+import { FACT_TABLES, createTableOperation } from './api.js';
 
 export async function listFactTablesCmd(argv: Record<string, unknown>): Promise<void> {
   await runRestOperation(argv, () => listOperation(FACT_TABLES, listOptions(argv)));
@@ -30,7 +20,6 @@ export async function getFactTableCmd(argv: Record<string, unknown>): Promise<vo
 export async function createFactTableCmd(argv: Record<string, unknown>): Promise<void> {
   await runRestOperation(argv, () => {
     const body = readJsonObject(argv['from-file'], 'Fact table');
-    rejectSkipSqlPreview(body);
-    return createOperation(FACT_TABLES, body, { id: resourceId(argv, FACT_TABLES) });
+    return createTableOperation(FACT_TABLES, body, resourceId(argv, FACT_TABLES));
   });
 }
