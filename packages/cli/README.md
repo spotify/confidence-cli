@@ -25,8 +25,8 @@ Requires Node.js 24+.
 ## Quick Start
 
 ```bash
-confidence signup          # Create a new account (or `login` if you have one)
-confidence login           # Sign in via browser OAuth
+confidence signup          # Create an account and workspace (or `login` if you have one)
+confidence login           # Log in via browser OAuth
 confidence flags setup     # Set up feature flags in your project
 confidence events list     # List all event definitions
 confidence quickstart      # Launch the interactive setup wizard
@@ -38,10 +38,22 @@ confidence quickstart      # Launch the interactive setup wizard
 
 | Command             | Description                                      |
 | ------------------- | ------------------------------------------------ |
-| `confidence login`  | Sign in to Confidence via browser OAuth          |
-| `confidence signup` | Create a new Confidence account via browser      |
+| `confidence login`  | Log in to Confidence via browser OAuth           |
+| `confidence signup` | Create a new Confidence account and workspace    |
 | `confidence logout` | Clear stored credentials                         |
 | `confidence whoami` | Show current user, org, region, and token expiry |
+
+`confidence signup` signs you up in the browser, creates your workspace, then logs you in to it. In a terminal it asks for each workspace detail. Without one, pass `--workspace`, `--display-name`, `--region` and `--login-method`.
+
+| Option              | Description                                                 |
+| ------------------- | ----------------------------------------------------------- |
+| `--workspace`       | Workspace name: unique, used in URLs and to log in          |
+| `--display-name`    | Workspace display name                                      |
+| `--region`          | Where data is stored (`EU` or `US`); can't be changed later |
+| `--login-method`    | How people log in: `google`, `password` or `both`           |
+| `--admin-email`     | First admin (work email); defaults to the sign-up email     |
+| `--allowed-domains` | Only allow logins from these email domains                  |
+| `--force`           | Replace existing credentials without asking                 |
 
 ### Feature Flags
 

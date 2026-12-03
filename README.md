@@ -34,7 +34,7 @@ npx @spotify-confidence/quickstart
 
 ```bash
 npm install -g @spotify-confidence/cli
-confidence login
+confidence signup   # or `confidence login` if you have an account
 confidence flags setup
 ```
 

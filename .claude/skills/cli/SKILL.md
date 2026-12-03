@@ -29,7 +29,7 @@ For parent commands with subcommands, use `noop` from `@spotify-confidence/share
 
 ### Command Types
 
-- **Standalone** — `login`, `logout`, `whoami`, `config`, `update` — directly perform their action
+- **Standalone** — `login`, `signup`, `logout`, `whoami`, `config`, `update` — directly perform their action
 - **API commands** — `flags`, `events`, `recordings`, `docs`, `warehouse` — CRUD operations against Confidence APIs via each feature's `features/<x>/api.ts` client (`@network/*` holds only the shared HTTP client and config)
 - **Data commands** — `data fact-tables|dimension-tables|entities|sql`, plus `warehouse list|get` — call the Metrics REST API directly (see below)
 - **Integration** — `mcp`, `plugin`, `sdk`, `migrate` — manage IDE tooling and SDK setup
