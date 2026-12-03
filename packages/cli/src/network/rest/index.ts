@@ -16,7 +16,7 @@ export {
   resourceId,
   resourceName,
 } from './options.js';
-export { renderList, renderRecord, type Render } from './render.js';
+export { renderList } from './render.js';
 export { runRestOperation } from './request.js';
 export {
   checkHint,
