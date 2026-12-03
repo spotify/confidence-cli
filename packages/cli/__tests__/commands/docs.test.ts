@@ -63,6 +63,26 @@ describe('docs search', () => {
 });
 
 describe('docs grep', () => {
+  it('says the index is unavailable instead of pointing at search', async () => {
+    using output = captureOutput();
+    server.use(http.get(`${DOCS}/llms-full.txt`, () => new HttpResponse(null, { status: 400 })));
+
+    await sut(['docs', 'grep', 'flag']);
+
+    expect(output.stderr).toContain('The docs index');
+    expect(output.stderr).not.toContain('docs search');
+  });
+
+  it('rejects a --limit that is not a positive integer', async () => {
+    using output = captureOutput();
+    const requested = serveDocs();
+
+    await sut(['docs', 'grep', 'flag', '--limit', '0']);
+
+    expect(output.stderr).toContain('--limit must be between 1 and');
+    expect(requested).toHaveLength(0);
+  });
+
   it('prints each matching line with its page, ignoring case', async () => {
     using output = captureOutput();
     serveDocs();

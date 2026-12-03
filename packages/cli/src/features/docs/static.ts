@@ -6,18 +6,17 @@ const TIMEOUT_MS = 30_000;
 
 export type DocsPage = { title: string; url: string; body: string };
 
-async function fetchText(url: string): Promise<string> {
+async function fetchText(url: string, missing: string): Promise<string> {
   const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-  if (response.status === 400 || response.status === 404) {
-    throw new Error(`No docs page at ${url}. Find pages with "confidence docs search".`);
-  }
+  // The docs site answers 400, not 404, for a page that does not exist.
+  if (response.status === 400 || response.status === 404) throw new Error(missing);
   if (!response.ok) throw new Error(`Docs request to ${url} failed with ${response.status}.`);
   return response.text();
 }
 
 /** All docs pages, from the site's llms-full.txt, where each page starts with "# Title" and "Source: URL". */
 export async function fetchAllPages(): Promise<DocsPage[]> {
-  const text = await fetchText(FULL_TEXT_URL);
+  const text = await fetchText(FULL_TEXT_URL, `The docs index at ${FULL_TEXT_URL} is unavailable.`);
   const header = /^# (.+)\nSource: (\S+)\n/gmu;
   const starts = [...text.matchAll(header)];
   return starts.map((match, i) => ({
@@ -39,5 +38,11 @@ export function markdownUrl(page: string): string {
 
 export async function fetchPage(page: string): Promise<{ url: string; content: string }> {
   const url = markdownUrl(page);
-  return { url, content: await fetchText(url) };
+  return {
+    url,
+    content: await fetchText(
+      url,
+      `No docs page at ${url}. Find pages with "confidence docs search".`,
+    ),
+  };
 }
