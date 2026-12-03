@@ -1,117 +1,136 @@
-import { mcpJson, mcpText, mcpToolReturns } from '@spotify-confidence/testing';
+import { http, HttpResponse, server } from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { captureOutput } from '../helpers/capture.js';
-import { expectToolCall } from '../helpers/mcp-calls.js';
-import { itRequiresLogin } from '../helpers/requires-login.js';
-import { runCli as run } from '../helpers/run-command.js';
+import { runCli as sut } from '../helpers/run-command.js';
+
+const DOCS = 'https://confidence.spotify.com/docs';
+
+const FULL_TEXT = `# Confidence Documentation
+
+# Feature Flags
+Source: ${DOCS}/flags
+
+Feature flags let you decouple deploy from release.
+Add a targeting rule to choose who sees a variant.
+
+# Targeting Rules
+Source: ${DOCS}/flags/targeting
+
+A targeting rule matches users. Targeting rule order matters.
+
+# Events
+Source: ${DOCS}/events
+
+Send events from your app.
+`;
+
+function serveDocs(pages: Record<string, string> = {}): string[] {
+  const requested: string[] = [];
+  server.use(
+    http.get(`${DOCS}/*`, ({ request }) => {
+      requested.push(request.url);
+      if (request.url === `${DOCS}/llms-full.txt`) return HttpResponse.text(FULL_TEXT);
+      const page = pages[request.url];
+      return page === undefined
+        ? new HttpResponse('Bad Request', { status: 400 })
+        : HttpResponse.text(page);
+    }),
+  );
+  return requested;
+}
 
 describe('docs search', () => {
-  it('outputs MCP text response', async () => {
-    using _auth = prepareAuthTokens('valid');
+  it('ranks pages containing every word, title matches first', async () => {
     using output = captureOutput();
-    mcpToolReturns(
-      mcpText('Found 3 results:\n- Feature flags overview\n- SDK quickstart\n- Targeting rules'),
-    );
+    serveDocs();
 
-    await run(['docs', 'search', 'feature flags']);
+    await sut(['docs', 'search', 'targeting rule', '--json']);
 
-    expect(output.stdout).toContain('Feature flags overview');
-    expect(output.stdout).toContain('SDK quickstart');
+    expect(JSON.parse(output.stdout).data.map((r: { url: string }) => r.url)).toEqual([
+      `${DOCS}/flags/targeting`,
+      `${DOCS}/flags`,
+    ]);
   });
 
-  it('wraps response in JSON envelope with --json', async () => {
-    using _auth = prepareAuthTokens('valid');
+  it('caps the results at --limit', async () => {
     using output = captureOutput();
-    mcpToolReturns(mcpJson({ results: [{ title: 'Feature flags', url: '/docs/flags' }] }));
+    serveDocs();
 
-    await run(['docs', 'search', 'flags', '--json']);
+    await sut(['docs', 'search', 'targeting', '--limit', '1', '--json']);
 
-    const parsed = JSON.parse(output.stdout);
-    expect(parsed.data.results[0].title).toBe('Feature flags');
+    expect(JSON.parse(output.stdout).data).toHaveLength(1);
   });
 });
 
 describe('docs grep', () => {
-  it('outputs MCP text response', async () => {
-    using _auth = prepareAuthTokens('valid');
+  it('prints each matching line with its page, ignoring case', async () => {
     using output = captureOutput();
-    mcpToolReturns(
-      mcpText('flags/introduction.md:3: Feature flags let you decouple deploy from release.'),
-    );
+    serveDocs();
 
-    await run(['docs', 'grep', 'decouple']);
+    await sut(['docs', 'grep', 'DECOUPLE', '--json']);
 
-    expect(output.stdout).toContain('decouple deploy from release');
+    expect(JSON.parse(output.stdout).data).toEqual([
+      {
+        title: 'Feature Flags',
+        url: `${DOCS}/flags`,
+        line: 'Feature flags let you decouple deploy from release.',
+      },
+    ]);
   });
 
-  it('wraps response in JSON envelope with --json', async () => {
-    using _auth = prepareAuthTokens('valid');
+  it('rejects an invalid pattern before fetching', async () => {
     using output = captureOutput();
-    mcpToolReturns(mcpJson({ matches: ['line 1', 'line 2'] }));
+    const requested = serveDocs();
 
-    await run(['docs', 'grep', 'flag', '--json']);
+    await sut(['docs', 'grep', '(']);
 
-    const parsed = JSON.parse(output.stdout);
-    expect(parsed.data.matches).toHaveLength(2);
+    expect(output.stderr).toContain('Invalid pattern "("');
+    expect(requested).toHaveLength(0);
   });
 });
 
 describe('docs read', () => {
-  it('outputs full page content', async () => {
-    using _auth = prepareAuthTokens('valid');
+  it.each(['flags/targeting', '/docs/flags/targeting', `${DOCS}/flags/targeting/`])(
+    'prints the Markdown page for %j',
+    async (page) => {
+      using output = captureOutput();
+      serveDocs({ [`${DOCS}/flags/targeting.md`]: '# Targeting Rules\n\nBody.' });
+
+      await sut(['docs', 'read', page, '--output', 'table']);
+
+      expect(output.stdout).toContain('# Targeting Rules');
+    },
+  );
+
+  it('says when the page does not exist', async () => {
     using output = captureOutput();
-    mcpToolReturns(mcpText('# Feature Flags\n\nFeature flags let you control rollouts.'));
+    serveDocs();
 
-    await run(['docs', 'read', 'flags/introduction']);
+    await sut(['docs', 'read', 'nope']);
 
-    expect(output.stdout).toContain('Feature Flags');
-    expect(output.stdout).toContain('control rollouts');
+    expect(output.stderr).toContain(`No docs page at ${DOCS}/nope.md`);
+    expect(process.exitCode).toBe(1);
   });
 
-  it('expands bare path to full docs URL', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using _output = captureOutput();
-    mcpToolReturns(mcpText(''));
-
-    await run(['docs', 'read', 'sdk/react']);
-
-    expectToolCall(
-      'getFullSource',
-      expect.objectContaining({ source: 'https://confidence.spotify.com/docs/sdk/react' }),
-    );
-  });
-
-  it('passes full URL as-is', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using _output = captureOutput();
-    mcpToolReturns(mcpText(''));
-
-    await run(['docs', 'read', 'https://confidence.spotify.com/docs/api/api-basics']);
-
-    expectToolCall(
-      'getFullSource',
-      expect.objectContaining({
-        source: 'https://confidence.spotify.com/docs/api/api-basics',
-      }),
-    );
-  });
-
-  it('wraps response in JSON envelope with --json', async () => {
-    using _auth = prepareAuthTokens('valid');
+  it('refuses pages on other hosts', async () => {
     using output = captureOutput();
-    mcpToolReturns(mcpJson({ content: '# Flags', title: 'Flags' }));
+    const requested = serveDocs();
 
-    await run(['docs', 'read', 'flags/introduction', '--json']);
+    await sut(['docs', 'read', 'https://example.com/docs/x']);
 
-    const parsed = JSON.parse(output.stdout);
-    expect(parsed.data.title).toBe('Flags');
+    expect(output.stderr).toContain('Only confidence.spotify.com pages can be read.');
+    expect(requested).toHaveLength(0);
   });
 });
 
-describe('authentication', () => {
-  itRequiresLogin(run, [
-    ['docs', 'search', 'flags'],
-    ['docs', 'grep', 'flag'],
-    ['docs', 'read', 'flags/introduction'],
-  ]);
+describe('without login', () => {
+  it('reads docs when not logged in', async () => {
+    using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
+    serveDocs();
+
+    await sut(['docs', 'grep', 'events', '--json']);
+
+    expect(JSON.parse(output.stdout).data).toHaveLength(1);
+  });
 });

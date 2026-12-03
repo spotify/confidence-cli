@@ -1,15 +1,9 @@
-import { docsUrl } from '@spotify-confidence/core';
-import { getFullSource } from './api.js';
-import { printMcpResult, withSpinner } from '@output/index.js';
-import { withCrossCutting } from '@composition';
+import { extractFlags, isJsonOutput, message, print, withSpinner } from '@output/index.js';
+import { fetchPage } from './static.js';
 
-function normalizeSource(input: string): string {
-  if (input.includes('://')) return input;
-  return docsUrl(input.startsWith('/docs/') ? input.slice('/docs/'.length) : input);
+export async function readDocs(argv: Record<string, unknown>): Promise<void> {
+  const page = await withSpinner('Fetching page...', () => fetchPage(String(argv.page)));
+  const flags = extractFlags(argv);
+  if (isJsonOutput(flags)) print({ data: page, json: page, flags });
+  else message(page.content);
 }
-
-export const readDocs = withCrossCutting(async function readDocs(argv, token) {
-  const page = normalizeSource(argv.page as string);
-  const result = await withSpinner('Fetching page...', () => getFullSource(token, page));
-  printMcpResult(result, argv);
-});
