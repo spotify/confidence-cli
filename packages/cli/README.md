@@ -43,17 +43,14 @@ confidence quickstart      # Launch the interactive setup wizard
 | `confidence logout` | Clear stored credentials                         |
 | `confidence whoami` | Show current user, org, region, and token expiry |
 
-`confidence signup` signs you up in the browser, creates your workspace, then logs you in to it. In a terminal it asks for each workspace detail. Without one, pass `--workspace`, `--display-name`, `--region` and `--login-method`.
+`confidence signup` works like self-serve sign-up on the web. It checks that sign-up is available in your country, signs you up in the browser, and waits until your email is verified. It then creates the workspace and logs you in to it. Confidence picks the workspace's login ID. In a terminal it asks for the workspace name and region; without one, pass `--display-name` and `--region`.
 
-| Option              | Description                                                 |
-| ------------------- | ----------------------------------------------------------- |
-| `--workspace`       | Workspace name: unique, used in URLs and to log in          |
-| `--display-name`    | Workspace display name                                      |
-| `--region`          | Where data is stored (`EU` or `US`); can't be changed later |
-| `--login-method`    | How people log in: `google`, `password` or `both`           |
-| `--admin-email`     | First admin (work email); defaults to the sign-up email     |
-| `--allowed-domains` | Only allow logins from these email domains                  |
-| `--force`           | Replace existing credentials without asking                 |
+| Option           | Description                                                 |
+| ---------------- | ----------------------------------------------------------- |
+| `--display-name` | Workspace name, usually your company name                   |
+| `--region`       | Where data is stored (`EU` or `US`); can't be changed later |
+| `--admin-email`  | First admin (work email); defaults to the sign-up email     |
+| `--force`        | Replace existing credentials without asking                 |
 
 ### Feature Flags
 

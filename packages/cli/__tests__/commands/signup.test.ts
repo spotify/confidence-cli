@@ -2,14 +2,15 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   accountCreated,
+  accountRefused,
   captureAccountCreation,
+  countryCheck,
   http,
-  loginIdAvailability,
   server,
   userinfoResponse,
 } from '@spotify-confidence/testing';
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { ONBOARDING_BASE_URL } from '@spotify-confidence/shared-kernel';
+import { ONBOARDING_ACCOUNTS_PATH, ONBOARDING_BASE_URL } from '@spotify-confidence/shared-kernel';
 import { AuthCancelledError, getConfigDir, type AuthResult } from '@spotify-confidence/core';
 import { captureOutput } from '../helpers/capture.js';
 import { runCli as run } from '../helpers/run-command.js';
@@ -44,12 +45,7 @@ const LOGIN_AUTH: AuthResult = {
 };
 
 function workspaceFlags(overrides: Record<string, string> = {}): string[] {
-  const values = {
-    workspace: 'acme',
-    'display-name': 'Acme',
-    region: 'EU',
-    'login-method': 'google',
-  };
+  const values = { 'display-name': 'Acme', region: 'EU' };
   return Object.entries({ ...values, ...overrides }).flatMap(([flag, value]) => [
     `--${flag}`,
     value,
@@ -64,7 +60,7 @@ function browserSucceeds() {
 
 function onboardingApi(...responses: Parameters<typeof captureAccountCreation>) {
   const capture = captureAccountCreation(...responses);
-  server.use(loginIdAvailability(['taken']), userinfoResponse('jane@acme.com'), capture.handler);
+  server.use(userinfoResponse('jane@acme.com'), capture.handler);
   return capture;
 }
 
@@ -97,34 +93,36 @@ afterEach(() => {
 });
 
 describe('signup without a terminal', () => {
-  it('creates the workspace and signs in to it', async () => {
+  it('creates the workspace and logs in to the name the backend chose', async () => {
     // Arrange
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
-    const capture = onboardingApi(accountCreated('acme'));
+    const capture = onboardingApi(accountCreated('acme-x1'));
     browserSucceeds();
 
     // Act
-    await run(['signup', ...workspaceFlags(), '--allowed-domains', '@Acme.com']);
+    await run(['signup', ...workspaceFlags(), '--admin-email', 'ops@acme.com']);
 
     // Assert
     expect(capture.requests).toEqual([
       {
         account: {
           displayName: 'Acme',
-          loginId: 'acme',
           region: 'REGION_EU',
-          authConnections: [{ googleAuthConnection: {} }],
-          adminEmail: 'jane@acme.com',
-          allowedLoginEmailDomains: ['acme.com'],
+          adminEmail: 'ops@acme.com',
+          authConnections: [{ googleAuthConnection: {} }, { passwordAuthConnection: {} }],
         },
       },
     ]);
-    expect(output.stdout).toContain('Workspace Acme (acme) is ready.');
+    expect(mockAuthenticate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ mode: 'login', organization: 'acme-x1' }),
+    );
+    expect(output.stdout).toContain('Workspace Acme (acme-x1) is ready.');
+    expect(output.stdout).toContain('Logged in as jane@acme.com');
     expect(trackedActions()).toEqual(['completed']);
   });
 
-  it('signs up first, then logs in to the new workspace with the chosen profile', async () => {
+  it('logs in with the chosen profile', async () => {
     using _auth = prepareAuthTokens('none');
     using _output = captureOutput();
     onboardingApi(accountCreated('acme'));
@@ -138,52 +136,64 @@ describe('signup without a terminal', () => {
     ]);
   });
 
-  it('lists the missing workspace flags before opening the browser', async () => {
+  it('lists the missing flags before opening the browser', async () => {
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
 
-    await run(['signup', '--workspace', 'acme']);
+    await run(['signup']);
 
     expect(output.stderr).toContain('--display-name is required without a terminal');
     expect(output.stderr).toContain('--region is required without a terminal');
-    expect(output.stderr).toContain('--login-method is required without a terminal');
     expect(mockAuthenticate).not.toHaveBeenCalled();
-    expect(process.exitCode).toBe(1);
   });
 
   it('rejects an invalid workspace name before opening the browser', async () => {
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
 
-    await run(['signup', ...workspaceFlags({ workspace: 'Not_Valid' })]);
+    await run(['signup', ...workspaceFlags({ 'display-name': '1 Bad' })]);
 
-    expect(output.stderr).toContain('--workspace: 3-21 characters');
+    expect(output.stderr).toContain('--display-name: 3-21 characters');
     expect(mockAuthenticate).not.toHaveBeenCalled();
   });
 
-  it('rejects a taken workspace name before opening the browser', async () => {
+  it('stops before the browser when sign-up is not available in the country', async () => {
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
-    onboardingApi(accountCreated('taken'));
+    server.use(countryCheck(false));
 
-    await run(['signup', ...workspaceFlags({ workspace: 'taken' })]);
-
-    expect(output.stderr).toContain('The workspace name "taken" is taken');
-    expect(mockAuthenticate).not.toHaveBeenCalled();
-  });
-
-  it('explains a rejected account and does not log in', async () => {
-    // Arrange
-    using _auth = prepareAuthTokens('none');
-    using output = captureOutput();
-    onboardingApi({ status: 400, body: { message: 'Please use a work email' } });
-    browserSucceeds();
-
-    // Act
     await run(['signup', ...workspaceFlags()]);
 
-    // Assert
-    expect(output.stderr).toContain('Confidence requires a work email address');
+    expect(output.stderr).toContain("isn't available in your country");
+    expect(mockAuthenticate).not.toHaveBeenCalled();
+  });
+
+  it('stops when the email is not verified', async () => {
+    using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
+    const capture = onboardingApi(accountCreated('acme'));
+    server.use(userinfoResponse('jane@acme.com', false));
+    browserSucceeds();
+
+    await run(['signup', ...workspaceFlags()]);
+
+    expect(output.stderr).toContain('Your email address is not verified yet');
+    expect(capture.requests).toHaveLength(0);
+  });
+
+  it.each([
+    [accountRefused('ACCOUNT_ALREADY_EXISTS'), 'You already have a Confidence account'],
+    [accountRefused('ACCOUNT_UNDER_REVIEW'), 'Your account is under review'],
+    [{ status: 400, body: { message: 'Please use a work email' } }, 'requires a work email'],
+  ] as const)('explains a refused account and does not log in', async (response, text) => {
+    using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
+    onboardingApi(response);
+    browserSucceeds();
+
+    await run(['signup', ...workspaceFlags()]);
+
+    expect(output.stderr).toContain(text);
     expect(mockAuthenticate).toHaveBeenCalledTimes(1);
     expect(trackedActions()).toEqual(['failed']);
     expect(process.exitCode).toBe(1);
@@ -259,7 +269,7 @@ describe('signup without a terminal', () => {
     await run(['signup', ...workspaceFlags(), '--dry-run']);
 
     expect(output.stdout).toContain('"action": "signup"');
-    expect(output.stdout).toContain('"loginId": "acme"');
+    expect(output.stdout).toContain('"displayName": "Acme"');
     expect(mockAuthenticate).not.toHaveBeenCalled();
     expect(trackedActions()).toEqual([]);
   });
@@ -276,127 +286,78 @@ describe('signup without a terminal', () => {
 });
 
 describe('signup in a terminal', () => {
-  it('asks for the workspace details, suggesting a name from the sign-up email', async () => {
+  it('asks for the workspace name and region', async () => {
     // Arrange
     using _auth = prepareAuthTokens('none');
     using _tty = simulateTTY(true);
-    using output = captureOutput();
-    const capture = onboardingApi(accountCreated('jane'));
+    using _output = captureOutput();
+    const capture = onboardingApi(accountCreated('acme'));
     browserSucceeds();
-    answerPrompts({
-      'Display name': 'Acme',
-      'Where should your data be stored': 'US',
-      'How should people log in': 'both',
-      'Only allow logins': false,
-    });
+    answerPrompts({ 'Workspace name': 'Acme', 'Where should your data be stored': 'US' });
 
     // Act
     await run(['signup']);
 
     // Assert
     expect(capture.requests[0]).toEqual({
-      account: expect.objectContaining({
-        loginId: 'jane',
-        region: 'REGION_US',
-        adminEmail: 'jane@acme.com',
-        allowedLoginEmailDomains: [],
-      }),
+      account: expect.objectContaining({ displayName: 'Acme', region: 'REGION_US' }),
     });
-    expect(output.stdout).toContain('is ready.');
+    expect(trackedActions()).toEqual(['completed']);
   });
 
-  it('re-asks for the workspace name when it was taken meanwhile', async () => {
-    // Arrange
+  it('only accepts valid workspace names', async () => {
     using _auth = prepareAuthTokens('none');
     using _tty = simulateTTY(true);
-    using output = captureOutput();
-    const capture = onboardingApi(
-      { status: 409, body: { message: 'Already exists' } },
-      accountCreated('acme-2'),
-    );
+    using _output = captureOutput();
+    onboardingApi(accountCreated('acme'));
     browserSucceeds();
-    answerPrompts({ 'Display name': 'Acme', 'Only allow logins': false });
-    mockSelect.mockResolvedValueOnce('EU').mockResolvedValueOnce('google');
-    mockInput
-      .mockResolvedValueOnce('acme')
-      .mockResolvedValueOnce('Acme')
-      .mockResolvedValueOnce('jane@acme.com')
-      .mockResolvedValueOnce('acme-2');
+    answerPrompts({ 'Workspace name': 'Acme', 'Where should your data be stored': 'EU' });
 
-    // Act
     await run(['signup']);
 
-    // Assert
-    expect(output.stderr).toContain('That workspace name was just taken.');
-    expect(
-      capture.requests.map((r) => (r as { account: { loginId: string } }).account.loginId),
-    ).toEqual(['acme', 'acme-2']);
-    expect(mockAuthenticate).toHaveBeenLastCalledWith(
-      expect.objectContaining({ mode: 'login', organization: 'acme-2' }),
-    );
+    const { validate } = mockInput.mock.calls.find(([c]) =>
+      c.message.includes('Workspace name'),
+    )![0];
+    expect(validate!('1 Bad')).toContain('3-21 characters');
+    expect(validate!('Acme')).toBe(true);
   });
 
-  it('asks for another name when the --workspace name is taken', async () => {
+  it('waits for email verification before creating the workspace', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('none');
     using _tty = simulateTTY(true);
     using output = captureOutput();
     const capture = onboardingApi(accountCreated('acme'));
+    server.use(userinfoResponse('jane@acme.com', false));
     browserSucceeds();
-    answerPrompts({
-      'Workspace name': 'acme',
-      'Display name': 'Acme',
-      'Only allow logins': false,
-    });
-
-    await run(['signup', '--workspace', 'taken']);
-
-    expect(output.stderr).toContain('The workspace name "taken" is taken.');
-    expect(
-      capture.requests.map((r) => (r as { account: { loginId: string } }).account.loginId),
-    ).toEqual(['acme']);
-  });
-
-  it('only accepts valid, free workspace names', async () => {
-    using _auth = prepareAuthTokens('none');
-    using _tty = simulateTTY(true);
-    using _output = captureOutput();
-    onboardingApi(accountCreated('jane'));
-    browserSucceeds();
-    answerPrompts({ 'Display name': 'Acme', 'Only allow logins': false });
-
-    await run(['signup']);
-    const { validate } = mockInput.mock.calls.find(([c]) =>
-      c.message.includes('Workspace name'),
-    )![0];
-
-    expect(await validate!('Bad_Name')).toContain('3-21 characters');
-    expect(await validate!('taken')).toBe('"taken" is taken. Try another name.');
-    expect(await validate!('free-name')).toBe(true);
-  });
-
-  it('waits for email verification, then retries', async () => {
-    // Arrange
-    using _auth = prepareAuthTokens('none');
-    using _tty = simulateTTY(true);
-    using output = captureOutput();
-    const capture = onboardingApi(
-      { status: 400, body: { code: 9, message: 'Please verify your email' } },
-      accountCreated('acme'),
-    );
-    browserSucceeds();
-    answerPrompts({
-      'Display name': 'Acme',
-      'Only allow logins': false,
-      'verified your email': true,
+    mockConfirm.mockImplementation(async () => {
+      server.use(userinfoResponse('jane@acme.com', true));
+      return true;
     });
 
     // Act
-    await run(['signup', '--workspace', 'acme']);
+    await run(['signup', ...workspaceFlags()]);
 
     // Assert
     expect(output.stdout).toContain('Your email address is not verified yet');
-    expect(capture.requests).toHaveLength(2);
+    expect(capture.requests).toHaveLength(1);
     expect(trackedActions()).toEqual(['completed']);
+  });
+
+  it('cancels when the user has not verified their email', async () => {
+    using _auth = prepareAuthTokens('none');
+    using _tty = simulateTTY(true);
+    using output = captureOutput();
+    const capture = onboardingApi(accountCreated('acme'));
+    server.use(userinfoResponse('jane@acme.com', false));
+    browserSucceeds();
+    answerPrompts({ 'verified your email': false });
+
+    await run(['signup', ...workspaceFlags()]);
+
+    expect(output.stdout).toContain('Sign-up cancelled.');
+    expect(capture.requests).toHaveLength(0);
+    expect(trackedActions()).toEqual(['aborted']);
   });
 
   it('asks before replacing saved credentials and stops when declined', async () => {
@@ -472,9 +433,8 @@ describe('signup in a terminal', () => {
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
     server.use(
-      loginIdAvailability(),
       userinfoResponse('jane@acme.com'),
-      http.post(`${ONBOARDING_BASE_URL}/v1/accounts`, () => {
+      http.post(`${ONBOARDING_BASE_URL}${ONBOARDING_ACCOUNTS_PATH}`, () => {
         process.emit('SIGINT');
         return new Promise<never>(() => {});
       }),

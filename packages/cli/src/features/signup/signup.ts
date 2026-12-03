@@ -3,26 +3,29 @@ import {
   AUTH_TIMEOUT_MS,
   authenticate,
   CONFIDENCE_SITE_URL,
+  COUNTRY_NOT_SUPPORTED,
+  createAccount,
+  describeAccountFailure,
+  EMAIL_NOT_VERIFIED,
   env,
   extractWorkspace,
-  fetchUserEmail,
+  fetchUserInfo,
   getTelemetry,
-  isLoginIdAvailable,
+  isCountrySupported,
   readCredentials,
   type TelemetryEvent,
+  type UserInfo,
 } from '@spotify-confidence/core';
 import { ENV_VARS } from '@spotify-confidence/shared-kernel';
 import { markFailed, message, warn } from '@output/index.js';
 import { dryRunGuard } from '@utils/dry-run.js';
-import { createWorkspace, describeFailure } from './create-workspace.js';
+import { SignupAborted } from './errors.js';
 import {
   collectWorkspaceDetails,
   readWorkspaceFlags,
   validateWorkspaceFlags,
   type WorkspaceFlags,
 } from './workspace-details.js';
-
-class SignupAborted extends Error {}
 
 export async function runSignup(argv: Record<string, unknown>): Promise<void> {
   const profile = argv.profile as string | undefined;
@@ -74,13 +77,7 @@ async function signup(opts: {
   const { profile, interactive, interrupt } = opts;
   if (!opts.force) await confirmReplacingCredentials(profile, interactive);
 
-  let { flags } = opts;
-  if (flags.loginId && !(await isLoginIdAvailable(flags.loginId))) {
-    const taken = `The workspace name "${flags.loginId}" is taken.`;
-    if (!interactive) throw new Error(`${taken} Choose another --workspace.`);
-    warn(taken);
-    flags = { ...flags, loginId: undefined };
-  }
+  if (!(await isCountrySupported(interrupt))) throw new Error(COUNTRY_NOT_SUPPORTED);
 
   message('Opening browser to create your Confidence login...');
   const signupAuth = await authenticate({
@@ -88,29 +85,23 @@ async function signup(opts: {
     signal: browserSignal(interrupt),
     onUrl: (url) => message(`If the browser did not open, visit:\n${url}`),
   });
-  const email = await fetchUserEmail(signupAuth.accessToken, interrupt);
-  interrupt.throwIfAborted();
+  const token = signupAuth.accessToken;
+  const user = await waitForVerifiedEmail(token, interactive, interrupt);
 
-  const details = await collectWorkspaceDetails({ flags, email, interactive });
-  const created = await createWorkspace({
-    token: signupAuth.accessToken,
-    account: details,
-    email,
-    interactive,
-    signal: interrupt,
-  });
-  if (!created.ok) throw new Error(describeFailure(created));
+  const details = await collectWorkspaceDetails(opts.flags);
+  message('\nCreating your workspace...');
+  const created = await createAccount(token, details, interrupt);
+  if (!created.ok) throw new Error(describeAccountFailure(created));
+  const { loginId, displayName } = created.account;
 
   message('Connecting to your new workspace... (the browser opens and closes on its own)');
   const result = await authenticate({
     mode: 'login',
     profile,
-    organization: created.account.loginId,
+    organization: loginId,
     signal: browserSignal(interrupt),
   }).catch((err: unknown) => {
-    warn(
-      `Workspace ${created.account.loginId} was created. Run \`confidence login\` to log in to it.`,
-    );
+    warn(`Workspace ${loginId} was created. Run \`confidence login\` to log in to it.`);
     throw err;
   });
 
@@ -119,9 +110,9 @@ async function signup(opts: {
   message(
     [
       '',
-      `Workspace ${created.account.displayName} (${created.account.loginId}) is ready.`,
+      `Workspace ${displayName} (${loginId}) is ready.`,
       `Region: ${result.region}`,
-      `Logged in as ${result.workspace ?? email ?? 'unknown'}`,
+      `Logged in as ${user.email ?? 'unknown'}`,
       `Open it at ${CONFIDENCE_SITE_URL}`,
     ].join('\n'),
   );
@@ -130,6 +121,23 @@ async function signup(opts: {
       'CONFIDENCE_TOKEN is set and overrides saved credentials. Unset it to use the new account.',
     );
   }
+}
+
+async function waitForVerifiedEmail(
+  token: string,
+  interactive: boolean,
+  signal: AbortSignal,
+): Promise<UserInfo> {
+  let user = await fetchUserInfo(token, signal);
+  while (user.emailVerified === false) {
+    if (!interactive)
+      throw new Error(`${EMAIL_NOT_VERIFIED} Then run \`confidence signup\` again.`);
+    message(EMAIL_NOT_VERIFIED);
+    const verified = await confirm({ message: 'Have you verified your email?', default: true });
+    if (!verified) throw new SignupAborted();
+    user = await fetchUserInfo(token, signal);
+  }
+  return user;
 }
 
 async function confirmReplacingCredentials(
