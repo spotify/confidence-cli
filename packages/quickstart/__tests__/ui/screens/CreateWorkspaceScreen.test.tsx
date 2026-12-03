@@ -1,6 +1,8 @@
 import {
   accountCreated,
   captureAccountCreation,
+  http,
+  HttpResponse,
   loginIdAvailability,
   server,
   userinfoResponse,
@@ -13,6 +15,7 @@ import {
   ESCAPE,
   waitFor,
 } from '../testing-framework/index.js';
+import { ONBOARDING_BASE_URL } from '@spotify-confidence/shared-kernel';
 import { ScreenId } from '@ui/lib/session.js';
 
 // Mocking `authenticate` because it opens
@@ -209,6 +212,19 @@ describe('CreateWorkspaceScreen', () => {
 
     await waitFor(() => {
       expect(sut.lastFrame()).toContain('The workspace details were rejected: Bad display name');
+      expect(sut.lastFrame()).toContain('Try again');
+    });
+  });
+
+  it('offers a retry when creating the workspace throws', async () => {
+    onboardingApi();
+    server.use(http.post(`${ONBOARDING_BASE_URL}/v1/accounts`, () => new HttpResponse('not json')));
+    using sut = renderWorkspaceScreen();
+
+    await fillDetails(sut);
+
+    await waitFor(() => {
+      expect(sut.lastFrame()).toContain("Couldn't create your workspace");
       expect(sut.lastFrame()).toContain('Try again');
     });
   });

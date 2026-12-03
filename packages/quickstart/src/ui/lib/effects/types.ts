@@ -58,7 +58,11 @@ export type WizardEffects = {
   };
   accounts: {
     isLoginIdAvailable: (loginId: string) => Promise<boolean>;
-    create: (token: string, account: NewAccount) => Promise<CreateAccountResult>;
+    create: (
+      token: string,
+      account: NewAccount,
+      signal: AbortSignal,
+    ) => Promise<CreateAccountResult>;
   };
   plugins: {
     detect: (projectDir: string) => Promise<IdeId[]>;

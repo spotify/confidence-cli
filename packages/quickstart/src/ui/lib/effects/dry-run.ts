@@ -111,8 +111,8 @@ export const dryRunEffects: WizardEffects = {
 
   accounts: {
     isLoginIdAvailable: () => Promise.resolve(true),
-    async create(_token, account) {
-      await sleep(CREATE_ACCOUNT_DELAY_MS);
+    async create(_token, account, signal) {
+      await sleep(CREATE_ACCOUNT_DELAY_MS, undefined, { signal });
       const { loginId, displayName } = account;
       return { ok: true, account: { name: `accounts/${loginId}`, loginId, displayName } };
     },

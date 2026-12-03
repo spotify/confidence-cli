@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import {
   AUTH_TIMEOUT_MS,
   AuthCancelledError,
+  DISPLAY_NAME_RULES,
+  isValidDisplayName,
   type LoginMethod,
   LOGIN_ID_RULES,
   type NewAccount,
@@ -30,8 +32,6 @@ export type WorkspacePhase =
   | 'failed';
 
 type Details = Partial<NewAccount>;
-
-const DISPLAY_NAME_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} -]{2,31}$/u;
 
 export type CreateWorkspaceState = {
   phase: WorkspacePhase;
@@ -96,9 +96,7 @@ export function useCreateWorkspace(): CreateWorkspaceState {
 
   function submitDisplayName(value: string) {
     const displayName = value.trim();
-    if (!DISPLAY_NAME_PATTERN.test(displayName)) {
-      return ask('display-name', '3-32 letters, digits, spaces or hyphens.');
-    }
+    if (!isValidDisplayName(displayName)) return ask('display-name', DISPLAY_NAME_RULES);
     setDetails((d) => ({ ...d, displayName }));
     ask('region');
   }
@@ -125,25 +123,33 @@ export function useCreateWorkspace(): CreateWorkspaceState {
 
   function create(account: Details) {
     ask('creating');
-    effects.accounts.create(token, account as NewAccount).then((result) => {
-      if (unmounted.aborted) return;
-      if (result.ok) {
-        setCreated(result.account.loginId);
-        return connect(result.account.loginId);
-      }
-      const message = describeFailure(result.reason, result.message);
-      switch (result.reason) {
-        case 'name-taken':
-          return ask('login-id', message);
-        case 'work-email-required':
-          return ask('admin-email', message);
-        case 'email-not-verified':
-          return ask('verify-email', message);
-        default:
-          track(workspaceFailed());
-          return ask('failed', message);
-      }
-    });
+    effects.accounts
+      .create(token, account as NewAccount, unmounted)
+      .then((result) => {
+        if (unmounted.aborted) return;
+        if (result.ok) {
+          setCreated(result.account.loginId);
+          return connect(result.account.loginId);
+        }
+        const message = describeFailure(result.reason, result.message);
+        switch (result.reason) {
+          case 'name-taken':
+            return ask('login-id', message);
+          case 'work-email-required':
+            return ask('admin-email', message);
+          case 'email-not-verified':
+            return ask('verify-email', message);
+          default:
+            track(workspaceFailed());
+            return ask('failed', message);
+        }
+      })
+      .catch((err: unknown) => {
+        if (unmounted.aborted) return;
+        track(workspaceFailed());
+        const reason = err instanceof Error ? err.message : String(err);
+        ask('failed', `Couldn't create your workspace: ${reason}`);
+      });
   }
 
   function connect(loginId: string) {
