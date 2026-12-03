@@ -336,6 +336,26 @@ describe('signup in a terminal', () => {
     );
   });
 
+  it('asks for another name when the --workspace name is taken', async () => {
+    using _auth = prepareAuthTokens('none');
+    using _tty = simulateTTY(true);
+    using output = captureOutput();
+    const capture = onboardingApi(accountCreated('acme'));
+    browserSucceeds();
+    answerPrompts({
+      'Workspace name': 'acme',
+      'Display name': 'Acme',
+      'Only allow logins': false,
+    });
+
+    await run(['signup', '--workspace', 'taken']);
+
+    expect(output.stderr).toContain('The workspace name "taken" is taken.');
+    expect(
+      capture.requests.map((r) => (r as { account: { loginId: string } }).account.loginId),
+    ).toEqual(['acme']);
+  });
+
   it('only accepts valid, free workspace names', async () => {
     using _auth = prepareAuthTokens('none');
     using _tty = simulateTTY(true);

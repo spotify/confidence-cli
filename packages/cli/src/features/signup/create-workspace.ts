@@ -1,6 +1,7 @@
 import confirm from '@inquirer/confirm';
 import {
   createAccount,
+  describeAccountFailure,
   type CreateAccountResult,
   type CreatedAccount,
   type NewAccount,
@@ -10,7 +11,6 @@ import { askAdminEmail, askLoginId } from './workspace-details.js';
 
 const VERIFY_ATTEMPTS = 4;
 const VERIFY_DELAY_MS = 2_000;
-const SUPPORT_EMAIL = 'confidence-support@spotify.com';
 
 type Failure = Extract<CreateAccountResult, { ok: false }>;
 
@@ -18,30 +18,13 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** Why a workspace couldn't be created, in plain English. */
+const NEXT_STEPS = {
+  'already-has-account': 'Run `confidence login`, or sign up with a different email.',
+  unauthorized: 'Run `confidence signup` again.',
+};
+
 export function describeFailure(failure: Failure): string {
-  switch (failure.reason) {
-    case 'work-email-required':
-      return "Confidence requires a work email address. Free providers like Gmail aren't allowed.";
-    case 'already-has-account':
-      return 'This login already has a Confidence account. Run `confidence login`, or sign up with a different email.';
-    case 'email-not-verified':
-      return 'Your email address is not verified yet. Check your inbox for a verification link from Confidence.';
-    case 'under-review':
-      return `Your account is under review. Check your email for messages from Confidence, or contact ${SUPPORT_EMAIL}.`;
-    case 'name-taken':
-      return 'That workspace name was just taken.';
-    case 'unauthorized':
-      return 'Your sign-up session expired. Run `confidence signup` again.';
-    case 'invalid':
-      return `The workspace details were rejected: ${failure.message}`;
-    case 'unavailable':
-      return `The Confidence onboarding service is not responding (${failure.message}). Try again in a moment.`;
-    default: {
-      const _exhaustive: never = failure.reason satisfies never;
-      throw new Error(`Unhandled failure: ${_exhaustive}`);
-    }
-  }
+  return describeAccountFailure(failure, NEXT_STEPS);
 }
 
 async function retryAfterVerification(

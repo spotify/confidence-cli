@@ -71,11 +71,15 @@ async function signup(opts: {
   interrupt: AbortSignal;
   force: boolean;
 }): Promise<void> {
-  const { profile, flags, interactive, interrupt } = opts;
+  const { profile, interactive, interrupt } = opts;
   if (!opts.force) await confirmReplacingCredentials(profile, interactive);
 
+  let { flags } = opts;
   if (flags.loginId && !(await isLoginIdAvailable(flags.loginId))) {
-    throw new Error(`The workspace name "${flags.loginId}" is taken. Choose another --workspace.`);
+    const taken = `The workspace name "${flags.loginId}" is taken.`;
+    if (!interactive) throw new Error(`${taken} Choose another --workspace.`);
+    warn(taken);
+    flags = { ...flags, loginId: undefined };
   }
 
   message('Opening browser to create your Confidence login...');

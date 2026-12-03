@@ -2,7 +2,9 @@ import confirm from '@inquirer/confirm';
 import input from '@inquirer/input';
 import select from '@inquirer/select';
 import {
+  DISPLAY_NAME_RULES,
   isLoginIdAvailable,
+  isValidDisplayName,
   isValidLoginId,
   LOGIN_ID_RULES,
   suggestLoginIds,
@@ -13,10 +15,6 @@ import { REGIONS, type Region } from '@spotify-confidence/shared-kernel';
 import { message } from '@output/index.js';
 
 export const LOGIN_METHODS: LoginMethod[] = ['google', 'password', 'both'];
-
-const DISPLAY_NAME_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} -]{2,31}$/u;
-const DISPLAY_NAME_RULES =
-  '3-32 characters: letters, digits, spaces and hyphens, starting with a letter or digit.';
 
 /** Workspace details given as flags; any can be missing. */
 export type WorkspaceFlags = Partial<Omit<NewAccount, 'allowedLoginEmailDomains'>> & {
@@ -41,7 +39,7 @@ export function validateWorkspaceFlags(flags: WorkspaceFlags, interactive: boole
   if (flags.loginId !== undefined && !isValidLoginId(flags.loginId)) {
     problems.push(`--workspace: ${LOGIN_ID_RULES}`);
   }
-  if (flags.displayName !== undefined && !DISPLAY_NAME_PATTERN.test(flags.displayName)) {
+  if (flags.displayName !== undefined && !isValidDisplayName(flags.displayName)) {
     problems.push(`--display-name: ${DISPLAY_NAME_RULES}`);
   }
   if (!interactive) {
@@ -118,7 +116,7 @@ export async function collectWorkspaceDetails(opts: {
     flags.displayName ??
     (await input({
       message: 'Display name (usually your company name):',
-      validate: (value) => DISPLAY_NAME_PATTERN.test(value) || DISPLAY_NAME_RULES,
+      validate: (value) => isValidDisplayName(value) || DISPLAY_NAME_RULES,
     }));
   const region =
     flags.region ??
