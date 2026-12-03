@@ -20,4 +20,4 @@ export {
   isValidToken,
 } from './jwt.js';
 export { AuthCancelledError } from './errors.js';
-export { fetchUserEmail } from './userinfo.js';
+export { fetchUserEmail, fetchUserInfo, type UserInfo } from './userinfo.js';

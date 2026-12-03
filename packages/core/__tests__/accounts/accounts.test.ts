@@ -1,141 +1,93 @@
 import {
   accountCreated,
+  accountRefused,
   captureAccountCreation,
-  loginIdAvailability,
+  countryCheck,
   server,
 } from '@spotify-confidence/testing';
 import {
   createAccount,
-  isLoginIdAvailable,
-  isValidLoginId,
-  suggestLoginIds,
+  isCountrySupported,
+  isValidDisplayName,
   type NewAccount,
 } from '@accounts/index.js';
 
-const ACCOUNT: NewAccount = {
-  loginId: 'acme',
-  displayName: 'Acme',
-  region: 'EU',
-  loginMethod: 'both',
-  adminEmail: 'jane@acme.com',
-  allowedLoginEmailDomains: ['acme.com'],
-};
+const ACCOUNT: NewAccount = { displayName: 'Acme', region: 'EU' };
 
-afterEach(() => {
-  vi.useRealTimers();
-});
-
-describe('isValidLoginId', () => {
-  it.each(['acme', 'a1b', 'acme-corp', 'a'.repeat(21)])('accepts %s', (loginId) => {
-    expect(isValidLoginId(loginId)).toBe(true);
+describe('isValidDisplayName', () => {
+  it.each(['Acme', 'Acme Corp', 'acme-2', 'a'.repeat(21)])('accepts %s', (name) => {
+    expect(isValidDisplayName(name)).toBe(true);
   });
 
-  it.each(['ab', 'Acme', '1acme', 'acme-', 'a'.repeat(22), 'acme_corp'])(
-    'rejects %s',
-    (loginId) => {
-      expect(isValidLoginId(loginId)).toBe(false);
-    },
-  );
-});
-
-describe('suggestLoginIds', () => {
-  it('derives names from the email, ignoring + suffixes', () => {
-    expect(suggestLoginIds('jane+test@acme.com')).toEqual(['jane', 'jane-acme', 'acme-jane']);
-  });
-
-  it('only suggests valid names', () => {
-    const sut = suggestLoginIds('J.Doe_99@my-company.co.uk');
-
-    expect(sut.length).toBeGreaterThan(0);
-    expect(sut.every(isValidLoginId)).toBe(true);
+  it.each(['ab', '1acme', 'acme-', 'acme ', 'Ünïcode Co', 'a'.repeat(22)])('rejects %s', (name) => {
+    expect(isValidDisplayName(name)).toBe(false);
   });
 });
 
-describe('isLoginIdAvailable', () => {
-  it('reports free and taken names', async () => {
-    server.use(loginIdAvailability(['taken']));
+describe('isCountrySupported', () => {
+  it('reports whether sign-up is allowed', async () => {
+    server.use(countryCheck(false));
 
-    expect(await isLoginIdAvailable('free')).toBe(true);
-    expect(await isLoginIdAvailable('taken')).toBe(false);
+    expect(await isCountrySupported()).toBe(false);
   });
 });
 
 describe('createAccount', () => {
   it('sends the account details in the onboarding API format', async () => {
     // Arrange
-    const capture = captureAccountCreation(accountCreated('acme'));
+    const capture = captureAccountCreation(accountCreated('acme-xyz'));
     server.use(capture.handler);
 
     // Act
-    const result = await createAccount('token', ACCOUNT);
+    const result = await createAccount('token', { ...ACCOUNT, adminEmail: 'jane@acme.com' });
 
     // Assert
-    expect(result).toEqual({ ok: true, account: expect.objectContaining({ loginId: 'acme' }) });
-    expect(capture.requests[0]).toEqual({
-      account: {
-        displayName: 'Acme',
-        loginId: 'acme',
-        region: 'REGION_EU',
-        authConnections: [{ googleAuthConnection: {} }, { passwordAuthConnection: {} }],
-        adminEmail: 'jane@acme.com',
-        allowedLoginEmailDomains: ['acme.com'],
-      },
+    expect(result).toEqual({
+      ok: true,
+      account: expect.objectContaining({ loginId: 'acme-xyz' }),
     });
+    expect(capture.requests).toEqual([
+      {
+        account: {
+          displayName: 'Acme',
+          region: 'REGION_EU',
+          adminEmail: 'jane@acme.com',
+          authConnections: [{ googleAuthConnection: {} }, { passwordAuthConnection: {} }],
+        },
+      },
+    ]);
   });
 
   it.each([
-    [400, { message: 'Please use a work email' }, 'work-email-required'],
-    [400, { message: 'You already have an account' }, 'already-has-account'],
-    [400, { code: 9, message: 'Please verify your email' }, 'email-not-verified'],
-    [400, { code: 9, message: 'Account flagged' }, 'under-review'],
-    [400, { message: 'displayName is too short' }, 'invalid'],
-    [401, { message: 'Unauthorized' }, 'unauthorized'],
-    [409, { message: 'Already exists' }, 'name-taken'],
-  ] as const)('maps HTTP %i %j to %s', async (status, body, reason) => {
-    server.use(captureAccountCreation({ status, body }).handler);
+    [
+      accountRefused('ACCOUNT_ALREADY_EXISTS', 'You already have an account'),
+      'already-has-account',
+    ],
+    [accountRefused('ACCOUNT_UNDER_REVIEW', 'Under review'), 'under-review'],
+    [{ status: 400, body: { message: 'Please use a work email' } }, 'work-email-required'],
+    [{ status: 400, body: { code: 9, message: 'Signup is not enabled' } }, 'invalid'],
+    [{ status: 401, body: { message: 'Unauthorized' } }, 'unauthorized'],
+    [{ status: 503, body: { message: 'Unavailable' } }, 'unavailable'],
+  ] as const)('maps %j to %s', async (response, reason) => {
+    server.use(captureAccountCreation(response).handler);
 
     const result = await createAccount('token', ACCOUNT);
 
-    expect(result).toEqual({ ok: false, reason, message: body.message });
+    expect(result).toEqual({
+      ok: false,
+      reason,
+      message: (response.body as { message: string }).message,
+    });
   });
 
-  it('retries when the service times out', async () => {
-    // Arrange
-    vi.useFakeTimers({ toFake: ['setTimeout'] });
-    const capture = captureAccountCreation(
-      { status: 504, body: { message: 'deadline exceeded' } },
-      accountCreated('acme'),
-    );
+  it('posts only once', async () => {
+    const capture = captureAccountCreation({ status: 504, body: { message: 'deadline exceeded' } });
     server.use(capture.handler);
 
-    // Act
-    const pending = createAccount('token', ACCOUNT);
-    await vi.waitFor(() => expect(capture.requests).toHaveLength(1));
-    await vi.advanceTimersByTimeAsync(3_000);
-    const result = await pending;
+    const result = await createAccount('token', ACCOUNT);
 
-    // Assert
-    expect(result.ok).toBe(true);
-    expect(capture.requests).toHaveLength(2);
-  });
-
-  it('treats a name conflict after a timed-out attempt as created', async () => {
-    // Arrange
-    vi.useFakeTimers({ toFake: ['setTimeout'] });
-    const capture = captureAccountCreation(
-      { status: 504, body: { message: 'deadline exceeded' } },
-      { status: 409, body: { message: 'Already exists' } },
-    );
-    server.use(capture.handler);
-
-    // Act
-    const pending = createAccount('token', ACCOUNT);
-    await vi.waitFor(() => expect(capture.requests).toHaveLength(1));
-    await vi.advanceTimersByTimeAsync(3_000);
-    const result = await pending;
-
-    // Assert
-    expect(result).toEqual({ ok: true, account: expect.objectContaining({ loginId: 'acme' }) });
+    expect(result).toEqual(expect.objectContaining({ ok: false, reason: 'unavailable' }));
+    expect(capture.requests).toHaveLength(1);
   });
 
   it('stops when the signal aborts', async () => {

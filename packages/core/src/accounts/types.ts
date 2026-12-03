@@ -1,15 +1,11 @@
 import type { Region } from '@spotify-confidence/shared-kernel';
 
-export type LoginMethod = 'google' | 'password' | 'both';
-
 export type NewAccount = {
-  /** Unique workspace name; used in URLs and to log in. */
-  loginId: string;
+  /** Shown as the workspace name; the backend derives the login ID from the admin email. */
   displayName: string;
   region: Region;
-  loginMethod: LoginMethod;
-  adminEmail: string;
-  allowedLoginEmailDomains?: string[];
+  /** Defaults to the signed-up user on the backend. */
+  adminEmail?: string;
 };
 
 export type CreatedAccount = {
@@ -21,10 +17,8 @@ export type CreatedAccount = {
 export type CreateAccountFailure =
   | 'work-email-required'
   | 'already-has-account'
-  | 'email-not-verified'
   | 'under-review'
   | 'invalid'
-  | 'name-taken'
   | 'unauthorized'
   | 'unavailable';
 
