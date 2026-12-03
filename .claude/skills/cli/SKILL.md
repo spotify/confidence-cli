@@ -31,7 +31,7 @@ For parent commands with subcommands, use `noop` from `@spotify-confidence/share
 
 - **Standalone** — `login`, `signup`, `logout`, `whoami`, `config`, `update` — directly perform their action
 - **API commands** — `flags`, `events`, `recordings`, `docs`, `warehouse` — CRUD operations against Confidence APIs via each feature's `features/<x>/api.ts` client (`@network/*` holds only the shared HTTP client and config)
-- **REST commands** — `data fact-tables|dimension-tables|entities|sql` and `warehouse list|get` (Metrics API), and `events` (Events API) — call the Confidence REST APIs directly (see below)
+- **REST commands** — `data fact-tables|dimension-tables|entities|sql` and `warehouse list|get` (Metrics API), `events` (Events API), and `flags create|toggle|target` (Flags and IAM APIs) — call the Confidence REST APIs directly (see below)
 - **Integration** — `mcp`, `plugin`, `sdk`, `migrate` — manage IDE tooling and SDK setup
 - **Setup** — `flags setup`, `events setup`, `recordings setup` — delegate to quickstart TUI with pre-selected features
 - **TUI launcher** — `quickstart` — launches the full interactive wizard
@@ -64,7 +64,7 @@ Commands never call `JSON.stringify` directly.
 - **`render.ts`** — `renderRecord` (the default) and `renderList(key, columns)`; an operation can pass its own `render`.
 - **`request.ts`** — `runRestOperation(argv, build)` validates input by building the operation, then either prints `{ request, local }` for `--dry-run` (no login, nothing sent) or runs it. Every failure prints through `printApiError`, which redacts tokens.
 
-`features/data/` holds the Metrics data commands on this client; `warehouse list|get` live in `features/warehouse/data-warehouses.ts` and `events` in `features/events/event-definitions.ts`. An operation can set `confirm` (asked after `--dry-run`, before login).
+`features/data/` holds the Metrics data commands on this client; `warehouse list|get` live in `features/warehouse/data-warehouses.ts` and `events` in `features/events/event-definitions.ts`. The flag writes live in `features/flags/` (`create.ts`, `toggle.ts`, `target.ts`) and resolve `--client` display names through `features/iam/clients.ts`. An operation can set `confirm` (asked after `--dry-run`, before login).
 
 Rules the data commands keep:
 

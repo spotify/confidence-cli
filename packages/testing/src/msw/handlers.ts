@@ -5,9 +5,10 @@ import { skillsHandlers } from './handlers/skills.js';
 import { eventsHandlers } from './handlers/events.js';
 import { flagsHandlers } from './handlers/flags.js';
 import { onboardingHandlers } from './handlers/onboarding.js';
-import { restHandlers } from './handlers/rest.js';
+import { restFallbacks, restRecorders } from './handlers/rest.js';
 
 export const handlers = [
+  ...restRecorders,
   ...authHandlers,
   ...mcpHandlers,
   ...telemetryHandlers,
@@ -15,5 +16,5 @@ export const handlers = [
   ...eventsHandlers,
   ...flagsHandlers,
   ...onboardingHandlers,
-  ...restHandlers,
+  ...restFallbacks,
 ];

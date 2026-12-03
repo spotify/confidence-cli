@@ -1,10 +1,11 @@
-import { getFlag, addTargetingRule } from './api.js';
-import { extractFlags, markFailed, printMcpResult } from '@output/index.js';
-import { withCrossCutting } from '@composition';
-import { unwrapApiResult } from '@network/index.js';
-import { dryRunGuard, validateAllocations } from '@utils/index.js';
+import { runRestOperation, type RestOperation } from '@network/rest/index.js';
+import { validateAllocations } from '@utils/index.js';
 import { resolveInput } from '@input/index.js';
+import { addRuleOperation, getFlagOperation, type FlagRule } from './api.js';
 import { printRules } from './format.js';
+import { flagName } from './input.js';
+
+const DEFAULT_TARGETING_KEY = 'user_id';
 
 function parseAllocations(spec: string): Record<string, number> {
   const allocations: Record<string, number> = {};
@@ -23,40 +24,40 @@ function parseAllocations(spec: string): Record<string, number> {
   return allocations;
 }
 
-export const targetFlagCmd = withCrossCutting(async function targetFlagCmd(argv, token) {
-  const flagKey = argv['flag-key'] as string;
-
-  let allocations: Record<string, number> | undefined;
-  let targetingKey = argv['targeting-key'] as string | undefined;
-
-  if (argv['from-file']) {
-    const opts = resolveInput(argv, ['targeting-key', 'variant-allocations']);
-    allocations = (opts['variant-allocations'] as Record<string, number>) ?? {};
-    targetingKey = opts['targeting-key'] as string | undefined;
-
-    if (Object.keys(allocations).length === 0) {
-      markFailed(
-        'File must contain "variantAllocations" (e.g. {"variantAllocations": {"on": 80}}).',
-      );
-      return;
-    }
-  } else if (argv.add) {
-    allocations = parseAllocations(argv.add as string);
+function ruleInput(argv: Record<string, unknown>) {
+  if (argv['from-file'] === undefined) {
+    return {
+      allocations: parseAllocations(argv.add as string),
+      targetingKey: argv['targeting-key'] as string | undefined,
+    };
   }
-
-  if (allocations) {
-    validateAllocations(allocations);
-
-    if (dryRunGuard(argv, { flagKey, variantAllocations: allocations, targetingKey })) return;
-
-    const result = await addTargetingRule(token, flagKey, {
-      variantAllocations: allocations,
-      targetingKey,
-    });
-    printMcpResult(result, argv);
-    return;
+  const opts = resolveInput(argv, ['targeting-key', 'variant-allocations']);
+  const allocations = (opts['variant-allocations'] as Record<string, number> | undefined) ?? {};
+  if (Object.keys(allocations).length === 0) {
+    throw new Error(
+      'File must contain "variantAllocations" (e.g. {"variantAllocations": {"on": 80}}).',
+    );
   }
+  return { allocations, targetingKey: opts['targeting-key'] as string | undefined };
+}
 
-  const rules = unwrapApiResult(await getFlag(token, flagKey)).rules ?? [];
-  printRules(rules, extractFlags(argv), { json: rules, empty: 'No targeting rules configured.' });
-});
+function addRule(argv: Record<string, unknown>): RestOperation {
+  const { allocations, targetingKey = DEFAULT_TARGETING_KEY } = ruleInput(argv);
+  validateAllocations(allocations);
+  return addRuleOperation({ name: flagName(argv), allocations, targetingKey });
+}
+
+function showRulesOperation(argv: Record<string, unknown>): RestOperation {
+  return {
+    ...getFlagOperation(flagName(argv)),
+    render: (flag, flags) => {
+      const rules = (flag as { rules?: FlagRule[] }).rules ?? [];
+      printRules(rules, flags, { json: rules, empty: 'No targeting rules configured.' });
+    },
+  };
+}
+
+export async function targetFlagCmd(argv: Record<string, unknown>): Promise<void> {
+  const showing = argv.add === undefined && argv['from-file'] === undefined;
+  await runRestOperation(argv, () => (showing ? showRulesOperation(argv) : addRule(argv)));
+}
