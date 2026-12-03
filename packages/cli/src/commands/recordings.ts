@@ -170,12 +170,14 @@ export const recordingsCommand = {
                 })
                 .option('entity-reference', {
                   type: 'string',
-                  describe: 'Entity reference (e.g. entities/visitor)',
+                  describe:
+                    'Entity the field refers to (default: entities/<field-name>, which must exist)',
                 })
                 .option('client', {
                   type: 'string',
                   array: true,
-                  describe: 'Client resource names (omit for all clients)',
+                  describe:
+                    'Client display name or clients/<id>; repeat for several (omit for all clients)',
                   default: [] as string[],
                 })
                 .option('from-file', {

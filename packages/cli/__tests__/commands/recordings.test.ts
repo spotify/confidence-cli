@@ -4,6 +4,8 @@ import {
   mcpToolCalls,
   mcpToolFails,
   mcpToolReturns,
+  restRequests,
+  restReturns,
 } from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { createProjectDir, writeJsonFile } from '@spotify-confidence/testing/scaffold';
@@ -334,33 +336,76 @@ describe('recordings rule disable', () => {
 });
 
 describe('recordings targeting-key show', () => {
-  it('formats context schema as table', async () => {
+  it('lists visible fields, entities first, for the named client', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mcpToolReturns(
-      mcpJson({
-        fields: [
-          { name: 'visitor_id', type: 'string', isEntity: true },
-          { name: 'page_url', type: 'string', isEntity: false },
-        ],
-      }),
-    );
+    restReturns('iam', 'GET /v1/clients', {
+      body: { clients: [{ name: 'clients/web', displayName: 'my-app' }] },
+    });
+    restReturns('flags', 'POST /v1/clientEvaluationContextSchema:derive', {
+      body: {
+        mergedSchema: {
+          schema: {
+            page_url: { types: ['STRING_KIND'] },
+            secret: { types: ['STRING_KIND'], hidden: true },
+            visitor_id: {
+              types: ['STRING_KIND'],
+              semanticType: { entityReference: { entity: 'entities/visitor' } },
+            },
+            app_version: { types: ['STRING_KIND'], semanticType: { version: {} } },
+          },
+        },
+      },
+    });
 
-    await run(['recordings', 'targeting-key', 'show', 'my-app', '--output', 'table']);
+    // Act
+    await run(['recordings', 'targeting-key', 'show', 'my-app', '--json']);
 
-    expect(output.stdout).toContain('visitor_id');
-    expect(output.stdout).toContain('yes');
-    expect(output.stdout).toContain('page_url');
-    expect(output.stdout).toContain('no');
+    // Assert
+    expect(restRequests('flags').at(-1)?.body).toEqual({ clients: ['clients/web'] });
+    expect(JSON.parse(output.stdout).data.fields).toEqual([
+      {
+        name: 'visitor_id',
+        displayName: '',
+        types: 'string',
+        entity: true,
+        semanticType: 'entityReference',
+      },
+      {
+        name: 'app_version',
+        displayName: '',
+        types: 'string',
+        entity: false,
+        semanticType: 'version',
+      },
+      { name: 'page_url', displayName: '', types: 'string', entity: false, semanticType: '' },
+    ]);
+  });
+
+  it('names the available clients when none matches', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    restReturns('iam', 'GET /v1/clients', {
+      body: { clients: [{ name: 'clients/a', displayName: 'web' }] },
+    });
+
+    await run(['recordings', 'targeting-key', 'show', 'my-app']);
+
+    expect(output.stderr).toContain('Available clients are: web');
   });
 });
 
 describe('recordings targeting-key add', () => {
-  it('adds a context field', async () => {
+  it('creates an entity field for all clients by default', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mcpToolReturns(mcpText('Added field: visitor_id'));
+    restReturns('flags', 'POST /v1/evaluationContextFieldOverrides', {
+      body: { name: 'evaluationContextFieldOverrides/f1', field: 'visitor_id' },
+    });
 
+    // Act
     await run([
       'recordings',
       'targeting-key',
@@ -369,34 +414,83 @@ describe('recordings targeting-key add', () => {
       'visitor_id',
       '--field-type',
       'string',
+      '--json',
     ]);
 
-    expect(output.stdout).toContain('visitor_id');
+    // Assert
+    expect(restRequests('flags').at(-1)?.body).toEqual({
+      field: 'visitor_id',
+      kind: 'STRING_KIND',
+      semanticType: { entityReference: { entity: 'entities/visitor_id' } },
+    });
+    expect(JSON.parse(output.stdout).data.name).toBe('evaluationContextFieldOverrides/f1');
   });
 
-  it('passes isEntity as string "true" by default', async () => {
+  it('restricts the field to the named clients', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
-    mcpToolReturns(mcpText('Added'));
+    restReturns('iam', 'GET /v1/clients', {
+      body: { clients: [{ name: 'clients/w1', displayName: 'web' }] },
+    });
+    restReturns('flags', 'POST /v1/evaluationContextFieldOverrides', {
+      body: { name: 'evaluationContextFieldOverrides/f1' },
+    });
+
+    // Act
+    await run([
+      'recordings',
+      'targeting-key',
+      'add',
+      '--field-name',
+      'plan',
+      '--field-type',
+      'string',
+      '--no-is-entity',
+      '--client',
+      'web',
+      '--client',
+      'clients/other',
+    ]);
+
+    // Assert
+    expect(restRequests('flags').at(-1)?.body).toEqual({
+      field: 'plan',
+      kind: 'STRING_KIND',
+      clients: ['clients/w1', 'clients/other'],
+    });
+  });
+
+  it('rejects an unknown field type before sending', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+
+    await run(['recordings', 'targeting-key', 'add', '--field-name', 'x', '--field-type', 'date']);
+
+    expect(output.stderr).toContain('Unsupported field type "date"');
+    expect(restRequests('flags')).toHaveLength(0);
+  });
+
+  it('prints the request in dry-run mode without sending', async () => {
+    using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
 
     await run([
       'recordings',
       'targeting-key',
       'add',
       '--field-name',
-      'visitor_id',
+      'x',
       '--field-type',
-      'string',
+      'number',
+      '--dry-run',
     ]);
 
-    expectToolCall(
-      'addContextField',
-      expect.objectContaining({
-        fieldName: 'visitor_id',
-        fieldType: 'string',
-        isEntity: true,
-      }),
-    );
+    expect(JSON.parse(output.stdout).request.body).toMatchObject({
+      field: 'x',
+      kind: 'NUMBER_KIND',
+    });
+    expect(restRequests('flags')).toHaveLength(0);
   });
 });
 
@@ -452,27 +546,6 @@ describe('dry-run', () => {
     const parsed = JSON.parse(output.stdout);
     expect(parsed.rule).toBe('rules/123');
     expect(parsed.enabled).toBe(true);
-    expect(mcpToolCalls()).toHaveLength(0);
-  });
-
-  it('prints payload for targeting-key add', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
-
-    await run([
-      'recordings',
-      'targeting-key',
-      'add',
-      '--field-name',
-      'user_id',
-      '--field-type',
-      'string',
-      '--dry-run',
-    ]);
-
-    const parsed = JSON.parse(output.stdout);
-    expect(parsed.fieldName).toBe('user_id');
-    expect(parsed.fieldType).toBe('string');
     expect(mcpToolCalls()).toHaveLength(0);
   });
 });

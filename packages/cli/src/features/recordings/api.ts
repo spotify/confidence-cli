@@ -56,35 +56,3 @@ export async function setRecordingRuleEnabled(
     enabled,
   });
 }
-
-export async function getContextSchema(
-  token: string,
-  clientDisplayName: string,
-): Promise<CallToolResult> {
-  return mcpCallTool(serverOpts(token), 'getContextSchema', {
-    clientName: clientDisplayName,
-  });
-}
-
-type AddContextFieldParams = {
-  fieldName: string;
-  fieldType: string;
-  displayName?: string;
-  isEntity: boolean;
-  entityReference?: string;
-  clients: string[];
-};
-
-export async function addContextField(
-  token: string,
-  params: AddContextFieldParams,
-): Promise<CallToolResult> {
-  return mcpCallTool(serverOpts(token), 'addContextField', {
-    fieldName: params.fieldName,
-    fieldType: params.fieldType,
-    ...(params.displayName ? { displayName: params.displayName } : {}),
-    isEntity: params.isEntity,
-    ...(params.entityReference ? { entityReference: params.entityReference } : {}),
-    ...(params.clients.length > 0 ? { clients: params.clients } : {}),
-  });
-}
