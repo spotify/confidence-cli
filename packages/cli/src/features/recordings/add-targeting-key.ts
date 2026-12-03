@@ -1,29 +1,9 @@
 import { requireString } from '@spotify-confidence/core';
-import {
-  executeDataRequest,
-  readResource,
-  sendOnce,
-  type DataRequest,
-  type ResourceType,
-} from '@features/data/index.js';
-import { resolveClient } from '@features/flags/index.js';
+import { createOperation, runRestOperation } from '@network/rest/index.js';
+import { resolveClients } from '@features/iam/index.js';
 import { resolveInput } from '@input/index.js';
 import { requireKeys } from '@utils/index.js';
-
-const FIELD_OVERRIDES: ResourceType = {
-  service: 'flags',
-  collection: 'evaluationContextFieldOverrides',
-};
-
-const KINDS: Record<string, string> = {
-  string: 'STRING_KIND',
-  number: 'NUMBER_KIND',
-  double: 'NUMBER_KIND',
-  integer: 'NUMBER_KIND',
-  int: 'NUMBER_KIND',
-  boolean: 'BOOL_KIND',
-  bool: 'BOOL_KIND',
-};
+import { FIELD_OVERRIDES, kindOf } from './context-fields.js';
 
 type FieldParams = {
   'field-name': string;
@@ -34,16 +14,8 @@ type FieldParams = {
   client: string[] | undefined;
 };
 
-function fieldKind(type: string): string {
-  const kind = KINDS[type.toLowerCase()];
-  if (kind === undefined) {
-    throw new Error(`Unsupported field type "${type}". Use string, number or boolean.`);
-  }
-  return kind;
-}
-
 export async function addTargetingKey(argv: Record<string, unknown>): Promise<void> {
-  await executeDataRequest(argv, () => {
+  await runRestOperation(argv, () => {
     const params = resolveInput<FieldParams>(argv, [
       'field-name',
       'field-type',
@@ -55,9 +27,9 @@ export async function addTargetingKey(argv: Record<string, unknown>): Promise<vo
     requireKeys(params, ['field-name', 'field-type']);
     const field = requireString(params['field-name'], '--field-name');
     const clients = params.client ?? [];
-    const body: Record<string, unknown> = {
+    const body = (clientNames: string[]): Record<string, unknown> => ({
       field,
-      kind: fieldKind(params['field-type']),
+      kind: kindOf(params['field-type']),
       ...(params['display-name'] ? { displayName: params['display-name'] } : {}),
       ...(params['is-entity'] !== false
         ? {
@@ -66,31 +38,14 @@ export async function addTargetingKey(argv: Record<string, unknown>): Promise<vo
             },
           }
         : {}),
-      ...(clients.length > 0 ? { clients } : {}),
-    };
-    const request: DataRequest = {
-      method: 'POST',
-      path: `/v1/${FIELD_OVERRIDES.collection}`,
-      body,
-    };
-    const check = `Check "confidence recordings targeting-key show <client>"`;
+      ...(clientNames.length > 0 ? { clients: clientNames } : {}),
+    });
     return {
-      request,
+      ...createOperation(FIELD_OVERRIDES, body(clients)),
       run: async (token) => {
-        const resolved: string[] = [];
-        for (const client of clients) {
-          const result = await resolveClient(token, client);
-          if (!result.ok) return result;
-          resolved.push(result.data);
-        }
-        const send = {
-          ...request,
-          body: { ...body, ...(resolved.length ? { clients: resolved } : {}) },
-        };
-        return sendOnce(token, 'flags', send, {
-          read: (data) => readResource(FIELD_OVERRIDES, data),
-          check,
-        });
+        const resolved = await resolveClients(token, clients);
+        if (!resolved.ok) return resolved;
+        return createOperation(FIELD_OVERRIDES, body(resolved.data)).run(token);
       },
     };
   });

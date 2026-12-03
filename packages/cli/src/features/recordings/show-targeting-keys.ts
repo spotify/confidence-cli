@@ -1,14 +1,9 @@
 import { isRecord, requireString } from '@spotify-confidence/core';
-import { executeDataRequest, send, type DataRequest } from '@features/data/index.js';
-import { resolveClient } from '@features/flags/index.js';
+import { renderList, runRestOperation, send, type RestCall } from '@network/rest/index.js';
+import { resolveClient } from '@features/iam/index.js';
+import { typeOf } from './context-fields.js';
 
 const DERIVE_PATH = '/v1/clientEvaluationContextSchema:derive';
-const KINDS: Record<string, string> = {
-  STRING_KIND: 'string',
-  NUMBER_KIND: 'number',
-  BOOL_KIND: 'boolean',
-  NULL_KIND: 'null',
-};
 const SEMANTIC_TYPES = ['version', 'date', 'timestamp', 'country', 'enumType', 'entityReference'];
 
 type ContextField = {
@@ -31,7 +26,7 @@ function readFields(data: unknown): ContextField[] {
       return {
         name,
         displayName: typeof field.displayName === 'string' ? field.displayName : '',
-        types: [...new Set(types.map((kind) => KINDS[String(kind)] ?? 'unknown'))].join(' | '),
+        types: [...new Set(types.map((kind) => typeOf(kind)))].join(' | '),
         entity: semantic.entityReference !== undefined,
         semanticType: SEMANTIC_TYPES.find((type) => semantic[type] !== undefined) ?? '',
       };
@@ -40,13 +35,13 @@ function readFields(data: unknown): ContextField[] {
 }
 
 export async function showTargetingKeys(argv: Record<string, unknown>): Promise<void> {
-  await executeDataRequest(argv, () => {
+  await runRestOperation(argv, () => {
     const client = requireString(argv.client, 'Client');
-    const request: DataRequest = { method: 'POST', path: DERIVE_PATH, body: { clients: [client] } };
+    const request: RestCall = { method: 'POST', path: DERIVE_PATH, body: { clients: [client] } };
     return {
       request,
       local: { client },
-      list: { key: 'fields', columns: ['name', 'displayName', 'types', 'entity', 'semanticType'] },
+      render: renderList('fields', ['name', 'displayName', 'types', 'entity', 'semanticType']),
       run: async (token) => {
         const resolved = await resolveClient(token, client);
         if (!resolved.ok) return resolved;
