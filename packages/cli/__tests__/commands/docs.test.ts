@@ -1,4 +1,10 @@
-import { http, HttpResponse, server } from '@spotify-confidence/testing';
+import {
+  http,
+  HttpResponse,
+  mcpToolCalls,
+  mcpToolReturns,
+  server,
+} from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { captureOutput } from '../helpers/capture.js';
 import { runCli as sut } from '../helpers/run-command.js';
@@ -39,26 +45,72 @@ function serveDocs(pages: Record<string, string> = {}): string[] {
   return requested;
 }
 
+function searchResult(title: string, path: string, content: string) {
+  return {
+    type: 'text' as const,
+    text: `Title: ${title}\nLink: ${DOCS}/${path}\nPage: docs/${path}\nContent: ## ${title}\n\n${content}`,
+  };
+}
+
 describe('docs search', () => {
-  it('ranks pages containing every word, title matches first', async () => {
+  it('lists the docs site search results with a snippet', async () => {
+    // Arrange
     using output = captureOutput();
-    serveDocs();
+    mcpToolReturns({
+      content: [
+        searchResult(
+          'Audience Targeting',
+          'segments/audience',
+          'The audience is the set of users.',
+        ),
+        searchResult('Targeting Rules', 'flags/targeting', 'A targeting rule matches users.'),
+      ],
+    });
 
-    await sut(['docs', 'search', 'targeting rule', '--json']);
+    // Act
+    await sut(['docs', 'search', 'segmnt targetng', '--json']);
 
-    expect(JSON.parse(output.stdout).data.map((r: { url: string }) => r.url)).toEqual([
-      `${DOCS}/flags/targeting`,
-      `${DOCS}/flags`,
+    // Assert
+    expect(mcpToolCalls()).toEqual([
+      {
+        server: 'docs-site',
+        name: 'search_confidence_documentation',
+        arguments: { query: 'segmnt targetng' },
+      },
     ]);
+    expect(JSON.parse(output.stdout).data[0]).toEqual({
+      title: 'Audience Targeting',
+      url: `${DOCS}/segments/audience`,
+      snippet: 'The audience is the set of users.',
+    });
   });
 
   it('caps the results at --limit', async () => {
     using output = captureOutput();
-    serveDocs();
+    mcpToolReturns({ content: [searchResult('A', 'a', 'x'), searchResult('B', 'b', 'y')] });
 
-    await sut(['docs', 'search', 'targeting', '--limit', '1', '--json']);
+    await sut(['docs', 'search', 'flags', '--limit', '1', '--json']);
 
     expect(JSON.parse(output.stdout).data).toHaveLength(1);
+  });
+
+  it('rejects a --limit above what the docs search returns', async () => {
+    using output = captureOutput();
+
+    await sut(['docs', 'search', 'flags', '--limit', '11']);
+
+    expect(output.stderr).toContain('--limit must be between 1 and 10');
+    expect(mcpToolCalls()).toHaveLength(0);
+  });
+
+  it('reports a failed search', async () => {
+    using output = captureOutput();
+    mcpToolReturns({ content: [{ type: 'text', text: 'Search is down' }], isError: true });
+
+    await sut(['docs', 'search', 'flags']);
+
+    expect(output.stderr).toContain('Docs search failed: Search is down');
+    expect(process.exitCode).toBe(1);
   });
 });
 
@@ -150,6 +202,16 @@ describe('without login', () => {
     serveDocs();
 
     await sut(['docs', 'grep', 'events', '--json']);
+
+    expect(JSON.parse(output.stdout).data).toHaveLength(1);
+  });
+
+  it('searches docs when not logged in', async () => {
+    using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
+    mcpToolReturns({ content: [searchResult('Events', 'events', 'Send events.')] });
+
+    await sut(['docs', 'search', 'events', '--json']);
 
     expect(JSON.parse(output.stdout).data).toHaveLength(1);
   });

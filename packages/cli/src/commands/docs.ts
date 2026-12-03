@@ -10,11 +10,13 @@ export const docsCommand = {
     return yargs
       .command(
         'search <query>',
-        'Find docs pages containing all the words in a query',
+        'Search the docs, tolerating typos and related wording',
         (y: Argv) =>
-          y
-            .positional('query', { type: 'string', demandOption: true })
-            .option('limit', { type: 'number', default: 10, describe: 'Maximum results' }),
+          y.positional('query', { type: 'string', demandOption: true }).option('limit', {
+            type: 'number',
+            default: 10,
+            describe: 'Maximum results (at most 10)',
+          }),
         safely(searchDocs),
       )
       .command(

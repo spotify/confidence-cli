@@ -26,7 +26,7 @@ export async function fetchAllPages(): Promise<DocsPage[]> {
   }));
 }
 
-/** The Markdown URL of a docs page given as a path ("sdk/react", "/docs/sdk/react") or a docs URL. */
+/** The Markdown URL of a docs page given as a path ("capabilities/flags/define-rules", "/docs/capabilities/flags/define-rules") or a docs URL. */
 export function markdownUrl(page: string): string {
   const url = page.includes('://')
     ? new URL(page)
