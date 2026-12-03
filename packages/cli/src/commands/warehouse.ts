@@ -13,9 +13,9 @@ import {
   listWarehousesCmd,
   WAREHOUSES,
 } from '@features/warehouse/index.js';
-import { listFlags, nameFlag } from '@features/data/index.js';
 import { safely } from '@utils/index.js';
 import { ideOption } from './options.js';
+import { listFlags, nameFlag } from '@network/rest/index.js';
 
 function warehouseTypeBuilder(yy: Argv): Argv {
   return yy

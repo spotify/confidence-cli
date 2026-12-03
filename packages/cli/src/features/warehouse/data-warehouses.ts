@@ -1,6 +1,6 @@
 import { isRecord } from '@spotify-confidence/core';
 import {
-  executeDataRequest,
+  runRestOperation,
   getOperation,
   listOperation,
   listOptions,
@@ -8,7 +8,7 @@ import {
   resourceName,
   type Projection,
   type ResourceType,
-} from '@features/data/index.js';
+} from '@network/rest/index.js';
 
 // Public DataWarehouseConfig fields from confidence/metrics/v1; INPUT_ONLY secrets are left out.
 const PUBLIC_CONFIG_FIELDS: Record<string, readonly string[]> = {
@@ -66,13 +66,11 @@ const withoutSecrets: Projection = (warehouse) =>
     : { ...warehouse, config: publicConfig(warehouse.config) };
 
 export async function listWarehousesCmd(argv: Record<string, unknown>): Promise<void> {
-  await executeDataRequest(argv, () =>
-    listOperation(WAREHOUSES, listOptions(argv), withoutSecrets),
-  );
+  await runRestOperation(argv, () => listOperation(WAREHOUSES, listOptions(argv), withoutSecrets));
 }
 
 export async function getWarehouseCmd(argv: Record<string, unknown>): Promise<void> {
-  await executeDataRequest(argv, () =>
+  await runRestOperation(argv, () =>
     getOperation(WAREHOUSES, resourceName(argv, WAREHOUSES), withoutSecrets),
   );
 }

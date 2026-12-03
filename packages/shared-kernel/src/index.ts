@@ -46,4 +46,6 @@ export {
   CONFIG_DIR_ENV,
   CONFIG_FILE,
   CREDENTIALS_FILE,
+  REST_SERVICES,
+  type RestService,
 } from './endpoints.js';

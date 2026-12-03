@@ -2,15 +2,14 @@ import type { Argv } from 'yargs';
 import { noop } from '@spotify-confidence/shared-kernel';
 import {
   DEFAULT_WAIT_SECONDS,
-  fromFileFlag,
   MAX_WAIT_SECONDS,
-  nameFlag,
   previewSqlCmd,
   SQL_JOBS,
   sqlSchemaCmd,
   sqlStatusCmd,
 } from '@features/data/index.js';
 import { safely } from '@utils/index.js';
+import { fromFileFlag, nameFlag } from '@network/rest/index.js';
 
 export const sqlCommand = {
   command: 'sql',

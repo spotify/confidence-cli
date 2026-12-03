@@ -1,20 +1,22 @@
 import type { JsonObject } from '@spotify-confidence/shared-kernel';
 import { isRecord, requireRecord, requireString } from '@spotify-confidence/core';
 import {
+  checkHint,
   checkResourceName,
   createOperation,
-  executeDataRequest,
+  runRestOperation,
   getOperation,
   getResource,
   listOperation,
   listOptions,
   qualify,
   readResource,
+  renderList,
   send,
   sendOnce,
-  type CreatableType,
-  type DataRequest,
-} from '@features/data/index.js';
+  type ResourceType,
+  type RestCall,
+} from '@network/rest/index.js';
 import { resolveInput } from '@input/index.js';
 import { validateRange } from '@utils/index.js';
 import { parseFieldArg } from './field-spec.js';
@@ -24,7 +26,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // by the time the request arrives.
 const CLOCK_MARGIN_MS = 60 * 1000;
 
-export const EVENT_DEFINITIONS: CreatableType = {
+export const EVENT_DEFINITIONS: ResourceType = {
   service: 'events',
   collection: 'eventDefinitions',
   idParam: 'eventDefinitionId',
@@ -46,31 +48,31 @@ function fieldSchema(argv: Record<string, unknown>): JsonObject {
 }
 
 export async function listEvents(argv: Record<string, unknown>): Promise<void> {
-  await executeDataRequest(argv, () => listOperation(EVENT_DEFINITIONS, listOptions(argv)));
+  await runRestOperation(argv, () => listOperation(EVENT_DEFINITIONS, listOptions(argv)));
 }
 
 export async function getEvent(argv: Record<string, unknown>): Promise<void> {
-  await executeDataRequest(argv, () => getOperation(EVENT_DEFINITIONS, eventName(argv)));
+  await runRestOperation(argv, () => getOperation(EVENT_DEFINITIONS, eventName(argv)));
 }
 
 export async function createEvent(argv: Record<string, unknown>): Promise<void> {
-  await executeDataRequest(argv, () => {
+  await runRestOperation(argv, () => {
     const id = requireString(argv.name, '--name');
     checkResourceName(qualify(EVENT_DEFINITIONS, id), EVENT_DEFINITIONS);
     const schema = resolveInput<JsonObject>(argv, () => fieldSchema(argv));
     if (Object.keys(schema).length === 0) {
       throw new Error('Provide at least one --field or --from-file.');
     }
-    return createOperation(EVENT_DEFINITIONS, { schema }, id);
+    return createOperation(EVENT_DEFINITIONS, { schema }, { id });
   });
 }
 
 export async function updateEvent(argv: Record<string, unknown>): Promise<void> {
-  await executeDataRequest(argv, () => {
+  await runRestOperation(argv, () => {
     const name = eventName(argv);
     const added = fieldSchema(argv);
     if (Object.keys(added).length === 0) throw new Error('Provide at least one --field to add.');
-    const request: DataRequest = {
+    const request: RestCall = {
       method: 'PATCH',
       path: `/v1/${name}`,
       params: { updateMask: 'schema' },
@@ -89,7 +91,7 @@ export async function updateEvent(argv: Record<string, unknown>): Promise<void> 
           { ...request, body: { schema: { ...existing, ...added } } },
           {
             read: (data) => readResource(EVENT_DEFINITIONS, data, name),
-            check: `Check "confidence ${EVENT_DEFINITIONS.getCommand(name)}"`,
+            check: checkHint(EVENT_DEFINITIONS, name),
           },
         );
       },
@@ -98,28 +100,28 @@ export async function updateEvent(argv: Record<string, unknown>): Promise<void> 
 }
 
 export async function deleteEvent(argv: Record<string, unknown>): Promise<void> {
-  await executeDataRequest(argv, () => {
+  await runRestOperation(argv, () => {
     const name = eventName(argv);
-    const request: DataRequest = { method: 'DELETE', path: `/v1/${name}` };
+    const request: RestCall = { method: 'DELETE', path: `/v1/${name}` };
     return {
       request,
       confirm: `Delete event definition "${name}"? This cannot be undone.`,
       run: (token) =>
         sendOnce(token, EVENT_DEFINITIONS.service, request, {
           read: () => ({ name, deleted: true }),
-          check: `Check "confidence ${EVENT_DEFINITIONS.getCommand(name)}"`,
+          check: checkHint(EVENT_DEFINITIONS, name),
         }),
     };
   });
 }
 
 export async function eventUsage(argv: Record<string, unknown>): Promise<void> {
-  await executeDataRequest(argv, () => {
+  await runRestOperation(argv, () => {
     const name = eventName(argv);
     const days = argv.days;
     validateRange(days, '--days', 1, 7);
     const end = Date.now();
-    const request: DataRequest = {
+    const request: RestCall = {
       method: 'POST',
       path: `/v1/${name}/usage:query`,
       body: {
@@ -129,7 +131,7 @@ export async function eventUsage(argv: Record<string, unknown>): Promise<void> {
     };
     return {
       request,
-      list: { key: 'usage', columns: ['hourTime', 'publishCount', 'validationFailedCount'] },
+      render: renderList('usage', ['hourTime', 'publishCount', 'validationFailedCount']),
       run: async (token) => {
         const result = await send(token, EVENT_DEFINITIONS.service, request);
         if (!result.ok) return result;

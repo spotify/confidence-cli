@@ -1,13 +1,15 @@
 import { apiFailure, type ApiResponse } from '@spotify-confidence/core';
-import { send, type DataRequest, type Service } from './api.js';
+import type { RestService } from '@spotify-confidence/shared-kernel';
+import { send, type RestCall } from './api.js';
+import { renderList, type Render } from './render.js';
 import {
+  checkHint,
   getRequest,
   getResource,
   listRequest,
   listResources,
   qualify,
   readResource,
-  type CreatableType,
   type ListOptions,
   type Projection,
   type ResourceType,
@@ -15,18 +17,18 @@ import {
 
 const LIST_COLUMNS = ['name', 'displayName', 'state'];
 
-export type DataOperation = {
-  request: DataRequest;
+export type RestOperation = {
+  request: RestCall;
   local?: Record<string, unknown>;
-  list?: { key: string; columns: readonly string[] };
+  render?: Render;
   confirm?: string;
   run: (token: string) => Promise<ApiResponse<unknown>>;
 };
 
 export async function sendOnce<T>(
   token: string,
-  service: Service,
-  request: DataRequest,
+  service: RestService,
+  request: RestCall,
   options: { read: (data: unknown) => T; check: string },
 ): Promise<ApiResponse<T>> {
   try {
@@ -52,10 +54,10 @@ export function listOperation(
   type: ResourceType,
   options: ListOptions,
   project?: Projection,
-): DataOperation {
+): RestOperation {
   return {
     request: listRequest(type, options),
-    list: { key: type.collection, columns: LIST_COLUMNS },
+    render: renderList(type.collection, LIST_COLUMNS),
     ...(options.all ? { local: { all: true } } : {}),
     run: (token) => listResources(token, type, options, project),
   };
@@ -65,7 +67,7 @@ export function getOperation(
   type: ResourceType,
   name: string,
   project?: Projection,
-): DataOperation {
+): RestOperation {
   return {
     request: getRequest(name),
     run: (token) => getResource(token, type, name, { project }),
@@ -73,28 +75,27 @@ export function getOperation(
 }
 
 export function createOperation(
-  type: CreatableType,
+  type: ResourceType,
   body: Record<string, unknown>,
-  id?: string,
-): DataOperation {
-  const params = id === undefined ? undefined : { [type.idParam]: id };
-  const request: DataRequest = {
+  options: { id?: string; project?: Projection } = {},
+): RestOperation {
+  const { id, project = (resource) => resource } = options;
+  if (id !== undefined && type.idParam === undefined) {
+    throw new Error(`${type.collection} cannot be created with a chosen ID.`);
+  }
+  const request: RestCall = {
     method: 'POST',
     path: `/v1/${type.collection}`,
     body,
-    ...(params ? { params } : {}),
+    ...(id !== undefined && type.idParam ? { params: { [type.idParam]: id } } : {}),
   };
   const expectedName = id === undefined ? undefined : qualify(type, id);
-  const check =
-    expectedName === undefined
-      ? `Check "confidence ${type.listCommand}"`
-      : `Check "confidence ${type.getCommand(expectedName)}"`;
   return {
     request,
     run: (token) =>
       sendOnce(token, type.service, request, {
-        read: (data) => readResource(type, data, expectedName),
-        check,
+        read: (data) => project(readResource(type, data, expectedName)),
+        check: checkHint(type, expectedName),
       }),
   };
 }

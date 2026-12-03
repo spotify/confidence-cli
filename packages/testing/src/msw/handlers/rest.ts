@@ -1,8 +1,13 @@
 import { http, HttpResponse } from 'msw';
-import { REGIONS, regionalUrl, type Region } from '@spotify-confidence/shared-kernel';
+import {
+  REGIONS,
+  REST_SERVICES,
+  regionalUrl,
+  type Region,
+  type RestService,
+} from '@spotify-confidence/shared-kernel';
 
-const SERVICES = ['metrics', 'events'] as const;
-export type RestService = (typeof SERVICES)[number];
+export type { RestService };
 
 export type RestRequest = {
   service: RestService;
@@ -25,7 +30,7 @@ export function restUrl(service: RestService, path: string, region: Region = 'EU
   return `${regionalUrl(service, region)}${path}`;
 }
 
-export const restHandlers = SERVICES.flatMap((service) =>
+export const restHandlers = REST_SERVICES.flatMap((service) =>
   REGIONS.map((region) =>
     http.all(restUrl(service, '/v1/*', region), async ({ request }) => {
       const url = new URL(request.url);

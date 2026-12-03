@@ -9,8 +9,8 @@ import {
   deleteEvent,
   eventUsage,
 } from '@features/events/index.js';
-import { listFlags } from '@features/data/index.js';
 import { safely } from '@utils/index.js';
+import { listFlags } from '@network/rest/index.js';
 
 export const eventsCommand = {
   command: 'events <action>',

@@ -54,16 +54,17 @@ All structured output goes through `src/output/`:
 
 Commands never call `JSON.stringify` directly.
 
-## Data Commands
+## REST Commands
 
-`features/data/` holds the REST resource client these commands share. Each resource type names its service (`metrics` or `events`), which picks the regional host:
+`network/rest/` (`@network/rest/index.js`) holds the REST resource client every API command shares. Each resource type names its service from `REST_SERVICES` in shared-kernel, which picks the regional host:
 
-- **`api.ts`** — `send()`, one authenticated request to the token's regional Metrics API. Redirects are refused, so a write is never replayed or sent elsewhere.
-- **`resources.ts`** — resource types, name validation, list paging (`--all` follows page tokens up to 1000 pages and fails on a repeated token), and gets that check the response names the requested resource.
-- **`operations.ts`** — each command builds one `DataOperation`: the request it sends first, `local` options that change how the CLI runs it (such as `--all`), whether the result is a list, and `run`. Creates go through `sendOnce`: only a 4xx counts as rejected; after a 5xx, dropped connection or unreadable response the outcome is unknown, so the CLI says so and names the command to check instead of retrying.
-- **`request.ts`** — `executeDataRequest(argv, build)` validates input by building the operation, then either prints `{ request, local }` for `--dry-run` (no login, nothing sent) or runs it. Every failure prints through `printApiError`, which redacts tokens.
+- **`api.ts`** — `send()`, one authenticated request to the token's regional API. Redirects are refused, so a write is never replayed or sent elsewhere.
+- **`resources.ts`** — `ResourceType` (service, collection, and optionally the create ID parameter and the CLI commands that list and show it), name validation, list paging (`--all` follows page tokens up to 1000 pages and fails on a repeated token), gets that check the response names the requested resource, and `checkHint` for unknown outcomes.
+- **`operations.ts`** — each command builds one `RestOperation`: the request it sends first, `local` options that change how the CLI runs it (such as `--all`), an optional `render`, and `run`. Creates go through `sendOnce`: only a 4xx counts as rejected; after a 5xx, dropped connection or unreadable response the outcome is unknown, so the CLI says so and points at the command to check (`checkHint`) instead of retrying.
+- **`render.ts`** — `renderRecord` (the default) and `renderList(key, columns)`; an operation can pass its own `render`.
+- **`request.ts`** — `runRestOperation(argv, build)` validates input by building the operation, then either prints `{ request, local }` for `--dry-run` (no login, nothing sent) or runs it. Every failure prints through `printApiError`, which redacts tokens.
 
-`warehouse list|get` live in `features/warehouse/data-warehouses.ts` and `events` in `features/events/event-definitions.ts`, on the same client. An operation can set `confirm` (asked after `--dry-run`, before login) and its own list columns.
+`features/data/` holds the Metrics data commands on this client; `warehouse list|get` live in `features/warehouse/data-warehouses.ts` and `events` in `features/events/event-definitions.ts`. An operation can set `confirm` (asked after `--dry-run`, before login).
 
 Rules the data commands keep:
 

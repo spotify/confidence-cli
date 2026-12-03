@@ -13,7 +13,6 @@ export {
   restFails,
   restRequests,
   restReturns,
-  restUrl,
   type RestReply,
   type RestRequest,
   type RestService,

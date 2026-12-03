@@ -1,10 +1,17 @@
-import { createOperation, getOperation, listOperation } from './operations.js';
-import { readJsonObject, rejectSkipSqlPreview } from './input.js';
-import type { CreatableType } from './resources.js';
-import { listOptions, resourceId, resourceName } from './options.js';
-import { executeDataRequest } from './request.js';
+import {
+  createOperation,
+  getOperation,
+  listOperation,
+  listOptions,
+  readJsonObject,
+  resourceId,
+  resourceName,
+  runRestOperation,
+  type ResourceType,
+} from '@network/rest/index.js';
+import { rejectSkipSqlPreview } from './input.js';
 
-export const FACT_TABLES: CreatableType = {
+export const FACT_TABLES: ResourceType = {
   collection: 'factTables',
   service: 'metrics',
   listCommand: 'data fact-tables list',
@@ -13,17 +20,17 @@ export const FACT_TABLES: CreatableType = {
 };
 
 export async function listFactTablesCmd(argv: Record<string, unknown>): Promise<void> {
-  await executeDataRequest(argv, () => listOperation(FACT_TABLES, listOptions(argv)));
+  await runRestOperation(argv, () => listOperation(FACT_TABLES, listOptions(argv)));
 }
 
 export async function getFactTableCmd(argv: Record<string, unknown>): Promise<void> {
-  await executeDataRequest(argv, () => getOperation(FACT_TABLES, resourceName(argv, FACT_TABLES)));
+  await runRestOperation(argv, () => getOperation(FACT_TABLES, resourceName(argv, FACT_TABLES)));
 }
 
 export async function createFactTableCmd(argv: Record<string, unknown>): Promise<void> {
-  await executeDataRequest(argv, () => {
+  await runRestOperation(argv, () => {
     const body = readJsonObject(argv['from-file'], 'Fact table');
     rejectSkipSqlPreview(body);
-    return createOperation(FACT_TABLES, body, resourceId(argv, FACT_TABLES));
+    return createOperation(FACT_TABLES, body, { id: resourceId(argv, FACT_TABLES) });
   });
 }

@@ -1,14 +1,17 @@
 import { requireRecord, requireString, type ApiResponse } from '@spotify-confidence/core';
-import { send, type DataRequest, type Service } from './api.js';
+import type { RestService } from '@spotify-confidence/shared-kernel';
+import { send, type RestCall } from './api.js';
 
 export type Resource = Record<string, unknown> & { name: string };
 
-export type ResourceType = { service: Service; collection: string };
-
-export type CreatableType = ResourceType & {
-  idParam: string;
-  listCommand: string;
-  getCommand: (name: string) => string;
+export type ResourceType = {
+  service: RestService;
+  collection: string;
+  /** Query parameter that sets the ID on create. */
+  idParam?: string;
+  /** CLI commands, without "confidence", that list the collection and show one resource. */
+  listCommand?: string;
+  getCommand?: (name: string) => string;
 };
 
 export type Projection = (resource: Resource) => Resource;
@@ -21,6 +24,13 @@ export type ListOptions = {
 };
 
 const MAX_PAGES = 1000;
+
+/** How to find out whether a request went through, pointing at the CLI command when there is one. */
+export function checkHint(type: ResourceType, name?: string): string {
+  if (name !== undefined && type.getCommand) return `Check "confidence ${type.getCommand(name)}"`;
+  if (type.listCommand) return `Check "confidence ${type.listCommand}"`;
+  return 'Check the Confidence app';
+}
 const identity: Projection = (resource) => resource;
 
 export function pickKeys(
@@ -53,14 +63,14 @@ export function readResource(type: ResourceType, value: unknown, expectedName?: 
   return { ...record, name };
 }
 
-export function listRequest(type: ResourceType, options: Omit<ListOptions, 'all'>): DataRequest {
+export function listRequest(type: ResourceType, options: Omit<ListOptions, 'all'>): RestCall {
   const params: Record<string, string> = { ...options.params };
   if (options.pageSize !== undefined) params.pageSize = String(options.pageSize);
   if (options.pageToken !== undefined) params.pageToken = options.pageToken;
   return { method: 'GET', path: `/v1/${type.collection}`, params };
 }
 
-export function getRequest(name: string): DataRequest {
+export function getRequest(name: string): RestCall {
   return { method: 'GET', path: `/v1/${name}` };
 }
 
