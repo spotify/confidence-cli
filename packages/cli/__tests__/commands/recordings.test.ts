@@ -36,6 +36,28 @@ describe('recordings policy list', () => {
     expect(output.stdout).toMatch(/recordingPolicies\/p1.*Web.*clients\/web/u);
   });
 
+  it('keeps the clients column aligned when a display name is long', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    restReturns('recording', 'GET /v1/recordingPolicies', {
+      body: {
+        recordingPolicies: [
+          POLICY,
+          { ...POLICY, name: 'recordingPolicies/p2', displayName: 'a-display-name-over-twenty' },
+        ],
+      },
+    });
+
+    // Act
+    await run(['recordings', 'policy', 'list', '--output', 'table']);
+
+    // Assert
+    const [header, , ...rows] = output.stdout.trimEnd().split('\n');
+    const column = header.indexOf('Clients');
+    expect(rows.map((row) => row.indexOf('clients/'))).toEqual([column, column]);
+  });
+
   it('prints the policies as a JSON array', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();

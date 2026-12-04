@@ -97,7 +97,7 @@ export function listPoliciesOperation(options: ListOptions): RestOperation {
         })),
         columns: [
           { key: 'name', header: 'Name' },
-          { key: 'displayName', header: 'Display Name', width: 20 },
+          { key: 'displayName', header: 'Display Name' },
           { key: 'clients', header: 'Clients' },
         ],
         json: policies,
@@ -161,8 +161,8 @@ export function getPolicyOperation(policy: string): RestOperation {
         })),
         columns: [
           { key: 'name', header: 'Name' },
-          { key: 'displayName', header: 'Display Name', width: 20 },
-          { key: 'enabled', header: 'Enabled', width: 7 },
+          { key: 'displayName', header: 'Display Name' },
+          { key: 'enabled', header: 'Enabled' },
           { key: 'audience', header: 'Audience Segment' },
           { key: 'sampleRate', header: 'Sample Rate' },
         ],
