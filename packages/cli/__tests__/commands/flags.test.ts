@@ -342,15 +342,37 @@ describe('flags update', () => {
     expect(output.stdout).toContain('File desc');
   });
 
+  it('adds new variants after the existing ones, skipping ones the flag has', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using _output = captureOutput();
+    const on = { name: 'flags/dark-mode/variants/on', value: { enabled: true } };
+    restReturns('flags', 'GET /v1/flags/dark-mode', {
+      body: { name: 'flags/dark-mode', variants: [on] },
+    });
+    restReturns('flags', 'PATCH /v1/flags/dark-mode', { body: { name: 'flags/dark-mode' } });
+
+    // Act
+    await run(['flags', 'update', 'dark-mode', '--add-variant', 'on', '--add-variant', 'off']);
+
+    // Assert
+    const patch = restRequests('flags').find((request) => request.method === 'PATCH');
+    expect(patch?.body).toEqual({ variants: [on, { name: 'flags/dark-mode/variants/off' }] });
+    expect(patch?.params).toEqual({ updateMask: 'variants' });
+  });
+
   it('prints request body in dry-run mode', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
 
     await run(['flags', 'update', 'dark-mode', '--description', 'Test', '--dry-run']);
 
-    const parsed = JSON.parse(output.stdout);
-    expect(parsed.flagKey).toBe('dark-mode');
-    expect(parsed.description).toBe('Test');
+    expect(JSON.parse(output.stdout).request).toEqual({
+      method: 'PATCH',
+      path: '/v1/flags/dark-mode',
+      params: { updateMask: 'description' },
+      body: { description: 'Test' },
+    });
   });
 });
 
@@ -649,10 +671,9 @@ describe('flags archive', () => {
       }),
     );
 
-    await run(['flags', 'archive', 'dark-mode', '--force']);
+    await run(['flags', 'archive', 'dark-mode', '--force', '--output', 'table']);
 
     expect(output.stdout).toContain('Flag "dark-mode" archived.');
-    expect(mockConfirm).not.toHaveBeenCalled();
   });
 
   it('fails without TTY when --force is not set', async () => {
@@ -671,8 +692,10 @@ describe('flags archive', () => {
 
     await run(['flags', 'archive', 'dark-mode', '--dry-run']);
 
-    const parsed = JSON.parse(output.stdout);
-    expect(parsed).toEqual({ action: 'archive', flagKey: 'dark-mode' });
+    expect(JSON.parse(output.stdout).request).toEqual({
+      method: 'POST',
+      path: '/v1/flags/dark-mode:archive',
+    });
   });
 
   it('reports API errors', async () => {

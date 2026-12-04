@@ -1,6 +1,5 @@
 import type { JsonObject } from '@spotify-confidence/shared-kernel';
-import { apiFailure, extractRegion, type ApiResponse } from '@spotify-confidence/core';
-import { apiRequest } from '@network/index.js';
+import { apiFailure } from '@spotify-confidence/core';
 import {
   checkHint,
   createOperation,
@@ -13,10 +12,6 @@ import {
 } from '@network/rest/index.js';
 import { resolveClient } from '@features/iam/index.js';
 import { shortName, variantResourceName } from './format.js';
-
-function restOpts(token: string) {
-  return { token, region: extractRegion(token), service: 'flags' } as const;
-}
 
 type FlagVariant = {
   name: string;
@@ -46,58 +41,7 @@ type FlagResource = {
   updateTime?: string;
 };
 
-type FlagListResponse = {
-  flags: FlagResource[];
-  nextPageToken?: string;
-};
-
 export type { FlagResource, FlagRule };
-
-export async function listFlags(
-  token: string,
-  opts?: { pageToken?: string },
-): Promise<ApiResponse<FlagListResponse>> {
-  const params: Record<string, string> = {};
-  if (opts?.pageToken) params.page_token = opts.pageToken;
-
-  return apiRequest<FlagListResponse>({
-    ...restOpts(token),
-    path: '/v1/flags',
-    params: Object.keys(params).length > 0 ? params : undefined,
-  });
-}
-
-export async function getFlag(token: string, flagKey: string): Promise<ApiResponse<FlagResource>> {
-  return apiRequest<FlagResource>({
-    ...restOpts(token),
-    path: `/v1/flags/${encodeURIComponent(flagKey)}`,
-  });
-}
-
-export async function updateFlag(
-  token: string,
-  flagKey: string,
-  body: JsonObject,
-): Promise<ApiResponse<FlagResource>> {
-  return apiRequest<FlagResource>({
-    ...restOpts(token),
-    path: `/v1/flags/${encodeURIComponent(flagKey)}`,
-    method: 'PATCH',
-    body,
-    params: { update_mask: Object.keys(body).join(',') },
-  });
-}
-
-export async function archiveFlag(
-  token: string,
-  flagKey: string,
-): Promise<ApiResponse<FlagResource>> {
-  return apiRequest<FlagResource>({
-    ...restOpts(token),
-    path: `/v1/flags/${encodeURIComponent(flagKey)}:archive`,
-    method: 'POST',
-  });
-}
 
 export const FLAGS: ResourceType = {
   service: 'flags',
@@ -106,6 +50,65 @@ export const FLAGS: ResourceType = {
   listCommand: 'flags list',
   getCommand: (name) => `flags get ${shortName(name)}`,
 };
+
+/**
+ * Updates the description and adds variants. Variants the flag already has are skipped, since
+ * the API replaces the whole variant list.
+ */
+export function updateFlagOperation(opts: {
+  name: string;
+  description?: string;
+  addVariants: string[];
+}): RestOperation {
+  const { name, description, addVariants } = opts;
+  const key = shortName(name);
+  const body: Record<string, unknown> = {
+    ...(description !== undefined ? { description } : {}),
+    ...(addVariants.length > 0
+      ? { variants: addVariants.map((variant) => ({ name: variantResourceName(key, variant) })) }
+      : {}),
+  };
+  const request: RestCall = {
+    method: 'PATCH',
+    path: `/v1/${name}`,
+    params: { updateMask: Object.keys(body).join(',') },
+    body,
+  };
+  const send = (finalBody: Record<string, unknown>) => (token: string) =>
+    sendOnce(
+      token,
+      FLAGS.service,
+      { ...request, body: finalBody },
+      { read: (data) => readResource(FLAGS, data, name), check: checkHint(FLAGS, name) },
+    );
+  if (addVariants.length === 0) return { request, run: send(body) };
+
+  return {
+    request,
+    local: { keepsExistingVariants: true },
+    run: async (token) => {
+      const flag = await getResource(token, FLAGS, name);
+      if (!flag.ok) return flag;
+      const existing = (flag.data.variants as { name: string }[] | undefined) ?? [];
+      const known = new Set(existing.map((variant) => variant.name));
+      const added = (body.variants as { name: string }[]).filter((v) => !known.has(v.name));
+      return send({ ...body, variants: [...existing, ...added] })(token);
+    },
+  };
+}
+
+export function archiveFlagOperation(name: string): RestOperation {
+  const request: RestCall = { method: 'POST', path: `/v1/${name}:archive` };
+  return {
+    request,
+    confirm: `Archive flag "${shortName(name)}"? This cannot be undone.`,
+    run: (token) =>
+      sendOnce(token, FLAGS.service, request, {
+        read: (data) => readResource(FLAGS, data, name),
+        check: checkHint(FLAGS, name),
+      }),
+  };
+}
 
 const SEGMENTS: ResourceType = { service: 'flags', collection: 'segments' };
 

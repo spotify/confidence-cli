@@ -1,13 +1,11 @@
-import { getFlag } from './api.js';
-import { extractFlags, isJsonOutput, message, print } from '@output/index.js';
-import { withCrossCutting } from '@composition';
-import { unwrapApiResult } from '@network/index.js';
+import { isJsonOutput, message, print, type FormatFlags } from '@output/index.js';
+import { getOperation, runRestOperation } from '@network/rest/index.js';
+import { FLAGS, type FlagResource } from './api.js';
 import { flagKey, flagStatus, printRules, shortName } from './format.js';
+import { flagName } from './input.js';
 
-export const getFlagCmd = withCrossCutting(async function getFlagCmd(argv, token) {
-  const flag = unwrapApiResult(await getFlag(token, argv['flag-key'] as string));
-  const flags = extractFlags(argv);
-
+function render(data: unknown, flags: FormatFlags): void {
+  const flag = data as FlagResource;
   print({
     data: {
       'Flag Key': flagKey(flag),
@@ -43,4 +41,8 @@ export const getFlagCmd = withCrossCutting(async function getFlagCmd(argv, token
     message('Targeting Rules:');
     printRules(flag.rules, flags);
   }
-});
+}
+
+export async function getFlagCmd(argv: Record<string, unknown>): Promise<void> {
+  await runRestOperation(argv, () => ({ ...getOperation(FLAGS, flagName(argv)), render }));
+}

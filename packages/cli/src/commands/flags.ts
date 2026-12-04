@@ -10,6 +10,7 @@ import {
   targetFlagCmd,
   archiveFlagCmd,
 } from '@features/flags/index.js';
+import { listFlags } from '@network/rest/index.js';
 import { safely } from '@utils/index.js';
 
 export const flagsCommand = {
@@ -25,12 +26,7 @@ export const flagsCommand = {
           await launchQuickstart(argv as Record<string, unknown>, { features: ['flags'] });
         },
       )
-      .command(
-        'list',
-        'List all flags in project',
-        (y: Argv) => y.option('page-token', { type: 'string', describe: 'Pagination token' }),
-        safely(listFlagsCmd),
-      )
+      .command('list', 'List all flags in project', (y: Argv) => listFlags(y), safely(listFlagsCmd))
       .command(
         'get <flag-key>',
         'Get flag details (variants, targeting, status)',
