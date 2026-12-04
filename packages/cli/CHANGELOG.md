@@ -1,5 +1,40 @@
 # Changelog
 
+## [2.0.0](https://github.com/spotify/confidence-cli/compare/cli-v1.2.0...cli-v2.0.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* **cli:** recordings policy create and rule add print the created resource instead of the MCP's text summary, and --dry-run prints the REST request instead of the MCP payload.
+* **cli:** confidence flags resolve is removed.
+
+### Features
+
+* add Grok Build (formerly Cursor) as an IDE integration ([#140](https://github.com/spotify/confidence-cli/issues/140)) ([f1b76f1](https://github.com/spotify/confidence-cli/commit/f1b76f18d78bea5479a2df35f9111429de9db12f))
+* add signup command and account creation ([#138](https://github.com/spotify/confidence-cli/issues/138)) ([7094776](https://github.com/spotify/confidence-cli/commit/7094776bdda413f298014a0501e5407390639d61))
+* **cli:** add clients list/get and clients credentials list ([#155](https://github.com/spotify/confidence-cli/issues/155)) ([824cfc1](https://github.com/spotify/confidence-cli/commit/824cfc1f21d951368de6f72f1bb940547c3906d1))
+* **cli:** add data and warehouse commands on the Metrics API ([#122](https://github.com/spotify/confidence-cli/issues/122)) ([c00d223](https://github.com/spotify/confidence-cli/commit/c00d22379afc2823d75de205f274a078da89603e))
+* **cli:** call the Events REST API directly for events commands ([#147](https://github.com/spotify/confidence-cli/issues/147)) ([2ff9243](https://github.com/spotify/confidence-cli/commit/2ff9243dbe2fbce5f15436d4406fc773abace3f2))
+* **cli:** call the Flags REST API directly for flags create, toggle and target ([#148](https://github.com/spotify/confidence-cli/issues/148)) ([5fe7f5c](https://github.com/spotify/confidence-cli/commit/5fe7f5cc0565ceb0ef6a8658d662f6318942119b))
+* **cli:** call the Flags REST API directly for recordings targeting-key commands ([#150](https://github.com/spotify/confidence-cli/issues/150)) ([5acfdf4](https://github.com/spotify/confidence-cli/commit/5acfdf46a793c670f759fd991870aaef6b9afe8d))
+* **cli:** call the Recording REST API for recordings policy and rule commands ([#157](https://github.com/spotify/confidence-cli/issues/157)) ([9630528](https://github.com/spotify/confidence-cli/commit/9630528e74b60dcf585c1b651a8be99ff1953f27))
+* **cli:** call the REST APIs directly for warehouse setup commands ([#149](https://github.com/spotify/confidence-cli/issues/149)) ([1d7042d](https://github.com/spotify/confidence-cli/commit/1d7042dfd43e09a6b4cc15145edd4d35b5616881))
+* **cli:** remove the flags resolve command ([#146](https://github.com/spotify/confidence-cli/issues/146)) ([c1d2068](https://github.com/spotify/confidence-cli/commit/c1d206863b5402219d8e5a42feff1abc1fe81c0d))
+* **cli:** search docs through the docs site and read them from static files, without login ([#151](https://github.com/spotify/confidence-cli/issues/151)) ([c764a0c](https://github.com/spotify/confidence-cli/commit/c764a0cb091e07d115d3c45b1241105a4a604473))
+* **core:** make apiRequest cancellable and safe on unreadable responses ([#144](https://github.com/spotify/confidence-cli/issues/144)) ([3bea6ff](https://github.com/spotify/confidence-cli/commit/3bea6ffdd2c821d80d3ecaa1120345193f376179))
+
+
+### Bug Fixes
+
+* **cli:** send no telemetry on --dry-run ([#145](https://github.com/spotify/confidence-cli/issues/145)) ([0482912](https://github.com/spotify/confidence-cli/commit/04829123f03a81c56c1ccdfe47adf9707784879b))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @spotify-confidence/quickstart bumped to 1.9.0
+
 ## [1.2.0](https://github.com/spotify/confidence-cli/compare/cli-v1.1.0...cli-v1.2.0) (2026-12-01)
 
 
