@@ -1,27 +1,20 @@
-import { createRecordingPolicy } from './api.js';
-import { printMcpResult } from '@output/index.js';
-import { withCrossCutting } from '@composition';
-import { dryRunGuard, requireKeys } from '@utils/index.js';
+import { runRestOperation } from '@network/rest/index.js';
 import { resolveInput } from '@input/index.js';
+import { requireKeys } from '@utils/index.js';
+import { createPolicyOperation } from './api.js';
 
 type PolicyParams = {
   'display-name': string;
   'client-name': string;
 };
 
-function resolveCreatePolicyInput(argv: Record<string, unknown>): PolicyParams {
-  const params = resolveInput<PolicyParams>(argv, ['display-name', 'client-name']);
-  requireKeys(params, ['display-name', 'client-name']);
-  return params;
+export async function createPolicy(argv: Record<string, unknown>): Promise<void> {
+  await runRestOperation(argv, () => {
+    const params = resolveInput<PolicyParams>(argv, ['display-name', 'client-name']);
+    requireKeys(params, ['display-name', 'client-name']);
+    return createPolicyOperation({
+      displayName: params['display-name'],
+      client: params['client-name'],
+    });
+  });
 }
-
-export const createPolicy = withCrossCutting(
-  resolveCreatePolicyInput,
-  async function createPolicy(argv, token, params) {
-    const payload = { displayName: params['display-name'], clientName: params['client-name'] };
-    if (dryRunGuard(argv, payload)) return;
-
-    const result = await createRecordingPolicy(token, payload.displayName, payload.clientName);
-    printMcpResult(result, argv);
-  },
-);

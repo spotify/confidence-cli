@@ -1,5 +1,10 @@
 import { http, HttpResponse } from 'msw';
-import { REGIONS, regionalUrl, type Region, type RestService } from '@spotify-confidence/shared-kernel';
+import {
+  REGIONS,
+  regionalUrl,
+  type Region,
+  type RestService,
+} from '@spotify-confidence/shared-kernel';
 import { server } from '../server.js';
 
 export type { RestService };
@@ -59,12 +64,14 @@ export const restRecorders = eachRegion(['flags', 'iam'], '/v1/*').map(({ servic
   }),
 );
 
-export const restFallbacks = eachRegion(['metrics', 'events', 'connectors'], '/v1/*').map(
-  ({ service, region, url }) =>
-    http.all(url, async ({ request }) => {
-      await record(service, region, request);
-      return reply(NOT_FOUND);
-    }),
+export const restFallbacks = eachRegion(
+  ['metrics', 'events', 'connectors', 'recording'],
+  '/v1/*',
+).map(({ service, region, url }) =>
+  http.all(url, async ({ request }) => {
+    await record(service, region, request);
+    return reply(NOT_FOUND);
+  }),
 );
 
 function route(service: RestService, spec: string, respond: Respond): void {

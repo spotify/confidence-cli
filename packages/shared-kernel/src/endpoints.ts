@@ -7,7 +7,14 @@ export function regionalUrl(service: string, region: Region): string {
 }
 
 /** Regional REST APIs the CLI calls, as `https://<service>.<region>.confidence.dev`. */
-export const REST_SERVICES = ['metrics', 'events', 'flags', 'iam', 'connectors'] as const;
+export const REST_SERVICES = [
+  'metrics',
+  'events',
+  'flags',
+  'iam',
+  'connectors',
+  'recording',
+] as const;
 export type RestService = (typeof REST_SERVICES)[number];
 
 export const AUTH_HOST = `auth.${CONFIDENCE_DOMAIN}`;
