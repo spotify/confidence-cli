@@ -5,7 +5,7 @@
 <h1 align="center">Confidence CLI</h1>
 
 <p align="center">
-  Manage <a href="https://confidence.spotify.com">Confidence</a> feature flags, events, session recordings, and MCP integrations from the command line.
+  Manage <a href="https://confidence.spotify.com">Confidence</a> feature flags, events, session recordings, clients, data warehouses, and MCP integrations from the command line.
 </p>
 
 <p align="center">
@@ -107,6 +107,7 @@ Clients identify the app that resolves flags, and their credentials hold the sec
 
 | Command                                               | Description                                        |
 | ----------------------------------------------------- | -------------------------------------------------- |
+| `confidence warehouse setup --warehouse-type <type>`  | Set up a warehouse with your AI coding agent       |
 | `confidence warehouse list`                           | List data warehouse connections                    |
 | `confidence warehouse get --name dataWarehouses/<id>` | Get a data warehouse connection                    |
 | `confidence warehouse validate`                       | Validate warehouse configuration                   |
@@ -213,17 +214,21 @@ Things the CLI deliberately never does:
 
 ## Global Options
 
-| Option      | Description                                |
-| ----------- | ------------------------------------------ |
-| `--json`    | Force JSON output                          |
-| `--output`  | Output format: `json`, `table`, or `plain` |
-| `--profile` | Use a named auth profile                   |
-| `--help`    | Show help                                  |
-| `--version` | Show version number                        |
+| Option           | Description                                |
+| ---------------- | ------------------------------------------ |
+| `--json`         | Force JSON output                          |
+| `--output`       | Output format: `json`, `table`, or `plain` |
+| `--profile`      | Use a named auth profile                   |
+| `--dry-run`      | Print the request without sending it       |
+| `--debug`        | Print diagnostic output                    |
+| `--no-telemetry` | Turn off anonymous usage telemetry         |
+| `--no-color`     | Turn off colors                            |
+| `--help`         | Show help                                  |
+| `--version`      | Show version number                        |
 
 ## Shared Command Options
 
-These options are available on `migrate`, `mcp`, `plugin`, `sdk`, and `warehouse` commands:
+These options are available on the `migrate`, `mcp`, `plugin` and `sdk` commands, and on `flags setup`, `events setup` and `recordings setup`. `warehouse setup` takes `--ide` only.
 
 | Option  | Description                                                          |
 | ------- | -------------------------------------------------------------------- |
