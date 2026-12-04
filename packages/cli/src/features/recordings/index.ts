@@ -1,6 +1,9 @@
 export { listPolicies } from './list-policies.js';
 export { createPolicy } from './create-policy.js';
 export { getPolicy } from './get-policy.js';
+export { updatePolicy } from './update-policy.js';
+export { deletePolicy, deleteRule } from './delete.js';
+export { reorderRules } from './reorder-rules.js';
 export { addRule } from './add-rule.js';
 export { enableRule, disableRule } from './set-rule-enabled.js';
 export { showTargetingKeys } from './show-targeting-keys.js';
