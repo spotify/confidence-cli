@@ -32,7 +32,7 @@ type PrintKeyValueOpts = CommonPrintOpts & {
 };
 
 const DETAIL_COLUMNS: [Column<KeyValuePair>, Column<KeyValuePair>] = [
-  { key: 'key', header: 'Field', width: 14 },
+  { key: 'key', header: 'Field' },
   { key: 'value', header: 'Value' },
 ];
 
