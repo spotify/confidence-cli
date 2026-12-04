@@ -87,13 +87,17 @@ The `setup` commands hand the integration work to your AI coding agent. `flags`,
 | `confidence recordings policy list`                 | List recording policies (`--page-size`, `--all`)           |
 | `confidence recordings policy create`               | Create a recording policy for a client                     |
 | `confidence recordings policy get <policy>`         | Show a policy and its rules in evaluation order            |
+| `confidence recordings policy update <policy>`      | Change a policy's display name or client                   |
+| `confidence recordings policy delete <policy>`      | Delete a policy (`--with-rules` to delete its rules too)   |
 | `confidence recordings rule add`                    | Add a recording rule to the end of a policy                |
 | `confidence recordings rule enable <rule>`          | Enable a recording rule                                    |
 | `confidence recordings rule disable <rule>`         | Disable a recording rule                                   |
+| `confidence recordings rule delete <rule>`          | Delete a recording rule                                    |
+| `confidence recordings rule reorder <rules..>`      | Set the order a policy's rules are evaluated in            |
 | `confidence recordings targeting-key show <client>` | Show available targeting keys                              |
 | `confidence recordings targeting-key add`           | Add a targeting key to a client                            |
 
-`<policy>` and `--policy` take a policy ID or `recordingPolicies/<id>`. `--client-name` takes `clients/<id>` or the client's display name. `rule add` creates a segment holding the `--audience-percentage` share of users, then a rule that records `--sample-rate` of their sessions. New rules are off until you pass `--enabled` or run `rule enable`. `rule enable` and `rule disable` take the full rule name that `policy get` prints.
+`<policy>` and `--policy` take a policy ID or `recordingPolicies/<id>`. `--client-name` takes `clients/<id>` or the client's display name. `rule add` creates a segment holding the `--audience-percentage` share of users, then a rule that records `--sample-rate` of their sessions. New rules are off until you pass `--enabled` or run `rule enable`. `rule enable`, `rule disable` and `rule delete` take the full rule name that `policy get` prints. `rule reorder --policy <policy>` takes every rule of the policy, first to last, as rule IDs or full names. `policy delete` keeps a policy that still has rules unless you pass `--with-rules`. Deleting a rule keeps the segment it used. Both delete commands ask for confirmation; pass `--force` to skip it.
 
 ### Clients
 

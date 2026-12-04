@@ -272,7 +272,7 @@ export function setRuleEnabledOperation(rule: string, enabled: boolean): RestOpe
     params: { updateMask: 'enabled' },
     body: { enabled },
   };
-  const policy = name.slice(0, name.indexOf('/rules/'));
+  const policy = policyOfRule(name);
   return {
     request,
     run: (token) =>
@@ -280,6 +280,156 @@ export function setRuleEnabledOperation(rule: string, enabled: boolean): RestOpe
         read: (data) => ruleSummary(readResource(rulesOf(policy), data, name) as RecordingRule),
         check: checkHint(RECORDING_POLICIES, policy),
       }),
+  };
+}
+
+function policyOfRule(rule: string): string {
+  return rule.slice(0, rule.indexOf('/rules/'));
+}
+
+/** Changes the given fields of a policy. The client is `clients/<id>` or its display name. */
+export function updatePolicyOperation(opts: {
+  policy: string;
+  displayName?: string;
+  client?: string;
+}): RestOperation {
+  const name = policyName(opts.policy);
+  const mask = [
+    ...(opts.displayName === undefined ? [] : ['displayName']),
+    ...(opts.client === undefined ? [] : ['clients']),
+  ];
+  if (mask.length === 0) throw new Error('Pass --display-name, --client-name or both.');
+  const body = (client?: string) => ({
+    ...(opts.displayName === undefined ? {} : { displayName: opts.displayName }),
+    ...(client === undefined ? {} : { clients: [client] }),
+  });
+  const request: RestCall = {
+    method: 'PATCH',
+    path: `/v1/${name}`,
+    params: { updateMask: mask.join(',') },
+    body: body(opts.client),
+  };
+  return {
+    request,
+    run: async (token) => {
+      let client = opts.client;
+      if (client !== undefined) {
+        const resolved = await resolveClient(token, client);
+        if (!resolved.ok) return resolved;
+        client = resolved.data;
+      }
+      return sendOnce(
+        token,
+        RECORDING_POLICIES.service,
+        { ...request, body: body(client) },
+        {
+          read: (data) =>
+            policySummary(readResource(RECORDING_POLICIES, data, name) as RecordingPolicy),
+          check: checkHint(RECORDING_POLICIES, name),
+        },
+      );
+    },
+  };
+}
+
+/**
+ * Deletes a policy. A policy that still has rules is kept unless `withRules` is set, which
+ * deletes its rules too. The segments those rules used are not deleted.
+ */
+export function deletePolicyOperation(policy: string, withRules: boolean): RestOperation {
+  const name = policyName(policy);
+  const request: RestCall = {
+    method: 'DELETE',
+    path: `/v1/${name}`,
+    ...(withRules ? { params: { force: 'true' } } : {}),
+  };
+  return {
+    request,
+    confirm: withRules
+      ? `Delete recording policy "${name}" and all its rules? This cannot be undone.`
+      : `Delete recording policy "${name}"? This cannot be undone.`,
+    run: async (token) => {
+      if (!withRules) {
+        const rules = await listResources(token, rulesOf(name), { all: true });
+        if (!rules.ok) return rules;
+        const count = ((rules.data.recordingRules ?? []) as RecordingRule[]).length;
+        if (count > 0) {
+          return apiFailure(
+            `Policy ${name} has ${count} rule${count === 1 ? '' : 's'}. Pass --with-rules to delete them with the policy, or delete them first with "confidence recordings rule delete".`,
+          );
+        }
+      }
+      return sendOnce(token, RECORDING_POLICIES.service, request, {
+        read: () => ({ name, deleted: true }),
+        check: checkHint(RECORDING_POLICIES),
+      });
+    },
+  };
+}
+
+/** Deletes a rule. The segment it used is not deleted. */
+export function deleteRuleOperation(rule: string): RestOperation {
+  const name = ruleName(rule);
+  const request: RestCall = { method: 'DELETE', path: `/v1/${name}` };
+  return {
+    request,
+    confirm: `Delete recording rule "${name}"? This cannot be undone.`,
+    run: (token) =>
+      sendOnce(token, RECORDING_POLICIES.service, request, {
+        read: () => ({ name, deleted: true }),
+        check: checkHint(RECORDING_POLICIES, policyOfRule(name)),
+      }),
+  };
+}
+
+/**
+ * Sets the evaluation order of a policy's rules. The first rule is evaluated first. `rules` must
+ * list every rule of the policy exactly once, as rule IDs or full names.
+ */
+export function reorderRulesOperation(policy: string, rules: string[]): RestOperation {
+  const parent = policyName(policy);
+  const names = rules.map((rule) =>
+    ruleName(rule.includes('/') ? rule : `${parent}/rules/${rule}`),
+  );
+  const outside = names.filter((name) => policyOfRule(name) !== parent);
+  if (outside.length > 0) {
+    throw new Error(`These rules are not in ${parent}: ${outside.join(', ')}.`);
+  }
+  const repeated = names.filter((name, index) => names.indexOf(name) !== index);
+  if (repeated.length > 0) {
+    throw new Error(
+      `Each rule may be listed once. Repeated: ${[...new Set(repeated)].join(', ')}.`,
+    );
+  }
+  const request: RestCall = {
+    method: 'POST',
+    path: `/v1/${parent}/rules:reorder`,
+    body: { rules: names },
+  };
+  return {
+    request,
+    run: async (token) => {
+      const current = await listResources(token, rulesOf(parent), { all: true });
+      if (!current.ok) return current;
+      const existing = ((current.data.recordingRules ?? []) as RecordingRule[]).map((r) => r.name);
+      const missing = existing.filter((name) => !names.includes(name));
+      const unknown = names.filter((name) => !existing.includes(name));
+      if (missing.length > 0 || unknown.length > 0) {
+        return apiFailure(
+          [
+            'List every rule of the policy exactly once.',
+            missing.length > 0 ? `Missing: ${missing.join(', ')}.` : '',
+            unknown.length > 0 ? `Not in the policy: ${unknown.join(', ')}.` : '',
+          ]
+            .filter(Boolean)
+            .join(' '),
+        );
+      }
+      return sendOnce(token, RECORDING_POLICIES.service, request, {
+        read: () => ({ policy: parent, rules: names }),
+        check: checkHint(RECORDING_POLICIES, parent),
+      });
+    },
   };
 }
 
