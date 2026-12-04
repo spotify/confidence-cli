@@ -31,18 +31,18 @@ For parent commands with subcommands, use `noop` from `@spotify-confidence/share
 
 - **Standalone** — `login`, `signup`, `logout`, `whoami`, `config`, `update` — directly perform their action
 - **API commands** — `flags`, `events`, `recordings`, `docs`, `warehouse`, `data`, `clients` — CRUD operations against Confidence APIs via each feature's `features/<x>/api.ts` client (`@network/*` holds only the shared HTTP client and config)
-- **REST commands** — `data fact-tables|dimension-tables|entities|sql` (Metrics API), `warehouse` (Metrics, Connectors and IAM APIs), `events` (Events API), `flags` and `recordings targeting-key show|add` (Flags and IAM APIs) — call the Confidence REST APIs through the shared client (see below). The other `recordings` commands still use the MCP.
+- **REST commands** — `data fact-tables|dimension-tables|entities|sql` (Metrics API), `warehouse` (Metrics, Connectors and IAM APIs), `events` (Events API), `flags` (Flags and IAM APIs), `recordings` (Recording, Flags and IAM APIs) and `clients` (IAM API) — call the Confidence REST APIs through the shared client (see below).
 - **Integration** — `mcp`, `plugin`, `sdk`, `migrate` — manage IDE tooling and SDK setup
 - **Setup** — `flags setup`, `events setup`, `recordings setup` — delegate to quickstart TUI with pre-selected features
 - **TUI launcher** — `quickstart` — launches the full interactive wizard
 
 Shared yargs option definitions live in `src/commands/options.ts`.
 
-Wrap authed handlers with `withCrossCutting()` from `@composition`. Handle `--dry-run` with `dryRunGuard(argv, payload)` (`@utils/dry-run.ts`); no telemetry is sent on dry runs.
+API commands build a `RestOperation` in their feature's `api.ts` and run it with `runRestOperation(argv, build)` (`@network/rest`), which handles auth, `--dry-run` and errors. Other commands handle `--dry-run` with `dryRunGuard(argv, payload)` (`@utils/dry-run.ts`); no telemetry is sent on dry runs. No command calls the Confidence MCP servers; `mcp` and `plugin` only install them for IDEs. The one MCP call left is `docs search`, which uses the docs site's public Mintlify MCP.
 
 ### Path Aliases
 
-`@commands/*`, `@features/*`, `@input/*`, `@output/*`, `@network/*`, `@utils/*`, `@meta`, `@composition` — use these for cross-domain imports within the CLI package.
+`@commands/*`, `@features/*`, `@input/*`, `@output/*`, `@network/*`, `@utils/*`, `@meta` — use these for cross-domain imports within the CLI package.
 
 ## Output Formatting
 

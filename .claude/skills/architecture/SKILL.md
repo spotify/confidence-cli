@@ -39,11 +39,11 @@ import { buildTestJwt } from '@spotify-confidence/testing/auth';
 
 **Intra-package** — use path aliases for cross-domain, relative for within-domain:
 
-| Package    | Aliases                                                                                                  |
-| ---------- | -------------------------------------------------------------------------------------------------------- |
-| quickstart | `@commands/*`, `@features/*`, `@ui/*`                                                                    |
-| cli        | `@commands/*`, `@features/*`, `@input/*`, `@output/*`, `@network/*`, `@utils/*`, `@meta`, `@composition` |
-| core       | Relative imports in `src/`; tsconfig aliases in `__tests__/` only                                        |
+| Package    | Aliases                                                                                  |
+| ---------- | ---------------------------------------------------------------------------------------- |
+| quickstart | `@commands/*`, `@features/*`, `@ui/*`                                                    |
+| cli        | `@commands/*`, `@features/*`, `@input/*`, `@output/*`, `@network/*`, `@utils/*`, `@meta` |
+| core       | Relative imports in `src/`; tsconfig aliases in `__tests__/` only                        |
 
 ## Domain Boundaries
 

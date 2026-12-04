@@ -1,194 +1,259 @@
-import {
-  mcpJson,
-  mcpText,
-  mcpToolCalls,
-  mcpToolFails,
-  mcpToolReturns,
-  restRequests,
-  restReturns,
-} from '@spotify-confidence/testing';
+import { restRequests, restReturns } from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { createProjectDir, writeJsonFile } from '@spotify-confidence/testing/scaffold';
 import { captureOutput } from '../helpers/capture.js';
-import { expectToolCall } from '../helpers/mcp-calls.js';
 import { itRequiresLogin } from '../helpers/requires-login.js';
 import { runCli as run } from '../helpers/run-command.js';
 
+const POLICY = {
+  name: 'recordingPolicies/p1',
+  displayName: 'Web',
+  clients: ['clients/web'],
+  createTime: '2026-12-01T00:00:00Z',
+};
+
+function policyExists(): void {
+  restReturns('recording', 'GET /v1/recordingPolicies/p1', { body: POLICY });
+}
+
+function ruleCreated(): void {
+  restReturns('flags', 'POST /v1/segments', { body: { name: 'segments/s1' } });
+  restReturns('recording', 'POST /v1/recordingPolicies/p1/rules', ({ body }) => ({
+    body: { ...(body as object), name: 'recordingPolicies/p1/rules/r1' },
+  }));
+}
+
 describe('recordings policy list', () => {
-  it('formats policies as table', async () => {
+  it('shows each policy with its clients', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mcpToolReturns(
-      mcpJson({
-        recordingPolicies: [
-          { name: 'recordingPolicies/abc', displayName: 'my-app', clients: ['clients/1'] },
-          { name: 'recordingPolicies/def', displayName: '', clients: ['clients/2'] },
-        ],
-        nextPageToken: '',
-      }),
-    );
+    restReturns('recording', 'GET /v1/recordingPolicies', {
+      body: { recordingPolicies: [POLICY] },
+    });
 
     await run(['recordings', 'policy', 'list', '--output', 'table']);
 
-    expect(output.stdout).toContain('my-app');
-    expect(output.stdout).toContain('recordingPolicies/abc');
-    expect(output.stdout).toContain('(unnamed)');
+    expect(output.stdout).toMatch(/recordingPolicies\/p1.*Web.*clients\/web/u);
   });
 
-  it('wraps response in JSON envelope with --json', async () => {
+  it('keeps the clients column aligned when a display name is long', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mcpToolReturns(
-      mcpJson({
+    restReturns('recording', 'GET /v1/recordingPolicies', {
+      body: {
         recordingPolicies: [
-          { name: 'recordingPolicies/abc', displayName: 'my-app', clients: ['clients/1'] },
+          POLICY,
+          { ...POLICY, name: 'recordingPolicies/p2', displayName: 'a-display-name-over-twenty' },
         ],
-        nextPageToken: '',
-      }),
-    );
+      },
+    });
+
+    // Act
+    await run(['recordings', 'policy', 'list', '--output', 'table']);
+
+    // Assert
+    const [header, , ...rows] = output.stdout.trimEnd().split('\n');
+    const column = header.indexOf('Clients');
+    expect(rows.map((row) => row.indexOf('clients/'))).toEqual([column, column]);
+  });
+
+  it('prints the policies as a JSON array', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    restReturns('recording', 'GET /v1/recordingPolicies', {
+      body: { recordingPolicies: [POLICY] },
+    });
 
     await run(['recordings', 'policy', 'list', '--json']);
 
-    const parsed = JSON.parse(output.stdout);
-    expect(parsed.data[0].name).toBe('recordingPolicies/abc');
+    expect(JSON.parse(output.stdout).data).toEqual([
+      { name: 'recordingPolicies/p1', displayName: 'Web', clients: ['clients/web'] },
+    ]);
   });
 
-  it('shows next page token when present', async () => {
+  it('follows every page with --all', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mcpToolReturns(
-      mcpJson({
-        recordingPolicies: [
-          { name: 'recordingPolicies/abc', displayName: '', clients: ['clients/1'] },
-        ],
-        nextPageToken: 'next123',
-      }),
+    restReturns('recording', 'GET /v1/recordingPolicies', ({ params }) =>
+      params.pageToken === 'next'
+        ? { body: { recordingPolicies: [{ ...POLICY, name: 'recordingPolicies/p2' }] } }
+        : { body: { recordingPolicies: [POLICY], nextPageToken: 'next' } },
     );
 
-    await run(['recordings', 'policy', 'list', '--output', 'table']);
+    // Act
+    await run(['recordings', 'policy', 'list', '--all', '--json']);
 
-    expect(output.stdout).toContain('--page-token next123');
+    // Assert
+    expect(JSON.parse(output.stdout).data.map((p: { name: string }) => p.name)).toEqual([
+      'recordingPolicies/p1',
+      'recordingPolicies/p2',
+    ]);
   });
 });
 
 describe('recordings policy create', () => {
-  it('creates a recording policy', async () => {
+  it('creates the policy for the client named by its display name', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mcpToolReturns(mcpText('Created recording policy: recordingPolicies/123'));
+    restReturns('iam', 'GET /v1/clients', {
+      body: { clients: [{ name: 'clients/web', displayName: 'web-app' }] },
+    });
+    restReturns('recording', 'POST /v1/recordingPolicies', { body: POLICY });
 
+    // Act
     await run([
       'recordings',
       'policy',
       'create',
       '--display-name',
-      'my-app',
+      'Web',
       '--client-name',
-      'clients/456',
+      'web-app',
+      '--json',
     ]);
 
-    expect(output.stdout).toContain('recordingPolicies/123');
+    // Assert
+    expect(restRequests('recording')[0].body).toEqual({
+      displayName: 'Web',
+      clients: ['clients/web'],
+    });
+    expect(JSON.parse(output.stdout).data.name).toBe('recordingPolicies/p1');
   });
 
-  it('passes correct args to MCP tool', async () => {
+  it('names the known clients when the client does not exist', async () => {
     using _auth = prepareAuthTokens('valid');
-    using _output = captureOutput();
-    mcpToolReturns(mcpText('Created'));
+    using output = captureOutput();
+    restReturns('iam', 'GET /v1/clients', {
+      body: { clients: [{ name: 'clients/web', displayName: 'web-app' }] },
+    });
 
-    await run([
-      'recordings',
-      'policy',
-      'create',
-      '--display-name',
-      'my-app',
-      '--client-name',
-      'clients/456',
-    ]);
+    await run(['recordings', 'policy', 'create', '--display-name', 'Web', '--client-name', 'ios']);
 
-    expectToolCall(
-      'createRecordingPolicy',
-      expect.objectContaining({ displayName: 'my-app', clientName: 'clients/456' }),
-    );
+    expect(output.stderr).toContain('No client named "ios". Available clients are: web-app');
+    expect(restRequests('recording')).toHaveLength(0);
   });
 });
 
 describe('recordings policy get', () => {
-  it('outputs policy details with rules', async () => {
+  it('shows the policy and its rules in evaluation order', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mcpToolReturns(
-      mcpJson({
-        name: 'recordingPolicies/123',
-        displayName: 'my-app',
-        clients: ['clients/456'],
-        rules: [{ name: 'rules/1', displayName: 'Record all', enabled: true }],
-      }),
-    );
+    policyExists();
+    restReturns('recording', 'GET /v1/recordingPolicies/p1/rules', {
+      body: {
+        recordingRules: [
+          { name: 'recordingPolicies/p1/rules/second', order: 1, enabled: false },
+          {
+            name: 'recordingPolicies/p1/rules/first',
+            order: 0,
+            enabled: true,
+            segment: 'segments/s1',
+            sessionSampleRate: 0.5,
+            labels: { displayName: 'Half of visitors' },
+          },
+        ],
+      },
+    });
 
-    await run(['recordings', 'policy', 'get', 'recordingPolicies/123', '--output', 'table']);
+    // Act
+    await run(['recordings', 'policy', 'get', 'p1', '--json']);
 
-    expect(output.stdout).toContain('recordingPolicies/123');
-    expect(output.stdout).toContain('my-app');
-    expect(output.stdout).toContain('Record all');
-    expect(output.stdout).toContain('yes');
+    // Assert
+    const { rules } = JSON.parse(output.stdout).data;
+    expect(rules.map((r: { name: string }) => r.name)).toEqual([
+      'recordingPolicies/p1/rules/first',
+      'recordingPolicies/p1/rules/second',
+    ]);
+    expect(rules[0]).toMatchObject({
+      displayName: 'Half of visitors',
+      enabled: true,
+      sessionSampleRate: 0.5,
+    });
   });
 
-  it('reports MCP errors', async () => {
+  it('says so when the policy has no rules', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mcpToolFails('Policy not found');
+    policyExists();
+    restReturns('recording', 'GET /v1/recordingPolicies/p1/rules', { body: {} });
 
-    await run(['recordings', 'policy', 'get', 'recordingPolicies/999']);
+    await run(['recordings', 'policy', 'get', 'recordingPolicies/p1', '--output', 'table']);
 
-    expect(output.stderr).toContain('Policy not found');
+    expect(output.stdout).toContain('No rules configured.');
   });
 });
 
 describe('recordings rule add', () => {
-  it('adds a recording rule', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
-    mcpToolReturns(mcpText('Added recording rule'));
-
-    await run([
-      'recordings',
-      'rule',
-      'add',
-      '--policy',
-      'recordingPolicies/123',
-      '--targeting-key',
-      'visitor_id',
-    ]);
-
-    expect(output.stdout).toContain('Added recording rule');
-  });
-
-  it('passes all params with defaults to MCP tool', async () => {
+  it('creates a segment for the audience and a rule that uses it', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
-    mcpToolReturns(mcpText('Added'));
+    policyExists();
+    ruleCreated();
 
+    // Act
     await run([
       'recordings',
       'rule',
       'add',
       '--policy',
-      'recordingPolicies/123',
+      'p1',
       '--targeting-key',
       'visitor_id',
+      '--audience-percentage',
+      '20',
+      '--sample-rate',
+      '0.5',
     ]);
 
-    expectToolCall(
-      'addRecordingRule',
-      expect.objectContaining({
-        recordingPolicy: 'recordingPolicies/123',
-        displayName: 'Record all visitors',
-        targetingKeySelector: 'visitor_id',
-        stableAudiencePercentage: 100,
-        sessionSampleRate: 1,
-        enabled: false,
-      }),
-    );
+    // Assert
+    expect(restRequests('flags').find((r) => r.path === '/v1/segments')?.body).toMatchObject({
+      allocation: { proportion: { value: '0.2' } },
+    });
+    expect(restRequests('recording').find((r) => r.method === 'POST')?.body).toEqual({
+      segment: 'segments/s1',
+      enabled: false,
+      sessionSampleRate: 0.5,
+      targetingKeySelector: 'visitor_id',
+      labels: { cliCreated: 'true', displayName: 'Record all visitors' },
+    });
+  });
+
+  it('names the leftover segment when the rule cannot be created', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    policyExists();
+    restReturns('flags', 'POST /v1/segments', { body: { name: 'segments/s1' } });
+    restReturns('recording', 'POST /v1/recordingPolicies/p1/rules', {
+      status: 400,
+      body: { message: 'bad rule' },
+    });
+
+    // Act
+    await run(['recordings', 'rule', 'add', '--policy', 'p1', '--targeting-key', 'visitor_id']);
+
+    // Assert
+    expect(output.stderr).toContain('Segment segments/s1 was created but no rule uses it.');
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('creates nothing when the policy does not exist', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using _output = captureOutput();
+    restReturns('recording', 'GET /v1/recordingPolicies/p1', {
+      status: 404,
+      body: { message: 'not found' },
+    });
+
+    await run(['recordings', 'rule', 'add', '--policy', 'p1', '--targeting-key', 'visitor_id']);
+
+    expect(restRequests('flags').filter((r) => r.method === 'POST')).toHaveLength(0);
+    expect(process.exitCode).toBe(1);
   });
 });
 
@@ -203,16 +268,6 @@ describe('recordings rule add validation', () => {
     expect(output.stderr).not.toContain('Not logged in');
   });
 
-  it('names the missing options when neither flags nor a file provide them', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
-
-    await run(['recordings', 'rule', 'add']);
-
-    expect(output.stderr).toContain('Missing required options: --policy, --targeting-key');
-    expect(mcpToolCalls()).toHaveLength(0);
-  });
-
   it('rejects an out-of-range audience percentage', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
@@ -222,7 +277,7 @@ describe('recordings rule add validation', () => {
       'rule',
       'add',
       '--policy',
-      'recordingPolicies/123',
+      'p1',
       '--targeting-key',
       'visitor_id',
       '--audience-percentage',
@@ -230,36 +285,35 @@ describe('recordings rule add validation', () => {
     ]);
 
     expect(output.stderr).toContain('audience-percentage must be between 0 and 100');
-    expect(mcpToolCalls()).toHaveLength(0);
+    expect(restRequests('recording')).toHaveLength(0);
   });
 });
 
 describe('recordings rule add --from-file precedence', () => {
   const ruleAdd = ['recordings', 'rule', 'add'];
+  const ruleBody = () => restRequests('recording').find((r) => r.method === 'POST')?.body;
 
   it('uses file values when the flag is absent', async () => {
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
     using dir = createProjectDir('empty');
-    const file = writeJsonFile(dir.path, 'rule.json', {
-      policy: 'recordingPolicies/from-file',
-      targetingKey: 'visitor_id',
-    });
+    policyExists();
+    ruleCreated();
+    const file = writeJsonFile(dir.path, 'rule.json', { policy: 'p1', targetingKey: 'visitor_id' });
 
     await run([...ruleAdd, '--from-file', file]);
 
-    expectToolCall(
-      'addRecordingRule',
-      expect.objectContaining({ recordingPolicy: 'recordingPolicies/from-file' }),
-    );
+    expect(ruleBody()).toMatchObject({ targetingKeySelector: 'visitor_id' });
   });
 
   it('lets file values override flag defaults', async () => {
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
     using dir = createProjectDir('empty');
+    policyExists();
+    ruleCreated();
     const file = writeJsonFile(dir.path, 'rule.json', {
-      policy: 'recordingPolicies/123',
+      policy: 'p1',
       targetingKey: 'visitor_id',
       displayName: 'From file',
       sampleRate: 0.25,
@@ -267,71 +321,59 @@ describe('recordings rule add --from-file precedence', () => {
 
     await run([...ruleAdd, '--from-file', file]);
 
-    expectToolCall(
-      'addRecordingRule',
-      expect.objectContaining({ displayName: 'From file', sessionSampleRate: 0.25 }),
-    );
+    expect(ruleBody()).toMatchObject({
+      sessionSampleRate: 0.25,
+      labels: { cliCreated: 'true', displayName: 'From file' },
+    });
   });
 
   it('lets explicit flags override file values', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
     using dir = createProjectDir('empty');
+    policyExists();
+    ruleCreated();
     const file = writeJsonFile(dir.path, 'rule.json', {
-      policy: 'recordingPolicies/from-file',
+      policy: 'other',
       targetingKey: 'visitor_id',
-      audiencePercentage: 30,
+      sampleRate: 0.3,
     });
 
-    await run([
-      ...ruleAdd,
-      '--from-file',
-      file,
-      '--policy',
-      'recordingPolicies/from-flag',
-      '--audience-percentage',
-      '50',
-    ]);
+    // Act
+    await run([...ruleAdd, '--from-file', file, '--policy', 'p1', '--sample-rate', '0.5']);
 
-    expectToolCall(
-      'addRecordingRule',
-      expect.objectContaining({
-        recordingPolicy: 'recordingPolicies/from-flag',
-        stableAudiencePercentage: 50,
-      }),
-    );
+    // Assert
+    expect(ruleBody()).toMatchObject({ sessionSampleRate: 0.5 });
   });
 });
 
-describe('recordings rule enable', () => {
-  it('enables a recording rule', async () => {
+describe.each([
+  ['enable', true],
+  ['disable', false],
+] as const)('recordings rule %s', (action, enabled) => {
+  it(`sets enabled to ${enabled} and nothing else`, async () => {
     using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
-    mcpToolReturns(mcpText('Rule enabled'));
+    using _output = captureOutput();
+    restReturns('recording', 'PATCH /v1/recordingPolicies/p1/rules/r1', {
+      body: { name: 'recordingPolicies/p1/rules/r1', enabled },
+    });
 
-    await run(['recordings', 'rule', 'enable', 'recordingPolicies/123/rules/456']);
+    await run(['recordings', 'rule', action, 'recordingPolicies/p1/rules/r1']);
 
-    expect(output.stdout).toContain('Rule enabled');
-    expectToolCall(
-      'setRecordingRuleEnabled',
-      expect.objectContaining({ recordingRule: 'recordingPolicies/123/rules/456', enabled: true }),
-    );
+    const [request] = restRequests('recording');
+    expect(request.params).toMatchObject({ updateMask: 'enabled' });
+    expect(request.body).toEqual({ enabled });
   });
-});
 
-describe('recordings rule disable', () => {
-  it('disables a recording rule', async () => {
+  it('rejects a rule that is not a full rule name', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mcpToolReturns(mcpText('Rule disabled'));
 
-    await run(['recordings', 'rule', 'disable', 'recordingPolicies/123/rules/456']);
+    await run(['recordings', 'rule', action, 'r1']);
 
-    expect(output.stdout).toContain('Rule disabled');
-    expectToolCall(
-      'setRecordingRuleEnabled',
-      expect.objectContaining({ recordingRule: 'recordingPolicies/123/rules/456', enabled: false }),
-    );
+    expect(output.stderr).toContain('recordingPolicies/<policy>/rules/<rule>');
+    expect(restRequests('recording')).toHaveLength(0);
   });
 });
 
@@ -495,8 +537,8 @@ describe('recordings targeting-key add', () => {
 });
 
 describe('dry-run', () => {
-  it('prints payload for policy create', async () => {
-    using _auth = prepareAuthTokens('valid');
+  it('prints the policy create request without sending it', async () => {
+    using _auth = prepareAuthTokens('none');
     using output = captureOutput();
 
     await run([
@@ -504,20 +546,22 @@ describe('dry-run', () => {
       'policy',
       'create',
       '--display-name',
-      'my-app',
+      'Web',
       '--client-name',
-      'web',
+      'clients/web',
       '--dry-run',
     ]);
 
-    const parsed = JSON.parse(output.stdout);
-    expect(parsed.displayName).toBe('my-app');
-    expect(parsed.clientName).toBe('web');
-    expect(mcpToolCalls()).toHaveLength(0);
+    expect(JSON.parse(output.stdout).request).toMatchObject({
+      method: 'POST',
+      path: '/v1/recordingPolicies',
+      body: { displayName: 'Web', clients: ['clients/web'] },
+    });
+    expect(restRequests('recording')).toHaveLength(0);
   });
 
-  it('prints payload for rule add', async () => {
-    using _auth = prepareAuthTokens('valid');
+  it('prints both rule add requests without sending them', async () => {
+    using _auth = prepareAuthTokens('none');
     using output = captureOutput();
 
     await run([
@@ -525,34 +569,39 @@ describe('dry-run', () => {
       'rule',
       'add',
       '--policy',
-      'recordingPolicies/abc',
+      'p1',
       '--targeting-key',
       'visitor_id',
       '--dry-run',
     ]);
 
     const parsed = JSON.parse(output.stdout);
-    expect(parsed.recordingPolicy).toBe('recordingPolicies/abc');
-    expect(parsed.targetingKeySelector).toBe('visitor_id');
-    expect(mcpToolCalls()).toHaveLength(0);
+    expect(parsed.request.path).toBe('/v1/segments');
+    expect(parsed.local.then.path).toBe('/v1/recordingPolicies/p1/rules');
+    expect(restRequests('flags')).toHaveLength(0);
   });
 
-  it('prints payload for rule enable', async () => {
-    using _auth = prepareAuthTokens('valid');
+  it('prints the rule enable request without sending it', async () => {
+    using _auth = prepareAuthTokens('none');
     using output = captureOutput();
 
-    await run(['recordings', 'rule', 'enable', 'rules/123', '--dry-run']);
+    await run(['recordings', 'rule', 'enable', 'recordingPolicies/p1/rules/r1', '--dry-run']);
 
-    const parsed = JSON.parse(output.stdout);
-    expect(parsed.rule).toBe('rules/123');
-    expect(parsed.enabled).toBe(true);
-    expect(mcpToolCalls()).toHaveLength(0);
+    expect(JSON.parse(output.stdout).request).toMatchObject({
+      method: 'PATCH',
+      path: '/v1/recordingPolicies/p1/rules/r1',
+      body: { enabled: true },
+    });
   });
 });
 
 describe('authentication', () => {
   itRequiresLogin(run, [
     ['recordings', 'policy', 'list'],
+    ['recordings', 'policy', 'get', 'p1'],
+    ['recordings', 'policy', 'create', '--display-name', 'Web', '--client-name', 'clients/web'],
+    ['recordings', 'rule', 'add', '--policy', 'p1', '--targeting-key', 'visitor_id'],
+    ['recordings', 'rule', 'enable', 'recordingPolicies/p1/rules/r1'],
     ['recordings', 'targeting-key', 'show', 'my-app'],
   ]);
 });

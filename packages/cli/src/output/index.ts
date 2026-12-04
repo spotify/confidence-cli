@@ -3,8 +3,6 @@ export { formatJson } from './json.js';
 export type { Column } from './table.js';
 export {
   print,
-  printMcpResult,
-  parseMcpJson,
   isJsonOutput,
   message,
   error,

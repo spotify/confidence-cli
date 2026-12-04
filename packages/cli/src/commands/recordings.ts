@@ -11,6 +11,7 @@ import {
   showTargetingKeys,
   addTargetingKey,
 } from '@features/recordings/index.js';
+import { listFlags } from '@network/rest/index.js';
 import { safely } from '@utils/index.js';
 
 export const recordingsCommand = {
@@ -31,7 +32,7 @@ export const recordingsCommand = {
           .command(
             'list',
             'List recording policies',
-            (yy: Argv) => yy.option('page-token', { type: 'string', describe: 'Pagination token' }),
+            (yy: Argv) => listFlags(yy),
             safely(listPolicies),
           )
           .command(
@@ -45,7 +46,7 @@ export const recordingsCommand = {
                 })
                 .option('client-name', {
                   type: 'string',
-                  describe: 'Client resource name (e.g. clients/123)',
+                  describe: 'Client name (clients/<id>) or display name',
                 })
                 .option('from-file', {
                   type: 'string',
@@ -59,7 +60,7 @@ export const recordingsCommand = {
             (yy: Argv) =>
               yy.positional('policy', {
                 type: 'string',
-                describe: 'Policy resource name',
+                describe: 'Policy ID or name (recordingPolicies/<id>)',
                 demandOption: true,
               }),
             safely(getPolicy),
@@ -76,7 +77,7 @@ export const recordingsCommand = {
               yy
                 .option('policy', {
                   type: 'string',
-                  describe: 'Policy resource name',
+                  describe: 'Policy ID or name (recordingPolicies/<id>)',
                 })
                 .option('display-name', {
                   type: 'string',

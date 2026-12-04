@@ -84,14 +84,16 @@ The `setup` commands hand the integration work to your AI coding agent. `flags`,
 | Command                                             | Description                                                |
 | --------------------------------------------------- | ---------------------------------------------------------- |
 | `confidence recordings setup`                       | Set up recordings with the wizard and your AI coding agent |
-| `confidence recordings policy list`                 | List recording policies                                    |
-| `confidence recordings policy create`               | Create a new recording policy                              |
-| `confidence recordings policy get <policy>`         | Show policy details with rules                             |
-| `confidence recordings rule add`                    | Add a sampling rule to a policy                            |
+| `confidence recordings policy list`                 | List recording policies (`--page-size`, `--all`)           |
+| `confidence recordings policy create`               | Create a recording policy for a client                     |
+| `confidence recordings policy get <policy>`         | Show a policy and its rules in evaluation order            |
+| `confidence recordings rule add`                    | Add a recording rule to the end of a policy                |
 | `confidence recordings rule enable <rule>`          | Enable a recording rule                                    |
 | `confidence recordings rule disable <rule>`         | Disable a recording rule                                   |
 | `confidence recordings targeting-key show <client>` | Show available targeting keys                              |
 | `confidence recordings targeting-key add`           | Add a targeting key to a client                            |
+
+`<policy>` and `--policy` take a policy ID or `recordingPolicies/<id>`. `--client-name` takes `clients/<id>` or the client's display name. `rule add` creates a segment holding the `--audience-percentage` share of users, then a rule that records `--sample-rate` of their sessions. New rules are off until you pass `--enabled` or run `rule enable`. `rule enable` and `rule disable` take the full rule name that `policy get` prints.
 
 ### Clients
 
@@ -121,7 +123,7 @@ Clients identify the app that resolves flags, and their credentials hold the sec
 
 ### Data
 
-Data commands, and `warehouse list` / `warehouse get`, call the regional Metrics API directly with your credentials (or `--profile`). They don't need an MCP server.
+Like every API command, data commands call the regional Confidence REST APIs directly with your credentials (or `--profile`). No command needs an MCP server.
 
 | Command                                                       | Description                                       |
 | ------------------------------------------------------------- | ------------------------------------------------- |

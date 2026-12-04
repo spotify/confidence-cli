@@ -1,4 +1,4 @@
-import { extractText, isInteractive, type CallToolResult } from '@spotify-confidence/core';
+import { isInteractive } from '@spotify-confidence/core';
 import { resolveFormat, type OutputFormat } from './detect.js';
 import { formatJson } from './json.js';
 import { formatTable, type Column } from './table.js';
@@ -32,7 +32,7 @@ type PrintKeyValueOpts = CommonPrintOpts & {
 };
 
 const DETAIL_COLUMNS: [Column<KeyValuePair>, Column<KeyValuePair>] = [
-  { key: 'key', header: 'Field', width: 14 },
+  { key: 'key', header: 'Field' },
   { key: 'value', header: 'Value' },
 ];
 
@@ -85,34 +85,6 @@ export function extractFlags(argv: Record<string, unknown>): FormatFlags {
 
 export function isJsonOutput(flags: FormatFlags): boolean {
   return resolveFormat(flags) === 'json';
-}
-
-export function printMcpResult(result: CallToolResult, argv: Record<string, unknown>): void {
-  const text = extractText(result);
-  if (isJsonOutput(extractFlags(argv))) {
-    message(formatJson(safeParseJson(text)));
-  } else {
-    message(text);
-  }
-}
-
-/** Parses an MCP tool's JSON text; prints the raw text and returns undefined when it isn't JSON. */
-export function parseMcpJson<T>(result: CallToolResult): T | undefined {
-  const text = extractText(result);
-  try {
-    return JSON.parse(text) as T;
-  } catch {
-    message(text);
-    return undefined;
-  }
-}
-
-function safeParseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return text;
-  }
 }
 
 export function print<T extends Record<string, unknown>>(opts: PrintTableOpts<T>): void;

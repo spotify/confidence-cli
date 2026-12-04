@@ -1,10 +1,18 @@
-import { isRecord, type CallToolResult } from '@spotify-confidence/core';
-import { mcpCallTool, serverOpts } from '@network/index.js';
+import { apiFailure, isRecord } from '@spotify-confidence/core';
+import { isJsonOutput, message, print } from '@output/index.js';
 import {
+  checkHint,
+  checkResourceName,
   createOperation,
+  getResource,
+  listOperation,
+  listResources,
   qualify,
+  readResource,
   renderList,
   send,
+  sendOnce,
+  type ListOptions,
   type ResourceType,
   type RestCall,
   type RestOperation,
@@ -12,60 +20,267 @@ import {
 import { resolveClient, resolveClients } from '@features/iam/index.js';
 import { ENTITIES } from '@features/data/index.js';
 
-export async function listRecordingPolicies(
-  token: string,
-  opts?: { pageToken?: string },
-): Promise<CallToolResult> {
-  return mcpCallTool(serverOpts(token), 'listRecordingPolicies', {
-    pageToken: opts?.pageToken,
-  });
-}
-
-export async function createRecordingPolicy(
-  token: string,
-  displayName: string,
-  clientName: string,
-): Promise<CallToolResult> {
-  return mcpCallTool(serverOpts(token), 'createRecordingPolicy', {
-    displayName,
-    clientName,
-  });
-}
-
-export async function getRecordingPolicy(
-  token: string,
-  recordingPolicy: string,
-): Promise<CallToolResult> {
-  return mcpCallTool(serverOpts(token), 'getRecordingPolicy', {
-    recordingPolicy,
-  });
-}
-
-type AddRecordingRuleParams = {
-  recordingPolicy: string;
-  displayName: string;
-  targetingKeySelector: string;
-  stableAudiencePercentage: number;
-  sessionSampleRate: number;
-  enabled: boolean;
+export const RECORDING_POLICIES: ResourceType = {
+  service: 'recording',
+  collection: 'recordingPolicies',
+  listCommand: 'recordings policy list',
+  getCommand: (name) => `recordings policy get ${name}`,
 };
 
-export async function addRecordingRule(
-  token: string,
-  params: AddRecordingRuleParams,
-): Promise<CallToolResult> {
-  return mcpCallTool(serverOpts(token), 'addRecordingRule', params);
+const SEGMENTS: ResourceType = { service: 'flags', collection: 'segments' };
+
+type RecordingPolicy = { name: string; displayName?: string; clients?: string[] };
+type RecordingRule = {
+  name: string;
+  enabled?: boolean;
+  segment?: string;
+  sessionSampleRate?: number;
+  targetingKeySelector?: string;
+  order?: number;
+  labels?: Record<string, string>;
+};
+
+function rulesOf(policy: string): ResourceType {
+  return { service: 'recording', collection: `${policy}/rules`, field: 'recordingRules' };
 }
 
-export async function setRecordingRuleEnabled(
-  token: string,
-  rule: string,
-  enabled: boolean,
-): Promise<CallToolResult> {
-  return mcpCallTool(serverOpts(token), 'setRecordingRuleEnabled', {
-    recordingRule: rule,
-    enabled,
-  });
+/** Accepts a policy ID or its full `recordingPolicies/<id>` name. */
+export function policyName(policy: string): string {
+  const name = policy.startsWith(`${RECORDING_POLICIES.collection}/`)
+    ? policy
+    : qualify(RECORDING_POLICIES, policy);
+  checkResourceName(name, RECORDING_POLICIES);
+  return name;
+}
+
+function ruleName(rule: string): string {
+  if (!/^recordingPolicies\/[A-Za-z0-9_-]+\/rules\/[A-Za-z0-9_-]+$/u.test(rule)) {
+    throw new Error('Rule must be a full name such as recordingPolicies/<policy>/rules/<rule>.');
+  }
+  return rule;
+}
+
+function policySummary(policy: RecordingPolicy) {
+  return {
+    name: policy.name,
+    displayName: policy.displayName ?? '',
+    clients: policy.clients ?? [],
+  };
+}
+
+function ruleSummary(rule: RecordingRule) {
+  return {
+    name: rule.name,
+    displayName: rule.labels?.displayName ?? '',
+    enabled: rule.enabled === true,
+    segment: rule.segment ?? '',
+    sessionSampleRate: rule.sessionSampleRate ?? 1,
+    targetingKeySelector: rule.targetingKeySelector ?? '',
+  };
+}
+
+export function listPoliciesOperation(options: ListOptions): RestOperation {
+  const operation = listOperation(RECORDING_POLICIES, options);
+  return {
+    ...operation,
+    render: (data, flags) => {
+      const { recordingPolicies = [], nextPageToken } = data as {
+        recordingPolicies?: RecordingPolicy[];
+        nextPageToken?: string;
+      };
+      const policies = recordingPolicies.map(policySummary);
+      print({
+        data: policies.map((p) => ({
+          name: p.name,
+          displayName: p.displayName || '(unnamed)',
+          clients: p.clients.join(', '),
+        })),
+        columns: [
+          { key: 'name', header: 'Name' },
+          { key: 'displayName', header: 'Display Name' },
+          { key: 'clients', header: 'Clients' },
+        ],
+        json: policies,
+        nextPageToken,
+        flags,
+        empty: 'No recording policies found.',
+      });
+    },
+  };
+}
+
+/** The policy and its rules in evaluation order. */
+export function getPolicyOperation(policy: string): RestOperation {
+  const name = policyName(policy);
+  return {
+    request: { method: 'GET', path: `/v1/${name}` },
+    local: { then: { method: 'GET', path: `/v1/${name}/rules`, all: true } },
+    run: async (token) => {
+      const found = await getResource(token, RECORDING_POLICIES, name);
+      if (!found.ok) return found;
+      const rules = await listResources(token, rulesOf(name), { all: true });
+      if (!rules.ok) return rules;
+      const ordered = ((rules.data.recordingRules ?? []) as RecordingRule[])
+        .slice()
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      return {
+        ok: true,
+        data: {
+          ...policySummary(found.data as RecordingPolicy),
+          rules: ordered.map(ruleSummary),
+        },
+      };
+    },
+    render: (data, flags) => {
+      const detail = data as ReturnType<typeof policySummary> & {
+        rules: ReturnType<typeof ruleSummary>[];
+      };
+      print({
+        data: {
+          Name: detail.name,
+          'Display Name': detail.displayName || '(unnamed)',
+          Clients: detail.clients.join(', '),
+        },
+        json: detail,
+        flags,
+      });
+      if (isJsonOutput(flags)) return;
+      if (detail.rules.length === 0) {
+        message('\nNo rules configured.');
+        return;
+      }
+      message('');
+      message('Rules:');
+      print({
+        data: detail.rules.map((r) => ({
+          name: r.name,
+          displayName: r.displayName || '(unnamed)',
+          enabled: r.enabled ? 'yes' : 'no',
+          audience: r.segment || 'all users',
+          sampleRate: String(r.sessionSampleRate),
+        })),
+        columns: [
+          { key: 'name', header: 'Name' },
+          { key: 'displayName', header: 'Display Name' },
+          { key: 'enabled', header: 'Enabled' },
+          { key: 'audience', header: 'Audience Segment' },
+          { key: 'sampleRate', header: 'Sample Rate' },
+        ],
+        flags,
+        empty: 'No rules.',
+      });
+    },
+  };
+}
+
+/** Creates a policy for one client, given as `clients/<id>` or its display name. */
+export function createPolicyOperation(opts: {
+  displayName: string;
+  client: string;
+}): RestOperation {
+  const body = (client: string) => ({ displayName: opts.displayName, clients: [client] });
+  const request: RestCall = {
+    method: 'POST',
+    path: `/v1/${RECORDING_POLICIES.collection}`,
+    body: body(opts.client),
+  };
+  return {
+    request,
+    run: async (token) => {
+      const resolved = await resolveClient(token, opts.client);
+      if (!resolved.ok) return resolved;
+      return sendOnce(
+        token,
+        RECORDING_POLICIES.service,
+        { ...request, body: body(resolved.data) },
+        {
+          read: (data) => policySummary(readResource(RECORDING_POLICIES, data) as RecordingPolicy),
+          check: checkHint(RECORDING_POLICIES),
+        },
+      );
+    },
+  };
+}
+
+/**
+ * Adds a rule to the end of a policy. Like the Confidence app, it first creates a segment that
+ * holds the stable audience share, then the rule that records that segment's sessions.
+ */
+export function addRuleOperation(opts: {
+  policy: string;
+  displayName: string;
+  targetingKey: string;
+  audiencePercentage: number;
+  sampleRate: number;
+  enabled: boolean;
+}): RestOperation {
+  const policy = policyName(opts.policy);
+  const proportion = String(opts.audiencePercentage / 100);
+  const segmentRequest: RestCall = {
+    method: 'POST',
+    path: `/v1/${SEGMENTS.collection}`,
+    body: {
+      displayName: opts.displayName,
+      allocation: { proportion: { value: proportion } },
+      labels: { cliCreated: 'true' },
+    },
+  };
+  const rule = {
+    enabled: opts.enabled,
+    sessionSampleRate: opts.sampleRate,
+    targetingKeySelector: opts.targetingKey,
+    labels: { cliCreated: 'true', displayName: opts.displayName },
+  };
+  const ruleRequest: RestCall = { method: 'POST', path: `/v1/${policy}/rules`, body: rule };
+  const check = checkHint(RECORDING_POLICIES, policy);
+
+  return {
+    request: segmentRequest,
+    local: { then: ruleRequest },
+    run: async (token) => {
+      const found = await getResource(token, RECORDING_POLICIES, policy);
+      if (!found.ok) return found;
+
+      const segment = await sendOnce(token, SEGMENTS.service, segmentRequest, {
+        read: (data) => readResource(SEGMENTS, data),
+        check: 'Check the segments in the Confidence app',
+      });
+      if (!segment.ok) return segment;
+
+      const created = await sendOnce(
+        token,
+        RECORDING_POLICIES.service,
+        { ...ruleRequest, body: { ...rule, segment: segment.data.name } },
+        {
+          read: (data) => ruleSummary(readResource(rulesOf(policy), data) as RecordingRule),
+          check,
+        },
+      );
+      if (created.ok) return created;
+      return apiFailure(
+        `${created.error.message} Segment ${segment.data.name} was created but no rule uses it.`,
+      );
+    },
+  };
+}
+
+export function setRuleEnabledOperation(rule: string, enabled: boolean): RestOperation {
+  const name = ruleName(rule);
+  const request: RestCall = {
+    method: 'PATCH',
+    path: `/v1/${name}`,
+    params: { updateMask: 'enabled' },
+    body: { enabled },
+  };
+  const policy = name.slice(0, name.indexOf('/rules/'));
+  return {
+    request,
+    run: (token) =>
+      sendOnce(token, RECORDING_POLICIES.service, request, {
+        read: (data) => ruleSummary(readResource(rulesOf(policy), data, name) as RecordingRule),
+        check: checkHint(RECORDING_POLICIES, policy),
+      }),
+  };
 }
 
 const FIELD_OVERRIDES: ResourceType = {

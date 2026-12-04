@@ -105,6 +105,17 @@ describe('print', () => {
     expect(output).toContain('user@example.com');
   });
 
+  it('aligns the values when a field name is longer than the default column', () => {
+    print({
+      data: { name: 'rules/r1', targetingKeySelector: 'user_id' },
+      flags: { output: 'table' },
+    });
+
+    const [header, , ...rows] = (spy.mock.calls[0] as string[])[0].trimEnd().split('\n');
+    const column = header.indexOf('Value');
+    expect(rows.map((row) => row.search(/rules\/r1|user_id/u))).toEqual([column, column]);
+  });
+
   it('prints "No results." for an empty object', () => {
     print({
       data: {},
