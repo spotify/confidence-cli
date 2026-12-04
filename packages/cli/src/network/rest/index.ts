@@ -22,6 +22,7 @@ export {
   checkHint,
   checkResourceName,
   getResource,
+  listField,
   listResources,
   pickKeys,
   qualify,

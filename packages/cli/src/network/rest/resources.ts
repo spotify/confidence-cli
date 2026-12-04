@@ -7,6 +7,8 @@ export type Resource = Record<string, unknown> & { name: string };
 export type ResourceType = {
   service: RestService;
   collection: string;
+  /** Response field that holds a list page, when it differs from the collection (nested collections). */
+  field?: string;
   /** Query parameter that sets the ID on create. */
   idParam?: string;
   /** CLI commands, without "confidence", that list the collection and show one resource. */
@@ -40,6 +42,10 @@ export function pickKeys(
   return Object.fromEntries(
     keys.filter((key) => record[key] !== undefined).map((key) => [key, record[key]]),
   );
+}
+
+export function listField(type: ResourceType): string {
+  return type.field ?? type.collection;
 }
 
 export function qualify(type: ResourceType, id: string): string {
@@ -94,13 +100,13 @@ export async function listResources(
     if (!options.all) {
       return {
         ok: true,
-        data: { ...rest, [type.collection]: shown, ...(nextPageToken ? { nextPageToken } : {}) },
+        data: { ...rest, [listField(type)]: shown, ...(nextPageToken ? { nextPageToken } : {}) },
       };
     }
 
     items.push(...shown);
     merged = { ...merged, ...rest };
-    if (!nextPageToken) return { ok: true, data: { ...merged, [type.collection]: items } };
+    if (!nextPageToken) return { ok: true, data: { ...merged, [listField(type)]: items } };
     if (seen.has(nextPageToken)) throw new Error('Pagination returned a repeated page token.');
     seen.add(nextPageToken);
     pageToken = nextPageToken;
@@ -110,10 +116,11 @@ export async function listResources(
 
 function readPage(type: ResourceType, value: unknown) {
   const label = `${type.collection} list response`;
-  const { [type.collection]: list, nextPageToken, ...rest } = requireRecord(value, label);
+  const field = listField(type);
+  const { [field]: list, nextPageToken, ...rest } = requireRecord(value, label);
   // Protobuf JSON omits an empty repeated field.
   const raw = list ?? [];
-  if (!Array.isArray(raw)) throw new Error(`${label}.${type.collection} must be an array.`);
+  if (!Array.isArray(raw)) throw new Error(`${label}.${field} must be an array.`);
   if (nextPageToken !== undefined && typeof nextPageToken !== 'string') {
     throw new Error(`${label}.nextPageToken must be a string.`);
   }

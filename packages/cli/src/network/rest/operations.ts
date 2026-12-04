@@ -7,6 +7,7 @@ import {
   getRequest,
   getResource,
   listRequest,
+  listField,
   listResources,
   qualify,
   readResource,
@@ -57,7 +58,7 @@ export function listOperation(
 ): RestOperation {
   return {
     request: listRequest(type, options),
-    render: renderList(type.collection, LIST_COLUMNS),
+    render: renderList(listField(type), LIST_COLUMNS),
     ...(options.all ? { local: { all: true } } : {}),
     run: (token) => listResources(token, type, options, project),
   };

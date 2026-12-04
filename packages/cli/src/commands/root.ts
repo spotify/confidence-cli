@@ -19,6 +19,7 @@ import { updateCommand } from './update.js';
 import { pluginCommand } from './plugin.js';
 import { migrateCommand } from './migrate.js';
 import { warehouseCommand } from './warehouse.js';
+import { clientsCommand } from './clients.js';
 import { dataCommand } from './data.js';
 
 export function buildCli(args: string[]): Argv {
@@ -80,6 +81,7 @@ export function buildCli(args: string[]): Argv {
     .command(migrateCommand)
     .command(warehouseCommand)
     .command(dataCommand)
+    .command(clientsCommand)
     .example('$0 login', 'Sign in to Confidence')
     .example('$0 signup', 'Create a new Confidence account')
     .example('$0 flags setup', 'Set up feature flags in your project')
