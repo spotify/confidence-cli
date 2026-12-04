@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.9.0](https://github.com/spotify/confidence-cli/compare/quickstart-v1.8.0...quickstart-v1.9.0) (2026-12-04)
+
+
+### Features
+
+* add Grok Build (formerly Cursor) as an IDE integration ([#140](https://github.com/spotify/confidence-cli/issues/140)) ([f1b76f1](https://github.com/spotify/confidence-cli/commit/f1b76f18d78bea5479a2df35f9111429de9db12f))
+* add signup command and account creation ([#138](https://github.com/spotify/confidence-cli/issues/138)) ([7094776](https://github.com/spotify/confidence-cli/commit/7094776bdda413f298014a0501e5407390639d61))
+
 ## [1.8.0](https://github.com/spotify/confidence-cli/compare/quickstart-v1.7.0...quickstart-v1.8.0) (2026-12-01)
 
 
