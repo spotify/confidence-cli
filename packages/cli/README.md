@@ -34,6 +34,8 @@ confidence quickstart      # Launch the interactive setup wizard
 
 ## Commands
 
+The `setup` commands hand the integration work to your AI coding agent. `flags`, `events` and `recordings setup` first run the setup wizard, which picks the agent and checks your project. `warehouse setup` opens the agent directly with the warehouse setup skill.
+
 ### Authentication
 
 | Command             | Description                                      |
@@ -54,42 +56,42 @@ confidence quickstart      # Launch the interactive setup wizard
 
 ### Feature Flags
 
-| Command                               | Description                                            |
-| ------------------------------------- | ------------------------------------------------------ |
-| `confidence flags setup`              | Set up feature flags in your project via guided wizard |
-| `confidence flags list`               | List all flags in project                              |
-| `confidence flags get <flag-key>`     | Get flag details (variants, targeting, status)         |
-| `confidence flags create <flag-key>`  | Create a new flag                                      |
-| `confidence flags update <flag-key>`  | Update flag description or variants                    |
-| `confidence flags toggle <flag-key>`  | Enable or disable a flag for a client                  |
-| `confidence flags target <flag-key>`  | View or update targeting rules                         |
-| `confidence flags archive <flag-key>` | Archive a flag                                         |
+| Command                               | Description                                                   |
+| ------------------------------------- | ------------------------------------------------------------- |
+| `confidence flags setup`              | Set up feature flags with the wizard and your AI coding agent |
+| `confidence flags list`               | List all flags in project                                     |
+| `confidence flags get <flag-key>`     | Get flag details (variants, targeting, status)                |
+| `confidence flags create <flag-key>`  | Create a new flag                                             |
+| `confidence flags update <flag-key>`  | Update flag description or variants                           |
+| `confidence flags toggle <flag-key>`  | Enable or disable a flag for a client                         |
+| `confidence flags target <flag-key>`  | View or update targeting rules                                |
+| `confidence flags archive <flag-key>` | Archive a flag                                                |
 
 ### Events
 
-| Command                                | Description                             |
-| -------------------------------------- | --------------------------------------- |
-| `confidence events setup`              | Set up event tracking via guided wizard |
-| `confidence events list`               | List all event definitions              |
-| `confidence events get <name>`         | Get an event definition                 |
-| `confidence events create --name <id>` | Create a new event definition           |
-| `confidence events update <name>`      | Update an event definition's schema     |
-| `confidence events delete <name>`      | Delete an event definition              |
-| `confidence events usage <name>`       | Show recent event usage statistics      |
+| Command                                | Description                                                    |
+| -------------------------------------- | -------------------------------------------------------------- |
+| `confidence events setup`              | Set up event tracking with the wizard and your AI coding agent |
+| `confidence events list`               | List all event definitions                                     |
+| `confidence events get <name>`         | Get an event definition                                        |
+| `confidence events create --name <id>` | Create a new event definition                                  |
+| `confidence events update <name>`      | Update an event definition's schema                            |
+| `confidence events delete <name>`      | Delete an event definition                                     |
+| `confidence events usage <name>`       | Show recent event usage statistics                             |
 
 ### Session Recordings
 
-| Command                                             | Description                         |
-| --------------------------------------------------- | ----------------------------------- |
-| `confidence recordings setup`                       | Set up recordings via guided wizard |
-| `confidence recordings policy list`                 | List recording policies             |
-| `confidence recordings policy create`               | Create a new recording policy       |
-| `confidence recordings policy get <policy>`         | Show policy details with rules      |
-| `confidence recordings rule add`                    | Add a sampling rule to a policy     |
-| `confidence recordings rule enable <rule>`          | Enable a recording rule             |
-| `confidence recordings rule disable <rule>`         | Disable a recording rule            |
-| `confidence recordings targeting-key show <client>` | Show available targeting keys       |
-| `confidence recordings targeting-key add`           | Add a targeting key to a client     |
+| Command                                             | Description                                                |
+| --------------------------------------------------- | ---------------------------------------------------------- |
+| `confidence recordings setup`                       | Set up recordings with the wizard and your AI coding agent |
+| `confidence recordings policy list`                 | List recording policies                                    |
+| `confidence recordings policy create`               | Create a new recording policy                              |
+| `confidence recordings policy get <policy>`         | Show policy details with rules                             |
+| `confidence recordings rule add`                    | Add a sampling rule to a policy                            |
+| `confidence recordings rule enable <rule>`          | Enable a recording rule                                    |
+| `confidence recordings rule disable <rule>`         | Disable a recording rule                                   |
+| `confidence recordings targeting-key show <client>` | Show available targeting keys                              |
+| `confidence recordings targeting-key add`           | Add a targeting key to a client                            |
 
 ### Clients
 
@@ -107,7 +109,7 @@ Clients identify the app that resolves flags, and their credentials hold the sec
 
 | Command                                               | Description                                        |
 | ----------------------------------------------------- | -------------------------------------------------- |
-| `confidence warehouse setup --warehouse-type <type>`  | Set up a warehouse with your AI coding agent       |
+| `confidence warehouse setup --warehouse-type <type>`  | Set up a data warehouse with your AI coding agent  |
 | `confidence warehouse list`                           | List data warehouse connections                    |
 | `confidence warehouse get --name dataWarehouses/<id>` | Get a data warehouse connection                    |
 | `confidence warehouse validate`                       | Validate warehouse configuration                   |
