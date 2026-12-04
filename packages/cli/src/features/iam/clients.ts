@@ -1,7 +1,17 @@
 import { apiFailure, type ApiResponse } from '@spotify-confidence/core';
-import { checkResourceName, listResources, type ResourceType } from '@network/rest/index.js';
+import {
+  checkResourceName,
+  listField,
+  listResources,
+  type ResourceType,
+} from '@network/rest/index.js';
 
-const CLIENTS: ResourceType = { service: 'iam', collection: 'clients' };
+export const CLIENTS: ResourceType = {
+  service: 'iam',
+  collection: 'clients',
+  listCommand: 'clients list',
+  getCommand: (name) => `clients get --name ${name}`,
+};
 
 /**
  * Resolves each client, given as a display name or as `clients/<id>`, to its resource name.
@@ -19,7 +29,7 @@ export async function resolveClients(
 
   const listed = await listResources(token, CLIENTS, { all: true });
   if (!listed.ok) return listed;
-  const known = listed.data[CLIENTS.collection] as Record<string, unknown>[];
+  const known = listed.data[listField(CLIENTS)] as Record<string, unknown>[];
   const resolved: string[] = [];
   for (const client of clients) {
     if (client.startsWith(prefix)) {

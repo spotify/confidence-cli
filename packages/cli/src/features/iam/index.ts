@@ -1,1 +1,2 @@
-export { resolveClient, resolveClients } from './clients.js';
+export { CLIENTS, resolveClient, resolveClients } from './clients.js';
+export { getClientCmd, listClientsCmd, listCredentialsCmd } from './commands.js';
