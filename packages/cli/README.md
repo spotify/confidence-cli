@@ -91,6 +91,18 @@ confidence quickstart      # Launch the interactive setup wizard
 | `confidence recordings targeting-key show <client>` | Show available targeting keys       |
 | `confidence recordings targeting-key add`           | Add a targeting key to a client     |
 
+### Clients
+
+Clients identify the app that resolves flags, and their credentials hold the secret you pass to an SDK.
+
+| Command                                                     | Description                 |
+| ----------------------------------------------------------- | --------------------------- |
+| `confidence clients list`                                   | List clients                |
+| `confidence clients get --name clients/<id>`                | Get a client                |
+| `confidence clients credentials list --client <name or id>` | List a client's credentials |
+
+`--client` takes `clients/<id>` or the client's display name. Secrets are masked to their last four characters, in both table and JSON output. Pass `--show-secrets` to print them in full, for example when copying one into an SDK config.
+
 ### Data Warehouses
 
 | Command                                               | Description                                        |
