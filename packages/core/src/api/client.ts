@@ -1,5 +1,6 @@
 import { regionalUrl, ENV_VARS } from '@spotify-confidence/shared-kernel';
 import { bearerAuthorization } from '../auth/bearer.js';
+import { userAgent } from '../system/client-info.js';
 import { env } from '../system/env.js';
 import { isRecord } from '../utils/guards.js';
 import type { ApiResponse, ApiError, ApiFailure, ApiRequestOptions, Region } from './types.js';
@@ -24,6 +25,7 @@ export async function apiRequest<T>(opts: ApiRequestOptions): Promise<ApiRespons
   const headers: Record<string, string> = {
     Authorization: bearerAuthorization(token),
     'Content-Type': 'application/json',
+    'User-Agent': userAgent(),
   };
 
   try {

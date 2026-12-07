@@ -1,6 +1,7 @@
 import { http, HttpResponse, server } from '@spotify-confidence/testing';
 import { resolveBaseUrl, apiRequest } from '@api/client.js';
 import type { ApiRequestOptions } from '@api/types.js';
+import { setClientInfo } from '@system/client-info.js';
 
 const TEST_BASE = 'https://test-svc.eu.confidence.dev';
 const requestOptions: ApiRequestOptions = {
@@ -318,5 +319,55 @@ describe('apiRequest', () => {
       expect(result.status).toBe(0);
       expect(result.error.message).toMatch(/Network error/);
     }
+  });
+});
+
+describe('apiRequest User-Agent', () => {
+  beforeEach(() => {
+    vi.stubEnv('CI', 'false');
+    vi.stubEnv('CLAUDECODE', '');
+    vi.stubEnv('CURSOR_AGENT', '');
+    vi.stubEnv('GEMINI_CLI', '');
+    server.use(
+      http.get(`${TEST_BASE}/v1/items`, (info) =>
+        HttpResponse.json({ userAgent: info.request.headers.get('User-Agent') }),
+      ),
+    );
+  });
+
+  async function sentUserAgent(): Promise<string> {
+    const result = await apiRequest<{ userAgent: string }>(requestOptions);
+    if (!result.ok) throw new Error('request failed');
+    return result.data.userAgent;
+  }
+
+  it('names the client, its version and the platform', async () => {
+    setClientInfo({ name: 'confidence-cli', version: '9.9.9' });
+
+    const sut = await sentUserAgent();
+
+    expect(sut).toBe(
+      `confidence-cli/9.9.9 (${process.platform}; ${process.arch}) node/${process.versions.node} ci/false`,
+    );
+  });
+
+  it('says when it runs in CI', async () => {
+    vi.stubEnv('CI', 'true');
+
+    const sut = await sentUserAgent();
+
+    expect(sut).toContain(' ci/true');
+  });
+
+  it.each([
+    ['CLAUDECODE', 'claude-code'],
+    ['CURSOR_AGENT', 'cursor'],
+    ['GEMINI_CLI', 'gemini-cli'],
+  ])('names the coding agent when %s is set', async (key, agent) => {
+    vi.stubEnv(key, '1');
+
+    const sut = await sentUserAgent();
+
+    expect(sut).toMatch(new RegExp(` agent/${agent}$`, 'u'));
   });
 });

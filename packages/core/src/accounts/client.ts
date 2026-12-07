@@ -5,6 +5,7 @@ import {
   ONBOARDING_BASE_URL,
 } from '@spotify-confidence/shared-kernel';
 import { bearerAuthorization } from '../auth/bearer.js';
+import { userAgent } from '../system/client-info.js';
 import { env } from '../system/env.js';
 import type {
   CreateAccountFailure,
@@ -75,7 +76,11 @@ export async function createAccount(
   try {
     res = await fetch(onboardingUrl(ONBOARDING_ACCOUNTS_PATH), {
       method: 'POST',
-      headers: { Authorization: bearerAuthorization(token), 'Content-Type': 'application/json' },
+      headers: {
+        Authorization: bearerAuthorization(token),
+        'Content-Type': 'application/json',
+        'User-Agent': userAgent(),
+      },
       body: JSON.stringify({
         account: {
           ...account,
