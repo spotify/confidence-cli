@@ -227,6 +227,8 @@ describe('flags create', () => {
       'dark-mode',
       '--variant',
       'on={"enabled":true}',
+      '--variant',
+      'off={"enabled":false}',
       '--client',
       'web-app',
     ]);
@@ -234,30 +236,12 @@ describe('flags create', () => {
     // Assert
     const post = restRequests('flags').find((request) => request.method === 'POST');
     expect(post?.body).toMatchObject({
-      variants: [{ name: 'flags/dark-mode/variants/on', value: { enabled: true } }],
+      variants: [
+        { name: 'flags/dark-mode/variants/on', value: { enabled: true } },
+        { name: 'flags/dark-mode/variants/off', value: { enabled: false } },
+      ],
       clients: ['clients/web'],
     });
-  });
-
-  it('sends each --variant with its value', async () => {
-    using _auth = prepareAuthTokens('none');
-    using output = captureOutput();
-
-    await run([
-      'flags',
-      'create',
-      'dark-mode',
-      '--variant',
-      'on={"enabled":true}',
-      '--variant',
-      'off={"enabled":false}',
-      '--dry-run',
-    ]);
-
-    expect(JSON.parse(output.stdout).request.body.variants).toEqual([
-      { name: 'flags/dark-mode/variants/on', value: { enabled: true } },
-      { name: 'flags/dark-mode/variants/off', value: { enabled: false } },
-    ]);
   });
 
   it('rejects a --variant without a value instead of sending an empty one', async () => {
@@ -267,6 +251,16 @@ describe('flags create', () => {
     await run(['flags', 'create', 'dark-mode', '--variant', 'on', '--variant', 'off']);
 
     expect(output.stderr).toContain('Variant "on" has no value');
+    expect(restRequests('flags')).toHaveLength(0);
+  });
+
+  it('rejects a variant named for another flag', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+
+    await run(['flags', 'create', 'dark-mode', '--variant', 'flags/other/variants/on={}']);
+
+    expect(output.stderr).toContain('does not belong to flags/dark-mode');
     expect(restRequests('flags')).toHaveLength(0);
   });
 

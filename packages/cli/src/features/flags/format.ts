@@ -6,8 +6,13 @@ export function flagStatus(flag: { archived?: boolean; enabled?: boolean }): str
   return flag.enabled ? 'enabled' : 'disabled';
 }
 
+/** Every variant name of the flag `flags/<key>` starts with this. */
+export function variantPrefix(flagName: string): string {
+  return `${flagName}/variants/`;
+}
+
 export function variantResourceName(flagKey: string, variant: string): string {
-  return `flags/${flagKey}/variants/${variant}`;
+  return `${variantPrefix(`flags/${flagKey}`)}${variant}`;
 }
 
 /** Last segment of a resource name, e.g. `flags/x/variants/on` → `on`. */

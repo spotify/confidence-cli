@@ -12,7 +12,6 @@ import {
 } from '@network/rest/index.js';
 import { resolveClient } from '@features/iam/index.js';
 import { shortName, variantResourceName } from './format.js';
-import type { VariantInput } from './input.js';
 
 type FlagVariant = {
   name: string;
@@ -42,7 +41,10 @@ type FlagResource = {
   updateTime?: string;
 };
 
-export type { FlagResource, FlagRule };
+/** A variant to create: the API requires its value. */
+type NewVariant = FlagVariant & { value: JsonObject };
+
+export type { FlagResource, FlagRule, NewVariant };
 
 export const FLAGS: ResourceType = {
   service: 'flags',
@@ -59,20 +61,12 @@ export const FLAGS: ResourceType = {
 export function updateFlagOperation(opts: {
   name: string;
   description?: string;
-  addVariants: VariantInput[];
+  addVariants: NewVariant[];
 }): RestOperation {
   const { name, description, addVariants } = opts;
-  const key = shortName(name);
   const body: Record<string, unknown> = {
     ...(description !== undefined ? { description } : {}),
-    ...(addVariants.length > 0
-      ? {
-          variants: addVariants.map((variant) => ({
-            name: variantResourceName(key, variant.key),
-            value: variant.value,
-          })),
-        }
-      : {}),
+    ...(addVariants.length > 0 ? { variants: addVariants } : {}),
   };
   const request: RestCall = {
     method: 'PATCH',
@@ -97,7 +91,7 @@ export function updateFlagOperation(opts: {
       if (!flag.ok) return flag;
       const existing = (flag.data.variants as { name: string }[] | undefined) ?? [];
       const known = new Set(existing.map((variant) => variant.name));
-      const added = (body.variants as { name: string }[]).filter((v) => !known.has(v.name));
+      const added = addVariants.filter((variant) => !known.has(variant.name));
       return send({ ...body, variants: [...existing, ...added] })(token);
     },
   };
@@ -118,35 +112,33 @@ export function archiveFlagOperation(name: string): RestOperation {
 
 const SEGMENTS: ResourceType = { service: 'flags', collection: 'segments' };
 
-const BOOLEAN_SCHEMA = { schema: { enabled: { boolSchema: {} } } };
+/** The flag created when no schema or variants are given: a boolean `enabled` field. */
+function booleanFlag(key: string) {
+  return {
+    schema: { schema: { enabled: { boolSchema: {} } } },
+    variants: [
+      { name: variantResourceName(key, 'disabled'), value: { enabled: false } },
+      { name: variantResourceName(key, 'enabled'), value: { enabled: true } },
+    ],
+  };
+}
 
-/**
- * Creates a flag with the given schema and variants. Without either it creates a boolean
- * `enabled` flag with `disabled` and `enabled` variants; a custom schema without variants
- * creates no variants.
- */
+/** Variants without a schema get the boolean schema, so they must set `enabled`. */
 export function createFlagOperation(opts: {
   name: string;
-  variants: VariantInput[];
+  variants: NewVariant[];
   schema?: JsonObject;
   description?: string;
   client?: string;
 }): RestOperation {
   const key = shortName(opts.name);
+  const given = opts.schema !== undefined || opts.variants.length > 0;
+  const { schema, variants } = given
+    ? { schema: opts.schema ?? booleanFlag(key).schema, variants: opts.variants }
+    : booleanFlag(key);
   const body = {
-    schema: opts.schema ?? BOOLEAN_SCHEMA,
-    variants:
-      opts.variants.length > 0
-        ? opts.variants.map((variant) => ({
-            name: variantResourceName(key, variant.key),
-            value: variant.value,
-          }))
-        : opts.schema
-          ? []
-          : [
-              { name: variantResourceName(key, 'disabled'), value: { enabled: false } },
-              { name: variantResourceName(key, 'enabled'), value: { enabled: true } },
-            ],
+    schema,
+    variants,
     ...(opts.description ? { description: opts.description } : {}),
   };
   const create = createOperation(FLAGS, body, { id: key });

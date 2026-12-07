@@ -1,16 +1,14 @@
 import type { JsonObject } from '@spotify-confidence/shared-kernel';
 import { isRecord, requireRecord, requireString } from '@spotify-confidence/core';
 import { checkResourceName, qualify } from '@network/rest/index.js';
-import { FLAGS } from './api.js';
+import { FLAGS, type NewVariant } from './api.js';
+import { shortName, variantPrefix } from './format.js';
 
-/** The flag's resource name (`flags/<key>`) from the `flag-key` argument. */
 export function flagName(argv: Record<string, unknown>): string {
   const name = qualify(FLAGS, requireString(argv['flag-key'], 'Flag key'));
   checkResourceName(name, FLAGS);
   return name;
 }
-
-export type VariantInput = { key: string; value: JsonObject };
 
 const VARIANT_EXAMPLE = `--variant on='{"enabled":true}'`;
 
@@ -24,21 +22,24 @@ function parseJsonObject(text: string, label: string): JsonObject {
   return requireRecord(parsed, label) as JsonObject;
 }
 
-function variantKey(flagKey: string, name: string): string {
-  const prefix = `flags/${flagKey}/variants/`;
-  if (name.startsWith('flags/') && !name.startsWith(prefix)) {
-    throw new Error(`Variant ${name} does not belong to flag ${flagKey}.`);
+/** A variant's full resource name from its key or full name, which must belong to the flag. */
+function variantName(flag: string, given: string): string {
+  const prefix = variantPrefix(flag);
+  const name = given.startsWith('flags/') ? given : `${prefix}${given}`;
+  if (!name.startsWith(prefix)) {
+    throw new Error(`Variant ${given} does not belong to ${flag}.`);
   }
-  return name.startsWith(prefix) ? name.slice(prefix.length) : name;
+  return name;
 }
 
-function parseVariant(flagKey: string, entry: unknown): VariantInput {
+function parseVariant(flag: string, entry: unknown): NewVariant {
   if (isRecord(entry)) {
-    const key = variantKey(flagKey, requireString(entry.name, 'Variant name'));
+    const name = variantName(flag, requireString(entry.name, 'Variant name'));
     if (entry.value === undefined) {
-      throw new Error(`Variant "${key}" has no value. Give it a "value" object.`);
+      throw new Error(`Variant "${shortName(name)}" has no value. Give it a "value" object.`);
     }
-    return { key, value: requireRecord(entry.value, `Value of variant "${key}"`) as JsonObject };
+    const value = requireRecord(entry.value, `Value of variant "${shortName(name)}"`);
+    return { name, value: value as JsonObject };
   }
   const text = requireString(entry, 'Variant');
   const split = text.indexOf('=');
@@ -47,18 +48,21 @@ function parseVariant(flagKey: string, entry: unknown): VariantInput {
       `Variant "${text}" has no value. Pass a JSON value matching the schema, e.g. ${VARIANT_EXAMPLE}.`,
     );
   }
-  const key = variantKey(flagKey, text.slice(0, split));
-  return { key, value: parseJsonObject(text.slice(split + 1), `Value of variant "${key}"`) };
+  const name = variantName(flag, text.slice(0, split));
+  return {
+    name,
+    value: parseJsonObject(text.slice(split + 1), `Value of variant "${shortName(name)}"`),
+  };
 }
 
 /**
- * Variants from `--variant key=<json>` strings or `{ name, value }` objects (from `--from-file`).
- * Every variant needs a value: one without would resolve to the flag's default.
+ * Variants of `flag` from `--variant key=<json>` strings or `{ name, value }` objects (from
+ * `--from-file`). Every variant needs a value: one without would resolve to the flag's default.
  */
-export function parseVariants(flagKey: string, raw: unknown): VariantInput[] {
+export function parseVariants(flag: string, raw: unknown): NewVariant[] {
   if (raw === undefined) return [];
   const entries = Array.isArray(raw) ? raw : [raw];
-  return entries.map((entry) => parseVariant(flagKey, entry));
+  return entries.map((entry) => parseVariant(flag, entry));
 }
 
 /**
