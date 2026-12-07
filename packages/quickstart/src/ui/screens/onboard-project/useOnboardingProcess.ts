@@ -85,7 +85,6 @@ export function useOnboardingProcess(): OnboardingProcess {
           ide,
           isEmptyProject: isEmpty,
           goals,
-          token: s.authState.token,
         },
         {
           onStatus(text) {

@@ -147,19 +147,6 @@ describe('migrate <provider>', () => {
     expect(mockIntegration.launchChat).not.toHaveBeenCalled();
   });
 
-  it('passes auth token to chat session', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using _output = captureOutput();
-
-    await run(['migrate', 'statsig', '--ide', 'claude']);
-
-    expect(mockIntegration.launchChat).toHaveBeenCalledWith(
-      expect.objectContaining({
-        token: expect.stringContaining('eyJ'),
-      }),
-    );
-  });
-
   it('opens the browser login when no token is stored', async () => {
     using _auth = prepareAuthTokens('none');
     using _output = captureOutput();

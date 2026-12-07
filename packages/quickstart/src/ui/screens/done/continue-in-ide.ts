@@ -5,13 +5,7 @@ import { buildChatPrompt } from './chat-prompt.js';
 
 type ContinueInIdeInput = Pick<
   WizardSession,
-  | 'ide'
-  | 'projectDir'
-  | 'authState'
-  | 'codeChanges'
-  | 'reportFile'
-  | 'connectedMcps'
-  | 'pluginTargets'
+  'ide' | 'projectDir' | 'codeChanges' | 'reportFile' | 'connectedMcps' | 'pluginTargets'
 >;
 
 export function continueInIde(session: ContinueInIdeInput): void {
@@ -25,6 +19,5 @@ export function continueInIde(session: ContinueInIdeInput): void {
       skillInvocation: integration.skillInvocation,
     }),
     cwd: session.projectDir,
-    token: session.authState.token,
   });
 }
