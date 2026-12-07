@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.1](https://github.com/spotify/confidence-cli/compare/quickstart-v1.9.0...quickstart-v1.9.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **deps:** patch cross-spawn and minimatch advisories ([#159](https://github.com/spotify/confidence-cli/issues/159)) ([a54e6ec](https://github.com/spotify/confidence-cli/commit/a54e6ec8ba1462dea354366a9200769c25f69181))
+
 ## [1.9.0](https://github.com/spotify/confidence-cli/compare/quickstart-v1.8.0...quickstart-v1.9.0) (2026-12-07)
 
 
