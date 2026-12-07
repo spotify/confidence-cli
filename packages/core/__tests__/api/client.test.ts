@@ -328,6 +328,8 @@ describe('apiRequest User-Agent', () => {
     vi.stubEnv('CLAUDECODE', '');
     vi.stubEnv('CURSOR_AGENT', '');
     vi.stubEnv('GEMINI_CLI', '');
+    vi.stubEnv('CODEX_SANDBOX', '');
+    vi.stubEnv('CODEX_SANDBOX_NETWORK_DISABLED', '');
     server.use(
       http.get(`${TEST_BASE}/v1/items`, (info) =>
         HttpResponse.json({ userAgent: info.request.headers.get('User-Agent') }),
@@ -360,11 +362,13 @@ describe('apiRequest User-Agent', () => {
   });
 
   it.each([
-    ['CLAUDECODE', 'claude-code'],
-    ['CURSOR_AGENT', 'cursor'],
-    ['GEMINI_CLI', 'gemini-cli'],
-  ])('names the coding agent when %s is set', async (key, agent) => {
-    vi.stubEnv(key, '1');
+    ['CLAUDECODE', '1', 'claude-code'],
+    ['CURSOR_AGENT', '1', 'cursor-or-grok'],
+    ['GEMINI_CLI', '1', 'gemini-cli'],
+    ['CODEX_SANDBOX', 'seatbelt', 'codex'],
+    ['CODEX_SANDBOX_NETWORK_DISABLED', '1', 'codex'],
+  ])('names the coding agent when %s=%s', async (key, value, agent) => {
+    vi.stubEnv(key, value);
 
     const sut = await sentUserAgent();
 
