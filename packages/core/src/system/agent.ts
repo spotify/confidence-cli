@@ -11,6 +11,8 @@ const AGENTS = [
   { name: 'codex', key: 'CODEX_SANDBOX_NETWORK_DISABLED', matches: isOne },
 ] as const;
 
+export type AgentEnvKey = (typeof AGENTS)[number]['key'];
+
 /**
  * The AI coding agent running this process, if it announces itself through its environment.
  * Cursor and Grok Build both set `CURSOR_AGENT`; Codex is only seen when it runs sandboxed.

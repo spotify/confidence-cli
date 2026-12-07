@@ -6,6 +6,7 @@ import {
   type Region,
   ENV_VARS,
 } from '@spotify-confidence/shared-kernel';
+import { confidenceHeaders } from '../api/headers.js';
 import { env, isCI } from '../system/env.js';
 
 const TELEMETRY_EVENT_DEFINITION = 'eventDefinitions/agent-telemetry';
@@ -62,7 +63,7 @@ function createTelemetryClient(opts: TelemetryOptions): TelemetryClient {
     try {
       const res = await fetch(env(ENV_VARS.telemetryKeyUrl, DEFAULT_TELEMETRY_KEY_URL), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: confidenceHeaders(),
         body: JSON.stringify({ session_id: sessionId }),
         signal: AbortSignal.timeout(TELEMETRY_TIMEOUT_MS),
       });
@@ -94,7 +95,7 @@ function createTelemetryClient(opts: TelemetryOptions): TelemetryClient {
     try {
       await fetch(eventsUrl(region), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: confidenceHeaders(),
         body: JSON.stringify({
           client_secret: secret,
           events: [

@@ -1,8 +1,7 @@
 import { regionalUrl, ENV_VARS } from '@spotify-confidence/shared-kernel';
-import { bearerAuthorization } from '../auth/bearer.js';
-import { userAgent } from '../system/client-info.js';
 import { env } from '../system/env.js';
 import { isRecord } from '../utils/guards.js';
+import { confidenceHeaders } from './headers.js';
 import type { ApiResponse, ApiError, ApiFailure, ApiRequestOptions, Region } from './types.js';
 
 export function resolveBaseUrl(service: string, region: Region): string {
@@ -22,11 +21,7 @@ export async function apiRequest<T>(opts: ApiRequestOptions): Promise<ApiRespons
     }
   }
 
-  const headers: Record<string, string> = {
-    Authorization: bearerAuthorization(token),
-    'Content-Type': 'application/json',
-    'User-Agent': userAgent(),
-  };
+  const headers = confidenceHeaders(token);
 
   try {
     const timeout = AbortSignal.timeout(30_000);

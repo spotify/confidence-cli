@@ -1,25 +1,48 @@
-import { arch, platform, version as nodeVersion } from 'node:process';
-
+import { arch, platform, versions } from 'node:process';
 import { detectAgent } from './agent.js';
 import { isCI } from './env.js';
 
 export type ClientInfo = { name: string; version: string };
 
+export type ClientContext = {
+  client: string;
+  client_version: string;
+  platform: string;
+  arch: string;
+  node_version: string;
+  ci: boolean;
+  agent?: string;
+};
+
 let client: ClientInfo = { name: 'confidence-core', version: '0.0.0' };
 
-/** Names the program in the User-Agent of every Confidence API request. Call once, from the entry point. */
+/** Names the program in every request and telemetry event. Call once, from the entry point. */
 export function setClientInfo(info: ClientInfo): void {
   client = info;
 }
 
+/** The program, the machine it runs on, and the coding agent that runs it, if any. */
+export function clientContext(): ClientContext {
+  const agent = detectAgent();
+  return {
+    client: client.name,
+    client_version: client.version,
+    platform,
+    arch,
+    node_version: versions.node,
+    ci: isCI(),
+    ...(agent ? { agent } : {}),
+  };
+}
+
 /** For example `confidence-cli/2.0.1 (darwin; arm64) node/24.1.0 ci/false agent/claude-code`. */
 export function userAgent(): string {
-  const agent = detectAgent();
+  const c = clientContext();
   return [
-    `${client.name}/${client.version}`,
-    `(${platform}; ${arch})`,
-    `node/${nodeVersion.replace(/^v/u, '')}`,
-    `ci/${isCI()}`,
-    ...(agent ? [`agent/${agent}`] : []),
+    `${c.client}/${c.client_version}`,
+    `(${c.platform}; ${c.arch})`,
+    `node/${c.node_version}`,
+    `ci/${c.ci}`,
+    ...(c.agent ? [`agent/${c.agent}`] : []),
   ].join(' ');
 }
