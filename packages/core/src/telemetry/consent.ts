@@ -3,17 +3,25 @@ import { env, isCI } from '../system/env.js';
 
 let optedOut = false;
 
-export function isTelemetryEnabled(): boolean {
-  if (optedOut) return false;
+export type TelemetryMode = 'off' | 'send' | 'log';
+
+export function telemetryMode(): TelemetryMode {
+  const doNotTrack = env('DO_NOT_TRACK');
+  if (optedOut || doNotTrack === '1' || doNotTrack === 'true') return 'off';
 
   const explicit = env(ENV_VARS.telemetry);
-  if (explicit === 'true') return true;
-  if (explicit === 'false') return false;
+  if (explicit === 'log') return 'log';
+  if (explicit === 'true') return 'send';
+  if (explicit === 'false') return 'off';
 
-  if (isCI()) return false;
-  if (env('NODE_ENV') === 'test' || env('NODE_ENV') === 'development') return false;
+  if (isCI()) return 'off';
+  if (env('NODE_ENV') === 'test' || env('NODE_ENV') === 'development') return 'off';
 
-  return true;
+  return 'send';
+}
+
+export function isTelemetryEnabled(): boolean {
+  return telemetryMode() !== 'off';
 }
 
 export function optOutOfTelemetry(): void {
