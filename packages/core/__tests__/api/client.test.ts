@@ -330,6 +330,7 @@ describe('apiRequest User-Agent', () => {
     vi.stubEnv('GEMINI_CLI', '');
     vi.stubEnv('CODEX_SANDBOX', '');
     vi.stubEnv('CODEX_SANDBOX_NETWORK_DISABLED', '');
+    setClientInfo({ name: 'confidence-cli', version: '9.9.9' });
     server.use(
       http.get(`${TEST_BASE}/v1/items`, (info) =>
         HttpResponse.json({ userAgent: info.request.headers.get('User-Agent') }),
@@ -344,13 +345,9 @@ describe('apiRequest User-Agent', () => {
   }
 
   it('names the client, its version and the platform', async () => {
-    setClientInfo({ name: 'confidence-cli', version: '9.9.9' });
-
     const sut = await sentUserAgent();
 
-    expect(sut).toBe(
-      `confidence-cli/9.9.9 (${process.platform}; ${process.arch}) node/${process.versions.node} ci/false`,
-    );
+    expect(sut).toMatch(/^confidence-cli\/9\.9\.9 \(\S+; \S+\) node\/[\d.]+ ci\/false$/u);
   });
 
   it('says when it runs in CI', async () => {

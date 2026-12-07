@@ -1,7 +1,6 @@
 import { ENV_VARS } from '@spotify-confidence/shared-kernel';
-import type { AgentEnvKey } from './agent.js';
 
-type EnvKey = 'NODE_ENV' | 'CI' | 'DEBUG' | AgentEnvKey | (typeof ENV_VARS)[keyof typeof ENV_VARS];
+type EnvKey = 'NODE_ENV' | 'CI' | 'DEBUG' | (typeof ENV_VARS)[keyof typeof ENV_VARS];
 
 export function env(key: EnvKey): string | undefined;
 export function env(key: EnvKey, defaultValue: string): string;
