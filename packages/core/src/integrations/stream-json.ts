@@ -1,3 +1,5 @@
+import { parseJson } from './utils.js';
+
 export type StreamEvent = {
   type: string;
   message?: {
@@ -18,4 +20,9 @@ export function extractTextLines(event: StreamEvent): string[] {
   }
 
   return [];
+}
+
+export function streamJsonTextLines(line: string): string[] {
+  const event = parseJson<StreamEvent>(line);
+  return event ? extractTextLines(event) : [];
 }

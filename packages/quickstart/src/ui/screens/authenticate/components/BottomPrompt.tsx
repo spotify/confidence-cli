@@ -1,12 +1,13 @@
+import type { AuthMode } from '@spotify-confidence/shared-kernel';
 import { PromptPanel } from '../../../components/PromptPanel.js';
 import type { AuthPhase } from '../useAuthFlow.js';
-import { EXISTING_OPTIONS, FAIL_OPTIONS } from '../actions.js';
+import { CHOOSE_OPTIONS, EXISTING_OPTIONS, FAIL_OPTIONS } from '../actions.js';
 
 type BottomPromptProps = {
   phase: AuthPhase;
   workspace: string | null;
   onUseExisting: () => void;
-  onLogin: () => void;
+  onStart: (mode: AuthMode) => void;
   onRetry: () => void;
   onQuit: () => void;
   onCancelBrowser: () => void;
@@ -16,7 +17,7 @@ export function BottomPrompt({
   phase,
   workspace,
   onUseExisting,
-  onLogin,
+  onStart,
   onRetry,
   onQuit,
   onCancelBrowser,
@@ -30,7 +31,7 @@ export function BottomPrompt({
           options={EXISTING_OPTIONS}
           onSelect={(value) => {
             if (value === 'use-existing') onUseExisting();
-            else onLogin();
+            else onStart(value);
           }}
         />
       );
@@ -38,9 +39,9 @@ export function BottomPrompt({
       return (
         <PromptPanel
           mode="select"
-          status="We'll open your browser to log in. Continue?"
-          options={[{ label: 'Log in to a Confidence account', value: 'login' }]}
-          onSelect={onLogin}
+          status="We'll open your browser. How do you want to continue?"
+          options={CHOOSE_OPTIONS}
+          onSelect={onStart}
         />
       );
     case 'failed':

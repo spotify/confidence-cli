@@ -1,12 +1,14 @@
 import { Box, Text } from 'ink';
 import { Spinner } from '@inkjs/ui';
 import { Colors, Emoji, Icons } from '../../../styles.js';
-import { StatusFeed } from '../../../components/StatusFeed.js';
-import { TipCard } from '../../../components/TipCard.js';
-import type { IdeId, OnboardingGoal } from '@spotify-confidence/shared-kernel';
+import { StatusFeed } from './StatusFeed.js';
+import { TipCard } from './TipCard.js';
+import { getGoal, type IdeId, type OnboardingGoal } from '@spotify-confidence/shared-kernel';
+import { getIntegration } from '@spotify-confidence/core';
+import { ideOrDefault } from '../../../lib/ide-config.js';
 import type { OnboardingPhase } from '../useOnboardingProcess.js';
-import type { StatusLine } from '../../../lib/status-line.js';
-import type { Tip } from '../../../lib/tips.js';
+import type { StatusLine } from '../status-line.js';
+import type { Tip } from '../tips.js';
 
 export const MAX_VISIBLE_STATUS = 3;
 
@@ -87,14 +89,8 @@ export function OnboardingLeftPanel({
   );
 }
 
-const GOAL_STEPS: Record<OnboardingGoal, string[]> = {
-  'feature-flags': ['create your first feature flag'],
-  'session-recordings': ['set up session recordings to capture user sessions'],
-  'event-tracking': ['instrument event tracking to measure user behavior'],
-};
-
 function onboardingSteps(goals: OnboardingGoal[]): string[] {
-  return ['add the Confidence SDK', ...goals.flatMap((g) => GOAL_STEPS[g])];
+  return ['add the Confidence SDK', ...goals.map((g) => getGoal(g).step)];
 }
 
 const WARNING_MSG = {
@@ -105,5 +101,7 @@ const WARNING_MSG = {
 } as const;
 
 function sandboxWarning(ide: IdeId | null): string {
-  return ide === 'claude' ? WARNING_MSG.sandbox : WARNING_MSG.relaxed;
+  return getIntegration(ideOrDefault(ide)).onboardingNeedsFullFsAccess
+    ? WARNING_MSG.relaxed
+    : WARNING_MSG.sandbox;
 }

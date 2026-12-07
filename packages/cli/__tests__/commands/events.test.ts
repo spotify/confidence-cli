@@ -1,280 +1,346 @@
+import { restFails, restRequests, restReturns } from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import type { CallToolResult } from '@spotify-confidence/core';
-import { eventsCommand } from '@commands/events.js';
+import { createProjectDir, writeJsonFile } from '@spotify-confidence/testing/scaffold';
 import { captureOutput } from '../helpers/capture.js';
-import { textResult, jsonResult } from '../helpers/mcp-result.js';
-import { createRunner } from '../helpers/run-command.js';
+import { itRequiresLogin } from '../helpers/requires-login.js';
+import { runCli as sut } from '../helpers/run-command.js';
 import { simulateTTY } from '../helpers/simulate-tty.js';
 
 const mockConfirm = vi.fn<() => Promise<boolean>>();
-const mockMcpCallTool = vi.fn<(...args: unknown[]) => Promise<CallToolResult>>();
 
 vi.mock('@inquirer/confirm', () => ({ default: () => mockConfirm() }));
-vi.mock('@spotify-confidence/core', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
-  return {
-    ...actual,
-    mcpCallTool: (...args: unknown[]) => mockMcpCallTool(...args),
-  };
-});
 
-const run = createRunner(eventsCommand);
+const PURCHASE = 'eventDefinitions/purchase';
 
 describe('events list', () => {
-  it('outputs MCP text response', async () => {
+  it('lists one page and keeps the page token', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(
-      textResult('Found 2 event(s):\n- page-viewed\n- button-clicked'),
-    );
+    restReturns('events', 'GET /v1/eventDefinitions', {
+      body: { eventDefinitions: [{ name: PURCHASE }], nextPageToken: 'p2' },
+    });
 
-    await run(['events', 'list']);
+    // Act
+    await sut(['events', 'list', '--json']);
 
-    expect(output.stdout).toContain('page-viewed');
-    expect(output.stdout).toContain('button-clicked');
+    // Assert
+    expect(JSON.parse(output.stdout)).toEqual({
+      data: { eventDefinitions: [{ name: PURCHASE }], nextPageToken: 'p2' },
+    });
   });
 
-  it('wraps response in JSON envelope with --json', async () => {
+  it('prints one row per event definition', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(
-      jsonResult({ eventDefinitions: [{ name: 'page-viewed' }] }),
-    );
+    restReturns('events', 'GET /v1/eventDefinitions', {
+      body: {
+        eventDefinitions: [
+          { name: PURCHASE, displayName: 'purchase', schema: { amount: { doubleSchema: {} } } },
+          { name: 'eventDefinitions/signup', displayName: 'signup' },
+        ],
+      },
+    });
 
-    await run(['events', 'list', '--json']);
+    // Act
+    await sut(['events', 'list', '--output', 'table']);
 
-    const parsed = JSON.parse(output.stdout);
-    expect(parsed.data.eventDefinitions[0].name).toBe('page-viewed');
+    // Assert
+    const rows = output.stdout.split('\n').filter((line) => line.includes('eventDefinitions/'));
+    expect(rows).toHaveLength(2);
   });
 
-  it('passes pagination args to MCP tool', async () => {
+  it('sends the page flags', async () => {
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult(''));
 
-    await run(['events', 'list', '--page-token', 'abc123']);
+    await sut(['events', 'list', '--page-size', '5', '--page-token', 't']);
 
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
-      'listEventDefinitions',
-      expect.objectContaining({ pageToken: 'abc123' }),
-    );
-  });
-
-  it('fails when not logged in', async () => {
-    using _auth = prepareAuthTokens('none');
-    using output = captureOutput();
-
-    await run(['events', 'list']);
-
-    expect(output.stderr).toContain('Not logged in');
+    expect(restRequests('events')[0].params).toEqual({ pageSize: '5', pageToken: 't' });
   });
 });
 
 describe('events get', () => {
-  it('outputs event definition text', async () => {
+  it.each(['purchase', PURCHASE])('gets the event definition named %j', async (name) => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(
-      textResult('Event Definition: eventDefinitions/page-viewed\nSchema:\n  - url: string'),
-    );
+    restReturns('events', `GET /v1/${PURCHASE}`, { body: { name: PURCHASE } });
 
-    await run(['events', 'get', 'page-viewed']);
+    // Act
+    await sut(['events', 'get', name, '--json']);
 
-    expect(output.stdout).toContain('page-viewed');
-    expect(output.stdout).toContain('url');
+    // Assert
+    expect(JSON.parse(output.stdout)).toEqual({ data: { name: PURCHASE } });
   });
 
-  it('reports MCP errors', async () => {
+  it('prints the API error and exits nonzero', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockRejectedValueOnce(new Error('Event definition not found'));
-
-    await run(['events', 'get', 'missing']);
-
-    expect(output.stderr).toContain('Event definition not found');
-  });
-
-  it('reports server-side isError as failure', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce({
-      content: [{ type: 'text', text: 'Event definition not found' }],
-      isError: true,
+    restReturns('events', `GET /v1/${PURCHASE}`, {
+      status: 404,
+      body: { code: 5, message: 'Event definition not found' },
     });
 
-    await run(['events', 'get', 'missing']);
+    // Act
+    await sut(['events', 'get', 'purchase']);
 
+    // Assert
     expect(output.stderr).toContain('Event definition not found');
+    expect(process.exitCode).toBe(1);
+  });
+
+  it.each(['a/b', '../x', 'has space'])('rejects the name %j before sending', async (name) => {
+    using _auth = prepareAuthTokens('valid');
+    using _output = captureOutput();
+
+    await sut(['events', 'get', name]);
+
+    expect(restRequests('events')).toHaveLength(0);
   });
 });
 
 describe('events create', () => {
-  it('creates an event definition', async () => {
+  it('sends the fields as the schema, with the chosen ID', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Created event: eventDefinitions/purchase'));
+    using _output = captureOutput();
+    restReturns('events', 'POST /v1/eventDefinitions', { body: { name: PURCHASE } });
 
-    await run([
-      'events',
-      'create',
-      '--name',
-      'purchase',
-      '--field',
-      'amount:double',
-      '--field',
-      'item:string',
+    // Act
+    await sut(['events', 'create', '--name', 'purchase', '--field', 'amount:double']);
+
+    // Assert
+    expect(restRequests('events')).toEqual([
+      expect.objectContaining({
+        params: { eventDefinitionId: 'purchase' },
+        body: { schema: { amount: { doubleSchema: {} } } },
+      }),
     ]);
-
-    expect(output.stdout).toContain('purchase');
   });
 
-  it('prints request body in dry-run mode', async () => {
+  it('reads the schema from --from-file', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    using project = createProjectDir('empty');
+    const file = writeJsonFile(project.path, 'schema.json', { page: { stringSchema: {} } });
+
+    // Act
+    await sut(['events', 'create', '--name', 'purchase', '--from-file', file, '--dry-run']);
+
+    // Assert
+    expect(JSON.parse(output.stdout).request.body).toEqual({
+      schema: { page: { stringSchema: {} } },
+    });
+  });
+
+  it('reports an unknown outcome on a server error, without retrying', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    restReturns('events', 'POST /v1/eventDefinitions', {
+      status: 503,
+      body: { message: 'Unavailable' },
+    });
+
+    // Act
+    await sut(['events', 'create', '--name', 'purchase', '--field', 'amount:double']);
+
+    // Assert
+    expect(restRequests('events')).toHaveLength(1);
+    expect(output.stderr).toContain('"confidence events get eventDefinitions/purchase"');
+  });
+
+  it.each([
+    { field: 'amount', error: 'Invalid field format' },
+    { field: 'amount:money', error: 'Unknown field type' },
+  ])('rejects --field $field before sending', async ({ field, error }) => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
 
-    await run(['events', 'create', '--name', 'test-event', '--field', 'page:string', '--dry-run']);
+    await sut(['events', 'create', '--name', 'purchase', '--field', field]);
 
-    const parsed = JSON.parse(output.stdout);
-    expect(parsed.eventDefinitionId).toBe('test-event');
-    expect(parsed.schema).toEqual({ page: { stringSchema: {} } });
+    expect(output.stderr).toContain(error);
+    expect(restRequests('events')).toHaveLength(0);
   });
 
-  it('fails on invalid field spec', async () => {
+  it('fails when no fields or file are given', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
 
-    await run(['events', 'create', '--name', 'bad-event', '--field', 'no-type']);
+    await sut(['events', 'create', '--name', 'purchase']);
 
-    expect(output.stderr).toContain('Invalid field format');
-  });
-
-  it('fails on unknown field type', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
-
-    await run(['events', 'create', '--name', 'bad-event', '--field', 'amount:dobule']);
-
-    expect(output.stderr).toContain('Unknown field type "dobule"');
-    expect(output.stderr).toContain('Supported types');
-  });
-
-  it('fails when no fields or file provided', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
-
-    await run(['events', 'create', '--name', 'empty-event']);
-
-    expect(output.stderr).toContain('Provide at least one --field or --from-file');
-    expect(mockMcpCallTool).not.toHaveBeenCalled();
+    expect(output.stderr).toContain('Provide at least one --field or --from-file.');
   });
 });
 
 describe('events update', () => {
-  it('adds fields to an event definition', async () => {
+  it('adds fields while keeping the existing ones', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(
-      textResult('Updated event: eventDefinitions/page-viewed'),
-    );
+    using _output = captureOutput();
+    restReturns('events', `GET /v1/${PURCHASE}`, {
+      body: { name: PURCHASE, schema: { amount: { doubleSchema: {} } } },
+    });
+    restReturns('events', `PATCH /v1/${PURCHASE}`, { body: { name: PURCHASE } });
 
-    await run(['events', 'update', 'page-viewed', '--field', 'referrer:STRING']);
+    // Act
+    await sut(['events', 'update', 'purchase', '--field', 'referrer:string']);
 
-    expect(output.stdout).toContain('page-viewed');
+    // Assert
+    const patch = restRequests('events').find((request) => request.method === 'PATCH');
+    expect(patch).toMatchObject({
+      params: { updateMask: 'schema' },
+      body: { schema: { amount: { doubleSchema: {} }, referrer: { stringSchema: {} } } },
+    });
   });
 
-  it('prints payload in dry-run mode', async () => {
+  it('does not update when the event definition cannot be read', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
+    restReturns('events', `GET /v1/${PURCHASE}`, { status: 404, body: { message: 'Not found' } });
 
-    await run(['events', 'update', 'page-viewed', '--field', 'referrer:STRING', '--dry-run']);
+    // Act
+    await sut(['events', 'update', 'purchase', '--field', 'referrer:string']);
 
-    const parsed = JSON.parse(output.stdout);
-    expect(parsed.name).toBe('page-viewed');
-    expect(parsed.schema).toHaveProperty('referrer');
-    expect(mockMcpCallTool).not.toHaveBeenCalled();
+    // Assert
+    expect(output.stderr).toContain('Not found');
+    expect(restRequests('events').map((request) => request.method)).toEqual(['GET']);
+  });
+
+  it('prints the update in dry-run mode without sending', async () => {
+    using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
+
+    await sut(['events', 'update', 'purchase', '--field', 'referrer:string', '--dry-run']);
+
+    expect(JSON.parse(output.stdout).request).toMatchObject({ method: 'PATCH' });
+    expect(restRequests('events')).toHaveLength(0);
   });
 });
 
 describe('events delete', () => {
   it('deletes after confirmation', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using _tty = simulateTTY(true);
     using output = captureOutput();
     mockConfirm.mockResolvedValueOnce(true);
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Deleted'));
+    restReturns('events', `DELETE /v1/${PURCHASE}`, { body: {} });
 
-    await run(['events', 'delete', 'old-event']);
+    // Act
+    await sut(['events', 'delete', 'purchase', '--json']);
 
-    expect(output.stdout).toContain('Event definition "old-event" deleted.');
+    // Assert
+    expect(JSON.parse(output.stdout)).toEqual({ data: { name: PURCHASE, deleted: true } });
   });
 
-  it('aborts when user declines', async () => {
+  it('sends nothing when the user declines', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using _tty = simulateTTY(true);
     using output = captureOutput();
     mockConfirm.mockResolvedValueOnce(false);
 
-    await run(['events', 'delete', 'old-event']);
+    // Act
+    await sut(['events', 'delete', 'purchase']);
 
+    // Assert
     expect(output.stdout).toContain('Aborted.');
-    expect(mockMcpCallTool).not.toHaveBeenCalled();
+    expect(restRequests('events')).toHaveLength(0);
   });
 
-  it('skips confirmation with --force', async () => {
+  it('deletes without asking, even without a TTY, with --force', async () => {
     using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult('Deleted'));
+    using _tty = simulateTTY(false);
+    using _output = captureOutput();
 
-    await run(['events', 'delete', 'old-event', '--force']);
+    await sut(['events', 'delete', 'purchase', '--force']);
 
-    expect(output.stdout).toContain('Event definition "old-event" deleted.');
-    expect(mockConfirm).not.toHaveBeenCalled();
+    expect(restRequests('events').map((request) => request.method)).toEqual(['DELETE']);
   });
 
-  it('fails without TTY when --force is not set', async () => {
+  it('fails without a TTY when --force is not set', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using _tty = simulateTTY(false);
     using output = captureOutput();
 
-    await run(['events', 'delete', 'old-event']);
+    // Act
+    await sut(['events', 'delete', 'purchase']);
 
+    // Assert
     expect(output.stderr).toContain('Cannot prompt for confirmation without a TTY');
-    expect(mockMcpCallTool).not.toHaveBeenCalled();
+    expect(restRequests('events')).toHaveLength(0);
   });
 
-  it('prints request body in dry-run mode', async () => {
+  it('reports an unknown outcome when the connection drops', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
+    restFails('events', `DELETE /v1/${PURCHASE}`);
 
-    await run(['events', 'delete', 'old-event', '--dry-run']);
+    // Act
+    await sut(['events', 'delete', 'purchase', '--force']);
 
-    const parsed = JSON.parse(output.stdout);
-    expect(parsed).toEqual({ action: 'delete', name: 'old-event' });
-    expect(mockMcpCallTool).not.toHaveBeenCalled();
+    // Assert
+    expect(output.stderr).toContain('outcome is unknown');
   });
 });
 
 describe('events usage', () => {
-  it('shows event usage stats', async () => {
+  it('queries the last --days days', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using _output = captureOutput();
+    restReturns('events', `POST /v1/${PURCHASE}/usage:query`, { body: {} });
+
+    // Act
+    await sut(['events', 'usage', 'purchase', '--days', '3']);
+
+    // Assert
+    const { startTime, endTime } = restRequests('events')[0].body as Record<string, string>;
+    const days = (Date.parse(endTime) - Date.parse(startTime)) / 86_400_000;
+    expect(days).toBeCloseTo(3, 1);
+  });
+
+  it('shows the hours with activity, with counts as numbers', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(
-      textResult('Usage for page-viewed (7 days):\n12:00 — 150 published, 3 failures'),
-    );
+    restReturns('events', `POST /v1/${PURCHASE}/usage:query`, {
+      body: {
+        usage: [
+          { hourTime: '2026-12-01T10:00:00Z', publishCount: '150', validationFailedCount: '3' },
+          { hourTime: '2026-12-01T11:00:00Z' },
+        ],
+      },
+    });
 
-    await run(['events', 'usage', 'page-viewed']);
+    // Act
+    await sut(['events', 'usage', 'purchase', '--json']);
 
-    expect(output.stdout).toContain('150 published');
+    // Assert
+    expect(JSON.parse(output.stdout).data.usage).toEqual([
+      { hourTime: '2026-12-01T10:00:00Z', publishCount: 150, validationFailedCount: 3 },
+    ]);
   });
 
   it('rejects --days outside 1-7', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
 
-    await run(['events', 'usage', 'page-viewed', '--days', '0']);
+    await sut(['events', 'usage', 'purchase', '--days', '0']);
 
     expect(output.stderr).toContain('--days must be between 1 and 7');
-    expect(mockMcpCallTool).not.toHaveBeenCalled();
+    expect(restRequests('events')).toHaveLength(0);
   });
+});
+
+describe('authentication', () => {
+  itRequiresLogin(sut, [['events', 'list']]);
 });

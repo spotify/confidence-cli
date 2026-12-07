@@ -1,15 +1,15 @@
 import { MainLayout } from '../../components/MainLayout.js';
 import { TaskList } from '../../components/TaskList.js';
-import { useTipRotation } from '../../hooks/useTipRotation.js';
+import { useTipRotation } from './useTipRotation.js';
 import { useWizardTasks } from '../../hooks/useWizardTasks.js';
 import { useTerminalSize } from '../../hooks/useTerminalSize.js';
-import { tipsFitInViewport } from '../../lib/layout-budget.js';
-import { ScreenId, track } from '@spotify-confidence/core';
+import { tipsFitInViewport } from './layout-budget.js';
+import { track } from '@spotify-confidence/core';
 import { useAutoAdvance } from '../../hooks/useAutoAdvance.js';
 import { useLogger } from '../../hooks/useLog.js';
 import { useNavigation } from '../../hooks/useNavigation.js';
 import { skipped } from '../../lib/log-messages.js';
-import { $session, useSession } from '../../store.js';
+import { $session, store, useSession } from '../../store.js';
 import { useOnboardingProcess } from './useOnboardingProcess.js';
 import { onboardingCancelled, onboardingCompleted } from './log-messages.js';
 import * as te from './telemetry-events.js';
@@ -18,6 +18,7 @@ import {
   OnboardingBottomPrompt,
   MAX_VISIBLE_STATUS,
 } from './components/index.js';
+import { ScreenId } from '../../lib/session.js';
 
 export function OnboardProjectScreen() {
   const session = useSession();
@@ -42,12 +43,14 @@ export function OnboardProjectScreen() {
     track(te.onboardingCancelled());
     onboarding.cancel();
     log(onboardingCancelled());
+    store.setOnboardingOutcome('skipped');
     navigate.to('next');
   }
 
   function handleSkip() {
     track(te.onboardingSkipped());
     log(skipped());
+    store.setOnboardingOutcome('skipped');
     navigate.to('next');
   }
 
@@ -59,16 +62,17 @@ export function OnboardProjectScreen() {
   function handleConfirmSkip() {
     track(te.onboardingConfirmSkipped());
     log(skipped());
+    store.setOnboardingOutcome('skipped');
     navigate.to('skip');
   }
 
   function handleConfirmStart() {
-    track(te.onboardingConfirmed('started'));
+    track(te.onboardingConfirmed());
     onboarding.confirmStart();
   }
 
   const tasks = useWizardTasks(
-    'onboardProject',
+    ScreenId.OnboardProject,
     onboarding.phase === 'done' ? 'done' : onboarding.phase === 'error' ? 'error' : 'active',
   );
 

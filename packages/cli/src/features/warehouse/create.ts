@@ -1,24 +1,68 @@
-import { ensureJsonString, validateJsonString } from '@spotify-confidence/core';
-import { createWarehouse } from '@network/index.js';
-import { printMcpResult } from '@output/index.js';
-import { withCrossCutting } from '@composition';
-import { tryHandleMcpError, dryRunGuard } from '@utils/index.js';
+import type { WarehouseType } from '@spotify-confidence/core';
+import { runRestOperation, type RestOperation } from '@network/rest/index.js';
+import { requireKeys } from '@utils/index.js';
 import { resolveInput } from '@input/index.js';
-import { requireKeys } from '@utils/validation.js';
-import type { WarehouseTypeParams } from './types.js';
-import { validateWarehouseType } from './utils.js';
+import {
+  createAssignmentTableOperation,
+  createCryptoKeyOperation,
+  createEventConnectionOperation,
+  createFlagAppliedConnectionOperation,
+  createWarehouseOperation,
+} from './api.js';
+import { resolveWarehouseConfig } from './utils.js';
 
-export const createWarehouseCmd = withCrossCutting(async function createWarehouseCmd(argv, token) {
-  const params = resolveInput<WarehouseTypeParams>(argv, ['warehouse-type', 'config-json']);
-  requireKeys(params, ['warehouse-type', 'config-json']);
+function fromConfig(
+  operation: (warehouseType: WarehouseType, config: Record<string, unknown>) => RestOperation,
+) {
+  return async function create(argv: Record<string, unknown>): Promise<void> {
+    await runRestOperation(argv, () => {
+      const { warehouseType, config } = resolveWarehouseConfig(argv);
+      return operation(warehouseType, config);
+    });
+  };
+}
 
-  const warehouseType = validateWarehouseType(params['warehouse-type']);
-  const configJson = validateJsonString(ensureJsonString(params['config-json']));
+export const createWarehouseCmd = fromConfig(createWarehouseOperation);
+export const createFlagAppliedConnectionCmd = fromConfig(createFlagAppliedConnectionOperation);
+export const createEventConnectionCmd = fromConfig(createEventConnectionOperation);
 
-  if (dryRunGuard(argv, { warehouseType, configJson })) return;
+type AssignmentTableParams = {
+  'display-name': string;
+  sql: string;
+  'entity-column': string;
+  'timestamp-column': string;
+  'exposure-key-column': string;
+  'variant-key-column': string;
+};
 
-  const result = await createWarehouse(token, warehouseType, configJson);
+const ASSIGNMENT_TABLE_KEYS: (keyof AssignmentTableParams)[] = [
+  'display-name',
+  'sql',
+  'entity-column',
+  'timestamp-column',
+  'exposure-key-column',
+  'variant-key-column',
+];
 
-  if (tryHandleMcpError(result)) return;
-  printMcpResult(result, argv);
-});
+export async function createAssignmentTableCmd(argv: Record<string, unknown>): Promise<void> {
+  await runRestOperation(argv, () => {
+    const params = resolveInput<AssignmentTableParams>(argv, ASSIGNMENT_TABLE_KEYS);
+    requireKeys(params, ASSIGNMENT_TABLE_KEYS);
+    return createAssignmentTableOperation({
+      displayName: params['display-name'],
+      sql: params.sql,
+      entityColumn: params['entity-column'],
+      timestampColumn: params['timestamp-column'],
+      exposureKeyColumn: params['exposure-key-column'],
+      variantKeyColumn: params['variant-key-column'],
+    });
+  });
+}
+
+export async function createCryptoKeyCmd(argv: Record<string, unknown>): Promise<void> {
+  await runRestOperation(argv, () => {
+    const params = resolveInput<{ 'crypto-key-id': string }>(argv, ['crypto-key-id']);
+    requireKeys(params, ['crypto-key-id']);
+    return createCryptoKeyOperation(params['crypto-key-id']);
+  });
+}

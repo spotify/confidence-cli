@@ -1,16 +1,20 @@
 import { atom } from 'nanostores';
 import { useStore } from '@nanostores/react';
-import type { IdeId, OnboardingGoal, DetectedProvider } from '@spotify-confidence/shared-kernel';
+import type {
+  AuthState,
+  IdeId,
+  OnboardingGoal,
+  DetectedProvider,
+} from '@spotify-confidence/shared-kernel';
+import { readSavedIde } from '@spotify-confidence/core';
 import {
   type WizardSession,
-  type CheckResult,
-  type AuthState,
   type DebugEntry,
   type FrameworkSource,
+  type OnboardingOutcome,
   ScreenId,
   createSession,
-} from '@spotify-confidence/core';
-import { readSavedIde } from './lib/ide-config.js';
+} from './lib/session.js';
 
 export type StoreOptions = {
   dryRun?: boolean;
@@ -20,10 +24,6 @@ export type StoreOptions = {
 };
 
 export const $session = atom<WizardSession>(createSession());
-
-export function isStaleSession(sessionId: string): boolean {
-  return $session.get().sessionId !== sessionId;
-}
 
 function updateSession(partial: Partial<WizardSession>): void {
   $session.set({ ...$session.get(), ...partial });
@@ -63,17 +63,14 @@ export const store = {
       frameworkSource: source,
     }),
 
-  setSystemCheck: (name: string, result: CheckResult): void =>
-    updateSession({
-      systemChecks: {
-        ...$session.get().systemChecks,
-        [name]: result,
-      },
-    }),
-
   setAuthState: (authState: AuthState): void =>
     updateSession({
       authState,
+    }),
+
+  setSignupToken: (signupToken: string | null): void =>
+    updateSession({
+      signupToken,
     }),
 
   setIde: (ide: IdeId): void =>
@@ -106,9 +103,9 @@ export const store = {
       onboardingGoals: goals,
     }),
 
-  setOnboardingStatus: (status: string): void =>
+  setOnboardingOutcome: (outcome: OnboardingOutcome): void =>
     updateSession({
-      onboardingStatus: status,
+      onboardingOutcome: outcome,
     }),
 
   setReportFile: (path: string): void =>

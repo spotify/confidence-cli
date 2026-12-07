@@ -1,26 +1,11 @@
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { configCommand } from '@commands/config.js';
-import { getConfigValue, setConfigValue } from '@features/config/index.js';
+import { getConfigValue } from '@spotify-confidence/core';
+import { createConfigDir } from '@spotify-confidence/testing/scaffold';
 import { captureOutput } from '../helpers/capture.js';
-import { createRunner } from '../helpers/run-command.js';
-
-const run = createRunner(configCommand);
-
-let configDir: string;
-
-beforeEach(() => {
-  configDir = mkdtempSync(join(tmpdir(), 'confidence-config-cmd-'));
-  process.env['CONFIDENCE_CONFIG_DIR'] = configDir;
-});
-
-afterEach(() => {
-  delete process.env['CONFIDENCE_CONFIG_DIR'];
-});
+import { runCli as run } from '../helpers/run-command.js';
 
 describe('--dry-run', () => {
   it('prints payload and skips config set', async () => {
+    using _config = createConfigDir();
     using output = captureOutput();
 
     await run(['config', 'set', 'project', 'my-project', '--dry-run']);
@@ -33,7 +18,7 @@ describe('--dry-run', () => {
   });
 
   it('prints payload and skips config reset', async () => {
-    setConfigValue('project', 'my-project');
+    using _config = createConfigDir({ project: 'my-project' });
     using output = captureOutput();
 
     await run(['config', 'reset', '--dry-run']);

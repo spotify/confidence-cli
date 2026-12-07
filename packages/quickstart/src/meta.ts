@@ -21,7 +21,9 @@ function findPackageJson(): string {
 const pkg = JSON.parse(readFileSync(findPackageJson(), 'utf-8')) as {
   name: string;
   version: string;
+  bin: Record<string, string>;
 };
 
 export const APP_NAME = pkg.name;
 export const APP_VERSION = pkg.version;
+export const BIN_NAME = Object.keys(pkg.bin)[0];

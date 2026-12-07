@@ -5,7 +5,7 @@
 <h1 align="center">Confidence CLI</h1>
 
 <p align="center">
-  Manage <a href="https://confidence.spotify.com">Confidence</a> feature flags, events, session recordings, and MCP integrations from the command line.
+  Manage <a href="https://confidence.spotify.com">Confidence</a> feature flags, events, session recordings, clients, data warehouses, and MCP integrations from the command line.
 </p>
 
 <p align="center">
@@ -25,7 +25,8 @@ Requires Node.js 24+.
 ## Quick Start
 
 ```bash
-confidence login           # Sign in via browser OAuth
+confidence signup          # Create an account and workspace (or `login` if you have one)
+confidence login           # Log in via browser OAuth
 confidence flags setup     # Set up feature flags in your project
 confidence events list     # List all event definitions
 confidence quickstart      # Launch the interactive setup wizard
@@ -33,63 +34,130 @@ confidence quickstart      # Launch the interactive setup wizard
 
 ## Commands
 
+The `setup` commands hand the integration work to your AI coding agent. `flags`, `events` and `recordings setup` first run the setup wizard, which picks the agent and checks your project. `warehouse setup` opens the agent directly with the warehouse setup skill.
+
 ### Authentication
 
 | Command             | Description                                      |
 | ------------------- | ------------------------------------------------ |
-| `confidence login`  | Sign in to Confidence via browser OAuth          |
+| `confidence login`  | Log in to Confidence via browser OAuth           |
+| `confidence signup` | Create a new Confidence account and workspace    |
 | `confidence logout` | Clear stored credentials                         |
 | `confidence whoami` | Show current user, org, region, and token expiry |
 
+`confidence signup` works like self-serve sign-up on the web. It checks that sign-up is available in your country, signs you up in the browser, and waits until your email is verified. It then creates the workspace and logs you in to it. Confidence picks the workspace's login ID. In a terminal it asks for the workspace name and region; without one, pass `--display-name` and `--region`.
+
+| Option           | Description                                                 |
+| ---------------- | ----------------------------------------------------------- |
+| `--display-name` | Workspace name, usually your company name                   |
+| `--region`       | Where data is stored (`EU` or `US`); can't be changed later |
+| `--admin-email`  | First admin (work email); defaults to the sign-up email     |
+| `--force`        | Replace existing credentials without asking                 |
+
 ### Feature Flags
 
-| Command                               | Description                                            |
-| ------------------------------------- | ------------------------------------------------------ |
-| `confidence flags setup`              | Set up feature flags in your project via guided wizard |
-| `confidence flags list`               | List all flags in project                              |
-| `confidence flags get <flag-key>`     | Get flag details (variants, targeting, status)         |
-| `confidence flags create <flag-key>`  | Create a new flag                                      |
-| `confidence flags update <flag-key>`  | Update flag description or variants                    |
-| `confidence flags toggle <flag-key>`  | Enable or disable a flag for a client                  |
-| `confidence flags resolve <flag-key>` | Resolve flag value for given context                   |
-| `confidence flags target <flag-key>`  | View or update targeting rules                         |
-| `confidence flags archive <flag-key>` | Archive a flag                                         |
+| Command                               | Description                                                   |
+| ------------------------------------- | ------------------------------------------------------------- |
+| `confidence flags setup`              | Set up feature flags with the wizard and your AI coding agent |
+| `confidence flags list`               | List all flags in project                                     |
+| `confidence flags get <flag-key>`     | Get flag details (variants, targeting, status)                |
+| `confidence flags create <flag-key>`  | Create a new flag                                             |
+| `confidence flags update <flag-key>`  | Update flag description or variants                           |
+| `confidence flags toggle <flag-key>`  | Enable or disable a flag for a client                         |
+| `confidence flags target <flag-key>`  | View or update targeting rules                                |
+| `confidence flags archive <flag-key>` | Archive a flag                                                |
 
 ### Events
 
-| Command                                | Description                             |
-| -------------------------------------- | --------------------------------------- |
-| `confidence events setup`              | Set up event tracking via guided wizard |
-| `confidence events list`               | List all event definitions              |
-| `confidence events create --name <id>` | Create a new event definition           |
-| `confidence events update <name>`      | Update an event definition's schema     |
-| `confidence events delete <name>`      | Delete an event definition              |
-| `confidence events usage <name>`       | Show recent event usage statistics      |
+| Command                                | Description                                                    |
+| -------------------------------------- | -------------------------------------------------------------- |
+| `confidence events setup`              | Set up event tracking with the wizard and your AI coding agent |
+| `confidence events list`               | List all event definitions                                     |
+| `confidence events get <name>`         | Get an event definition                                        |
+| `confidence events create --name <id>` | Create a new event definition                                  |
+| `confidence events update <name>`      | Update an event definition's schema                            |
+| `confidence events delete <name>`      | Delete an event definition                                     |
+| `confidence events usage <name>`       | Show recent event usage statistics                             |
 
 ### Session Recordings
 
-| Command                                             | Description                         |
-| --------------------------------------------------- | ----------------------------------- |
-| `confidence recordings setup`                       | Set up recordings via guided wizard |
-| `confidence recordings policy list`                 | List recording policies             |
-| `confidence recordings policy create`               | Create a new recording policy       |
-| `confidence recordings policy get <policy>`         | Show policy details with rules      |
-| `confidence recordings rule add`                    | Add a sampling rule to a policy     |
-| `confidence recordings rule enable <rule>`          | Enable a recording rule             |
-| `confidence recordings rule disable <rule>`         | Disable a recording rule            |
-| `confidence recordings targeting-key show <client>` | Show available targeting keys       |
-| `confidence recordings targeting-key add`           | Add a targeting key to a client     |
+| Command                                             | Description                                                |
+| --------------------------------------------------- | ---------------------------------------------------------- |
+| `confidence recordings setup`                       | Set up recordings with the wizard and your AI coding agent |
+| `confidence recordings policy list`                 | List recording policies (`--page-size`, `--all`)           |
+| `confidence recordings policy create`               | Create a recording policy for a client                     |
+| `confidence recordings policy get <policy>`         | Show a policy and its rules in evaluation order            |
+| `confidence recordings policy update <policy>`      | Change a policy's display name or client                   |
+| `confidence recordings policy delete <policy>`      | Delete a policy (`--with-rules` to delete its rules too)   |
+| `confidence recordings rule add`                    | Add a recording rule to the end of a policy                |
+| `confidence recordings rule enable <rule>`          | Enable a recording rule                                    |
+| `confidence recordings rule disable <rule>`         | Disable a recording rule                                   |
+| `confidence recordings rule delete <rule>`          | Delete a recording rule                                    |
+| `confidence recordings rule reorder <rules..>`      | Set the order a policy's rules are evaluated in            |
+| `confidence recordings targeting-key show <client>` | Show available targeting keys                              |
+| `confidence recordings targeting-key add`           | Add a targeting key to a client                            |
+
+`<policy>` and `--policy` take a policy ID or `recordingPolicies/<id>`. `--client-name` takes `clients/<id>` or the client's display name. `rule add` creates a segment holding the `--audience-percentage` share of users, then a rule that records `--sample-rate` of their sessions. New rules are off until you pass `--enabled` or run `rule enable`. `rule enable`, `rule disable` and `rule delete` take the full rule name that `policy get` prints. `rule reorder --policy <policy>` takes every rule of the policy, first to last, as rule IDs or full names. `policy delete` keeps a policy that still has rules unless you pass `--with-rules`. Deleting a rule keeps the segment it used. Both delete commands ask for confirmation; pass `--force` to skip it.
+
+### Clients
+
+Clients identify the app that resolves flags, and their credentials hold the secret you pass to an SDK.
+
+| Command                                                     | Description                 |
+| ----------------------------------------------------------- | --------------------------- |
+| `confidence clients list`                                   | List clients                |
+| `confidence clients get --name clients/<id>`                | Get a client                |
+| `confidence clients credentials list --client <name or id>` | List a client's credentials |
+
+`--client` takes `clients/<id>` or the client's display name. Secrets are masked to their last four characters, in both table and JSON output. Pass `--show-secrets` to print them in full, for example when copying one into an SDK config.
 
 ### Data Warehouses
 
-| Command                                              | Description                                        |
-| ---------------------------------------------------- | -------------------------------------------------- |
-| `confidence warehouse validate`                      | Validate warehouse configuration                   |
-| `confidence warehouse create`                        | Create a data warehouse connection                 |
-| `confidence warehouse connector create-flag-applied` | Create flag assignment data connector              |
-| `confidence warehouse connector create-event`        | Create event data connector                        |
-| `confidence warehouse assignment-table create`       | Create an assignment table for experiment analysis |
-| `confidence warehouse crypto-key create`             | Create a crypto key (Snowflake)                    |
+| Command                                               | Description                                        |
+| ----------------------------------------------------- | -------------------------------------------------- |
+| `confidence warehouse setup --warehouse-type <type>`  | Set up a data warehouse with your AI coding agent  |
+| `confidence warehouse list`                           | List data warehouse connections                    |
+| `confidence warehouse get --name dataWarehouses/<id>` | Get a data warehouse connection                    |
+| `confidence warehouse validate`                       | Validate warehouse configuration                   |
+| `confidence warehouse create`                         | Create a data warehouse connection                 |
+| `confidence warehouse connector create-flag-applied`  | Create flag assignment data connector              |
+| `confidence warehouse connector create-event`         | Create event data connector                        |
+| `confidence warehouse assignment-table create`        | Create an assignment table for experiment analysis |
+| `confidence warehouse crypto-key create`              | Create a crypto key (Snowflake)                    |
+
+### Data
+
+Like every API command, data commands call the regional Confidence REST APIs directly with your credentials (or `--profile`). No command needs an MCP server.
+
+| Command                                                       | Description                                       |
+| ------------------------------------------------------------- | ------------------------------------------------- |
+| `confidence data fact-tables list\|get\|create`               | List, get, or create fact tables                  |
+| `confidence data dimension-tables list\|get\|create`          | List, get, or create dimension tables             |
+| `confidence data entities list\|get`                          | List or get entities                              |
+| `confidence data sql preview --from-file query.json [--wait]` | Start a preview query (may incur warehouse costs) |
+| `confidence data sql status\|schema --name sqlJobs/<id>`      | Inspect a SQL job, or only its schema and issues  |
+
+```bash
+confidence data fact-tables list --filter 'displayName:purchases' --json
+confidence data fact-tables get --name factTables/purchases
+confidence data fact-tables create --from-file fact.json --id purchases --dry-run
+confidence data sql preview --from-file query.json --wait --timeout 60
+```
+
+Every data command follows the same rules:
+
+- **Names**: `get`, `status` and `schema` take a qualified `--name <collection>/<id>`, and fail if the response names a different resource.
+- **Lists**: one page by default, with `--page-size` (1–1000) and `--page-token`. `--all` follows every page, up to 1000 pages, and fails on a repeated token rather than printing partial results. Fact and dimension tables also take `--filter`, `--order-by` and `--show-deleted`.
+- **Create**: `--from-file` holds the resource itself as proto JSON (not a wrapper). The service validates it and the CLI prints its errors. `--id` picks the ID; otherwise the service generates one. The write is sent exactly once. If the connection drops, the server fails with a 5xx, or the response can't be read, the outcome is unknown: the CLI says so and tells you what to check before retrying.
+- **`--dry-run`** prints the exact request (method, path, params, body) and any CLI-side options such as `--all` after validating local input. It authenticates nothing and sends no API request.
+- **Output**: `--json` keeps the full response, including state and errors. A resource in a failed state still exits 0; inspect its `state`.
+
+Things the CLI deliberately never does:
+
+- `warehouse get` / `list` never print secrets (for example a Databricks `clientSecret` or Redshift `secretAccessKey`), even if the server returns them.
+- `sql schema` never fetches or prints sample rows. It reads the job's result schema and issues only.
+- `fact-tables create` rejects `skipSqlPreview: true`, so the service always validates the SQL.
+- `sql preview` input is only `{ "query": "..." }`. Preview is never retried, and a timed-out `--wait` doesn't cancel the job; use `sql status`.
 
 ### SDK
 
@@ -154,22 +222,26 @@ confidence quickstart      # Launch the interactive setup wizard
 
 ## Global Options
 
-| Option      | Description                                |
-| ----------- | ------------------------------------------ |
-| `--json`    | Force JSON output                          |
-| `--output`  | Output format: `json`, `table`, or `plain` |
-| `--profile` | Use a named auth profile                   |
-| `--help`    | Show help                                  |
-| `--version` | Show version number                        |
+| Option           | Description                                |
+| ---------------- | ------------------------------------------ |
+| `--json`         | Force JSON output                          |
+| `--output`       | Output format: `json`, `table`, or `plain` |
+| `--profile`      | Use a named auth profile                   |
+| `--dry-run`      | Print the request without sending it       |
+| `--debug`        | Print diagnostic output                    |
+| `--no-telemetry` | Turn off anonymous usage telemetry         |
+| `--no-color`     | Turn off colors                            |
+| `--help`         | Show help                                  |
+| `--version`      | Show version number                        |
 
 ## Shared Command Options
 
-These options are available on `migrate`, `mcp`, `plugin`, `sdk`, and `warehouse` commands:
+These options are available on the `migrate`, `mcp`, `plugin` and `sdk` commands, and on `flags setup`, `events setup` and `recordings setup`. `warehouse setup` takes `--ide` only.
 
-| Option  | Description                                  |
-| ------- | -------------------------------------------- |
-| `--dir` | Target project directory                     |
-| `--ide` | AI coding agent: `claude`, `cursor`, `codex` |
+| Option  | Description                                                          |
+| ------- | -------------------------------------------------------------------- |
+| `--dir` | Target project directory                                             |
+| `--ide` | AI coding agent: `claude`, `codex`, `grok` (`cursor` still accepted) |
 
 ## Output Formats
 
@@ -178,7 +250,7 @@ The CLI auto-detects the best output format: tables in interactive terminals, JS
 ```bash
 confidence events list --json              # Force JSON
 confidence whoami --output plain           # Force plain text
-confidence events list | jq '.data[].name' # Pipe-friendly JSON
+confidence events list | jq '.data.eventDefinitions[].name' # Pipe-friendly JSON
 ```
 
 ## License

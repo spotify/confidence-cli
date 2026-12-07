@@ -1,22 +1,16 @@
-import { createFlag } from '@network/index.js';
-import { printMcpResult } from '@output/index.js';
-import { withCrossCutting } from '@composition';
-import { dryRunGuard } from '@utils/index.js';
+import { runRestOperation } from '@network/rest/index.js';
 import { resolveInput } from '@input/index.js';
+import { createFlagOperation } from './api.js';
+import { flagName } from './input.js';
 
-export const createFlagCmd = withCrossCutting(async function createFlagCmd(argv, token) {
-  const flagKey = argv['flag-key'] as string;
-  const opts = resolveInput(argv, ['description', 'variant', 'client']);
-  const description = opts.description as string | undefined;
-  const variants = (opts.variant as string[]) ?? [];
-  const client = opts.client as string | undefined;
-
-  if (dryRunGuard(argv, { flagKey, description, variants, client })) return;
-
-  const result = await createFlag(token, flagKey, {
-    description,
-    variants: variants.length > 0 ? variants : undefined,
-    client,
+export async function createFlagCmd(argv: Record<string, unknown>): Promise<void> {
+  await runRestOperation(argv, () => {
+    const opts = resolveInput(argv, ['description', 'variant', 'client']);
+    return createFlagOperation({
+      name: flagName(argv),
+      variants: (opts.variant as string[] | undefined) ?? [],
+      description: opts.description as string | undefined,
+      client: opts.client as string | undefined,
+    });
   });
-  printMcpResult(result, argv);
-});
+}

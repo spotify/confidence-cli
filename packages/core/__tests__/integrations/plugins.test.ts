@@ -1,56 +1,57 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { http, HttpResponse } from 'msw';
+import { SKILLS_RAW_BASE_URL } from '@spotify-confidence/shared-kernel';
+import { server } from '@spotify-confidence/testing';
+import { createConfigDir } from '@spotify-confidence/testing/scaffold';
 import { installPlugin, uninstallPlugin, updatePlugin } from '@integrations/skills/plugin.js';
+import { SKILL_NAMES } from '@integrations/skills/const.js';
 import { createMockIntegration } from './mock-integration.js';
-
-vi.mock('../../src/telemetry/telemetry.js', () => ({
-  track: vi.fn(),
-}));
-
-vi.mock('../../src/integrations/skills/local.js', () => ({
-  downloadSkills: vi.fn().mockResolvedValue(true),
-  removeSkills: vi.fn().mockResolvedValue(undefined),
-  hasSkills: vi.fn().mockReturnValue(false),
-  getSkillsDir: vi.fn().mockReturnValue('/mock-home/.config/confidence/skills'),
-}));
 
 const mockIntegration = createMockIntegration();
 
-vi.mock('../../src/integrations/registry.js', () => ({
+vi.mock('@integrations/registry.js', () => ({
   getIntegration: () => mockIntegration,
   getIntegrations: () => [mockIntegration],
 }));
 
+let config: ReturnType<typeof createConfigDir>;
+
 beforeEach(() => {
-  vi.clearAllMocks();
+  config = createConfigDir();
 });
 
+afterEach(() => {
+  config[Symbol.dispose]();
+});
+
+function skillFile(name: string = SKILL_NAMES[0]) {
+  return join(config.path, 'skills', name, 'SKILL.md');
+}
+
+function skillsDownloadFails() {
+  server.use(http.get(`${SKILLS_RAW_BASE_URL}/:skill/SKILL.md`, () => HttpResponse.error()));
+}
+
 describe('installPlugin', () => {
-  it('attempts CLI install and downloads skills', async () => {
+  it('installs through the IDE CLI and downloads skills to the shared directory', async () => {
     await installPlugin('claude', '/project');
 
     expect(mockIntegration.installPlugin).toHaveBeenCalledWith('/project', undefined);
-  });
-
-  it('always downloads skills to the shared directory', async () => {
-    const { downloadSkills } = await import('../../src/integrations/skills/local.js');
-
-    await installPlugin('claude', '/project');
-
-    expect(downloadSkills).toHaveBeenCalledWith('/mock-home/.config/confidence/skills');
+    expect(existsSync(skillFile())).toBe(true);
   });
 
   it('succeeds via download when CLI install fails', async () => {
-    const { downloadSkills } = await import('../../src/integrations/skills/local.js');
     vi.mocked(mockIntegration.installPlugin).mockRejectedValueOnce(new Error('network error'));
 
     await installPlugin('claude', '/project');
 
-    expect(downloadSkills).toHaveBeenCalledWith('/mock-home/.config/confidence/skills');
+    expect(existsSync(skillFile())).toBe(true);
   });
 
   it('throws when both CLI install and download fail', async () => {
-    const { downloadSkills } = await import('../../src/integrations/skills/local.js');
     vi.mocked(mockIntegration.installPlugin).mockRejectedValueOnce(new Error('cli failed'));
-    vi.mocked(downloadSkills).mockResolvedValueOnce(false);
+    skillsDownloadFails();
 
     await expect(installPlugin('claude', '/project')).rejects.toThrow('cli failed');
   });
@@ -58,61 +59,123 @@ describe('installPlugin', () => {
 
 describe('uninstallPlugin', () => {
   it('calls CLI uninstall and removes skills when no other IDE has plugin', async () => {
-    const { removeSkills } = await import('../../src/integrations/skills/local.js');
+    await installPlugin('claude', '/project');
     vi.mocked(mockIntegration.detectPlugin).mockResolvedValueOnce(true);
     vi.mocked(mockIntegration.detectPlugin).mockResolvedValueOnce(false);
 
     await uninstallPlugin('claude', '/project');
 
     expect(mockIntegration.uninstallPlugin).toHaveBeenCalledWith('/project', undefined);
-    expect(removeSkills).toHaveBeenCalledWith('/mock-home/.config/confidence/skills');
+    expect(existsSync(skillFile())).toBe(false);
   });
 
   it('preserves skills when another IDE still has the plugin', async () => {
-    const { removeSkills } = await import('../../src/integrations/skills/local.js');
+    await installPlugin('claude', '/project');
     vi.mocked(mockIntegration.detectPlugin).mockResolvedValueOnce(true);
     vi.mocked(mockIntegration.detectPlugin).mockResolvedValueOnce(true);
 
     await uninstallPlugin('claude', '/project');
 
     expect(mockIntegration.uninstallPlugin).toHaveBeenCalled();
-    expect(removeSkills).not.toHaveBeenCalled();
+    expect(existsSync(skillFile())).toBe(true);
+  });
+
+  it('reports a failed IDE CLI uninstall after removing the skills', async () => {
+    // Arrange
+    await installPlugin('claude', '/project');
+    vi.mocked(mockIntegration.detectPlugin).mockResolvedValueOnce(true);
+    vi.mocked(mockIntegration.detectPlugin).mockResolvedValueOnce(false);
+    vi.mocked(mockIntegration.uninstallPlugin).mockRejectedValueOnce(new Error('cli failed'));
+
+    // Act
+    const result = uninstallPlugin('claude', '/project');
+
+    // Assert
+    await expect(result).rejects.toThrow('cli failed');
+    expect(existsSync(skillFile())).toBe(false);
   });
 
   it('removes skills when CLI plugin is not detected and no other IDE has it', async () => {
-    const { removeSkills } = await import('../../src/integrations/skills/local.js');
+    await installPlugin('claude', '/project');
 
     await uninstallPlugin('claude', '/project');
 
     expect(mockIntegration.uninstallPlugin).not.toHaveBeenCalled();
-    expect(removeSkills).toHaveBeenCalledWith('/mock-home/.config/confidence/skills');
+    expect(existsSync(skillFile())).toBe(false);
   });
 });
 
 describe('updatePlugin', () => {
-  it('attempts CLI update and force-downloads skills', async () => {
-    const { downloadSkills } = await import('../../src/integrations/skills/local.js');
+  it('updates through the IDE CLI and re-downloads existing skills', async () => {
+    // Arrange
+    await installPlugin('claude', '/project');
+    server.use(
+      http.get(`${SKILLS_RAW_BASE_URL}/:skill/SKILL.md`, () => HttpResponse.text('updated')),
+    );
 
+    // Act
     await updatePlugin('claude', '/project');
 
+    // Assert
     expect(mockIntegration.updatePlugin).toHaveBeenCalledWith('/project', undefined);
-    expect(downloadSkills).toHaveBeenCalledWith('/mock-home/.config/confidence/skills', true);
+    expect(readFileSync(skillFile(), 'utf-8')).toBe('updated');
   });
 
   it('succeeds via download when CLI update fails', async () => {
-    const { downloadSkills } = await import('../../src/integrations/skills/local.js');
     vi.mocked(mockIntegration.updatePlugin).mockRejectedValueOnce(new Error('network error'));
 
     await updatePlugin('claude', '/project');
 
-    expect(downloadSkills).toHaveBeenCalledWith('/mock-home/.config/confidence/skills', true);
+    expect(existsSync(skillFile())).toBe(true);
   });
 
   it('throws when both CLI update and download fail', async () => {
-    const { downloadSkills } = await import('../../src/integrations/skills/local.js');
     vi.mocked(mockIntegration.updatePlugin).mockRejectedValueOnce(new Error('cli failed'));
-    vi.mocked(downloadSkills).mockResolvedValueOnce(false);
+    skillsDownloadFails();
 
     await expect(updatePlugin('claude', '/project')).rejects.toThrow('cli failed');
+  });
+});
+
+describe('when the IDE cannot install plugins through its CLI', () => {
+  beforeEach(() => {
+    mockIntegration.supportsPluginCli = false;
+  });
+
+  afterEach(() => {
+    mockIntegration.supportsPluginCli = true;
+  });
+
+  it('installs skills locally', async () => {
+    await installPlugin('cursor', '/project');
+    expect(existsSync(skillFile())).toBe(true);
+  });
+
+  it('fails when the skills download fails, even if the CLI step succeeded', async () => {
+    skillsDownloadFails();
+    await expect(installPlugin('cursor', '/project')).rejects.toThrow();
+  });
+
+  it('installs the other skills and reports the one that could not be downloaded', async () => {
+    const [failing] = SKILL_NAMES;
+    server.use(http.get(`${SKILLS_RAW_BASE_URL}/${failing}/SKILL.md`, () => HttpResponse.error()));
+
+    const sut = await installPlugin('cursor', '/project');
+
+    expect(sut.missingSkills).toEqual([failing]);
+    expect(existsSync(skillFile(SKILL_NAMES[1]))).toBe(true);
+  });
+
+  it('undoes the IDE preparation on uninstall even without plugin CLI support', async () => {
+    await uninstallPlugin('cursor', '/project');
+
+    expect(mockIntegration.uninstallPlugin).toHaveBeenCalled();
+  });
+
+  it('updates skills locally without calling the IDE CLI', async () => {
+    await updatePlugin('cursor', '/project');
+
+    expect(mockIntegration.updatePlugin).not.toHaveBeenCalled();
+    expect(existsSync(skillFile())).toBe(true);
   });
 });

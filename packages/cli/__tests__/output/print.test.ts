@@ -1,4 +1,4 @@
-import { message, error, fail, extractFlags, print } from '@output/print.js';
+import { message, error, markFailed, extractFlags, print } from '@output/print.js';
 
 describe('message', () => {
   it('writes text to stdout with a trailing newline', () => {
@@ -20,16 +20,17 @@ describe('error', () => {
   });
 });
 
-describe('fail', () => {
+describe('markFailed', () => {
   afterEach(() => {
     process.exitCode = 0;
   });
 
   it('writes to stderr and sets exitCode to 1', () => {
-    vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    const spy = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
 
-    fail('fatal error');
+    markFailed('fatal error');
 
+    expect(spy).toHaveBeenCalledWith('fatal error\n');
     expect(process.exitCode).toBe(1);
   });
 });
@@ -102,6 +103,17 @@ describe('print', () => {
     const output = (spy.mock.calls[0] as string[])[0];
     expect(output).toContain('email');
     expect(output).toContain('user@example.com');
+  });
+
+  it('aligns the values when a field name is longer than the default column', () => {
+    print({
+      data: { name: 'rules/r1', targetingKeySelector: 'user_id' },
+      flags: { output: 'table' },
+    });
+
+    const [header, , ...rows] = (spy.mock.calls[0] as string[])[0].trimEnd().split('\n');
+    const column = header.indexOf('Value');
+    expect(rows.map((row) => row.search(/rules\/r1|user_id/u))).toEqual([column, column]);
   });
 
   it('prints "No results." for an empty object', () => {

@@ -1,12 +1,13 @@
+import { regionalUrl, ENV_VARS } from '@spotify-confidence/shared-kernel';
+import { bearerAuthorization } from '../auth/bearer.js';
 import { env } from '../system/env.js';
-import type { ApiResponse, ApiError, ApiRequestOptions, Region } from './types.js';
+import { isRecord } from '../utils/guards.js';
+import type { ApiResponse, ApiError, ApiFailure, ApiRequestOptions, Region } from './types.js';
 
 export function resolveBaseUrl(service: string, region: Region): string {
-  const override = env('CONFIDENCE_API_BASE_URL');
+  const override = env(ENV_VARS.apiBaseUrl);
   if (override) return override;
-
-  const regionPrefix = region.toLowerCase();
-  return `https://${service}.${regionPrefix}.confidence.dev`;
+  return regionalUrl(service, region);
 }
 
 export async function apiRequest<T>(opts: ApiRequestOptions): Promise<ApiResponse<T>> {
@@ -21,36 +22,72 @@ export async function apiRequest<T>(opts: ApiRequestOptions): Promise<ApiRespons
   }
 
   const headers: Record<string, string> = {
-    Authorization: `Bearer ${token}`,
+    Authorization: bearerAuthorization(token),
     'Content-Type': 'application/json',
   };
 
-  let response: Response;
   try {
-    response = await fetch(url, {
+    const timeout = AbortSignal.timeout(30_000);
+    const signal = opts.signal ? AbortSignal.any([opts.signal, timeout]) : timeout;
+    const response = await fetch(url, {
       method,
       headers,
       body: body ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(30_000),
+      signal,
+      redirect: opts.redirect,
     });
+
+    let data: unknown;
+    try {
+      data = await response.json();
+    } catch (err) {
+      if (!(err instanceof SyntaxError)) throw err;
+      return {
+        ok: false,
+        status: response.status,
+        error: {
+          code: response.status,
+          message: response.ok
+            ? 'Invalid JSON response from API.'
+            : response.statusText || `HTTP ${response.status}`,
+        },
+      };
+    }
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        status: response.status,
+        error: parseApiError(data, response.status) ?? {
+          code: response.status,
+          message: response.statusText || `HTTP ${response.status}`,
+        },
+      };
+    }
+
+    return { ok: true, data: data as T };
   } catch (err) {
     return {
       ok: false,
       status: 0,
-      error: { code: 0, message: `Network error: ${(err as Error).message}` },
+      error: {
+        code: 0,
+        message: `Network error: ${err instanceof Error ? err.message : 'Request failed'}`,
+      },
     };
   }
+}
 
-  if (!response.ok) {
-    let apiError: ApiError;
-    try {
-      apiError = (await response.json()) as ApiError;
-    } catch {
-      apiError = { code: response.status, message: response.statusText };
-    }
-    return { ok: false, status: response.status, error: apiError };
-  }
+function parseApiError(data: unknown, status: number): ApiError | undefined {
+  if (!isRecord(data) || typeof data.message !== 'string') return;
 
-  const data = (await response.json()) as T;
-  return { ok: true, data };
+  return {
+    code: typeof data.code === 'number' && Number.isFinite(data.code) ? data.code : status,
+    message: data.message,
+    ...('details' in data && Array.isArray(data.details) ? { details: data.details } : {}),
+  };
+}
+
+export function apiFailure(message: string): ApiFailure {
+  return { ok: false, status: 0, error: { code: 0, message } };
 }

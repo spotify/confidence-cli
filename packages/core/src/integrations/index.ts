@@ -1,36 +1,44 @@
-export type {
-  IdeIntegration,
-  McpConnectOpts,
-  McpDisconnectOpts,
-  OnboardingOpts,
-  OnboardingCallbacks,
-} from './types.js';
+export type { IdeIntegration, McpConnectOpts } from './types.js';
 
-export { getIntegrations, getIntegration } from './registry.js';
-export { normalizeStatusLine, extractCodeChanges } from './utils.js';
+export {
+  DEFAULT_IDE,
+  getIntegrations,
+  getIntegration,
+  getIdeIds,
+  getOfferedIntegrations,
+  isIdeId,
+  readSavedIde,
+} from './registry.js';
+export { ProcessExitError } from './errors.js';
+export { extractCodeChanges } from './utils.js';
 
-export { launchChatSession } from './chat.js';
 export {
   type McpServer,
   type McpServerName,
   type McpServerStatus,
   type McpStatusMap,
-  MCP_SERVERS,
+  MCP_SERVER_NAMES,
   allServersConnected,
-  getAvailableMcpServers,
+  getMcpServer,
+  getMcpServers,
   verifyMcpServer,
   loadMcpPreference,
   persistMcpPreference,
   clearMcpPreference,
+  type McpPreference,
 } from './mcp/index.js';
 export {
   detectInstalledPlugins,
-  prepareIde,
   installPlugin,
   uninstallPlugin,
   updatePlugin,
+  type SkillDelivery,
   hasSkills,
-  skillInvocation,
+  SKILL_NAMES,
+  type SkillName,
+  WAREHOUSE_TYPES,
+  warehouseSkillName,
+  type WarehouseType,
   referenceInstruction,
   followInstruction,
 } from './skills/index.js';

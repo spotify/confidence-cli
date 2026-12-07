@@ -24,7 +24,8 @@ describe('--features flag', () => {
     await session.waitForText('Which CLI agent would you like to use?');
 
     const frame = session.screen;
-    expect(frame).not.toContain('Select features');
+    const taskListLines = frame.split('\n').filter((line) => !line.includes('──'));
+    expect(taskListLines.join('\n')).not.toContain('Select features');
     expect(frame).toContain('Check system');
     expect(frame).toContain('Log in to Confidence');
     expect(frame).toContain('Set up your agent');

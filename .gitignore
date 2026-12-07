@@ -5,3 +5,11 @@ dist/
 *.log
 coverage/
 .claude/settings.local.json
+
+# Local agent/IDE setup (may contain credentials)
+.mcp.json
+.codex/
+.agents/
+.claude/settings.json
+.claude/worktrees/
+skills-lock.json

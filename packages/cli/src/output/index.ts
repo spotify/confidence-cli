@@ -1,4 +1,16 @@
 export { resolveFormat, type OutputFormat } from './detect.js';
 export { formatJson } from './json.js';
-export { formatTable } from './table.js';
-export { print, printMcpResult, message, error, warn, fail, extractFlags } from './print.js';
+export type { Column } from './table.js';
+export {
+  print,
+  isJsonOutput,
+  message,
+  error,
+  warn,
+  hint,
+  markFailed,
+  markFailedWithError,
+  extractFlags,
+  type FormatFlags,
+} from './print.js';
+export { confirmOrForce, withSpinner } from './interaction.js';

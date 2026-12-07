@@ -6,6 +6,7 @@ const isCI = !!process.env.CI;
 export default defineConfig({
   resolve: {
     alias: {
+      '@accounts': fileURLToPath(new URL('./src/accounts', import.meta.url)),
       '@auth': fileURLToPath(new URL('./src/auth', import.meta.url)),
       '@telemetry': fileURLToPath(new URL('./src/telemetry', import.meta.url)),
       '@exec': fileURLToPath(new URL('./src/exec', import.meta.url)),

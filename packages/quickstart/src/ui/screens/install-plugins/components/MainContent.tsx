@@ -1,21 +1,27 @@
 import { Box, Text } from 'ink';
 import { Spinner } from '@inkjs/ui';
 import type { IdeId } from '@spotify-confidence/shared-kernel';
-import { getIntegrations, PLUGIN_REPO_URL } from '@spotify-confidence/core';
+import {
+  conjoin,
+  getIntegration,
+  type IdeIntegration,
+  PLUGIN_REPO_URL,
+} from '@spotify-confidence/core';
 import { Colors, Icons } from '../../../styles.js';
 import type { PluginPhase } from '../usePluginInstall.js';
 
-type IdeLabels = Record<IdeId, string>;
-
-const IDE_LABELS = Object.fromEntries(getIntegrations().map((i) => [i.id, i.name])) as IdeLabels;
+function fullFsAccessIdes(offered: IdeIntegration[]) {
+  return conjoin(offered.filter((i) => i.onboardingNeedsFullFsAccess).map((i) => i.name));
+}
 
 type MainContentProps = {
   phase: PluginPhase;
   detected: IdeId[];
   error: string | null;
+  offered: IdeIntegration[];
 };
 
-export function MainContent({ phase, detected, error }: MainContentProps) {
+export function MainContent({ phase, detected, error, offered }: MainContentProps) {
   return (
     <Box flexDirection="column">
       <Box marginBottom={1}>
@@ -33,13 +39,13 @@ export function MainContent({ phase, detected, error }: MainContentProps) {
       {phase === 'choose-ide' && (
         <Box marginBottom={1}>
           <Text color={Colors.warning}>
-            {Icons.diamond} Cursor and Codex require full file system access to run onboarding.
+            {Icons.diamond} {fullFsAccessIdes(offered)} require full file system access to run
+            onboarding.
           </Text>
         </Box>
       )}
 
       {phase === 'detecting' && <Spinner label="Checking for Confidence AI plugins..." />}
-      {phase === 'restoring' && <Spinner label="Checking previously selected IDE..." />}
 
       {phase === 'already-installed' && (
         <>
@@ -47,7 +53,7 @@ export function MainContent({ phase, detected, error }: MainContentProps) {
           {detected.map((d) => (
             <Box key={d} gap={1}>
               <Text color={Colors.success}>{Icons.check}</Text>
-              <Text>{IDE_LABELS[d] ?? d}</Text>
+              <Text>{getIntegration(d).name}</Text>
             </Box>
           ))}
         </>

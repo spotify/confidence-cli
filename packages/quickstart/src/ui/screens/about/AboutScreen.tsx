@@ -1,15 +1,11 @@
 import { Box, Text } from 'ink';
 import { Colors, HAlign, VAlign } from '../../styles.js';
 import { PromptPanel } from '../../components/PromptPanel.js';
-import {
-  CONFIDENCE_DOCS_URL,
-  CONFIDENCE_DASHBOARD_URL,
-  ScreenId,
-  track,
-} from '@spotify-confidence/core';
+import { CONFIDENCE_DOCS_URL, CONFIDENCE_DASHBOARD_URL, track } from '@spotify-confidence/core';
 import { useIsNarrow } from '../../hooks/useIsNarrow.js';
 import { useNavigation } from '../../hooks/useNavigation.js';
 import { aboutBack } from './telemetry-events.js';
+import { ScreenId } from '../../lib/session.js';
 
 export function AboutScreen() {
   const navigate = useNavigation(ScreenId.About);

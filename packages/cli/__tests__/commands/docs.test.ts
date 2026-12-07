@@ -1,196 +1,218 @@
+import {
+  http,
+  HttpResponse,
+  mcpToolCalls,
+  mcpToolReturns,
+  server,
+} from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import type { CallToolResult } from '@spotify-confidence/core';
-import { docsCommand } from '@commands/docs.js';
 import { captureOutput } from '../helpers/capture.js';
-import { textResult, jsonResult } from '../helpers/mcp-result.js';
-import { createRunner } from '../helpers/run-command.js';
+import { runCli as sut } from '../helpers/run-command.js';
 
-const mockMcpCallTool = vi.fn<(...args: unknown[]) => Promise<CallToolResult>>();
+const DOCS = 'https://confidence.spotify.com/docs';
 
-vi.mock('@spotify-confidence/core', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
+const FULL_TEXT = `# Confidence Documentation
+
+# Feature Flags
+Source: ${DOCS}/flags
+
+Feature flags let you decouple deploy from release.
+Add a targeting rule to choose who sees a variant.
+
+# Targeting Rules
+Source: ${DOCS}/flags/targeting
+
+A targeting rule matches users. Targeting rule order matters.
+
+# Events
+Source: ${DOCS}/events
+
+Send events from your app.
+`;
+
+function serveDocs(pages: Record<string, string> = {}): string[] {
+  const requested: string[] = [];
+  server.use(
+    http.get(`${DOCS}/*`, ({ request }) => {
+      requested.push(request.url);
+      if (request.url === `${DOCS}/llms-full.txt`) return HttpResponse.text(FULL_TEXT);
+      const page = pages[request.url];
+      return page === undefined
+        ? new HttpResponse('Bad Request', { status: 400 })
+        : HttpResponse.text(page);
+    }),
+  );
+  return requested;
+}
+
+function searchResult(title: string, path: string, content: string) {
   return {
-    ...actual,
-    mcpCallTool: (...args: unknown[]) => mockMcpCallTool(...args),
+    type: 'text' as const,
+    text: `Title: ${title}\nLink: ${DOCS}/${path}\nPage: docs/${path}\nContent: ## ${title}\n\n${content}`,
   };
-});
-
-const run = createRunner(docsCommand);
+}
 
 describe('docs search', () => {
-  it('outputs MCP text response', async () => {
-    using _auth = prepareAuthTokens('valid');
+  it('lists the docs site search results with a snippet', async () => {
+    // Arrange
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(
-      textResult('Found 3 results:\n- Feature flags overview\n- SDK quickstart\n- Targeting rules'),
-    );
+    mcpToolReturns({
+      content: [
+        searchResult(
+          'Audience Targeting',
+          'segments/audience',
+          'The audience is the set of users.',
+        ),
+        searchResult('Targeting Rules', 'flags/targeting', 'A targeting rule matches users.'),
+      ],
+    });
 
-    await run(['docs', 'search', 'feature flags']);
+    // Act
+    await sut(['docs', 'search', 'segmnt targetng', '--json']);
 
-    expect(output.stdout).toContain('Feature flags overview');
-    expect(output.stdout).toContain('SDK quickstart');
+    // Assert
+    expect(mcpToolCalls()).toEqual([
+      {
+        server: 'docs-site',
+        name: 'search_confidence_documentation',
+        arguments: { query: 'segmnt targetng' },
+      },
+    ]);
+    expect(JSON.parse(output.stdout).data[0]).toEqual({
+      title: 'Audience Targeting',
+      url: `${DOCS}/segments/audience`,
+      snippet: 'The audience is the set of users.',
+    });
   });
 
-  it('wraps response in JSON envelope with --json', async () => {
-    using _auth = prepareAuthTokens('valid');
+  it('caps the results at --limit', async () => {
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(
-      jsonResult({ results: [{ title: 'Feature flags', url: '/docs/flags' }] }),
-    );
+    mcpToolReturns({ content: [searchResult('A', 'a', 'x'), searchResult('B', 'b', 'y')] });
 
-    await run(['docs', 'search', 'flags', '--json']);
+    await sut(['docs', 'search', 'flags', '--limit', '1', '--json']);
 
-    const parsed = JSON.parse(output.stdout);
-    expect(parsed.data.results[0].title).toBe('Feature flags');
+    expect(JSON.parse(output.stdout).data).toHaveLength(1);
   });
 
-  it('passes query to MCP searchDocumentation tool', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using _output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult(''));
-
-    await run(['docs', 'search', 'sdk setup']);
-
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
-      'searchDocumentation',
-      expect.objectContaining({ query: 'sdk setup' }),
-    );
-  });
-
-  it('passes pagination token', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using _output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult(''));
-
-    await run(['docs', 'search', 'flags', '--page-token', 'abc123']);
-
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
-      'searchDocumentation',
-      expect.objectContaining({ pageToken: 'abc123' }),
-    );
-  });
-
-  it('fails when not logged in', async () => {
-    using _auth = prepareAuthTokens('none');
+  it('rejects a --limit above what the docs search returns', async () => {
     using output = captureOutput();
 
-    await run(['docs', 'search', 'flags']);
+    await sut(['docs', 'search', 'flags', '--limit', '11']);
 
-    expect(output.stderr).toContain('Not logged in');
+    expect(output.stderr).toContain('--limit must be between 1 and 10');
+    expect(mcpToolCalls()).toHaveLength(0);
+  });
+
+  it('reports a failed search', async () => {
+    using output = captureOutput();
+    mcpToolReturns({ content: [{ type: 'text', text: 'Search is down' }], isError: true });
+
+    await sut(['docs', 'search', 'flags']);
+
+    expect(output.stderr).toContain('Docs search failed: Search is down');
+    expect(process.exitCode).toBe(1);
   });
 });
 
 describe('docs grep', () => {
-  it('outputs MCP text response', async () => {
-    using _auth = prepareAuthTokens('valid');
+  it('says the index is unavailable instead of pointing at search', async () => {
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(
-      textResult('flags/introduction.md:3: Feature flags let you decouple deploy from release.'),
-    );
+    server.use(http.get(`${DOCS}/llms-full.txt`, () => new HttpResponse(null, { status: 400 })));
 
-    await run(['docs', 'grep', 'decouple']);
+    await sut(['docs', 'grep', 'flag']);
 
-    expect(output.stdout).toContain('decouple deploy from release');
+    expect(output.stderr).toContain('The docs index');
+    expect(output.stderr).not.toContain('docs search');
   });
 
-  it('passes pattern to MCP grepDocumentation tool', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using _output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult(''));
+  it('rejects a --limit that is not a positive integer', async () => {
+    using output = captureOutput();
+    const requested = serveDocs();
 
-    await run(['docs', 'grep', 'openfeature']);
+    await sut(['docs', 'grep', 'flag', '--limit', '0']);
 
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
-      'grepDocumentation',
-      expect.objectContaining({ pattern: 'openfeature' }),
-    );
+    expect(output.stderr).toContain('--limit must be between 1 and');
+    expect(requested).toHaveLength(0);
   });
 
-  it('wraps response in JSON envelope with --json', async () => {
-    using _auth = prepareAuthTokens('valid');
+  it('prints each matching line with its page, ignoring case', async () => {
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(jsonResult({ matches: ['line 1', 'line 2'] }));
+    serveDocs();
 
-    await run(['docs', 'grep', 'flag', '--json']);
+    await sut(['docs', 'grep', 'DECOUPLE', '--json']);
 
-    const parsed = JSON.parse(output.stdout);
-    expect(parsed.data.matches).toHaveLength(2);
+    expect(JSON.parse(output.stdout).data).toEqual([
+      {
+        title: 'Feature Flags',
+        url: `${DOCS}/flags`,
+        line: 'Feature flags let you decouple deploy from release.',
+      },
+    ]);
   });
 
-  it('fails when not logged in', async () => {
-    using _auth = prepareAuthTokens('none');
+  it('rejects an invalid pattern before fetching', async () => {
     using output = captureOutput();
+    const requested = serveDocs();
 
-    await run(['docs', 'grep', 'flag']);
+    await sut(['docs', 'grep', '(']);
 
-    expect(output.stderr).toContain('Not logged in');
+    expect(output.stderr).toContain('Invalid pattern "("');
+    expect(requested).toHaveLength(0);
   });
 });
 
 describe('docs read', () => {
-  it('outputs full page content', async () => {
-    using _auth = prepareAuthTokens('valid');
+  it.each(['flags/targeting', '/docs/flags/targeting', `${DOCS}/flags/targeting/`])(
+    'prints the Markdown page for %j',
+    async (page) => {
+      using output = captureOutput();
+      serveDocs({ [`${DOCS}/flags/targeting.md`]: '# Targeting Rules\n\nBody.' });
+
+      await sut(['docs', 'read', page, '--output', 'table']);
+
+      expect(output.stdout).toContain('# Targeting Rules');
+    },
+  );
+
+  it('says when the page does not exist', async () => {
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(
-      textResult('# Feature Flags\n\nFeature flags let you control rollouts.'),
-    );
+    serveDocs();
 
-    await run(['docs', 'read', 'flags/introduction']);
+    await sut(['docs', 'read', 'nope']);
 
-    expect(output.stdout).toContain('Feature Flags');
-    expect(output.stdout).toContain('control rollouts');
+    expect(output.stderr).toContain(`No docs page at ${DOCS}/nope.md`);
+    expect(process.exitCode).toBe(1);
   });
 
-  it('expands bare path to full docs URL', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using _output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult(''));
-
-    await run(['docs', 'read', 'sdk/react']);
-
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
-      'getFullSource',
-      expect.objectContaining({ source: 'https://confidence.spotify.com/docs/sdk/react' }),
-    );
-  });
-
-  it('passes full URL as-is', async () => {
-    using _auth = prepareAuthTokens('valid');
-    using _output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(textResult(''));
-
-    await run(['docs', 'read', 'https://confidence.spotify.com/docs/api/api-basics']);
-
-    expect(mockMcpCallTool).toHaveBeenCalledWith(
-      expect.anything(),
-      'getFullSource',
-      expect.objectContaining({
-        source: 'https://confidence.spotify.com/docs/api/api-basics',
-      }),
-    );
-  });
-
-  it('wraps response in JSON envelope with --json', async () => {
-    using _auth = prepareAuthTokens('valid');
+  it('refuses pages on other hosts', async () => {
     using output = captureOutput();
-    mockMcpCallTool.mockResolvedValueOnce(jsonResult({ content: '# Flags', title: 'Flags' }));
+    const requested = serveDocs();
 
-    await run(['docs', 'read', 'flags/introduction', '--json']);
+    await sut(['docs', 'read', 'https://example.com/docs/x']);
 
-    const parsed = JSON.parse(output.stdout);
-    expect(parsed.data.title).toBe('Flags');
+    expect(output.stderr).toContain('Only confidence.spotify.com pages can be read.');
+    expect(requested).toHaveLength(0);
   });
+});
 
-  it('fails when not logged in', async () => {
+describe('without login', () => {
+  it('reads docs when not logged in', async () => {
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
+    serveDocs();
 
-    await run(['docs', 'read', 'flags/introduction']);
+    await sut(['docs', 'grep', 'events', '--json']);
 
-    expect(output.stderr).toContain('Not logged in');
+    expect(JSON.parse(output.stdout).data).toHaveLength(1);
+  });
+
+  it('searches docs when not logged in', async () => {
+    using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
+    mcpToolReturns({ content: [searchResult('Events', 'events', 'Send events.')] });
+
+    await sut(['docs', 'search', 'events', '--json']);
+
+    expect(JSON.parse(output.stdout).data).toHaveLength(1);
   });
 });

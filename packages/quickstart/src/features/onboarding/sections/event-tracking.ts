@@ -1,5 +1,5 @@
 import { loadStep } from '../steps/load.js';
-import { referenceInstruction } from '../tool-vars.js';
+import { referenceInstruction } from '@spotify-confidence/core';
 
 export function instrumentEvents(framework: string, step: number, isEmptyProject: boolean): string {
   return loadStep('instrument-events.md', {

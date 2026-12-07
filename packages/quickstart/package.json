@@ -1,6 +1,6 @@
 {
   "name": "@spotify-confidence/quickstart",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Get started with Confidence in minutes.",
   "license": "Apache-2.0",
   "type": "module",
@@ -8,7 +8,8 @@
     "confidence-quickstart": "dist/bin/cli.js"
   },
   "exports": {
-    ".": "./dist/src/index.js"
+    ".": "./dist/src/index.js",
+    "./launch": "./dist/src/launch.js"
   },
   "files": [
     "dist"
@@ -41,19 +42,19 @@
     "@spotify-confidence/testing": "workspace:*",
     "@testing-library/react": "^16.3.3",
     "@types/cross-spawn": "^6.0.6",
-    "@types/node": "^26.6.5",
+    "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/yargs": "^17.0.35",
-    "cross-spawn": "^7.0.6",
-    "eslint": "^10.12.0",
+    "cross-spawn": "^7.1.0",
+    "eslint": "^10.15.0",
     "ink-testing-library": "^4.0.0",
     "msw": "^2.15.0",
-    "prettier": "^3.9.10",
+    "prettier": "^3.10.1",
     "tsdown": "^0.22.14",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.71.2",
-    "vitest": "^4.1.11"
+    "typescript-eslint": "^8.73.0",
+    "vitest": "^4.1.12"
   },
   "engines": {
     "node": ">=24.0.0"

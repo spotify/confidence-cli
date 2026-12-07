@@ -1,16 +1,22 @@
+import { noop } from '@spotify-confidence/shared-kernel';
 import type { Argv } from 'yargs';
 import { QUICKSTART_BUILDER, launchQuickstart } from '@features/quickstart/index.js';
 import {
   listPolicies,
   createPolicy,
   getPolicy,
+  updatePolicy,
+  deletePolicy,
   addRule,
+  deleteRule,
+  reorderRules,
   enableRule,
   disableRule,
   showTargetingKeys,
   addTargetingKey,
 } from '@features/recordings/index.js';
-import { safely, validateRange } from '@utils/index.js';
+import { listFlags } from '@network/rest/index.js';
+import { safely } from '@utils/index.js';
 
 export const recordingsCommand = {
   command: 'recordings <action>',
@@ -30,7 +36,7 @@ export const recordingsCommand = {
           .command(
             'list',
             'List recording policies',
-            (yy: Argv) => yy.option('page-token', { type: 'string', describe: 'Pagination token' }),
+            (yy: Argv) => listFlags(yy),
             safely(listPolicies),
           )
           .command(
@@ -44,19 +50,11 @@ export const recordingsCommand = {
                 })
                 .option('client-name', {
                   type: 'string',
-                  describe: 'Client resource name (e.g. clients/123)',
+                  describe: 'Client name (clients/<id>) or display name',
                 })
                 .option('from-file', {
                   type: 'string',
                   describe: 'Read params from JSON file',
-                })
-                .check((argv) => {
-                  if (!argv['from-file'] && (!argv['display-name'] || !argv['client-name'])) {
-                    throw new Error(
-                      '--display-name and --client-name are required (or use --from-file)',
-                    );
-                  }
-                  return true;
                 }),
             safely(createPolicy),
           )
@@ -66,12 +64,59 @@ export const recordingsCommand = {
             (yy: Argv) =>
               yy.positional('policy', {
                 type: 'string',
-                describe: 'Policy resource name',
+                describe: 'Policy ID or name (recordingPolicies/<id>)',
                 demandOption: true,
               }),
             safely(getPolicy),
           )
-          .demandCommand(1, 'Available actions: list, create, get')
+          .command(
+            'update <policy>',
+            "Change a policy's display name or client",
+            (yy: Argv) =>
+              yy
+                .positional('policy', {
+                  type: 'string',
+                  describe: 'Policy ID or name (recordingPolicies/<id>)',
+                  demandOption: true,
+                })
+                .option('display-name', {
+                  type: 'string',
+                  describe: 'New display name',
+                })
+                .option('client-name', {
+                  type: 'string',
+                  describe: 'New client (clients/<id>) or its display name',
+                })
+                .option('from-file', {
+                  type: 'string',
+                  describe: 'Read params from JSON file',
+                }),
+            safely(updatePolicy),
+          )
+          .command(
+            'delete <policy>',
+            'Delete a recording policy',
+            (yy: Argv) =>
+              yy
+                .positional('policy', {
+                  type: 'string',
+                  describe: 'Policy ID or name (recordingPolicies/<id>)',
+                  demandOption: true,
+                })
+                .option('with-rules', {
+                  type: 'boolean',
+                  describe: "Also delete the policy's rules",
+                  default: false,
+                })
+                .option('force', {
+                  alias: 'f',
+                  type: 'boolean',
+                  describe: 'Skip confirmation prompt',
+                  default: false,
+                }),
+            safely(deletePolicy),
+          )
+          .demandCommand(1, 'Available actions: list, create, get, update, delete')
           .strict(),
       )
       .command('rule <action>', 'Manage recording rules', (y: Argv) =>
@@ -83,7 +128,7 @@ export const recordingsCommand = {
               yy
                 .option('policy', {
                   type: 'string',
-                  describe: 'Policy resource name',
+                  describe: 'Policy ID or name (recordingPolicies/<id>)',
                 })
                 .option('display-name', {
                   type: 'string',
@@ -112,18 +157,6 @@ export const recordingsCommand = {
                 .option('from-file', {
                   type: 'string',
                   describe: 'Read params from JSON file',
-                })
-                .check((argv) => {
-                  if (!argv['from-file'] && (!argv.policy || !argv['targeting-key'])) {
-                    throw new Error(
-                      '--policy and --targeting-key are required (or use --from-file)',
-                    );
-                  }
-                  if (!argv['from-file']) {
-                    validateRange(argv['audience-percentage'], '--audience-percentage', 0, 100);
-                    validateRange(argv['sample-rate'], '--sample-rate', 0, 1);
-                  }
-                  return true;
                 }),
             safely(addRule),
           )
@@ -149,7 +182,43 @@ export const recordingsCommand = {
               }),
             safely(disableRule),
           )
-          .demandCommand(1, 'Available actions: add, enable, disable')
+          .command(
+            'delete <rule>',
+            'Delete a recording rule',
+            (yy: Argv) =>
+              yy
+                .positional('rule', {
+                  type: 'string',
+                  describe: 'Rule resource name',
+                  demandOption: true,
+                })
+                .option('force', {
+                  alias: 'f',
+                  type: 'boolean',
+                  describe: 'Skip confirmation prompt',
+                  default: false,
+                }),
+            safely(deleteRule),
+          )
+          .command(
+            'reorder <rules..>',
+            'Set the order rules are evaluated in, first to last',
+            (yy: Argv) =>
+              yy
+                .positional('rules', {
+                  type: 'string',
+                  array: true,
+                  describe: 'Every rule of the policy, as rule IDs or full names, first to last',
+                  demandOption: true,
+                })
+                .option('policy', {
+                  type: 'string',
+                  describe: 'Policy ID or name (recordingPolicies/<id>)',
+                  demandOption: true,
+                }),
+            safely(reorderRules),
+          )
+          .demandCommand(1, 'Available actions: add, enable, disable, delete, reorder')
           .strict(),
       )
       .command('targeting-key <action>', 'Manage targeting keys', (y: Argv) =>
@@ -189,25 +258,19 @@ export const recordingsCommand = {
                 })
                 .option('entity-reference', {
                   type: 'string',
-                  describe: 'Entity reference (e.g. entities/visitor)',
+                  describe:
+                    'Entity the field refers to (default: entities/<field-name>, which must exist)',
                 })
                 .option('client', {
                   type: 'string',
                   array: true,
-                  describe: 'Client resource names (omit for all clients)',
+                  describe:
+                    'Client display name or clients/<id>; repeat for several (omit for all clients)',
                   default: [] as string[],
                 })
                 .option('from-file', {
                   type: 'string',
                   describe: 'Read params from JSON file',
-                })
-                .check((argv) => {
-                  if (!argv['from-file'] && (!argv['field-name'] || !argv['field-type'])) {
-                    throw new Error(
-                      '--field-name and --field-type are required (or use --from-file)',
-                    );
-                  }
-                  return true;
                 }),
             safely(addTargetingKey),
           )
@@ -220,5 +283,5 @@ export const recordingsCommand = {
       )
       .strict();
   },
-  handler() {},
+  handler: noop,
 };

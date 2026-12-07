@@ -1,3 +1,4 @@
+import { docsUrl } from '../../constants.js';
 import type { FrameworkConfig } from '../types.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -5,7 +6,7 @@ import { join } from 'node:path';
 export const javaFramework: FrameworkConfig = {
   id: 'java',
   name: 'Java',
-  docsUrl: 'https://confidence.spotify.com/docs/sdk/java',
+  docsUrl: docsUrl('sdks/server/java'),
   sdkPackage: 'com.spotify.confidence:openfeature-provider',
   detect: async (dir) => {
     if (existsSync(join(dir, 'pom.xml'))) return true;

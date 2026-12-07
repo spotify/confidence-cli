@@ -7,8 +7,8 @@
     ".": "./src/index.ts",
     "./auth": "./src/auth/index.ts",
     "./scaffold": "./src/scaffold/index.ts",
-    "./env": "./src/env/index.ts",
     "./terminal": "./src/terminal/index.ts",
+    "./async": "./src/async/index.ts",
     "./msw": "./src/msw/setup.ts",
     "./msw/localstorage-fake": "./src/msw/localstorage-fake.mjs",
     "./e2e": "./src/e2e/index.ts"
@@ -19,12 +19,11 @@
     "node-pty": "1.2.0-beta.14"
   },
   "scripts": {
-    "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@types/node": "^26.6.5",
+    "@types/node": "^26.6.6",
     "typescript": "^6.0.3",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   }
 }

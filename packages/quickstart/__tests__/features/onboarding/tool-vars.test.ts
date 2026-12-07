@@ -1,8 +1,4 @@
-import {
-  skillInvocation,
-  referenceInstruction,
-  followInstruction,
-} from '@features/onboarding/tool-vars.js';
+import { getIntegration, referenceInstruction, followInstruction } from '@spotify-confidence/core';
 import type { IdeId } from '@spotify-confidence/shared-kernel';
 
 describe('skillInvocation', () => {
@@ -11,7 +7,7 @@ describe('skillInvocation', () => {
     { ide: 'codex', expected: '$analyze-project' },
     { ide: 'cursor', expected: '/analyze-project' },
   ])('returns $expected for $ide', ({ ide, expected }) => {
-    const sut = skillInvocation('analyze-project', ide);
+    const sut = getIntegration(ide).skillInvocation('analyze-project');
     expect(sut).toBe(expected);
   });
 });

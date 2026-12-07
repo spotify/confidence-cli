@@ -1,5 +1,6 @@
 import type { Argv } from 'yargs';
 import { noop } from '@spotify-confidence/shared-kernel';
+import { WAREHOUSE_TYPES } from '@spotify-confidence/core';
 import {
   validateConfig,
   createWarehouseCmd,
@@ -8,10 +9,13 @@ import {
   createAssignmentTableCmd,
   createCryptoKeyCmd,
   runWarehouseSetup,
+  getWarehouseCmd,
+  listWarehousesCmd,
+  WAREHOUSES,
 } from '@features/warehouse/index.js';
 import { safely } from '@utils/index.js';
-
-const WAREHOUSE_TYPES = ['bigquery', 'snowflake', 'databricks', 'redshift'] as const;
+import { ideOption } from './options.js';
+import { listFlags, nameFlag } from '@network/rest/index.js';
 
 function warehouseTypeBuilder(yy: Argv): Argv {
   return yy
@@ -27,12 +31,6 @@ function warehouseTypeBuilder(yy: Argv): Argv {
     .option('from-file', {
       type: 'string',
       describe: 'Read params from JSON file',
-    })
-    .check((argv) => {
-      if (!argv['from-file'] && (!argv['warehouse-type'] || !argv['config-json'])) {
-        throw new Error('--warehouse-type and --config-json are required (or use --from-file)');
-      }
-      return true;
     });
 }
 
@@ -41,6 +39,13 @@ export const warehouseCommand = {
   describe: 'Manage data warehouse connections',
   builder(yargs: Argv) {
     return yargs
+      .command('list', 'List data warehouses', (y: Argv) => listFlags(y), safely(listWarehousesCmd))
+      .command(
+        'get',
+        'Get a data warehouse',
+        (y: Argv) => nameFlag(y, WAREHOUSES),
+        safely(getWarehouseCmd),
+      )
       .command(
         'setup',
         'Launch guided warehouse setup in your AI coding agent',
@@ -52,15 +57,7 @@ export const warehouseCommand = {
               demandOption: true,
               describe: 'Data warehouse type',
             })
-            .option('ide', {
-              type: 'string',
-              choices: ['claude', 'cursor', 'codex'] as const,
-              describe: 'AI coding agent to use',
-            })
-            .option('profile', {
-              type: 'string',
-              describe: 'Auth profile to use',
-            }),
+            .option('ide', ideOption()),
         safely(runWarehouseSetup),
       )
       .command(
@@ -126,22 +123,6 @@ export const warehouseCommand = {
                 .option('from-file', {
                   type: 'string',
                   describe: 'Read params from JSON file',
-                })
-                .check((argv) => {
-                  if (
-                    !argv['from-file'] &&
-                    (!argv['display-name'] ||
-                      !argv.sql ||
-                      !argv['entity-column'] ||
-                      !argv['timestamp-column'] ||
-                      !argv['exposure-key-column'] ||
-                      !argv['variant-key-column'])
-                  ) {
-                    throw new Error(
-                      '--display-name, --sql, --entity-column, --timestamp-column, --exposure-key-column, and --variant-key-column are required (or use --from-file)',
-                    );
-                  }
-                  return true;
                 }),
             safely(createAssignmentTableCmd),
           )
@@ -162,12 +143,6 @@ export const warehouseCommand = {
                 .option('from-file', {
                   type: 'string',
                   describe: 'Read params from JSON file',
-                })
-                .check((argv) => {
-                  if (!argv['from-file'] && !argv['crypto-key-id']) {
-                    throw new Error('--crypto-key-id is required (or use --from-file)');
-                  }
-                  return true;
                 }),
             safely(createCryptoKeyCmd),
           )
@@ -176,7 +151,7 @@ export const warehouseCommand = {
       )
       .demandCommand(
         1,
-        'Available actions: setup, validate, create, connector, assignment-table, crypto-key. Run "confidence warehouse --help" for details.',
+        'Available actions: list, get, setup, validate, create, connector, assignment-table, crypto-key. Run "confidence warehouse --help" for details.',
       )
       .strict();
   },

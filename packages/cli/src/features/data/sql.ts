@@ -1,0 +1,29 @@
+import { requireString } from '@spotify-confidence/core';
+import { allowOnly, readJsonObject, resourceName, runRestOperation } from '@network/rest/index.js';
+import { previewSqlOperation, sqlSchemaOperation, sqlStatusOperation, SQL_JOBS } from './api.js';
+
+export const DEFAULT_WAIT_SECONDS = 60;
+export const MAX_WAIT_SECONDS = 3600;
+
+export async function previewSqlCmd(argv: Record<string, unknown>): Promise<void> {
+  await runRestOperation(argv, () => {
+    const input = readJsonObject(argv['from-file'], 'SQL preview input');
+    allowOnly(input, ['query'], 'SQL preview input');
+    const query = requireString(input.query, 'query');
+    const timeout = argv.timeout;
+    if (typeof timeout !== 'number' || !(timeout > 0) || timeout > MAX_WAIT_SECONDS) {
+      throw new Error(
+        `--timeout must be a positive number of seconds, at most ${MAX_WAIT_SECONDS}.`,
+      );
+    }
+    return previewSqlOperation({ query, wait: argv.wait === true, timeoutSeconds: timeout });
+  });
+}
+
+export async function sqlStatusCmd(argv: Record<string, unknown>): Promise<void> {
+  await runRestOperation(argv, () => sqlStatusOperation(resourceName(argv, SQL_JOBS)));
+}
+
+export async function sqlSchemaCmd(argv: Record<string, unknown>): Promise<void> {
+  await runRestOperation(argv, () => sqlSchemaOperation(resourceName(argv, SQL_JOBS)));
+}

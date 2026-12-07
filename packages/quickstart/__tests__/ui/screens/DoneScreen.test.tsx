@@ -1,16 +1,16 @@
+import { stubPathCommands } from '@spotify-confidence/testing/scaffold';
 import { renderScreen, waitFor } from '../testing-framework/index.js';
 import { DoneScreen } from '@ui/screens/done/index.js';
-import { ScreenId } from '@spotify-confidence/core';
 import { store } from '@ui/store.js';
+import { ScreenId } from '@ui/lib/session.js';
 
 vi.mock('@spotify-confidence/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@spotify-confidence/core')>()),
-  launchChatSession: vi.fn(),
   getConfigValue: vi.fn().mockReturnValue(undefined),
 }));
 
 describe('DoneScreen', () => {
-  it('renders skipped message when no code changes', async () => {
+  it('renders skipped message when onboarding did not complete', async () => {
     using sut = renderScreen(<DoneScreen />, { screen: ScreenId.Done });
     await waitFor(() => {
       expect(sut.lastFrame()).toContain('Onboarding skipped');
@@ -37,15 +37,39 @@ describe('DoneScreen', () => {
   });
 
   it('shows continue option with chosen IDE name', async () => {
+    using _path = stubPathCommands('cursor');
     using sut = renderScreen(<DoneScreen />, { screen: ScreenId.Done, ide: 'cursor' });
     await waitFor(() => {
       expect(sut.lastFrame()).toContain('Continue work with Cursor');
     });
   });
 
+  it.each([
+    ['claude', 'Claude Code'],
+    ['cursor', 'Cursor'],
+    ['codex', 'Codex'],
+  ] as const)('hides the continue option when the %s CLI is not installed', async (ide, name) => {
+    using _path = stubPathCommands();
+    using sut = renderScreen(<DoneScreen />, { screen: ScreenId.Done, ide });
+    await waitFor(() => {
+      expect(sut.lastFrame()).toContain('Exit');
+    });
+    expect(sut.lastFrame()).not.toContain(`Continue work with ${name}`);
+    expect(sut.lastFrame()).toContain(`To continue in ${name}, install its`);
+  });
+
   describe('when code changes are present', () => {
+    let path: Disposable;
+    beforeEach(() => {
+      path = stubPathCommands('claude');
+    });
+    afterEach(() => {
+      path[Symbol.dispose]();
+    });
+
     it('renders completion message and code changes summary', async () => {
       using sut = renderScreen(<DoneScreen />, { screen: ScreenId.Done });
+      store.setOnboardingOutcome('completed');
       store.setCodeChanges(['Added @spotify-confidence/sdk', 'Created confidence.config.ts']);
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Confidence is ready');
@@ -56,6 +80,7 @@ describe('DoneScreen', () => {
 
     it('shows continuation hint without plugins', async () => {
       using sut = renderScreen(<DoneScreen />, { screen: ScreenId.Done, ide: 'claude' });
+      store.setOnboardingOutcome('completed');
       store.setCodeChanges(['Added @spotify-confidence/sdk']);
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Continue working in Claude Code');
@@ -68,6 +93,7 @@ describe('DoneScreen', () => {
         ide: 'claude',
         plugins: ['claude'],
       });
+      store.setOnboardingOutcome('completed');
       store.setCodeChanges(['Added @spotify-confidence/sdk']);
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Confidence skills');
@@ -84,6 +110,7 @@ describe('DoneScreen', () => {
       store.setDetectedProviders([
         { id: 'statsig', name: 'Statsig', skillName: 'migrate-statsig' },
       ]);
+      store.setOnboardingOutcome('completed');
       store.setCodeChanges(['Added @spotify-confidence/sdk']);
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('/migrate-statsig');
@@ -96,6 +123,7 @@ describe('DoneScreen', () => {
         ide: 'claude',
         plugins: ['claude'],
       });
+      store.setOnboardingOutcome('completed');
       store.setCodeChanges(['Added @spotify-confidence/sdk']);
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('slash commands');

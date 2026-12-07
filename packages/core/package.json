@@ -8,9 +8,9 @@
     "./prelude": "./src/system/prelude.ts"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.1",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@spotify-confidence/shared-kernel": "workspace:*",
-    "cross-spawn": "^7.0.6"
+    "cross-spawn": "^7.1.0"
   },
   "scripts": {
     "test": "vitest run",
@@ -21,11 +21,11 @@
     "@spotify-confidence/eslint-config": "workspace:*",
     "@spotify-confidence/testing": "workspace:*",
     "@types/cross-spawn": "^6.0.6",
-    "@types/node": "^26.6.5",
-    "eslint": "^10.12.0",
+    "@types/node": "^26.6.6",
+    "eslint": "^10.15.0",
     "msw": "^2.15.0",
-    "prettier": "^3.9.10",
+    "prettier": "^3.10.1",
     "typescript": "^6.0.3",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   }
 }

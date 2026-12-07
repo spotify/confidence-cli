@@ -1,1 +1,3 @@
-export { Colors, Emoji, HAlign, Icons, VAlign } from './theme/index.js';
+export { Colors } from './theme/colors.js';
+export { Emoji, Icons } from './theme/icons.js';
+export { HAlign, VAlign } from './theme/layout.js';

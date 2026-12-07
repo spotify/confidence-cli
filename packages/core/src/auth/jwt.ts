@@ -1,3 +1,4 @@
+import { JWT_CLAIMS, type Region } from '@spotify-confidence/shared-kernel';
 import { MALFORMED_TOKEN_ERR } from './authenticate/constants.js';
 
 export function decodeJwtPayload(token: string): Record<string, unknown> {
@@ -10,26 +11,24 @@ export function decodeJwtPayload(token: string): Record<string, unknown> {
   }
 }
 
-export function extractRegion(token: string): 'EU' | 'US' {
+export function extractRegion(token: string): Region {
   const payload = decodeJwtPayload(token);
-  const region = payload['https://confidence.dev/region'];
+  const region = payload[JWT_CLAIMS.region];
   return region === 'US' ? 'US' : 'EU';
 }
 
 export function extractOrganization(token: string): string | undefined {
   const payload = decodeJwtPayload(token);
-  const organization =
+  return (
     (payload.org_id as string | undefined) ??
-    (payload['https://confidence.dev/org_login_id'] as string | undefined);
-  return organization ?? undefined;
+    (payload[JWT_CLAIMS.organization] as string | undefined)
+  );
 }
 
 export function extractWorkspace(token: string): string | undefined {
   const payload = decodeJwtPayload(token);
   return (
-    (payload['https://confidence.dev/account_name'] as string) ??
-    (payload.email as string) ??
-    undefined
+    (payload[JWT_CLAIMS.accountName] as string | undefined) ?? (payload.email as string | undefined)
   );
 }
 

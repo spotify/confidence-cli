@@ -1,42 +1,50 @@
-import type { OnboardingGoal } from '@spotify-confidence/shared-kernel';
-import { ScreenId, track } from '@spotify-confidence/core';
+import {
+  getGoal,
+  type GoalDescriptor,
+  type OnboardingGoal,
+} from '@spotify-confidence/shared-kernel';
+import { track } from '@spotify-confidence/core';
 import { useNavigation } from '../../hooks/useNavigation.js';
 import { useAutoAdvance } from '../../hooks/useAutoAdvance.js';
 import { useLogger } from '../../hooks/useLog.js';
-import { isRecordingAvailable, hasIncompatibleFramework } from '../../lib/goals.js';
+import { incompatibleGoals } from '../../lib/goals.js';
 import { store, useSession } from '../../store.js';
-import { goalLabel } from './actions.js';
-import { goalsChosen, recordingsIncompatible } from './log-messages.js';
+import { goalsChosen, goalsIncompatible } from './log-messages.js';
 import * as te from './telemetry-events.js';
+import { ScreenId } from '../../lib/session.js';
 
 export type GoalSelection = {
-  recordingAvailable: boolean;
+  framework: string | null;
+  incompatible: GoalDescriptor[];
+  compatibleGoals: OnboardingGoal[];
   incompatiblePreset: boolean;
   submitGoals: (values: OnboardingGoal[]) => void;
-  continueWithoutRecordings: () => void;
+  continueWithCompatibleGoals: () => void;
 };
+
+function goalLabels(goals: OnboardingGoal[]): string {
+  return goals.map((g) => getGoal(g).label).join(', ');
+}
 
 export function useGoalSelection(): GoalSelection {
   const session = useSession();
   const navigate = useNavigation(ScreenId.SelectGoal);
   const log = useLogger(ScreenId.SelectGoal);
 
-  const recordingAvailable = isRecordingAvailable(session.framework);
-
-  const goalsPreset =
-    session.onboardingGoals.length > 0 && !session.completedScreens.has(ScreenId.SelectGoal);
-
-  const incompatiblePreset =
-    goalsPreset && hasIncompatibleFramework(session.onboardingGoals, session.framework);
+  const incompatible = incompatibleGoals(session.onboardingGoals, session.framework);
+  const compatibleGoals = session.onboardingGoals.filter(
+    (g) => !incompatible.some((i) => i.id === g),
+  );
+  const incompatiblePreset = session.goalsPreset && incompatible.length > 0;
 
   useAutoAdvance({
     screen: ScreenId.SelectGoal,
-    when: goalsPreset && !incompatiblePreset,
+    when: session.goalsPreset && !incompatiblePreset,
     delay: 0,
     onAdvance() {
       const goals = session.onboardingGoals;
       track(te.goalsSelected(goals));
-      log(goalsChosen(goals.map(goalLabel).join(', ')));
+      log(goalsChosen(goalLabels(goals)));
     },
   });
 
@@ -45,27 +53,29 @@ export function useGoalSelection(): GoalSelection {
 
     store.setOnboardingGoals(values);
     track(te.goalsSelected(values));
-    log(goalsChosen(values.map(goalLabel).join(', ')));
+    log(goalsChosen(goalLabels(values)));
     navigate.to('next');
   }
 
-  function continueWithoutRecordings() {
-    const compatible = session.onboardingGoals.filter((g) => g !== 'session-recordings');
-    log(recordingsIncompatible(session.framework ?? 'unknown'));
-    track(te.recordingsIncompatibleContinued(session.framework ?? 'unknown'));
+  function continueWithCompatibleGoals() {
+    const framework = session.framework ?? 'unknown';
+    log(goalsIncompatible(incompatible, framework));
+    track(te.goalsIncompatibleContinued(incompatible, framework));
 
-    if (compatible.length > 0) {
-      store.setOnboardingGoals(compatible);
-      track(te.goalsSelected(compatible));
-      log(goalsChosen(compatible.map(goalLabel).join(', ')));
+    if (compatibleGoals.length > 0) {
+      store.setOnboardingGoals(compatibleGoals);
+      track(te.goalsSelected(compatibleGoals));
+      log(goalsChosen(goalLabels(compatibleGoals)));
       navigate.to('next');
     }
   }
 
   return {
-    recordingAvailable,
+    framework: session.framework,
+    incompatible,
+    compatibleGoals,
     incompatiblePreset,
     submitGoals,
-    continueWithoutRecordings,
+    continueWithCompatibleGoals,
   };
 }

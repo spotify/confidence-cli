@@ -6,14 +6,14 @@ CLI tools for setting up and integrating [Confidence](https://confidence.spotify
 
 pnpm workspace with six packages under `packages/`:
 
-| Package                   | Published                              | Purpose                                                                                                                                                                                                        |
-| ------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/shared-kernel/` | No (private)                           | Cross-domain types (`AuthState`, `IdeId`, `OnboardingGoal`, etc.) and lightweight helpers (`noop`, `isDefined`, `isWindows`). Breaks circular dependencies between core and testing.                           |
-| `packages/eslint-config/` | No (private)                           | Shared ESLint configuration. Exports base preset and `/react` preset with React Hooks rules.                                                                                                                   |
-| `packages/core/`          | No (private)                           | Shared infrastructure — api, auth, config, session, telemetry, exec, system, sdk, mcp, utils, constants, frameworks, integrations, providers. Depends on `shared-kernel`.                                      |
-| `packages/testing/`       | No (private)                           | Test infrastructure — auth scaffolds, project scaffolds, env helpers, terminal helpers, MSW handlers. Sub-path exports: `/auth`, `/scaffold`, `/env`, `/terminal`, `/msw`, `/e2e`. Depends on `shared-kernel`. |
-| `packages/quickstart/`    | Yes (`@spotify-confidence/quickstart`) | Interactive TUI wizard. Depends on `core` and `shared-kernel`.                                                                                                                                                 |
-| `packages/cli/`           | Yes (`@spotify-confidence/cli`)        | CLI for managing Confidence (flags, events, recordings, config). Depends on `quickstart`.                                                                                                                      |
+| Package                   | Published                              | Purpose                                                                                                                                                                                                                                                        |
+| ------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/shared-kernel/` | No (private)                           | Cross-domain types (`AuthState`, `IdeId`, `OnboardingGoal`, etc.), shared endpoints/claims/file names (`endpoints.ts`), goals (`goals.ts`), and lightweight helpers (`noop`, `isDefined`, `isWindows`). Breaks circular dependencies between core and testing. |
+| `packages/eslint-config/` | No (private)                           | Shared ESLint configuration. Exports base preset and `/react` preset with React Hooks rules.                                                                                                                                                                   |
+| `packages/core/`          | No (private)                           | Shared infrastructure — api, auth, config, telemetry, exec, system, sdk, mcp, utils, constants, frameworks, integrations, providers. Depends on `shared-kernel`.                                                                                               |
+| `packages/testing/`       | No (private)                           | Test infrastructure — auth scaffolds, project scaffolds, terminal helpers, MSW handlers. Sub-path exports: `/auth`, `/scaffold`, `/terminal`, `/async`, `/msw`, `/e2e`. Depends on `shared-kernel`.                                                            |
+| `packages/quickstart/`    | Yes (`@spotify-confidence/quickstart`) | Interactive TUI wizard. Depends on `core` and `shared-kernel`.                                                                                                                                                                                                 |
+| `packages/cli/`           | Yes (`@spotify-confidence/cli`)        | CLI for managing Confidence (flags, events, recordings, config). Depends on `quickstart`.                                                                                                                                                                      |
 
 ### Dependency graph
 
@@ -31,7 +31,6 @@ shared-kernel (shared leaf)
 - **`api/`** — HTTP client, types, and base request helpers for Confidence APIs
 - **`auth/`** — OAuth PKCE flow + token persistence
 - **`config/`** — Persistent CLI configuration (read/write/reset)
-- **`session/`** — WizardSession state, ScreenId enum, createSession
 - **`telemetry/`** — Analytics + session tracking
 - **`exec/`** — Running external commands (spawn, execFile, resolveBin)
 - **`system/`** — Environment vars, filesystem helpers, system checks
@@ -40,32 +39,32 @@ shared-kernel (shared leaf)
 - **`utils/`** — Generic utilities (prompt-utils, semver)
 - **`constants.ts`** — Confidence URLs + env-derived values
 - **`frameworks/`** — Framework detection (react, nextjs, node, go, java, kotlin, python, swift)
-- **`integrations/`** — IDE integration strategies (claude, cursor, codex) + MCP, skills, chat
+- **`integrations/`** — IDE integration strategies (claude, cursor, codex, grok) + MCP, skills, chat
 - **`providers/`** — Provider detection (Statsig, Eppo, PostHog, Optimizely) + dependency scanners
 
 ### packages/quickstart/ structure
 
 - **`bin/cli.ts`** — Entry point (yargs, launches TUI)
-- **`src/commands/`** — CLI command definitions (default, help)
+- **`src/commands/`** — CLI command definitions (default, help) + shared yargs `options.ts`
 - **`src/features/`** — Vertical feature slices (`onboarding/` prompt builder)
-- **`src/ui/`** — Ink/React TUI (screens, components, hooks, theme, store, router)
+- **`src/ui/`** — Ink/React TUI (screens, components, hooks, theme, store, router); `ui/lib/session.ts` holds `WizardSession`, `ScreenId`, `createSession`. `screen-registry.tsx` holds per-screen metadata; onboarding-only components live in the `onboard-project` slice.
 
 ### packages/cli/ structure
 
 - **`bin/cli.ts`** — Entry point (yargs, `confidence` binary)
-- **`src/commands/`** — Command definitions (login, logout, whoami, config, flags, events, recordings, docs, mcp, plugin, sdk, migrate, update, quickstart, warehouse)
-- **`src/features/`** — Feature implementations (config, docs, events, flags, ide, mcp, migrate, plugin, quickstart, recordings, sdk, update, warehouse)
+- **`src/commands/`** — Command definitions (login, signup, logout, whoami, config, flags, events, recordings, docs, mcp, plugin, sdk, migrate, update, quickstart, warehouse, data, clients) + shared yargs `options.ts`
+- **`src/features/`** — Feature implementations (docs, events, flags, iam, ide, mcp, migrate, plugin, quickstart, recordings, sdk, signup, update, warehouse, data). Each API-backed feature owns its client in `features/<x>/api.ts`
 - **`src/input/`** — Input parsing (file reading, aliases, resolve)
 - **`src/output/`** — Output formatters (json, table, format detection)
-- **`src/network/`** — API clients (flags, events, recordings, docs, config, registry, warehouse)
+- **`src/network/`** — Shared HTTP client and API config only
 - **`src/utils/`** — Shared utilities (auth, safely, telemetry, validation)
 
 ## Key Patterns
 
-- **Reactive state**: `WizardStore` uses nanostores atoms. Screens subscribe via `useSyncExternalStore`.
-- **Screen navigation**: `WizardRouter` uses a state-machine transition map (`screen-transitions.ts`) with a history stack for back navigation. Screens navigate via the type-safe `useNavigation(ScreenId.X)` hook, calling `nav.to('event')` or `nav.back()`. Adding a branch is one new edge in the transition map.
-- **Screen slices**: Every screen is a subdirectory under `src/ui/screens/` containing the component, a barrel `index.ts`, and collocated `log-messages.ts` + `telemetry-events.ts` + `actions.ts`. Slices with side-effect hooks also contain their hooks. Shared log/telemetry factories stay in `ui/lib/`. Slices that compute initial state at mount time have a collocated `useInitial*` hook. To add a screen: create subdir in `screens/`, add component + barrel + slice files, add `ScreenId` enum value, register in `screen-registry.tsx`, add transitions in `screen-transitions.ts`.
-- **IDE strategy pattern**: Each IDE (Claude Code, Cursor, Codex) is a self-contained `IdeIntegration` object under `packages/core/src/integrations/`. Adding a new IDE means creating one subdir and adding it to the registry.
+- **Reactive state**: session state is the nanostores `$session` atom in `ui/store.ts`, changed through `store` setters. Screens read it with `useSession()`.
+- **Screen navigation**: `WizardRouter` uses a state-machine transition map (`ui/lib/screen-transitions.ts`) with a history stack for back navigation. Screens navigate via the type-safe `useNavigation(ScreenId.X)` hook, calling `nav.to('event')` or `nav.back()`. Adding a branch is one new edge in the transition map.
+- **Screen slices**: Every screen is a subdirectory under `src/ui/screens/` containing the component, a barrel `index.ts`, and collocated `log-messages.ts` + `telemetry-events.ts` + `actions.ts`. Slices with side-effect hooks also contain their hooks. Shared log/telemetry factories stay in `ui/lib/`. Slices that compute initial state at mount time have a collocated `useInitial*` hook. To add a screen: create subdir in `screens/`, add component + barrel + slice files, add `ScreenId` enum value, register in `screen-registry.tsx`, add transitions in `ui/lib/screen-transitions.ts`.
+- **IDE strategy pattern**: Each IDE (Claude Code, Cursor, Codex, Grok Build) is a self-contained `IdeIntegration` object under `packages/core/src/integrations/`. Adding a new IDE means creating one subdir and adding it to the registry.
 - **No product knowledge in TUI**: The TUI is a generic wizard shell. Confidence-specific domain logic belongs in the Claude Code Skill and MCP tools, not in the UI layer.
 
 ## Development
@@ -126,14 +125,14 @@ The stable `node-pty` release (v1.1.0) doesn't ship prebuilt binaries for Node.j
 
 - **Cross-package imports** use npm package names: `import { authenticate } from '@spotify-confidence/core'`, `import type { IdeId } from '@spotify-confidence/shared-kernel'`.
 - **Within quickstart**, use path aliases (`@commands/*`, `@features/*`, `@ui/*`) for cross-domain imports. Keep relative imports within the same domain.
-- **Within cli**, use path aliases (`@commands/*`, `@features/*`, `@input/*`, `@output/*`, `@network/*`, `@utils/*`, `@meta`, `@composition`) for cross-domain imports. Keep relative imports within the same domain.
+- **Within cli**, use path aliases (`@commands/*`, `@features/*`, `@input/*`, `@output/*`, `@network/*`, `@utils/*`, `@meta`) for cross-domain imports. Keep relative imports within the same domain.
 - **Within core source** (`packages/core/src/`), use relative imports. Core's `__tests__/` may use tsconfig path aliases (`@auth/*`, `@integrations/*`, etc.).
-- **Test imports** from `@spotify-confidence/testing` use sub-path exports: `@spotify-confidence/testing/auth`, `@spotify-confidence/testing/scaffold`, `@spotify-confidence/testing/env`, `@spotify-confidence/testing/terminal`, `@spotify-confidence/testing/e2e`.
+- **Test imports** from `@spotify-confidence/testing` use sub-path exports: `@spotify-confidence/testing/auth`, `@spotify-confidence/testing/scaffold`, `@spotify-confidence/testing/terminal`, `@spotify-confidence/testing/async`, `@spotify-confidence/testing/e2e`. The root `@spotify-confidence/testing` export holds only the MSW server and handler helpers.
 - Use `@inkjs/ui` components over standalone `ink-*` packages.
 - Screens go in `packages/quickstart/src/ui/screens/` (as slices), reusable components in `components/`.
 - Shared modules (`hooks/`, `lib/`, `components/`) must never import from screen slices. If a type is needed by both, put it in `ui/lib/`.
 - Framework integrations each get their own subdir under `packages/core/src/frameworks/`.
-- All state mutations go through `WizardStore` setters so reactivity works.
+- All state mutations go through `store` setters so reactivity works.
 - Enums for screen IDs, not string literals.
 - Prefer `AbortController` for removing event listeners instead of manual `removeEventListener`.
 - All commits must follow Conventional Commits. The `commit-msg` hook enforces this via commitlint.

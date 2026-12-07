@@ -1,5 +1,6 @@
 import { execFile } from '../../exec/exec.js';
-import { PLUGIN_MARKETPLACE_REPO, PLUGIN_MARKETPLACE_NAME, PLUGIN_NAME } from '../../constants.js';
+import { PLUGIN_REPO_SLUG } from '@spotify-confidence/shared-kernel';
+import { PLUGIN_MARKETPLACE_NAME, PLUGIN_NAME } from '../../constants.js';
 
 type CodexListPluginsResult = {
   installed: Array<{ pluginId: string }>;
@@ -18,7 +19,7 @@ export async function detectPlugin(projectDir: string): Promise<boolean> {
 
 export async function installPlugin(projectDir: string): Promise<void> {
   const cwd = projectDir;
-  await execFile('codex', ['plugin', 'marketplace', 'add', PLUGIN_MARKETPLACE_REPO], { cwd });
+  await execFile('codex', ['plugin', 'marketplace', 'add', PLUGIN_REPO_SLUG], { cwd });
   await execFile('codex', ['plugin', 'add', `${PLUGIN_NAME}@${PLUGIN_MARKETPLACE_NAME}`], { cwd });
 }
 

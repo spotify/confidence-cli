@@ -1,48 +1,31 @@
-import { getFlag } from '@network/index.js';
-import { resolveFormat, formatJson, extractFlags, fail, message, print } from '@output/index.js';
-import { withCrossCutting } from '@composition';
-import { flagStatus } from './status.js';
+import { isJsonOutput, message, print, type FormatFlags } from '@output/index.js';
+import { getOperation, runRestOperation } from '@network/rest/index.js';
+import { FLAGS, type FlagResource } from './api.js';
+import { flagKey, flagStatus, printRules, shortName } from './format.js';
+import { flagName } from './input.js';
 
-export const getFlagCmd = withCrossCutting(async function getFlagCmd(argv, token) {
-  const flagKey = argv['flag-key'] as string;
-
-  const result = await getFlag(token, flagKey);
-
-  if (!result.ok) {
-    fail(result.error.message);
-    return;
-  }
-
-  const flag = result.data;
-  const flags = extractFlags(argv);
-  const format = resolveFormat(flags);
-
-  if (format === 'json') {
-    message(formatJson(flag));
-    return;
-  }
-
+function render(data: unknown, flags: FormatFlags): void {
+  const flag = data as FlagResource;
   print({
     data: {
-      'Flag Key': flag.flagId ?? flag.name.replace(/^flags\//, ''),
+      'Flag Key': flagKey(flag),
       Description: flag.description ?? '',
       Status: flagStatus(flag),
       Created: flag.createTime ?? '',
       Updated: flag.updateTime ?? '',
     },
-    columns: [
-      { key: 'key', header: 'Field', width: 14 },
-      { key: 'value', header: 'Value' },
-    ],
+    json: flag,
     flags,
   });
+
+  if (isJsonOutput(flags)) return;
 
   if (flag.variants && flag.variants.length > 0) {
     message('');
     message('Variants:');
     print({
       data: flag.variants.map((v) => ({
-        name: v.name.split('/').pop() ?? v.name,
+        name: shortName(v.name),
         description: v.description ?? '',
       })),
       columns: [
@@ -56,18 +39,10 @@ export const getFlagCmd = withCrossCutting(async function getFlagCmd(argv, token
   if (flag.rules && flag.rules.length > 0) {
     message('');
     message('Targeting Rules:');
-    print({
-      data: flag.rules.map((r) => ({
-        name: r.name.split('/').pop() ?? r.name,
-        enabled: String(r.enabled ?? false),
-        targetingKey: r.targetingKeySelector ?? '',
-      })),
-      columns: [
-        { key: 'name', header: 'Rule' },
-        { key: 'enabled', header: 'Enabled' },
-        { key: 'targetingKey', header: 'Targeting Key' },
-      ],
-      flags,
-    });
+    printRules(flag.rules, flags);
   }
-});
+}
+
+export async function getFlagCmd(argv: Record<string, unknown>): Promise<void> {
+  await runRestOperation(argv, () => ({ ...getOperation(FLAGS, flagName(argv)), render }));
+}

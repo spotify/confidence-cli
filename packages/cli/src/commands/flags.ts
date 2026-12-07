@@ -1,3 +1,4 @@
+import { noop } from '@spotify-confidence/shared-kernel';
 import type { Argv } from 'yargs';
 import { QUICKSTART_BUILDER, launchQuickstart } from '@features/quickstart/index.js';
 import {
@@ -6,10 +7,10 @@ import {
   createFlagCmd,
   updateFlagCmd,
   toggleFlagCmd,
-  resolveFlagCmd,
   targetFlagCmd,
   archiveFlagCmd,
 } from '@features/flags/index.js';
+import { listFlags } from '@network/rest/index.js';
 import { safely } from '@utils/index.js';
 
 export const flagsCommand = {
@@ -25,12 +26,7 @@ export const flagsCommand = {
           await launchQuickstart(argv as Record<string, unknown>, { features: ['flags'] });
         },
       )
-      .command(
-        'list',
-        'List all flags in project',
-        (y: Argv) => y.option('page-token', { type: 'string', describe: 'Pagination token' }),
-        safely(listFlagsCmd),
-      )
+      .command('list', 'List all flags in project', (y: Argv) => listFlags(y), safely(listFlagsCmd))
       .command(
         'get <flag-key>',
         'Get flag details (variants, targeting, status)',
@@ -99,34 +95,6 @@ export const flagsCommand = {
         safely(toggleFlagCmd),
       )
       .command(
-        'resolve <flag-key>',
-        'Resolve flag value for given context',
-        (y: Argv) =>
-          y
-            .positional('flag-key', { type: 'string', demandOption: true })
-            .option('entity', {
-              type: 'string',
-              describe: 'Targeting key field (e.g. targeting_key)',
-              demandOption: true,
-            })
-            .option('entity-value', {
-              type: 'string',
-              describe: 'Targeting key value (e.g. user-123)',
-              demandOption: true,
-            })
-            .option('context', {
-              type: 'string',
-              array: true,
-              describe: 'Additional context key=value pair',
-            })
-            .option('client', {
-              type: 'string',
-              describe: 'Client name for resolution',
-              demandOption: true,
-            }),
-        safely(resolveFlagCmd),
-      )
-      .command(
         'target <flag-key>',
         'View or update targeting rules',
         (y: Argv) =>
@@ -160,5 +128,5 @@ export const flagsCommand = {
       .demandCommand(1, 'Run "confidence flags --help" to see available actions.')
       .strict();
   },
-  handler() {},
+  handler: noop,
 };

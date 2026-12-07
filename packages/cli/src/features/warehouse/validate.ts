@@ -1,26 +1,8 @@
-import { extractText, parseToolJson } from '@spotify-confidence/core';
-import { ensureJsonString, validateJsonString } from '@spotify-confidence/core';
-import { validateWarehouseConfig } from '@network/index.js';
-import { resolveFormat, formatJson, message, print, extractFlags, fail } from '@output/index.js';
-import { withCrossCutting } from '@composition';
-import { tryHandleMcpError } from '@utils/index.js';
-import { resolveInput } from '@input/index.js';
-import { requireKeys } from '@utils/validation.js';
-import type { WarehouseTypeParams } from './types.js';
-import { validateWarehouseType } from './utils.js';
-
-type ValidationCheck = {
-  key: string;
-  description: string;
-  success: boolean;
-  error?: string;
-};
-
-type ValidateResponse = {
-  successful: boolean;
-  validation: ValidationCheck[];
-  configurationResponse?: unknown;
-};
+import { isRecord } from '@spotify-confidence/core';
+import { markFailed, isJsonOutput, message, print, type FormatFlags } from '@output/index.js';
+import { runRestOperation } from '@network/rest/index.js';
+import { validateConfigOperation } from './api.js';
+import { resolveWarehouseConfig } from './utils.js';
 
 type ValidationRow = {
   status: string;
@@ -29,44 +11,20 @@ type ValidationRow = {
   error: string;
 };
 
-export const validateConfig = withCrossCutting(async function validateConfig(argv, token) {
-  const params = resolveInput<WarehouseTypeParams>(argv, ['warehouse-type', 'config-json']);
-  requireKeys(params, ['warehouse-type', 'config-json']);
+function render(data: unknown, flags: FormatFlags): void {
+  const response = isRecord(data) ? data : {};
+  const successful = response.successful === true;
+  if (!successful) markFailed();
 
-  const warehouseType = validateWarehouseType(params['warehouse-type']);
-  const configJson = validateJsonString(ensureJsonString(params['config-json']));
+  if (!isJsonOutput(flags)) message(successful ? 'Validation passed.' : 'Validation failed.');
 
-  const result = await validateWarehouseConfig(token, warehouseType, configJson);
-  if (tryHandleMcpError(result)) return;
-
-  let data: ValidateResponse;
-  try {
-    data = parseToolJson<ValidateResponse>(result);
-  } catch {
-    message(extractText(result));
-    return;
-  }
-
-  if (!data.successful) {
-    fail();
-  }
-
-  const flags = extractFlags(argv);
-  const format = resolveFormat(flags);
-
-  if (format === 'json') {
-    message(formatJson(data));
-    return;
-  }
-
-  message(data.successful ? 'Validation passed.' : 'Validation failed.');
-
+  const checks = Array.isArray(response.validation) ? response.validation.filter(isRecord) : [];
   print<ValidationRow>({
-    data: (data.validation ?? []).map((v) => ({
-      status: v.success ? 'PASS' : 'FAIL',
-      key: v.key,
-      description: v.description,
-      error: v.error ?? '',
+    data: checks.map((check) => ({
+      status: check.success === true ? 'PASS' : 'FAIL',
+      key: String(check.key ?? ''),
+      description: String(check.description ?? ''),
+      error: String(check.error ?? ''),
     })),
     columns: [
       { key: 'status', header: 'Status', width: 6 },
@@ -74,7 +32,15 @@ export const validateConfig = withCrossCutting(async function validateConfig(arg
       { key: 'description', header: 'Description' },
       { key: 'error', header: 'Error' },
     ],
+    json: data,
     flags,
     empty: 'No validation checks returned.',
   });
-});
+}
+
+export async function validateConfig(argv: Record<string, unknown>): Promise<void> {
+  await runRestOperation(argv, () => {
+    const { warehouseType, config } = resolveWarehouseConfig(argv);
+    return { ...validateConfigOperation(warehouseType, config), render };
+  });
+}

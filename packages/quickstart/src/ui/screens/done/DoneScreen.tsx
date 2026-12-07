@@ -1,31 +1,30 @@
 import { join } from 'node:path';
-import { Box, Text, useApp } from 'ink';
+import { Box, Text } from 'ink';
 import { Colors, HAlign, Icons, VAlign } from '../../styles.js';
 import { PromptPanel } from '../../components/PromptPanel.js';
-import {
-  CONFIDENCE_DASHBOARD_URL,
-  CONFIDENCE_DOCS_URL,
-  launchChatSession,
-  track,
-} from '@spotify-confidence/core';
+import { CONFIDENCE_DASHBOARD_URL, CONFIDENCE_DOCS_URL, track } from '@spotify-confidence/core';
 import { TerminalLink } from '../../components/TerminalLink.js';
 import { useIsNarrow } from '../../hooks/useIsNarrow.js';
 import { useSession, $session } from '../../store.js';
 import { doneActionSelected } from './telemetry-events.js';
-import { useIsShort } from '@ui/hooks/useIsShort.js';
+import { useIsShort } from '../../hooks/useIsShort.js';
 import { doneOptions } from './actions.js';
 import { useScreenDescription } from './useScreenDescription.js';
 import { useSkippedOnboarding } from './useSkippedOnboarding.js';
 import { useIdeIdName } from './useIdeIdName.js';
+import { useMissingIdeCli } from './useMissingIdeCli.js';
+import { useQuit } from '../../hooks/useQuit.js';
+import { continueInIde } from './continue-in-ide.js';
 
 const MAX_SHOWN_CHANGES = 5;
 
 export function DoneScreen() {
-  const { exit } = useApp();
+  const quit = useQuit();
   const { reportFile, codeChanges, projectDir } = useSession();
 
   const skipped = useSkippedOnboarding();
   const ideName = useIdeIdName();
+  const missingIde = useMissingIdeCli();
   const description = useScreenDescription();
 
   const isShort = useIsShort();
@@ -67,6 +66,16 @@ export function DoneScreen() {
           </>
         )}
 
+        {missingIde && (
+          <Box flexDirection="column" marginTop={1} alignItems={align}>
+            <Text color={Colors.warning}>
+              {Icons.diamond} To continue in {missingIde.name}, install its `{missingIde.cliCommand}
+              ` command:
+            </Text>
+            <Text color={Colors.muted}>{missingIde.cliInstallHint}</Text>
+          </Box>
+        )}
+
         <Box flexDirection="column" marginTop={1}>
           {reportFile && (
             <Text color={Colors.muted}>
@@ -93,15 +102,10 @@ export function DoneScreen() {
         options={doneOptions(ideName)}
         onSelect={(value) => {
           track(doneActionSelected(value));
-          if (value === 'chat') {
-            const s = $session.get();
-            launchChatSession(s, s.ide ?? 'claude');
-            exit();
-          } else {
-            exit();
-          }
+          if (value === 'chat') continueInIde($session.get());
+          quit();
         }}
-        onCancel={() => exit()}
+        onCancel={() => quit()}
       />
     </Box>
   );

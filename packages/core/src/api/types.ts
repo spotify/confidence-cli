@@ -1,4 +1,6 @@
-export type Region = 'EU' | 'US';
+import type { Region } from '@spotify-confidence/shared-kernel';
+
+export type { Region };
 
 export type ApiError = {
   code: number;
@@ -19,11 +21,6 @@ export type ApiFailure = {
 
 export type ApiResponse<T> = ApiSuccess<T> | ApiFailure;
 
-export type PaginatedList<T> = {
-  items: T[];
-  nextPageToken?: string;
-};
-
 export type ApiRequestOptions = {
   token: string;
   region: Region;
@@ -32,4 +29,6 @@ export type ApiRequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   params?: Record<string, string>;
+  signal?: AbortSignal;
+  redirect?: 'follow' | 'error';
 };

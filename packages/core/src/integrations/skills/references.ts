@@ -1,26 +1,14 @@
-import { join } from 'node:path';
-import type { IdeId } from '@spotify-confidence/shared-kernel';
-import { PLUGIN_NAME } from '../../constants.js';
-import { getSkillsDir } from './local.js';
+import type { SkillName } from './const.js';
+import { getSkillsDir, skillFilePath } from './local.js';
 
-const SKILL_INVOCATIONS: Record<IdeId, (skill: string) => string> = {
-  claude: (skill) => `/${PLUGIN_NAME}:${skill}`,
-  codex: (skill) => `$${skill}`,
-  cursor: (skill) => `/${skill}`,
-};
-
-export function skillInvocation(skillName: string, ide: IdeId): string {
-  return SKILL_INVOCATIONS[ide](skillName);
+export function skillPath(skillName: SkillName): string {
+  return skillFilePath(getSkillsDir(), skillName);
 }
 
-export function skillPath(skillName: string): string {
-  return join(getSkillsDir(), skillName, 'SKILL.md');
-}
-
-export function referenceInstruction(skillName: string): string {
+export function referenceInstruction(skillName: SkillName): string {
   return `Read \`${skillPath(skillName)}\` as a **methodology reference**`;
 }
 
-export function followInstruction(skillName: string): string {
+export function followInstruction(skillName: SkillName): string {
   return `Read \`${skillPath(skillName)}\` and follow the skill instructions`;
 }
