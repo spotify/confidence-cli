@@ -279,7 +279,7 @@ describe('flags create', () => {
       'create',
       'theme',
       '--schema',
-      '{"color":{"stringSchema":{}}}',
+      '{"schema":{"color":{"stringSchema":{}}}}',
       '--variant',
       'red={"color":"red"}',
       '--dry-run',
@@ -289,6 +289,16 @@ describe('flags create', () => {
       schema: { schema: { color: { stringSchema: {} } } },
       variants: [{ name: 'flags/theme/variants/red', value: { color: 'red' } }],
     });
+  });
+
+  it('rejects a --schema that is not in the API shape', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+
+    await run(['flags', 'create', 'theme', '--schema', '{"color":{"stringSchema":{}}}']);
+
+    expect(output.stderr).toContain('Schema must look like');
+    expect(restRequests('flags')).toHaveLength(0);
   });
 
   it('reads variant objects and the schema from --from-file', async () => {

@@ -52,7 +52,8 @@ export const flagsCommand = {
             })
             .option('schema', {
               type: 'string',
-              describe: 'Flag schema as JSON (default: {"enabled":{"boolSchema":{}}})',
+              describe:
+                'Flag schema as JSON, as the API takes it (default: {"schema":{"enabled":{"boolSchema":{}}}})',
             })
             .option('client', { type: 'string', describe: 'Client name for the flag' })
             .option('from-file', { type: 'string', describe: 'Read options from JSON file' }),

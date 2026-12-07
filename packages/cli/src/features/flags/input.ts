@@ -62,15 +62,18 @@ export function parseVariants(flagKey: string, raw: unknown): VariantInput[] {
 }
 
 /**
- * The flag schema as the API takes it (`{ schema: { <field>: ... } }`). Accepts that shape or
- * just the field map, as a JSON string (`--schema`) or an object (`--from-file`).
+ * The flag schema in the API's `StructFlagSchema` shape, `{ "schema": { <field>: <FlagSchema> } }`,
+ * as a JSON string (`--schema`) or an object (`--from-file`).
  */
 export function parseSchema(raw: unknown): JsonObject | undefined {
   if (raw === undefined) return undefined;
   const value =
     typeof raw === 'string' ? parseJsonObject(raw, 'Schema') : requireRecord(raw, 'Schema');
   const keys = Object.keys(value);
-  if (keys.length === 1 && keys[0] === 'schema' && isRecord(value.schema))
-    return value as JsonObject;
-  return { schema: value } as JsonObject;
+  if (keys.length !== 1 || keys[0] !== 'schema' || !isRecord(value.schema)) {
+    throw new Error(
+      `Schema must look like {"schema":{"enabled":{"boolSchema":{}}}}: an object with only a "schema" map of field names to field schemas.`,
+    );
+  }
+  return value as JsonObject;
 }
