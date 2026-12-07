@@ -2,6 +2,7 @@ import { restRequests, restReturns } from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { createProjectDir, writeJsonFile } from '@spotify-confidence/testing/scaffold';
 import { captureOutput } from '../helpers/capture.js';
+import { simulateTTY } from '../helpers/simulate-tty.js';
 import { itRequiresLogin } from '../helpers/requires-login.js';
 import { runCli as run } from '../helpers/run-command.js';
 
@@ -14,6 +15,14 @@ const POLICY = {
 
 function policyExists(): void {
   restReturns('recording', 'GET /v1/recordingPolicies/p1', { body: POLICY });
+}
+
+const RULES = ['r1', 'r2', 'r3'].map((id) => `recordingPolicies/p1/rules/${id}`);
+
+function policyHasRules(names: string[]): void {
+  restReturns('recording', 'GET /v1/recordingPolicies/p1/rules', {
+    body: { recordingRules: names.map((name, order) => ({ name, order })) },
+  });
 }
 
 function ruleCreated(): void {
@@ -377,6 +386,195 @@ describe.each([
   });
 });
 
+describe('recordings policy update', () => {
+  it('changes only the fields that are passed', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    restReturns('recording', 'PATCH /v1/recordingPolicies/p1', ({ body }) => ({
+      body: { ...POLICY, ...(body as object) },
+    }));
+
+    // Act
+    await run(['recordings', 'policy', 'update', 'p1', '--display-name', 'Checkout', '--json']);
+
+    // Assert
+    expect(restRequests('recording')[0]).toMatchObject({
+      params: { updateMask: 'displayName' },
+      body: { displayName: 'Checkout' },
+    });
+    expect(JSON.parse(output.stdout).data.displayName).toBe('Checkout');
+  });
+
+  it('replaces the client when --client-name is passed', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using _output = captureOutput();
+    restReturns('recording', 'PATCH /v1/recordingPolicies/p1', { body: POLICY });
+
+    // Act
+    await run([
+      'recordings',
+      'policy',
+      'update',
+      'p1',
+      '--display-name',
+      'Web',
+      '--client-name',
+      'clients/app',
+    ]);
+
+    // Assert
+    expect(restRequests('recording')[0]).toMatchObject({
+      params: { updateMask: 'displayName,clients' },
+      body: { displayName: 'Web', clients: ['clients/app'] },
+    });
+  });
+
+  it('fails without a field to change', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+
+    await run(['recordings', 'policy', 'update', 'p1']);
+
+    expect(output.stderr).toContain('Pass --display-name, --client-name or both.');
+    expect(restRequests('recording')).toHaveLength(0);
+  });
+});
+
+describe('recordings policy delete', () => {
+  it('deletes a policy that has no rules', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    policyHasRules([]);
+    restReturns('recording', 'DELETE /v1/recordingPolicies/p1', { body: {} });
+
+    // Act
+    await run(['recordings', 'policy', 'delete', 'p1', '--force', '--output', 'table']);
+
+    // Assert
+    expect(restRequests('recording').at(-1)).toMatchObject({ method: 'DELETE', params: {} });
+    expect(output.stdout).toContain('Recording policy recordingPolicies/p1 deleted.');
+  });
+
+  it('keeps a policy that still has rules', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    policyHasRules(RULES.slice(0, 2));
+
+    // Act
+    await run(['recordings', 'policy', 'delete', 'p1', '--force']);
+
+    // Assert
+    expect(output.stderr).toContain('has 2 rules. Pass --with-rules');
+    expect(restRequests('recording').map((request) => request.method)).toEqual(['GET']);
+  });
+
+  it('deletes the rules too with --with-rules', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using _output = captureOutput();
+    restReturns('recording', 'DELETE /v1/recordingPolicies/p1', { body: {} });
+
+    await run(['recordings', 'policy', 'delete', 'p1', '--with-rules', '--force']);
+
+    expect(restRequests('recording')).toMatchObject([
+      { method: 'DELETE', params: { force: 'true' } },
+    ]);
+  });
+
+  it('asks for confirmation, and fails without a terminal to ask in', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using _tty = simulateTTY(false);
+    using output = captureOutput();
+
+    await run(['recordings', 'policy', 'delete', 'p1']);
+
+    expect(output.stderr).toContain('Cannot prompt for confirmation without a TTY');
+    expect(restRequests('recording')).toHaveLength(0);
+  });
+});
+
+describe('recordings rule delete', () => {
+  it('deletes the rule and says its segment was kept', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    restReturns('recording', 'DELETE /v1/recordingPolicies/p1/rules/r1', { body: {} });
+
+    // Act
+    await run(['recordings', 'rule', 'delete', RULES[0], '--force', '--output', 'table']);
+
+    // Assert
+    expect(restRequests('recording')).toMatchObject([{ method: 'DELETE' }]);
+    expect(output.stdout).toContain(
+      `Recording rule ${RULES[0]} deleted. The segment it used was kept.`,
+    );
+  });
+});
+
+describe('recordings rule reorder', () => {
+  it('sends every rule in the given order, accepting rule IDs', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    policyHasRules(RULES);
+    restReturns('recording', 'POST /v1/recordingPolicies/p1/rules:reorder', { body: {} });
+
+    // Act
+    await run([
+      'recordings',
+      'rule',
+      'reorder',
+      'r3',
+      RULES[0],
+      'r2',
+      '--policy',
+      'p1',
+      '--output',
+      'table',
+    ]);
+
+    // Assert
+    expect(restRequests('recording').at(-1)?.body).toEqual({
+      rules: [RULES[2], RULES[0], RULES[1]],
+    });
+    expect(output.stdout).toContain(`1. ${RULES[2]}`);
+  });
+
+  it('names the rules that are missing or not in the policy, without sending', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    policyHasRules(RULES);
+
+    // Act
+    await run(['recordings', 'rule', 'reorder', 'r2', 'r1', 'r9', '--policy', 'p1']);
+
+    // Assert
+    expect(output.stderr).toContain(`Missing: ${RULES[2]}.`);
+    expect(output.stderr).toContain('Not in the policy: recordingPolicies/p1/rules/r9.');
+    expect(restRequests('recording').map((request) => request.method)).toEqual(['GET']);
+  });
+
+  it.each([
+    { rules: ['r1', 'r1'], error: 'Each rule may be listed once.' },
+    {
+      rules: ['recordingPolicies/p2/rules/r1'],
+      error: 'These rules are not in recordingPolicies/p1',
+    },
+  ])('rejects $rules before logging in', async ({ rules, error }) => {
+    using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
+
+    await run(['recordings', 'rule', 'reorder', ...rules, '--policy', 'p1']);
+
+    expect(output.stderr).toContain(error);
+    expect(output.stderr).not.toContain('Not logged in');
+  });
+});
+
 describe('recordings targeting-key show', () => {
   it('lists visible fields, entities first, for the named client', async () => {
     // Arrange
@@ -602,6 +800,10 @@ describe('authentication', () => {
     ['recordings', 'policy', 'create', '--display-name', 'Web', '--client-name', 'clients/web'],
     ['recordings', 'rule', 'add', '--policy', 'p1', '--targeting-key', 'visitor_id'],
     ['recordings', 'rule', 'enable', 'recordingPolicies/p1/rules/r1'],
+    ['recordings', 'policy', 'update', 'p1', '--display-name', 'Web'],
+    ['recordings', 'policy', 'delete', 'p1', '--force'],
+    ['recordings', 'rule', 'delete', 'recordingPolicies/p1/rules/r1', '--force'],
+    ['recordings', 'rule', 'reorder', 'r1', '--policy', 'p1'],
     ['recordings', 'targeting-key', 'show', 'my-app'],
   ]);
 });
