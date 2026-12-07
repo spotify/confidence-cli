@@ -86,7 +86,7 @@ describe('command telemetry', () => {
     ]);
   });
 
-  it('reports a command that throws as a failure', async () => {
+  it('reports a failure when the CLI run throws', async () => {
     // Arrange
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();

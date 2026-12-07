@@ -47,8 +47,6 @@ function finishCommand(threw: boolean): void {
   });
 }
 
-export { flush as flushTelemetry };
-
 /** Runs the CLI, then reports how the command the middleware started ended and sends telemetry. */
 export async function withCommandTelemetry(run: () => Promise<unknown>): Promise<void> {
   let threw = false;
