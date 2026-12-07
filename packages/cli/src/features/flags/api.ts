@@ -12,6 +12,7 @@ import {
 } from '@network/rest/index.js';
 import { resolveClient } from '@features/iam/index.js';
 import { shortName, variantResourceName } from './format.js';
+import type { VariantInput } from './input.js';
 
 type FlagVariant = {
   name: string;
@@ -58,14 +59,19 @@ export const FLAGS: ResourceType = {
 export function updateFlagOperation(opts: {
   name: string;
   description?: string;
-  addVariants: string[];
+  addVariants: VariantInput[];
 }): RestOperation {
   const { name, description, addVariants } = opts;
   const key = shortName(name);
   const body: Record<string, unknown> = {
     ...(description !== undefined ? { description } : {}),
     ...(addVariants.length > 0
-      ? { variants: addVariants.map((variant) => ({ name: variantResourceName(key, variant) })) }
+      ? {
+          variants: addVariants.map((variant) => ({
+            name: variantResourceName(key, variant.key),
+            value: variant.value,
+          })),
+        }
       : {}),
   };
   const request: RestCall = {
@@ -112,23 +118,35 @@ export function archiveFlagOperation(name: string): RestOperation {
 
 const SEGMENTS: ResourceType = { service: 'flags', collection: 'segments' };
 
-/** Creates a flag with the given variants, or a boolean `enabled` schema with `disabled` and `enabled`. */
+const BOOLEAN_SCHEMA = { schema: { enabled: { boolSchema: {} } } };
+
+/**
+ * Creates a flag with the given schema and variants. Without either it creates a boolean
+ * `enabled` flag with `disabled` and `enabled` variants; a custom schema without variants
+ * creates no variants.
+ */
 export function createFlagOperation(opts: {
   name: string;
-  variants: string[];
+  variants: VariantInput[];
+  schema?: JsonObject;
   description?: string;
   client?: string;
 }): RestOperation {
   const key = shortName(opts.name);
   const body = {
-    schema: { schema: { enabled: { boolSchema: {} } } },
+    schema: opts.schema ?? BOOLEAN_SCHEMA,
     variants:
       opts.variants.length > 0
-        ? opts.variants.map((variant) => ({ name: variantResourceName(key, variant), value: {} }))
-        : [
-            { name: variantResourceName(key, 'disabled'), value: { enabled: false } },
-            { name: variantResourceName(key, 'enabled'), value: { enabled: true } },
-          ],
+        ? opts.variants.map((variant) => ({
+            name: variantResourceName(key, variant.key),
+            value: variant.value,
+          }))
+        : opts.schema
+          ? []
+          : [
+              { name: variantResourceName(key, 'disabled'), value: { enabled: false } },
+              { name: variantResourceName(key, 'enabled'), value: { enabled: true } },
+            ],
     ...(opts.description ? { description: opts.description } : {}),
   };
   const create = createOperation(FLAGS, body, { id: key });

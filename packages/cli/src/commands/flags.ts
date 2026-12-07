@@ -47,7 +47,12 @@ export const flagsCommand = {
             .option('variant', {
               type: 'string',
               array: true,
-              describe: 'Variant name (e.g. --variant on --variant off)',
+              describe:
+                'Variant and its value as JSON matching the schema (e.g. --variant on=\'{"enabled":true}\' --variant off=\'{"enabled":false}\')',
+            })
+            .option('schema', {
+              type: 'string',
+              describe: 'Flag schema as JSON (default: {"enabled":{"boolSchema":{}}})',
             })
             .option('client', { type: 'string', describe: 'Client name for the flag' })
             .option('from-file', { type: 'string', describe: 'Read options from JSON file' }),
@@ -67,7 +72,8 @@ export const flagsCommand = {
             .option('add-variant', {
               type: 'string',
               array: true,
-              describe: 'Variant name to add',
+              describe:
+                'Variant to add, with its value as JSON (e.g. --add-variant beta=\'{"enabled":true}\')',
             })
             .option('from-file', { type: 'string', describe: 'Read options from JSON file' }),
         safely(updateFlagCmd),
