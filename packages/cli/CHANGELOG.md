@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.0.1](https://github.com/spotify/confidence-cli/compare/cli-v2.0.0...cli-v2.0.1) (2026-12-07)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @spotify-confidence/quickstart bumped to 1.9.1
+
 ## [2.0.0](https://github.com/spotify/confidence-cli/compare/cli-v1.2.0...cli-v2.0.0) (2026-12-07)
 
 
