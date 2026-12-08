@@ -55,7 +55,7 @@ describe('resolveToken', () => {
     expect(sut).toBe(freshToken);
     expect(mockAuthenticate).toHaveBeenCalled();
     expect(output.stdout).toContain('Not logged in to Confidence');
-    expect(output.stdout).toContain('Opening browser');
+    expect(output.stdout).toContain('Signing in');
     expect(output.stdout).toContain('Authenticated as test-ws (EU)');
   });
 
@@ -76,7 +76,7 @@ describe('resolveToken', () => {
     expect(sut).toBe(freshToken);
     expect(mockAuthenticate).toHaveBeenCalled();
     expect(output.stdout).toContain('Session expired');
-    expect(output.stdout).toContain('Opening browser to re-authenticate');
+    expect(output.stdout).toContain('Session expired. Signing in again');
   });
 
   it('fails with error in non-interactive mode when not logged in', async () => {

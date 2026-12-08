@@ -1,4 +1,3 @@
-import { execFile } from 'node:child_process';
 import { http, passthrough } from 'msw';
 import { server, tokenResponse } from '@spotify-confidence/testing';
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
@@ -6,6 +5,7 @@ import { AUTH_CALLBACK_PORT, type AuthMode, JWT_CLAIMS } from '@spotify-confiden
 import { authenticate } from '@auth/authenticate/index.js';
 import { readCredentials } from '@auth/credentials/index.js';
 
+// Never launch a real browser from tests.
 vi.mock('node:child_process', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:child_process')>();
   return { ...actual, execFile: vi.fn() };
@@ -25,13 +25,18 @@ function useTokenHandler(claims: Record<string, unknown>) {
   server.use(tokenResponse(buildTestJwt(claims)));
 }
 
-async function waitForOpenedUrl(): Promise<string> {
-  const openedBrowsers = vi.mocked(execFile).mock.calls.length;
-  await vi.waitFor(() =>
-    expect(vi.mocked(execFile).mock.calls.length).toBeGreaterThan(openedBrowsers),
-  );
-  const [, args] = vi.mocked(execFile).mock.calls.at(-1) as unknown as [string, string[]];
-  return args.find((arg) => arg.startsWith('http'))!;
+/** Starts a login and collects every authorize URL it shows, in order. */
+function startAuth(opts: Parameters<typeof authenticate>[0]) {
+  const urls: string[] = [];
+  const result = authenticate({ ...opts, onUrl: (url) => urls.push(url) });
+  return {
+    result,
+    url: (index = 0) =>
+      vi.waitFor(() => {
+        expect(urls.length).toBeGreaterThan(index);
+        return urls[index]!;
+      }),
+  };
 }
 
 async function hitCallback(query: string, init?: RequestInit): Promise<Response> {
@@ -39,10 +44,10 @@ async function hitCallback(query: string, init?: RequestInit): Promise<Response>
 }
 
 async function completeAuth(mode: AuthMode): Promise<string> {
-  const result = authenticate({ mode });
-  const authUrl = await waitForOpenedUrl();
+  const auth = startAuth({ mode });
+  const authUrl = await auth.url();
   await hitCallback('?code=test-code');
-  await result;
+  await auth.result;
   return authUrl;
 }
 
@@ -115,12 +120,12 @@ describe('authenticate', () => {
       await sut('login');
 
       // Act
-      const result = authenticate({ mode: 'login' });
-      const authUrl = await waitForOpenedUrl();
+      const auth = startAuth({ mode: 'login' });
+      const authUrl = await auth.url();
       const response = await hitCallback('?error=invalid_request', { redirect: 'manual' });
       const retryUrl = response.headers.get('location')!;
       await hitCallback('?code=test-code');
-      await result;
+      await auth.result;
 
       // Assert
       expect(authUrl).toContain('organization=org_123');
@@ -159,14 +164,83 @@ describe('login into a given workspace', () => {
     useTokenHandler({ org_id: 'org_new' });
 
     // Act
-    const result = authenticate({ mode: 'login', organization: 'new-workspace' });
-    const authUrl = new URL(await waitForOpenedUrl());
+    const auth = startAuth({ mode: 'login', organization: 'new-workspace' });
+    const authUrl = new URL(await auth.url());
     await hitCallback('?code=test-code');
-    await result;
+    await auth.result;
 
     // Assert
     expect(authUrl.searchParams.get('organization')).toBe('new-workspace');
     expect(authUrl.searchParams.has('screen_hint')).toBe(false);
     expect(readCredentials()?.organization).toBe('org_new');
+  });
+});
+
+describe('when the browser cannot reach the callback', () => {
+  function pasted() {
+    const queue: Array<(params: URLSearchParams) => void> = [];
+    const pending: URLSearchParams[] = [];
+    return {
+      read: () =>
+        new Promise<URLSearchParams>((resolve) => {
+          const next = pending.shift();
+          if (next) resolve(next);
+          else queue.push(resolve);
+        }),
+      paste(query: string) {
+        const params = new URLSearchParams(query);
+        const reader = queue.shift();
+        if (reader) reader(params);
+        else pending.push(params);
+      },
+    };
+  }
+
+  it('completes the login with a pasted callback and saves the token', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    useTokenHandler({ org_id: 'org_pasted' });
+    const input = pasted();
+    const auth = startAuth({ mode: 'login', readPastedCallback: input.read });
+    await auth.url();
+
+    // Act
+    input.paste('code=test-code');
+    const sut = await auth.result;
+
+    // Assert
+    expect(sut.accessToken).toBeTruthy();
+    expect(readCredentials()?.organization).toBe('org_pasted');
+  });
+
+  it('shows a new sign-in URL without the remembered workspace when the pasted callback is an error', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    useTokenHandler({ org_id: 'org_123' });
+    await completeAuth('login');
+    const input = pasted();
+    const auth = startAuth({ mode: 'login', readPastedCallback: input.read });
+    await auth.url();
+
+    // Act
+    input.paste('error=invalid_request');
+    const retryUrl = await auth.url(1);
+    input.paste('code=test-code');
+    await auth.result;
+
+    // Assert
+    expect(retryUrl).toContain('/authorize?');
+    expect(retryUrl).not.toContain('organization=');
+  });
+
+  it('still accepts the local callback while waiting for a paste', async () => {
+    using _auth = prepareAuthTokens('none');
+    useTokenHandler({ org_id: 'org_123' });
+    const auth = startAuth({ mode: 'login', readPastedCallback: pasted().read });
+    await auth.url();
+
+    await hitCallback('?code=test-code');
+
+    await expect(auth.result).resolves.toMatchObject({ region: expect.any(String) });
   });
 });

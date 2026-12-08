@@ -1,0 +1,30 @@
+import { AUTH_CALLBACK_PORT } from '@spotify-confidence/shared-kernel';
+
+const CALLBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/**
+ * Reads what a user pasted after the browser failed to reach the local callback:
+ * the full `localhost:8084/callback?...` address (with or without a scheme), or the bare code.
+ * Returns null for anything else, such as the Confidence app's own URL.
+ */
+export function parseAuthCallback(input: string): URLSearchParams | null {
+  const text = input.trim();
+  if (!text) return null;
+
+  if (!text.includes('/') && !text.includes('?') && !text.includes('=')) {
+    return new URLSearchParams({ code: text });
+  }
+
+  let url: URL;
+  try {
+    url = new URL(/^https?:\/\//.test(text) ? text : `http://${text}`);
+  } catch {
+    return null;
+  }
+  const isCallback =
+    CALLBACK_HOSTS.has(url.hostname) &&
+    url.port === String(AUTH_CALLBACK_PORT) &&
+    url.pathname === '/callback';
+  const params = url.searchParams;
+  return isCallback && (params.has('code') || params.has('error')) ? params : null;
+}

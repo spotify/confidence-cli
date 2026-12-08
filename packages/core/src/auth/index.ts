@@ -4,6 +4,7 @@ export {
   hasExpiredSession,
   hasMalformedToken,
   AUTH_TIMEOUT_MS,
+  parseAuthCallback,
   type AuthResult,
 } from './authenticate/index.js';
 export {
