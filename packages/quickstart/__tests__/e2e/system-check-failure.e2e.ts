@@ -46,7 +46,7 @@ describe('when system check fails', () => {
     await session.press('Enter');
 
     // SystemCheck — select Quit (3rd option: Continue, Retry, Quit)
-    await session.waitForText('Optional tools are missing');
+    await session.waitForText('Continue without it');
     await session.press('ArrowDown');
     await session.press('ArrowDown');
     await session.press('Enter');

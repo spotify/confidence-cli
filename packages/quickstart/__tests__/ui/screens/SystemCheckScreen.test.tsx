@@ -19,13 +19,6 @@ describe('SystemCheckScreen', () => {
     ]);
   });
 
-  it('renders title', async () => {
-    using sut = renderScreen(<SystemCheckScreen />, { screen: ScreenId.SystemCheck });
-    await waitFor(() => {
-      expect(sut.lastFrame()).toContain('System Check');
-    });
-  });
-
   describe('when all checks pass', () => {
     it('shows check results with versions', async () => {
       using sut = renderScreen(<SystemCheckScreen />, { screen: ScreenId.SystemCheck });
@@ -87,6 +80,17 @@ describe('SystemCheckScreen', () => {
 
       // Assert
       await waitFor(() => expect(sut.lastFrame()).toContain('All checks passed'));
+    });
+  });
+
+  describe('when the checks cannot run', () => {
+    it('blocks setup and offers to retry', async () => {
+      mockRunAllChecks.mockRejectedValue(new Error('spawn failed'));
+      using sut = renderScreen(<SystemCheckScreen />, { screen: ScreenId.SystemCheck });
+      await waitFor(() => {
+        expect(sut.lastFrame()).toContain('Some required tools are missing');
+        expect(sut.lastFrame()).not.toContain('Continue without it');
+      });
     });
   });
 

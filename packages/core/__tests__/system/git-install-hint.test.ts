@@ -1,4 +1,4 @@
-import { gitInstallHint } from '@system/system-check.js';
+import { gitInstallHint } from '@system/git-install-hint.js';
 
 function onPathOf(...bins: string[]) {
   return (bin: string) => bins.includes(bin);

@@ -1,14 +1,13 @@
 import type { PromptOption } from '../../components/PromptPanel.js';
 
-export type FailAction = 'retry' | 'quit';
-export type WarnAction = 'continue' | FailAction;
+export type SystemCheckAction = 'continue' | 'retry' | 'quit';
 
-export const FAIL_OPTIONS: PromptOption<FailAction>[] = [
+export const RETRY_OR_QUIT: PromptOption<SystemCheckAction>[] = [
   { label: 'Retry', value: 'retry' },
   { label: 'Quit', value: 'quit' },
 ];
 
-export const WARN_OPTIONS: PromptOption<WarnAction>[] = [
+export const CONTINUE_RETRY_OR_QUIT: PromptOption<SystemCheckAction>[] = [
   { label: 'Continue without it', value: 'continue' },
-  ...FAIL_OPTIONS,
+  ...RETRY_OR_QUIT,
 ];
