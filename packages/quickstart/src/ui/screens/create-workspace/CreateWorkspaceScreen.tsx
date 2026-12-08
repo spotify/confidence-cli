@@ -5,6 +5,7 @@ import { Colors, Icons } from '../../styles.js';
 import { MainLayout } from '../../components/MainLayout.js';
 import { PromptPanel } from '../../components/PromptPanel.js';
 import { TaskList } from '../../components/TaskList.js';
+import { PasteCallbackHelp } from '../../components/PasteCallbackHelp.js';
 import { useAutoAdvance } from '../../hooks/useAutoAdvance.js';
 import { useLogger } from '../../hooks/useLog.js';
 import { useQuit } from '../../hooks/useQuit.js';
@@ -62,7 +63,12 @@ export function CreateWorkspaceScreen() {
 
       {phase === 'loading' && <Spinner label="Checking your sign-up..." />}
       {phase === 'creating' && <Spinner label="Creating your workspace..." />}
-      {phase === 'connecting' && <Spinner label="Logging in to your new workspace..." />}
+      {phase === 'connecting' && (
+        <Box flexDirection="column">
+          <Spinner label="Logging in to your new workspace..." />
+          <PasteCallbackHelp authUrl={flow.paste.authUrl} error={flow.paste.error} />
+        </Box>
+      )}
 
       {phase === 'ready' && (
         <Box flexDirection="column">
@@ -128,9 +134,11 @@ export function CreateWorkspaceScreen() {
       case 'connecting':
         return (
           <PromptPanel
-            key={phase}
-            mode="info"
+            key={`${phase}-${flow.paste.attempt}`}
+            mode="input"
             status="Finishing login in your browser..."
+            placeholder="Or paste the localhost:8084/callback address here"
+            onSubmit={flow.paste.submit}
             onCancel={flow.cancelConnect}
           />
         );

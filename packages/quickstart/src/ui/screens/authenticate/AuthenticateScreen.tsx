@@ -3,6 +3,7 @@ import { Spinner } from '@inkjs/ui';
 import { Colors, Icons } from '../../styles.js';
 import { MainLayout } from '../../components/MainLayout.js';
 import { TaskList } from '../../components/TaskList.js';
+import { PasteCallbackHelp } from '../../components/PasteCallbackHelp.js';
 import { track } from '@spotify-confidence/core';
 import { useAutoAdvance } from '../../hooks/useAutoAdvance.js';
 import { useLogger } from '../../hooks/useLog.js';
@@ -25,6 +26,7 @@ export function AuthenticateScreen() {
     notice,
     workspace,
     mode,
+    paste,
     startAuth,
     cancelAuth,
     confirmExisting,
@@ -74,6 +76,7 @@ export function AuthenticateScreen() {
           <Box marginTop={1}>
             <Text color={Colors.muted}>{copy.waiting}</Text>
           </Box>
+          <PasteCallbackHelp authUrl={paste.authUrl} error={paste.error} />
         </Box>
       )}
 
@@ -105,6 +108,8 @@ export function AuthenticateScreen() {
         <BottomPrompt
           phase={phase}
           workspace={workspace}
+          pasteAttempt={paste.attempt}
+          onPaste={paste.submit}
           onUseExisting={() => {
             track(te.authExistingConfirmed());
             confirmExisting();

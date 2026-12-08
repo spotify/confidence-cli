@@ -340,12 +340,83 @@ describe('AuthenticateScreen', () => {
         expect(sut.lastFrame()).toContain('Try again');
       });
 
-      // Act — retry (succeeds)
+      // Act — retry, then log in again (succeeds)
+      await act(() => sut.stdin.write(ENTER));
+      await waitFor(() => {
+        expect(sut.lastFrame()).toContain('Log in to a Confidence account');
+      });
       await act(() => sut.stdin.write(ENTER));
 
       // Assert
       await waitFor(() => {
-        expect(sut.lastFrame()).toContain('Log in to a Confidence account');
+        expect(sut.lastFrame()).toContain('retry@example.com');
+      });
+    });
+  });
+
+  describe('when the browser cannot reach the callback', () => {
+    const AUTH_URL = 'https://auth.confidence.dev/authorize?client_id=test';
+
+    /** Behaves like core's authenticate: shows the URL, then finishes on a pasted code. */
+    async function waitForPaste() {
+      const { authenticate } = await import('@spotify-confidence/core');
+      vi.mocked(authenticate).mockImplementationOnce(async (opts) => {
+        opts.onUrl?.(AUTH_URL);
+        const params = await opts.readPastedCallback!(opts.signal!);
+        expect(params.get('code')).toBe('pasted-code');
+        return {
+          accessToken: 'pasted-token',
+          region: 'EU' as const,
+          workspace: 'pasted@example.com',
+        };
+      });
+    }
+
+    it('shows the sign-in URL and how to paste the callback', async () => {
+      using _auth = prepareAuthTokens('none');
+      await waitForPaste();
+      using sut = renderScreen(<AuthenticateScreen />, testOpts);
+
+      await act(() => sut.stdin.write(ENTER));
+
+      await waitFor(() => {
+        expect(sut.lastFrame()).toContain('Open the sign-in page');
+        expect(sut.lastFrame()).toContain("can't connect");
+      });
+    });
+
+    it('logs in with a pasted callback address', async () => {
+      // Arrange
+      using _auth = prepareAuthTokens('none');
+      await waitForPaste();
+      using sut = renderScreen(<AuthenticateScreen />, testOpts);
+      await act(() => sut.stdin.write(ENTER));
+      await waitFor(() => expect(sut.lastFrame()).toContain('Open the sign-in page'));
+
+      // Act
+      await act(() => sut.stdin.write('http://localhost:8084/callback?code=pasted-code'));
+      await act(() => sut.stdin.write(ENTER));
+
+      // Assert
+      await waitFor(() => expect(sut.lastFrame()).toContain('pasted@example.com'));
+    });
+
+    it('rejects a pasted address that is not the callback and keeps waiting', async () => {
+      // Arrange
+      using _auth = prepareAuthTokens('none');
+      await waitForPaste();
+      using sut = renderScreen(<AuthenticateScreen />, testOpts);
+      await act(() => sut.stdin.write(ENTER));
+      await waitFor(() => expect(sut.lastFrame()).toContain('Open the sign-in page'));
+
+      // Act
+      await act(() => sut.stdin.write('https://app.confidence.spotify.com/'));
+      await act(() => sut.stdin.write(ENTER));
+
+      // Assert
+      await waitFor(() => {
+        expect(sut.lastFrame()).toContain('That is not the sign-in callback');
+        expect(sut.lastFrame()).toContain('Waiting for browser authentication');
       });
     });
   });

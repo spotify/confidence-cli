@@ -2,6 +2,8 @@ import { createInterface } from 'node:readline';
 import {
   loadValidToken,
   parseAuthCallback,
+  PASTE_CALLBACK_HINT,
+  NOT_A_CALLBACK,
   refreshAccessToken,
   hasExpiredSession,
   hasMalformedToken,
@@ -41,12 +43,6 @@ export async function requireAuth(profile?: string): Promise<string | null> {
   const { token, expired } = await tryLoadAuthToken(profile);
   return token ?? failNotAuthenticated(expired);
 }
-
-const PASTE_HINT =
-  'If the browser shows a "can\'t connect" page for localhost:8084 (common over SSH or in a container), copy the full address from its address bar and paste it here.';
-
-const NOT_A_CALLBACK =
-  'That is not the sign-in callback. Paste the address that starts with localhost:8084/callback?code=';
 
 /** Reads stdin line by line until one is a callback address or code. */
 function pastedCallbackReader(say: (text: string) => void) {
@@ -89,7 +85,7 @@ export async function browserLogin(opts: {
     readPastedCallback: paste ? pastedCallbackReader(say) : undefined,
     onUrl: (url) => {
       say(`Sign in at:\n${url}`);
-      if (paste) say(PASTE_HINT);
+      if (paste) say(PASTE_CALLBACK_HINT);
     },
   });
   say(`Authenticated as ${result.workspace ?? 'unknown'} (${result.region})`);

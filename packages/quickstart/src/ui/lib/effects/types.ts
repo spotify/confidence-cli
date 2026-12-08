@@ -56,6 +56,8 @@ export type WizardEffects = {
       mode: AuthMode;
       organization?: string;
       signal: AbortSignal;
+      onUrl?: (url: string) => void;
+      readPastedCallback?: (signal: AbortSignal) => Promise<URLSearchParams>;
     }) => Promise<AuthState>;
     refresh: () => Promise<AuthState>;
     userInfo: (token: string, signal: AbortSignal) => Promise<UserInfo>;

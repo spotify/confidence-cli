@@ -3,8 +3,11 @@ export {
   refreshAccessToken,
   hasExpiredSession,
   hasMalformedToken,
+  AUTH_PASTE_TIMEOUT_MS,
   AUTH_TIMEOUT_MS,
   parseAuthCallback,
+  PASTE_CALLBACK_HINT,
+  NOT_A_CALLBACK,
   type AuthResult,
 } from './authenticate/index.js';
 export {

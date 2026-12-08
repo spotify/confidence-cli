@@ -101,7 +101,8 @@ export const dryRunEffects: WizardEffects = {
 
   auth: {
     loadExisting: () => null,
-    async login({ organization, signal }) {
+    async login({ organization, signal, onUrl }) {
+      onUrl?.('https://auth.confidence.dev/authorize?demo=true');
       try {
         await sleep(LOGIN_DELAY_MS, undefined, { signal });
       } catch {

@@ -6,6 +6,8 @@ import { CHOOSE_OPTIONS, EXISTING_OPTIONS, FAIL_OPTIONS } from '../actions.js';
 type BottomPromptProps = {
   phase: AuthPhase;
   workspace: string | null;
+  pasteAttempt: number;
+  onPaste: (text: string) => void;
   onUseExisting: () => void;
   onStart: (mode: AuthMode) => void;
   onRetry: () => void;
@@ -16,6 +18,8 @@ type BottomPromptProps = {
 export function BottomPrompt({
   phase,
   workspace,
+  pasteAttempt,
+  onPaste,
   onUseExisting,
   onStart,
   onRetry,
@@ -59,8 +63,11 @@ export function BottomPrompt({
     case 'waiting-browser':
       return (
         <PromptPanel
-          mode="info"
+          key={pasteAttempt}
+          mode="input"
           status="Waiting for browser authentication..."
+          placeholder="Or paste the localhost:8084/callback address here"
+          onSubmit={onPaste}
           onCancel={onCancelBrowser}
         />
       );

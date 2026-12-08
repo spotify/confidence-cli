@@ -1,5 +1,11 @@
 import { AUTH_CALLBACK_PORT } from '@spotify-confidence/shared-kernel';
 
+/** How to finish when the browser can't reach this machine's callback. */
+export const PASTE_CALLBACK_HINT = `If the browser shows a "can't connect" page for localhost:${AUTH_CALLBACK_PORT} (common over SSH or in a container), copy the full address from its address bar and paste it here.`;
+
+/** Shown when a pasted line is not a callback, such as the Confidence app's URL. */
+export const NOT_A_CALLBACK = `That is not the sign-in callback. Paste the address that starts with localhost:${AUTH_CALLBACK_PORT}/callback?code=`;
+
 const CALLBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 /**
