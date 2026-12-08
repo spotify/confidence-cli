@@ -1,7 +1,5 @@
 import confirm from '@inquirer/confirm';
 import {
-  AUTH_TIMEOUT_MS,
-  authenticate,
   CONFIDENCE_SITE_URL,
   COUNTRY_NOT_SUPPORTED,
   createAccount,
@@ -19,6 +17,7 @@ import {
 import { ENV_VARS } from '@spotify-confidence/shared-kernel';
 import { markFailed, message, warn } from '@output/index.js';
 import { dryRunGuard } from '@utils/dry-run.js';
+import { terminalAuth } from '@utils/auth.js';
 import { SignupAborted } from './errors.js';
 import {
   collectWorkspaceDetails,
@@ -79,12 +78,8 @@ async function signup(opts: {
 
   if (!(await isCountrySupported(interrupt))) throw new Error(COUNTRY_NOT_SUPPORTED);
 
-  message('Opening browser to create your Confidence login...');
-  const signupAuth = await authenticate({
-    mode: 'signup',
-    signal: browserSignal(interrupt),
-    onUrl: (url) => message(`If the browser did not open, visit:\n${url}`),
-  });
+  message('Creating your Confidence login in the browser...');
+  const signupAuth = await terminalAuth({ mode: 'signup', signal: interrupt, say: message });
   const token = signupAuth.accessToken;
   const user = await waitForVerifiedEmail(token, interactive, interrupt);
 
@@ -95,11 +90,12 @@ async function signup(opts: {
   const { loginId, displayName } = created.account;
 
   message('Connecting to your new workspace... (the browser opens and closes on its own)');
-  const result = await authenticate({
+  const result = await terminalAuth({
     mode: 'login',
     profile,
     organization: loginId,
-    signal: browserSignal(interrupt),
+    signal: interrupt,
+    say: message,
   }).catch((err: unknown) => {
     warn(`Workspace ${loginId} was created. Run \`confidence login\` to log in to it.`);
     throw err;
@@ -156,10 +152,6 @@ async function confirmReplacingCredentials(
     default: false,
   });
   if (!confirmed) throw new SignupAborted();
-}
-
-function browserSignal(interrupt: AbortSignal): AbortSignal {
-  return AbortSignal.any([interrupt, AbortSignal.timeout(AUTH_TIMEOUT_MS)]);
 }
 
 function isPromptExit(err: unknown): boolean {

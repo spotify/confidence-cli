@@ -101,14 +101,15 @@ export const dryRunEffects: WizardEffects = {
 
   auth: {
     loadExisting: () => null,
-    async login({ organization, signal, onUrl }) {
-      onUrl?.('https://auth.confidence.dev/authorize?demo=true');
-      try {
-        await sleep(LOGIN_DELAY_MS, undefined, { signal });
-      } catch {
-        throw new AuthCancelledError();
-      }
-      return organization ? { ...DEMO_AUTH, workspace: organization } : DEMO_AUTH;
+    startLogin({ organization, signal, onUrl }) {
+      onUrl('https://auth.confidence.dev/authorize?demo=true');
+      const result = sleep(LOGIN_DELAY_MS, undefined, { signal }).then(
+        () => (organization ? { ...DEMO_AUTH, workspace: organization } : DEMO_AUTH),
+        () => {
+          throw new AuthCancelledError();
+        },
+      );
+      return { result, paste: () => Promise.resolve({ accepted: true }) };
     },
     refresh: () => Promise.resolve(DEMO_AUTH),
     userInfo: () => Promise.resolve({ email: 'demo@example.com', emailVerified: true }),

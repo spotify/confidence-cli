@@ -1,8 +1,8 @@
 import { http, passthrough } from 'msw';
-import { server, tokenResponse } from '@spotify-confidence/testing';
+import { server, tokenError, tokenResponse } from '@spotify-confidence/testing';
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { AUTH_CALLBACK_PORT, type AuthMode, JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
-import { authenticate } from '@auth/authenticate/index.js';
+import { authenticate, startAuthentication } from '@auth/authenticate/index.js';
 import { readCredentials } from '@auth/credentials/index.js';
 
 // Never launch a real browser from tests.
@@ -177,40 +177,48 @@ describe('login into a given workspace', () => {
 });
 
 describe('when the browser cannot reach the callback', () => {
-  function pasted() {
-    const queue: Array<(params: URLSearchParams) => void> = [];
-    const pending: URLSearchParams[] = [];
-    return {
-      read: () =>
-        new Promise<URLSearchParams>((resolve) => {
-          const next = pending.shift();
-          if (next) resolve(next);
-          else queue.push(resolve);
-        }),
-      paste(query: string) {
-        const params = new URLSearchParams(query);
-        const reader = queue.shift();
-        if (reader) reader(params);
-        else pending.push(params);
-      },
-    };
+  const BARE_CODE = 'Xy7_aB3-kLm9Qr2sT';
+  function startPasteAuth(opts: Parameters<typeof startAuthentication>[0]) {
+    const urls: string[] = [];
+    const session = startAuthentication({ ...opts, onUrl: (url) => urls.push(url) });
+    const url = (index = 0) =>
+      vi.waitFor(() => {
+        expect(urls.length).toBeGreaterThan(index);
+        return urls[index]!;
+      });
+    return { ...session, url };
   }
 
-  it('completes the login with a pasted callback and saves the token', async () => {
+  it('completes the login with a pasted callback address and saves the token', async () => {
     // Arrange
     using _auth = prepareAuthTokens('none');
     useTokenHandler({ org_id: 'org_pasted' });
-    const input = pasted();
-    const auth = startAuth({ mode: 'login', readPastedCallback: input.read });
-    await auth.url();
+    const sut = startPasteAuth({ mode: 'login' });
+    await sut.url();
 
     // Act
-    input.paste('code=test-code');
-    const sut = await auth.result;
+    const pasted = await sut.paste(`localhost:${AUTH_CALLBACK_PORT}/callback?code=test-code`);
+    await sut.result;
 
     // Assert
-    expect(sut.accessToken).toBeTruthy();
+    expect(pasted).toEqual({ accepted: true });
     expect(readCredentials()?.organization).toBe('org_pasted');
+  });
+
+  it('rejects a paste that is not the callback and keeps waiting', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    useTokenHandler({ org_id: 'org_123' });
+    const sut = startPasteAuth({ mode: 'login' });
+    await sut.url();
+
+    // Act
+    const pasted = await sut.paste('https://app.confidence.spotify.com/');
+    await sut.paste(BARE_CODE);
+
+    // Assert
+    expect(pasted).toMatchObject({ accepted: false, reason: expect.stringContaining('callback') });
+    await expect(sut.result).resolves.toMatchObject({ accessToken: expect.any(String) });
   });
 
   it('shows a new sign-in URL without the remembered workspace when the pasted callback is an error', async () => {
@@ -218,29 +226,65 @@ describe('when the browser cannot reach the callback', () => {
     using _auth = prepareAuthTokens('none');
     useTokenHandler({ org_id: 'org_123' });
     await completeAuth('login');
-    const input = pasted();
-    const auth = startAuth({ mode: 'login', readPastedCallback: input.read });
-    await auth.url();
+    const sut = startPasteAuth({ mode: 'login' });
+    await sut.url();
 
     // Act
-    input.paste('error=invalid_request');
-    const retryUrl = await auth.url(1);
-    input.paste('code=test-code');
-    await auth.result;
+    await sut.paste(`http://localhost:${AUTH_CALLBACK_PORT}/callback?error=invalid_request`);
+    const retryUrl = await sut.url(1);
+    await sut.paste(BARE_CODE);
+    await sut.result;
 
     // Assert
     expect(retryUrl).toContain('/authorize?');
     expect(retryUrl).not.toContain('organization=');
   });
 
-  it('still accepts the local callback while waiting for a paste', async () => {
+  it('still accepts the local callback while a paste is possible', async () => {
     using _auth = prepareAuthTokens('none');
     useTokenHandler({ org_id: 'org_123' });
-    const auth = startAuth({ mode: 'login', readPastedCallback: pasted().read });
-    await auth.url();
+    const sut = startPasteAuth({ mode: 'login' });
+    await sut.url();
 
     await hitCallback('?code=test-code');
 
-    await expect(auth.result).resolves.toMatchObject({ region: expect.any(String) });
+    await expect(sut.result).resolves.toMatchObject({ accessToken: expect.any(String) });
+  });
+
+  it('lets the user paste again when the sign-in service refuses the code', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    server.use(tokenError(403));
+    const sut = startPasteAuth({ mode: 'login' });
+    await sut.url();
+
+    // Act
+    const pasted = await sut.paste(BARE_CODE);
+    useTokenHandler({ org_id: 'org_123' });
+    await sut.paste(BARE_CODE);
+
+    // Assert
+    expect(pasted).toMatchObject({
+      accepted: false,
+      reason: expect.stringContaining('not accepted'),
+    });
+    await expect(sut.result).resolves.toMatchObject({ accessToken: expect.any(String) });
+  });
+
+  it('ignores a paste after the login finished, keeping the saved session', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    useTokenHandler({ org_id: 'org_first' });
+    const sut = startPasteAuth({ mode: 'login' });
+    await sut.url();
+    await hitCallback('?code=test-code');
+    await sut.result;
+
+    // Act
+    useTokenHandler({ org_id: 'org_second' });
+    await sut.paste(BARE_CODE);
+
+    // Assert
+    expect(readCredentials()?.organization).toBe('org_first');
   });
 });

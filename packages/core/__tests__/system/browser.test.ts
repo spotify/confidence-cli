@@ -31,6 +31,15 @@ describe('canOpenBrowser', () => {
     expect(sut).toBe(false);
   });
 
+  it('is false when BROWSER=none', () => {
+    const sut = canOpenBrowser({
+      env: { BROWSER: 'none' },
+      platform: 'darwin',
+      exists: noDockerenv,
+    });
+    expect(sut).toBe(false);
+  });
+
   it('is false on Linux without a display', () => {
     const sut = canOpenBrowser({ env: {}, platform: 'linux', exists: noDockerenv });
     expect(sut).toBe(false);

@@ -1,17 +1,17 @@
 import { createInterface } from 'node:readline';
 import {
   loadValidToken,
-  parseAuthCallback,
   PASTE_CALLBACK_HINT,
-  NOT_A_CALLBACK,
   refreshAccessToken,
   hasExpiredSession,
   hasMalformedToken,
-  authenticate,
+  startAuthentication,
   isInteractive,
+  type AuthOptions,
   type AuthResult,
   type StoredToken,
 } from '@spotify-confidence/core';
+import { noop } from '@spotify-confidence/shared-kernel';
 import { markFailed, hint } from '@output/index.js';
 
 /** Loads the stored token, refreshing it when it has expired. */
@@ -38,36 +38,43 @@ function failNotAuthenticated(expired: boolean): null {
   return null;
 }
 
+const CANCEL_HINT = '(Ctrl+C to cancel)';
+export const LOGIN_PROMPT = `Signing in to Confidence... ${CANCEL_HINT}`;
+
 /** Loads a stored token without ever opening a browser; fails when none is usable. */
 export async function requireAuth(profile?: string): Promise<string | null> {
   const { token, expired } = await tryLoadAuthToken(profile);
   return token ?? failNotAuthenticated(expired);
 }
 
-/** Reads stdin line by line until one is a callback address or code. */
-function pastedCallbackReader(say: (text: string) => void) {
-  return async function readPastedCallback(signal: AbortSignal): Promise<URLSearchParams> {
-    const rl = createInterface({ input: process.stdin, terminal: false });
-    signal.addEventListener('abort', () => rl.close(), { once: true });
-    try {
-      for await (const line of rl) {
-        const params = parseAuthCallback(line);
-        if (params) return params;
-        if (line.trim()) say(NOT_A_CALLBACK);
-      }
-    } finally {
-      rl.close();
-    }
-    // stdin ended or the login finished another way: the callback server or timeout settles it.
-    return new Promise<never>(() => {});
-  };
+/**
+ * Runs the OAuth flow in the terminal: prints the sign-in URL, and with `paste`
+ * (default: stdin is a terminal) also takes the pasted callback address from stdin.
+ */
+export async function terminalAuth(
+  opts: AuthOptions & { say: (text: string) => void; paste?: boolean },
+): Promise<AuthResult> {
+  const { say, paste = Boolean(process.stdin.isTTY), ...authOptions } = opts;
+  const session = startAuthentication({
+    ...authOptions,
+    onUrl: (url) => {
+      say(`Sign in at:\n${url}`);
+      if (paste) say(PASTE_CALLBACK_HINT);
+    },
+  });
+  if (paste) {
+    const lines = createInterface({ input: process.stdin, terminal: false });
+    lines.on('line', async (line) => {
+      if (!line.trim()) return;
+      const pasted = await session.paste(line);
+      if (!pasted.accepted) say(pasted.reason);
+    });
+    void session.result.finally(() => lines.close()).catch(noop);
+  }
+  return session.result;
 }
 
-/**
- * Runs the OAuth flow; `say` prints the prompt and the sign-in URL. The browser opens
- * unless `browser` is false or this machine can't open one that reaches localhost.
- * With `paste` (default: stdin is a terminal), the user can paste the callback address.
- */
+/** Logs in; `browser: false` never opens one, `browser: true` always does. */
 export async function browserLogin(opts: {
   profile?: string;
   prompt: string;
@@ -76,17 +83,13 @@ export async function browserLogin(opts: {
   paste?: boolean;
 }): Promise<AuthResult> {
   const say = opts.say ?? hint;
-  const paste = opts.paste ?? Boolean(process.stdin.isTTY);
   say(opts.prompt);
-  const result = await authenticate({
+  const result = await terminalAuth({
     mode: 'login',
     profile: opts.profile,
-    openBrowser: opts.browser === false ? false : undefined,
-    readPastedCallback: paste ? pastedCallbackReader(say) : undefined,
-    onUrl: (url) => {
-      say(`Sign in at:\n${url}`);
-      if (paste) say(PASTE_CALLBACK_HINT);
-    },
+    openBrowser: opts.browser,
+    paste: opts.paste,
+    say,
   });
   say(`Authenticated as ${result.workspace ?? 'unknown'} (${result.region})`);
   return result;
@@ -94,8 +97,8 @@ export async function browserLogin(opts: {
 
 function loginPrompt(expired: boolean): string {
   return expired
-    ? 'Session expired. Signing in again... (Ctrl+C to cancel)'
-    : 'Not logged in to Confidence. Signing in... (Ctrl+C to cancel)';
+    ? `Session expired. Signing in again... ${CANCEL_HINT}`
+    : `Not logged in to Confidence. ${LOGIN_PROMPT}`;
 }
 
 /**
@@ -112,7 +115,7 @@ export async function tryResolveAuth(
     if (opts?.forceLogin) {
       const result = await browserLogin({
         profile,
-        prompt: 'Signing in to Confidence... (Ctrl+C to cancel)',
+        prompt: LOGIN_PROMPT,
       });
       return result.accessToken;
     }

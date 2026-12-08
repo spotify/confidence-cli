@@ -24,6 +24,8 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    // Never open a real browser from tests.
+    env: { BROWSER: 'none' },
     include: ['__tests__/**/*.test.{ts,tsx}', 'src/**/__tests__/**/*.test.{ts,tsx}'],
     exclude: ['node_modules', 'dist'],
     clearMocks: true,

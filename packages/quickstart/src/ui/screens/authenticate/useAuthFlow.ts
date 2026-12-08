@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { AuthCancelledError, COUNTRY_NOT_SUPPORTED, track } from '@spotify-confidence/core';
 import type { AuthMode, AuthState } from '@spotify-confidence/shared-kernel';
-import { usePastedCallback, type PastedCallback } from '../../hooks/usePastedCallback.js';
+import { useBrowserLogin, type BrowserLogin } from '../../hooks/useBrowserLogin.js';
 import { useUnmountSignal } from '../../hooks/useUnmountSignal.js';
 import { useWizardEffects } from '../../hooks/useWizardEffects.js';
 import { store, useSession } from '../../store.js';
@@ -17,7 +17,7 @@ export type AuthFlowState = {
   notice: string | null;
   workspace: string | null;
   mode: AuthMode;
-  paste: Pick<PastedCallback, 'authUrl' | 'error' | 'attempt' | 'submit'>;
+  login: BrowserLogin;
   startAuth: (mode: AuthMode) => void;
   cancelAuth: () => void;
   confirmExisting: () => void;
@@ -34,7 +34,7 @@ export function useAuthFlow(): AuthFlowState {
   const [workspace, setWorkspace] = useState<string | null>(initial.workspace);
   const mode: AuthMode = useSession().authState.mode ?? 'login';
   const loginRef = useRef<AbortController | null>(null);
-  const paste = usePastedCallback();
+  const browserLogin = useBrowserLogin();
 
   function authenticated(state: AuthState) {
     store.setAuthState(state);
@@ -59,14 +59,13 @@ export function useAuthFlow(): AuthFlowState {
     setPhase('waiting-browser');
     setError(null);
     setNotice(null);
-    paste.reset();
 
     const login = new AbortController();
     loginRef.current = login;
 
     const signal = AbortSignal.any([login.signal, unmounted]);
     countryCheck(mode, signal)
-      .then(() => effects.auth.login({ mode, signal, ...paste.loginOptions }))
+      .then(() => browserLogin.start({ mode, signal }))
       .then((state) => {
         if (unmounted.aborted) return;
         if (mode === 'signup') return signedUp(state);
@@ -125,7 +124,7 @@ export function useAuthFlow(): AuthFlowState {
     notice,
     workspace,
     mode,
-    paste,
+    login: browserLogin,
     startAuth,
     cancelAuth,
     confirmExisting,

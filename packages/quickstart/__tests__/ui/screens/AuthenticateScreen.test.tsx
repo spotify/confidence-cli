@@ -11,23 +11,27 @@ import {
   ESCAPE,
   waitFor,
 } from '../testing-framework/index.js';
+import type { AuthResult } from '@spotify-confidence/core';
 import { AuthenticateScreen } from '@ui/screens/authenticate/index.js';
 import { AUTH_COPY } from '@ui/lib/auth-copy.js';
 import { ScreenId } from '@ui/lib/session.js';
 
-// Mocking `authenticate` because it opens
-// a real browser and starts a local HTTP server.
+// Mocking the login because it opens a real browser and starts a local HTTP server.
+// `startAuthentication` delegates to the `authenticate` mock, which tests override.
 vi.mock('@spotify-confidence/core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
+  const { fakeAuthSession } = await import('@spotify-confidence/testing/auth');
+  const authenticate = vi.fn().mockResolvedValue({
+    accessToken: 'test-token',
+    refreshToken: 'test-refresh',
+    region: 'EU' as const,
+    workspace: 'test@example.com',
+  });
   return {
     ...actual,
     track: vi.fn(),
-    authenticate: vi.fn().mockResolvedValue({
-      accessToken: 'test-token',
-      refreshToken: 'test-refresh',
-      region: 'EU' as const,
-      workspace: 'test@example.com',
-    }),
+    authenticate,
+    startAuthentication: vi.fn(fakeAuthSession(authenticate)),
   };
 });
 
@@ -357,17 +361,25 @@ describe('AuthenticateScreen', () => {
   describe('when the browser cannot reach the callback', () => {
     const AUTH_URL = 'https://auth.confidence.dev/authorize?client_id=test';
 
-    /** Behaves like core's authenticate: shows the URL, then finishes on a pasted code. */
+    /** Behaves like core's login: shows the URL, then finishes on the pasted callback. */
     async function waitForPaste() {
-      const { authenticate } = await import('@spotify-confidence/core');
-      vi.mocked(authenticate).mockImplementationOnce(async (opts) => {
+      const { startAuthentication } = await import('@spotify-confidence/core');
+      vi.mocked(startAuthentication).mockImplementationOnce((opts) => {
         opts.onUrl?.(AUTH_URL);
-        const params = await opts.readPastedCallback!(opts.signal!);
-        expect(params.get('code')).toBe('pasted-code');
+        const login = Promise.withResolvers<AuthResult>();
         return {
-          accessToken: 'pasted-token',
-          region: 'EU' as const,
-          workspace: 'pasted@example.com',
+          result: login.promise,
+          async paste(text) {
+            if (!text.includes('code=pasted-code')) {
+              return { accepted: false, reason: 'That is not the sign-in callback.' };
+            }
+            login.resolve({
+              accessToken: 'pasted-token',
+              region: 'EU',
+              workspace: 'pasted@example.com',
+            });
+            return { accepted: true };
+          },
         };
       });
     }

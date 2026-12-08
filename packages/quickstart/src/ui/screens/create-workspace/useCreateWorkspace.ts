@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  AUTH_PASTE_TIMEOUT_MS,
   AuthCancelledError,
   type CreatedAccount,
   DISPLAY_NAME_RULES,
@@ -10,7 +9,7 @@ import {
   track,
 } from '@spotify-confidence/core';
 import type { Region } from '@spotify-confidence/shared-kernel';
-import { usePastedCallback, type PastedCallback } from '../../hooks/usePastedCallback.js';
+import { useBrowserLogin, type BrowserLogin } from '../../hooks/useBrowserLogin.js';
 import { useUnmountSignal } from '../../hooks/useUnmountSignal.js';
 import { useWizardEffects } from '../../hooks/useWizardEffects.js';
 import type { WizardEffects } from '../../lib/effects/types.js';
@@ -37,7 +36,7 @@ export type CreateWorkspaceState = {
   submitRegion: (value: Region) => void;
   retry: () => void;
   cancelConnect: () => void;
-  paste: Pick<PastedCallback, 'authUrl' | 'error' | 'attempt' | 'submit'>;
+  login: BrowserLogin;
 };
 
 async function firstPhase(
@@ -61,7 +60,7 @@ export function useCreateWorkspace(): CreateWorkspaceState {
   const [created, setCreated] = useState<CreatedAccount | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const connectRef = useRef<AbortController | null>(null);
-  const paste = usePastedCallback();
+  const browserLogin = useBrowserLogin();
   const [token] = useState(() => $session.get().signupToken);
 
   function ask(next: WorkspacePhase, message: string | null = null) {
@@ -123,16 +122,11 @@ export function useCreateWorkspace(): CreateWorkspaceState {
 
   function connect(loginId: string) {
     ask('connecting');
-    paste.reset();
     const cancel = new AbortController();
     connectRef.current = cancel;
-    const signal = AbortSignal.any([
-      cancel.signal,
-      unmounted,
-      AbortSignal.timeout(AUTH_PASTE_TIMEOUT_MS),
-    ]);
-    effects.auth
-      .login({ mode: 'login', organization: loginId, signal, ...paste.loginOptions })
+    const signal = AbortSignal.any([cancel.signal, unmounted]);
+    browserLogin
+      .start({ mode: 'login', organization: loginId, signal })
       .then((state) => {
         if (unmounted.aborted) return;
         store.setAuthState({ ...state, mode: 'signup' });
@@ -177,6 +171,6 @@ export function useCreateWorkspace(): CreateWorkspaceState {
     submitRegion,
     retry,
     cancelConnect,
-    paste,
+    login: browserLogin,
   };
 }

@@ -11,8 +11,8 @@ describe('parseAuthCallback', () => {
   });
 
   it('accepts a bare code', () => {
-    const sut = parseAuthCallback('abc123');
-    expect(sut?.get('code')).toBe('abc123');
+    const sut = parseAuthCallback('Xy7_aB3-kLm9Qr2sT');
+    expect(sut?.get('code')).toBe('Xy7_aB3-kLm9Qr2sT');
   });
 
   it('passes an error callback through', () => {
@@ -26,6 +26,7 @@ describe('parseAuthCallback', () => {
     ['a callback on another port', 'http://localhost:3000/callback?code=abc'],
     ['a callback without a code', 'http://localhost:8084/callback'],
     ['an empty line', '   '],
+    ['a stray word', 'help'],
   ])('rejects %s', (_, input) => {
     expect(parseAuthCallback(input)).toBeNull();
   });
