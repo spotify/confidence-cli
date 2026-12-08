@@ -3,7 +3,8 @@ import { isOnPath } from '../exec/resolve-bin.js';
 import { extractVersionString } from '../utils/semver.js';
 import type { CheckResult } from './check-result.js';
 
-const GIT_PURPOSE = 'Used to find your project root when setting up the Claude Code MCP.';
+const GIT_PURPOSE =
+  'Recommended. Lets your coding agent track the changes it makes, and helps detect MCPs you already installed.';
 
 const LINUX_GIT_INSTALLERS: ReadonlyArray<readonly [bin: string, command: string]> = [
   ['apt-get', 'sudo apt-get install -y git'],
