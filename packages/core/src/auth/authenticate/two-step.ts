@@ -1,8 +1,8 @@
 import { existsSync, unlinkSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { ensureDir } from '../../system/config-dir.js';
 import { tryReadJsonFile } from '../../system/json-file.js';
-import { credentialsPath } from '../credentials/paths.js';
+import { credentialsDir } from '../credentials/paths.js';
 import { AUTH_CLIENT_ID_LOGIN, AUTH_TIMEOUT_MS } from './constants.js';
 import { CODE_NOT_ACCEPTED, NOT_A_CALLBACK, REDIRECT_URI, parseAuthCallback } from './callback.js';
 import { buildAuthUrl, exchangeCode } from './exchange.js';
@@ -18,12 +18,10 @@ type PendingLogin = { verifier: string; createdAt: number };
 
 const PENDING_FILE = 'pending-login.json';
 
-/** Shown when there is no unexpired login to finish. */
-export const NO_PENDING_LOGIN =
-  'No sign-in is waiting. Run `confidence login --no-wait` first, then sign in within 10 minutes.';
+const NO_PENDING_LOGIN = `No sign-in is waiting, or it is older than ${AUTH_TIMEOUT_MS / 60_000} minutes.`;
 
 function pendingPath(profile?: string): string {
-  return join(dirname(credentialsPath(profile)), PENDING_FILE);
+  return join(credentialsDir(profile), PENDING_FILE);
 }
 
 function clearPending(profile?: string): void {
@@ -32,17 +30,17 @@ function clearPending(profile?: string): void {
 }
 
 /** Starts a login and returns the URL to sign in at. Replaces any login still waiting. */
-export function beginLogin(opts: { profile?: string; organization?: string } = {}): string {
+export function beginLogin(opts: { profile?: string } = {}): string {
   const { verifier, challenge } = generatePKCE();
+  ensureDir(credentialsDir(opts.profile));
   const path = pendingPath(opts.profile);
-  ensureDir(dirname(path));
   const pending: PendingLogin = { verifier, createdAt: Date.now() };
   writeFileSync(path, JSON.stringify(pending), { encoding: 'utf-8', mode: 0o600 });
   return buildAuthUrl({
     clientId: AUTH_CLIENT_ID_LOGIN,
     challenge,
     redirectUri: REDIRECT_URI,
-    organization: opts.organization ?? resolveOrganization(opts.profile),
+    organization: resolveOrganization(opts.profile),
   });
 }
 
@@ -64,7 +62,7 @@ export async function finishLogin(opts: { input: string; profile?: string }): Pr
     // Usually a stale remembered workspace; a new login without it starts over cleanly.
     clearPending(opts.profile);
     const reason = params.get('error_description') ?? params.get('error') ?? 'unknown error';
-    throw new Error(`Sign-in failed: ${reason}. Run \`confidence login --no-wait\` again.`);
+    throw new Error(`Sign-in failed: ${reason}`);
   }
 
   let data;

@@ -1,5 +1,5 @@
 import type { Argv } from 'yargs';
-import { beginLogin, finishLogin } from '@spotify-confidence/core';
+import { beginLogin, CALLBACK_ADDRESS, finishLogin } from '@spotify-confidence/core';
 import { hint, markFailed, message } from '@output/index.js';
 import { browserLogin, LOGIN_PROMPT } from '@utils/index.js';
 
@@ -10,13 +10,20 @@ async function twoStepLogin(argv: Record<string, unknown>): Promise<void> {
   if (code === undefined) {
     message(`Sign in at:\n${beginLogin({ profile })}`);
     message(
-      'The browser then shows a "can\'t connect" page for localhost:8084/callback. Copy its full address and run:\n' +
+      `The browser then shows a "can't connect" page for ${CALLBACK_ADDRESS}. Copy its full address and run:\n` +
         "  confidence login --code '<address>'",
     );
     return;
   }
-  const result = await finishLogin({ input: code, profile });
-  message(`Authenticated as ${result.workspace ?? 'unknown'} (${result.region})`);
+  try {
+    const result = await finishLogin({ input: code, profile });
+    message(`Authenticated as ${result.workspace ?? 'unknown'} (${result.region})`);
+  } catch (err) {
+    // Agents run this without a terminal, where hint() prints nothing, so the next step is in the error.
+    markFailed(
+      `Login failed: ${(err as Error).message}\nPaste the address again, or run \`confidence login --no-wait\` to start over.`,
+    );
+  }
 }
 
 export const loginCommand = {
@@ -41,11 +48,11 @@ export const loginCommand = {
       });
   },
   async handler(argv: Record<string, unknown>) {
+    if (argv.wait === false || argv.code !== undefined) {
+      await twoStepLogin(argv);
+      return;
+    }
     try {
-      if (argv.wait === false || argv.code !== undefined) {
-        await twoStepLogin(argv);
-        return;
-      }
       await browserLogin({
         profile: argv.profile as string | undefined,
         prompt: LOGIN_PROMPT,
