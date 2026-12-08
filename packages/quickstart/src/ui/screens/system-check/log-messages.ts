@@ -7,3 +7,7 @@ export function systemCheckPassed(checksOutput: string): LogMessage {
 export function systemCheckQuit(checksOutput: string): LogMessage {
   return { input: 'Quit', output: checksOutput };
 }
+
+export function systemCheckContinued(checksOutput: string): LogMessage {
+  return { input: 'Continue', output: checksOutput };
+}

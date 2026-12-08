@@ -11,6 +11,8 @@ export type SystemCheckState = {
   running: boolean;
   allPassed: boolean;
   hasFailed: boolean;
+  /** Only optional tools are missing: the user may continue. */
+  hasWarnings: boolean;
   retry: () => void;
 };
 
@@ -52,7 +54,8 @@ export function useSystemCheck(): SystemCheckState {
   }
 
   const allPassed = checks.length > 0 && checks.every((c) => c.found);
-  const hasFailed = checks.length > 0 && checks.some((c) => !c.found);
+  const hasFailed = checks.some((c) => !c.found && !c.optional);
+  const hasWarnings = !hasFailed && checks.some((c) => !c.found && c.optional);
 
-  return { checks, running, allPassed, hasFailed, retry };
+  return { checks, running, allPassed, hasFailed, hasWarnings, retry };
 }

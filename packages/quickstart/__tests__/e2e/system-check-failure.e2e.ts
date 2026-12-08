@@ -3,7 +3,7 @@ import { isWindows } from '@spotify-confidence/shared-kernel';
 import { createSession } from '@spotify-confidence/testing/e2e';
 
 describe('when system check fails', () => {
-  it('shows error when git is missing', async () => {
+  it('warns but lets the user continue when git is missing', async () => {
     // PATH with node but no git
     using session = createSession({ systemPath: dirname(process.execPath) });
 
@@ -11,12 +11,14 @@ describe('when system check fails', () => {
     await session.waitForText('Start setup');
     await session.press('Enter');
 
-    // SystemCheck — git not found
+    // SystemCheck — git is optional
     await session.waitForText('System Check');
-    await session.waitForText('Some required tools are missing');
-    await session.waitForText('Retry');
-    await session.waitForText('Quit');
-    expect(session.snapshot()).toMatchSnapshot('system-check-failure');
+    await session.waitForText('Some optional tools are missing');
+    await session.waitForText('Git (optional)');
+    await session.waitForText('Continue without it');
+
+    await session.press('Enter');
+    await session.waitForText('Select the features');
   });
 
   /**
@@ -43,8 +45,9 @@ describe('when system check fails', () => {
     await session.waitForText('Start setup');
     await session.press('Enter');
 
-    // SystemCheck — select Quit (2nd option)
-    await session.waitForText('Required tools are missing');
+    // SystemCheck — select Quit (3rd option: Continue, Retry, Quit)
+    await session.waitForText('Optional tools are missing');
+    await session.press('ArrowDown');
     await session.press('ArrowDown');
     await session.press('Enter');
 

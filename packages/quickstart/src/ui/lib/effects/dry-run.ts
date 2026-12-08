@@ -22,7 +22,7 @@ const DEMO_AUTH: AuthState = {
 
 const CHECKS: CheckResult[] = [
   { name: 'Node.js', found: true, version: 'v20.0.0' },
-  { name: 'Git', found: true, version: '2.40.0' },
+  { name: 'Git', found: true, version: '2.40.0', optional: true },
 ];
 
 const LOGIN_DELAY_MS = 2000;
