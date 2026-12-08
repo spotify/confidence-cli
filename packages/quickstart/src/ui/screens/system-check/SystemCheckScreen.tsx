@@ -61,7 +61,7 @@ export function SystemCheckScreen() {
   const formatChecksOutput = useCallback(
     function formatChecksOutput(): string {
       return checks
-        .map((c) => `${c.name} ${checkIcon(c)}${c.version ? ' ' + c.version : ''}`)
+        .map((c) => `${c.name} ${checkIcon(c)}${c.found && c.version ? ' ' + c.version : ''}`)
         .join(', ');
     },
     [checks],
@@ -123,7 +123,7 @@ export function SystemCheckScreen() {
             <Box gap={1}>
               <Text color={color}>{checkIcon(check)}</Text>
               <Text>{check.name}</Text>
-              {check.version && <Text color={Colors.muted}>{check.version}</Text>}
+              {check.found && check.version && <Text color={Colors.muted}>{check.version}</Text>}
               {!check.found && check.optional && <Text color={Colors.muted}>(optional)</Text>}
             </Box>
             {!check.found && check.purpose && (
