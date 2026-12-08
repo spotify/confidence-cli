@@ -4,6 +4,8 @@ export {
   hasExpiredSession,
   hasMalformedToken,
   startAuthentication,
+  beginLogin,
+  finishLogin,
   CALLBACK_ADDRESS,
   PASTE_CALLBACK_HINT,
   type AuthResult,

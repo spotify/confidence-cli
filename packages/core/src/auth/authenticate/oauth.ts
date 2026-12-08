@@ -1,14 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import {
-  AUTH_CALLBACK_PORT,
-  type AuthMode,
-  type Region,
-  ENV_VARS,
-  isDefined,
-} from '@spotify-confidence/shared-kernel';
-import { env } from '../../system/env.js';
-import { readCredentials, writeCredentials } from '../credentials/index.js';
-import { extractRegion, extractOrganization, extractWorkspace } from '../jwt.js';
+import { AUTH_CALLBACK_PORT, type AuthMode, isDefined } from '@spotify-confidence/shared-kernel';
+import { readCredentials } from '../credentials/index.js';
 import { AuthCancelledError } from '../errors.js';
 import { successPage, errorPage, exchangeErrorPage } from '../callback-pages.js';
 import {
@@ -20,34 +12,10 @@ import {
 import { generatePKCE } from './pkce.js';
 import { CODE_NOT_ACCEPTED, NOT_A_CALLBACK, REDIRECT_URI, parseAuthCallback } from './callback.js';
 import { canOpenBrowser, openBrowser } from '../../system/browser.js';
-import { exchangeCode, refreshTokens, buildAuthUrl, type TokenResponse } from './exchange.js';
+import { exchangeCode, refreshTokens, buildAuthUrl } from './exchange.js';
+import { persistTokens, resolveOrganization, toAuthResult, type AuthResult } from './tokens.js';
 
-export type AuthResult = {
-  accessToken: string;
-  refreshToken?: string;
-  region: Region;
-  workspace?: string;
-};
-
-function persistTokens(accessToken: string, refreshToken?: string, profile?: string): void {
-  const organization = extractOrganization(accessToken);
-  writeCredentials({ accessToken, refreshToken, organization }, profile);
-}
-
-function toAuthResult(data: TokenResponse): AuthResult {
-  return {
-    accessToken: data.access_token,
-    refreshToken: data.refresh_token,
-    region: extractRegion(data.access_token),
-    workspace: extractWorkspace(data.access_token),
-  };
-}
-
-function resolveOrganization(profile?: string): string | undefined {
-  const override = env(ENV_VARS.organization);
-  if (override) return override;
-  return readCredentials(profile)?.organization;
-}
+export type { AuthResult };
 
 export async function refreshAccessToken(profile?: string): Promise<AuthResult> {
   const creds = readCredentials(profile);
