@@ -5,6 +5,7 @@ import {
   checkHint,
   createOperation,
   getResource,
+  qualify,
   readResource,
   sendOnce,
   type ResourceType,
@@ -12,7 +13,7 @@ import {
   type RestOperation,
 } from '@network/rest/index.js';
 import { resolveClient } from '@features/iam/index.js';
-import { shortName, variantResourceName } from './format.js';
+import { shortName } from './format.js';
 
 type FlagVariant = {
   name: string;
@@ -54,6 +55,11 @@ export const FLAGS: ResourceType = {
   listCommand: 'flags list',
   getCommand: (name) => `flags get ${shortName(name)}`,
 };
+
+/** The variants of the flag `flags/<key>`, named `flags/<key>/variants/<variant>`. */
+export function variantType(flagName: string): ResourceType {
+  return { service: FLAGS.service, collection: `${flagName}/variants` };
+}
 
 /**
  * Updates the description and adds variants, keeping the flag's own, since the API replaces the
@@ -124,12 +130,12 @@ export function archiveFlagOperation(name: string): RestOperation {
 const SEGMENTS: ResourceType = { service: 'flags', collection: 'segments' };
 
 /** The flag created when no schema or variants are given: a boolean `enabled` field. */
-function booleanFlag(key: string) {
+function booleanFlag(name: string) {
   return {
     schema: { schema: { enabled: { boolSchema: {} } } },
     variants: [
-      { name: variantResourceName(key, 'disabled'), value: { enabled: false } },
-      { name: variantResourceName(key, 'enabled'), value: { enabled: true } },
+      { name: qualify(variantType(name), 'disabled'), value: { enabled: false } },
+      { name: qualify(variantType(name), 'enabled'), value: { enabled: true } },
     ],
   };
 }
@@ -145,8 +151,8 @@ export function createFlagOperation(opts: {
   const key = shortName(opts.name);
   const given = opts.schema !== undefined || opts.variants.length > 0;
   const { schema, variants } = given
-    ? { schema: opts.schema ?? booleanFlag(key).schema, variants: opts.variants }
-    : booleanFlag(key);
+    ? { schema: opts.schema ?? booleanFlag(opts.name).schema, variants: opts.variants }
+    : booleanFlag(opts.name);
   const body = {
     schema,
     variants,
@@ -239,7 +245,7 @@ export function addRuleOperation(opts: {
 }): RestOperation {
   const { name, allocations, targetingKey } = opts;
   const key = shortName(name);
-  const variants = Object.keys(allocations).map((variant) => variantResourceName(key, variant));
+  const variants = Object.keys(allocations).map((variant) => qualify(variantType(name), variant));
   const segmentRequest: RestCall = {
     method: 'POST',
     path: `/v1/${SEGMENTS.collection}`,

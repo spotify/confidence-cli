@@ -1,7 +1,7 @@
 import type { JsonObject } from '@spotify-confidence/shared-kernel';
 import { isRecord, requireRecord, requireString } from '@spotify-confidence/core';
-import { checkResourceName, qualify, type ResourceType } from '@network/rest/index.js';
-import { FLAGS, type NewVariant } from './api.js';
+import { checkResourceName, qualify } from '@network/rest/index.js';
+import { FLAGS, variantType, type NewVariant } from './api.js';
 import { shortName } from './format.js';
 
 export function flagName(argv: Record<string, unknown>): string {
@@ -20,13 +20,13 @@ function parseJsonObject(text: string, label: string): JsonObject {
   return requireRecord(parsed, label) as JsonObject;
 }
 
-/** The option the variants came from, named in error hints. */
 type VariantOption = 'variant' | 'add-variant';
 
 /** A variant's full resource name from its key or full name, which must belong to the flag. */
 function variantName(flag: string, given: string): string {
-  const variants: ResourceType = { service: FLAGS.service, collection: `${flag}/variants` };
-  const name = given.startsWith('flags/') ? given : qualify(variants, given);
+  const variants = variantType(flag);
+  const name = given.startsWith(`${FLAGS.collection}/`) ? given : qualify(variants, given);
+  // Checked before checkResourceName, whose generic message wouldn't say it is another flag's.
   if (!name.startsWith(`${variants.collection}/`)) {
     throw new Error(`Variant ${given} does not belong to ${flag}.`);
   }
