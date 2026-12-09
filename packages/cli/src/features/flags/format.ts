@@ -6,10 +6,6 @@ export function flagStatus(flag: { archived?: boolean; enabled?: boolean }): str
   return flag.enabled ? 'enabled' : 'disabled';
 }
 
-export function variantResourceName(flagKey: string, variant: string): string {
-  return `flags/${flagKey}/variants/${variant}`;
-}
-
 /** Last segment of a resource name, e.g. `flags/x/variants/on` → `on`. */
 export function shortName(resourceName: string): string {
   return resourceName.split('/').pop() ?? resourceName;

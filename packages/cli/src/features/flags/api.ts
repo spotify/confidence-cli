@@ -1,9 +1,11 @@
+import { isDeepStrictEqual } from 'node:util';
 import type { JsonObject } from '@spotify-confidence/shared-kernel';
 import { apiFailure } from '@spotify-confidence/core';
 import {
   checkHint,
   createOperation,
   getResource,
+  qualify,
   readResource,
   sendOnce,
   type ResourceType,
@@ -11,7 +13,7 @@ import {
   type RestOperation,
 } from '@network/rest/index.js';
 import { resolveClient } from '@features/iam/index.js';
-import { shortName, variantResourceName } from './format.js';
+import { shortName } from './format.js';
 
 type FlagVariant = {
   name: string;
@@ -41,7 +43,10 @@ type FlagResource = {
   updateTime?: string;
 };
 
-export type { FlagResource, FlagRule };
+/** A variant to create: the API requires its value. */
+type NewVariant = FlagVariant & { value: JsonObject };
+
+export type { FlagResource, FlagRule, NewVariant };
 
 export const FLAGS: ResourceType = {
   service: 'flags',
@@ -51,22 +56,25 @@ export const FLAGS: ResourceType = {
   getCommand: (name) => `flags get ${shortName(name)}`,
 };
 
+/** The variants of the flag `flags/<key>`, named `flags/<key>/variants/<variant>`. */
+export function variantType(flagName: string): ResourceType {
+  return { service: FLAGS.service, collection: `${flagName}/variants` };
+}
+
 /**
- * Updates the description and adds variants. Variants the flag already has are skipped, since
- * the API replaces the whole variant list.
+ * Updates the description and adds variants, keeping the flag's own, since the API replaces the
+ * whole variant list. A variant the flag already has is skipped if its value is the same and
+ * refused if it differs, rather than changing a live variant's value.
  */
 export function updateFlagOperation(opts: {
   name: string;
   description?: string;
-  addVariants: string[];
+  addVariants: NewVariant[];
 }): RestOperation {
   const { name, description, addVariants } = opts;
-  const key = shortName(name);
   const body: Record<string, unknown> = {
     ...(description !== undefined ? { description } : {}),
-    ...(addVariants.length > 0
-      ? { variants: addVariants.map((variant) => ({ name: variantResourceName(key, variant) })) }
-      : {}),
+    ...(addVariants.length > 0 ? { variants: addVariants } : {}),
   };
   const request: RestCall = {
     method: 'PATCH',
@@ -89,9 +97,18 @@ export function updateFlagOperation(opts: {
     run: async (token) => {
       const flag = await getResource(token, FLAGS, name);
       if (!flag.ok) return flag;
-      const existing = (flag.data.variants as { name: string }[] | undefined) ?? [];
-      const known = new Set(existing.map((variant) => variant.name));
-      const added = (body.variants as { name: string }[]).filter((v) => !known.has(v.name));
+      const existing = (flag.data.variants as FlagVariant[] | undefined) ?? [];
+      const byName = new Map(existing.map((variant) => [variant.name, variant]));
+      const changed = addVariants.filter((variant) => {
+        const current = byName.get(variant.name);
+        return current !== undefined && !isDeepStrictEqual(current.value, variant.value);
+      });
+      if (changed.length > 0) {
+        return apiFailure(
+          `Variant ${changed.map((v) => shortName(v.name)).join(', ')} already exists on flag ${shortName(name)} with a different value. Nothing was changed.`,
+        );
+      }
+      const added = addVariants.filter((variant) => !byName.has(variant.name));
       return send({ ...body, variants: [...existing, ...added] })(token);
     },
   };
@@ -112,23 +129,33 @@ export function archiveFlagOperation(name: string): RestOperation {
 
 const SEGMENTS: ResourceType = { service: 'flags', collection: 'segments' };
 
-/** Creates a flag with the given variants, or a boolean `enabled` schema with `disabled` and `enabled`. */
+/** The flag created when no schema or variants are given: a boolean `enabled` field. */
+function booleanFlag(name: string) {
+  return {
+    schema: { schema: { enabled: { boolSchema: {} } } },
+    variants: [
+      { name: qualify(variantType(name), 'disabled'), value: { enabled: false } },
+      { name: qualify(variantType(name), 'enabled'), value: { enabled: true } },
+    ],
+  };
+}
+
+/** Variants without a schema get the boolean schema, so they must set `enabled`. */
 export function createFlagOperation(opts: {
   name: string;
-  variants: string[];
+  variants: NewVariant[];
+  schema?: JsonObject;
   description?: string;
   client?: string;
 }): RestOperation {
   const key = shortName(opts.name);
+  const given = opts.schema !== undefined || opts.variants.length > 0;
+  const { schema, variants } = given
+    ? { schema: opts.schema ?? booleanFlag(opts.name).schema, variants: opts.variants }
+    : booleanFlag(opts.name);
   const body = {
-    schema: { schema: { enabled: { boolSchema: {} } } },
-    variants:
-      opts.variants.length > 0
-        ? opts.variants.map((variant) => ({ name: variantResourceName(key, variant), value: {} }))
-        : [
-            { name: variantResourceName(key, 'disabled'), value: { enabled: false } },
-            { name: variantResourceName(key, 'enabled'), value: { enabled: true } },
-          ],
+    schema,
+    variants,
     ...(opts.description ? { description: opts.description } : {}),
   };
   const create = createOperation(FLAGS, body, { id: key });
@@ -218,7 +245,7 @@ export function addRuleOperation(opts: {
 }): RestOperation {
   const { name, allocations, targetingKey } = opts;
   const key = shortName(name);
-  const variants = Object.keys(allocations).map((variant) => variantResourceName(key, variant));
+  const variants = Object.keys(allocations).map((variant) => qualify(variantType(name), variant));
   const segmentRequest: RestCall = {
     method: 'POST',
     path: `/v1/${SEGMENTS.collection}`,

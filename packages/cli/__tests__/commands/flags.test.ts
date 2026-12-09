@@ -221,13 +221,120 @@ describe('flags create', () => {
     restReturns('flags', 'POST /v1/flags', { body: { name: 'flags/dark-mode' } });
 
     // Act
-    await run(['flags', 'create', 'dark-mode', '--variant', 'on', '--client', 'web-app']);
+    await run([
+      'flags',
+      'create',
+      'dark-mode',
+      '--variant',
+      'on={"enabled":true}',
+      '--variant',
+      'off={"enabled":false}',
+      '--client',
+      'web-app',
+    ]);
 
     // Assert
     const post = restRequests('flags').find((request) => request.method === 'POST');
     expect(post?.body).toMatchObject({
-      variants: [{ name: 'flags/dark-mode/variants/on' }],
+      variants: [
+        { name: 'flags/dark-mode/variants/on', value: { enabled: true } },
+        { name: 'flags/dark-mode/variants/off', value: { enabled: false } },
+      ],
       clients: ['clients/web'],
+    });
+  });
+
+  it('rejects a --variant without a value instead of sending an empty one', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+
+    await run(['flags', 'create', 'dark-mode', '--variant', 'on', '--variant', 'off']);
+
+    expect(output.stderr).toContain('Variant "on" has no value');
+    expect(restRequests('flags')).toHaveLength(0);
+  });
+
+  it('rejects a variant named for another flag', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+
+    await run(['flags', 'create', 'dark-mode', '--variant', 'flags/other/variants/on={}']);
+
+    expect(output.stderr).toContain('does not belong to flags/dark-mode');
+    expect(restRequests('flags')).toHaveLength(0);
+  });
+
+  it('rejects a variant name with extra path segments', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+
+    await run([
+      'flags',
+      'create',
+      'dark-mode',
+      '--variant',
+      'flags/dark-mode/variants/on/extra={}',
+    ]);
+
+    expect(output.stderr).toContain('flags/dark-mode/variants/<id>');
+    expect(restRequests('flags')).toHaveLength(0);
+  });
+
+  it('uses the --schema given', async () => {
+    using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
+
+    await run([
+      'flags',
+      'create',
+      'theme',
+      '--schema',
+      '{"schema":{"color":{"stringSchema":{}}}}',
+      '--variant',
+      'red={"color":"red"}',
+      '--dry-run',
+    ]);
+
+    expect(JSON.parse(output.stdout).request.body).toMatchObject({
+      schema: { schema: { color: { stringSchema: {} } } },
+      variants: [{ name: 'flags/theme/variants/red', value: { color: 'red' } }],
+    });
+  });
+
+  it('rejects a --schema that is not in the API shape', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+
+    await run(['flags', 'create', 'theme', '--schema', '{"color":{"stringSchema":{}}}']);
+
+    expect(output.stderr).toContain('Schema must look like');
+    expect(restRequests('flags')).toHaveLength(0);
+  });
+
+  it('reads variant objects and the schema from --from-file', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
+    using project = createProjectDir('empty');
+    const file = writeJsonFile(project.path, 'flag.json', {
+      variants: [
+        { name: 'flags/my-flag/variants/enabled', value: { enabled: true } },
+        { name: 'disabled', value: { enabled: false } },
+      ],
+      schema: { schema: { enabled: { boolSchema: {} } } },
+    });
+
+    // Act
+    await run(['flags', 'create', 'my-flag', '--from-file', file, '--dry-run']);
+
+    // Assert
+    expect(output.stderr).not.toContain('unknown keys');
+    expect(JSON.parse(output.stdout).request.body).toMatchObject({
+      schema: { schema: { enabled: { boolSchema: {} } } },
+      variants: [
+        { name: 'flags/my-flag/variants/enabled', value: { enabled: true } },
+        { name: 'flags/my-flag/variants/disabled', value: { enabled: false } },
+      ],
     });
   });
 
@@ -353,12 +460,50 @@ describe('flags update', () => {
     restReturns('flags', 'PATCH /v1/flags/dark-mode', { body: { name: 'flags/dark-mode' } });
 
     // Act
-    await run(['flags', 'update', 'dark-mode', '--add-variant', 'on', '--add-variant', 'off']);
+    await run([
+      'flags',
+      'update',
+      'dark-mode',
+      '--add-variant',
+      'on={"enabled":true}',
+      '--add-variant',
+      'off={"enabled":false}',
+    ]);
 
     // Assert
     const patch = restRequests('flags').find((request) => request.method === 'PATCH');
-    expect(patch?.body).toEqual({ variants: [on, { name: 'flags/dark-mode/variants/off' }] });
+    expect(patch?.body).toEqual({
+      variants: [on, { name: 'flags/dark-mode/variants/off', value: { enabled: false } }],
+    });
     expect(patch?.params).toEqual({ updateMask: 'variants' });
+  });
+
+  it('refuses to add a variant the flag already has with a different value', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    restReturns('flags', 'GET /v1/flags/dark-mode', {
+      body: {
+        name: 'flags/dark-mode',
+        variants: [{ name: 'flags/dark-mode/variants/on', value: { enabled: true } }],
+      },
+    });
+
+    // Act
+    await run(['flags', 'update', 'dark-mode', '--add-variant', 'on={"enabled":false}']);
+
+    // Assert
+    expect(output.stderr).toContain('already exists on flag dark-mode with a different value');
+    expect(restRequests('flags').some((request) => request.method === 'PATCH')).toBe(false);
+  });
+
+  it('points at --add-variant when an added variant has no value', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+
+    await run(['flags', 'update', 'dark-mode', '--add-variant', 'on']);
+
+    expect(output.stderr).toContain(`--add-variant on='{"enabled":true}'`);
   });
 
   it('prints request body in dry-run mode', async () => {
