@@ -10,7 +10,7 @@ export async function updateFlagCmd(argv: Record<string, unknown>): Promise<void
     const opts = resolveInput(argv, ['description', 'add-variant']);
     const description = opts.description as string | undefined;
     const name = flagName(argv);
-    const addVariants = parseVariants(name, opts['add-variant']);
+    const addVariants = parseVariants(name, opts['add-variant'], 'add-variant');
     if (description === undefined && addVariants.length === 0) {
       throw new Error('Provide at least one of --description, --add-variant, or --from-file.');
     }

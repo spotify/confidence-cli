@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import type { JsonObject } from '@spotify-confidence/shared-kernel';
 import { apiFailure } from '@spotify-confidence/core';
 import {
@@ -55,8 +56,9 @@ export const FLAGS: ResourceType = {
 };
 
 /**
- * Updates the description and adds variants. Variants the flag already has are skipped, since
- * the API replaces the whole variant list.
+ * Updates the description and adds variants, keeping the flag's own, since the API replaces the
+ * whole variant list. A variant the flag already has is skipped if its value is the same and
+ * refused if it differs, rather than changing a live variant's value.
  */
 export function updateFlagOperation(opts: {
   name: string;
@@ -89,9 +91,18 @@ export function updateFlagOperation(opts: {
     run: async (token) => {
       const flag = await getResource(token, FLAGS, name);
       if (!flag.ok) return flag;
-      const existing = (flag.data.variants as { name: string }[] | undefined) ?? [];
-      const known = new Set(existing.map((variant) => variant.name));
-      const added = addVariants.filter((variant) => !known.has(variant.name));
+      const existing = (flag.data.variants as FlagVariant[] | undefined) ?? [];
+      const byName = new Map(existing.map((variant) => [variant.name, variant]));
+      const changed = addVariants.filter((variant) => {
+        const current = byName.get(variant.name);
+        return current !== undefined && !isDeepStrictEqual(current.value, variant.value);
+      });
+      if (changed.length > 0) {
+        return apiFailure(
+          `Variant ${changed.map((v) => shortName(v.name)).join(', ')} already exists on flag ${shortName(name)} with a different value. Nothing was changed.`,
+        );
+      }
+      const added = addVariants.filter((variant) => !byName.has(variant.name));
       return send({ ...body, variants: [...existing, ...added] })(token);
     },
   };

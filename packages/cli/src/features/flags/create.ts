@@ -9,7 +9,7 @@ export async function createFlagCmd(argv: Record<string, unknown>): Promise<void
     const name = flagName(argv);
     return createFlagOperation({
       name,
-      variants: parseVariants(name, opts.variant),
+      variants: parseVariants(name, opts.variant, 'variant'),
       schema: parseSchema(opts.schema),
       description: opts.description as string | undefined,
       client: opts.client as string | undefined,
