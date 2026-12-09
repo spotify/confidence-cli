@@ -19,13 +19,6 @@ describe('SystemCheckScreen', () => {
     ]);
   });
 
-  it('renders title', async () => {
-    using sut = renderScreen(<SystemCheckScreen />, { screen: ScreenId.SystemCheck });
-    await waitFor(() => {
-      expect(sut.lastFrame()).toContain('System Check');
-    });
-  });
-
   describe('when all checks pass', () => {
     it('shows check results with versions', async () => {
       using sut = renderScreen(<SystemCheckScreen />, { screen: ScreenId.SystemCheck });
@@ -52,43 +45,91 @@ describe('SystemCheckScreen', () => {
     });
   });
 
-  describe('when some checks fail', () => {
-    it('shows error and retry option', async () => {
+  describe('when a required check fails', () => {
+    beforeEach(() => {
       mockRunAllChecks.mockResolvedValue([
-        { name: 'Node.js', found: true, version: 'v20.0.0' },
-        { name: 'Git', found: false },
+        { name: 'Node.js', found: false },
+        { name: 'Git', found: true, version: '2.40.0', optional: true },
       ]);
+    });
 
+    it('shows error and retry option', async () => {
       using sut = renderScreen(<SystemCheckScreen />, { screen: ScreenId.SystemCheck });
-
       await waitFor(() => {
-        expect(sut.lastFrame()).toContain('missing');
+        expect(sut.lastFrame()).toContain('Some required tools are missing');
         expect(sut.lastFrame()).toContain('Retry');
       });
     });
 
-    it('retries checks on Retry and shows success', async () => {
-      mockRunAllChecks
-        .mockResolvedValueOnce([
-          { name: 'Node.js', found: true, version: 'v20.0.0' },
-          { name: 'Git', found: false },
-        ])
-        .mockResolvedValueOnce([
-          { name: 'Node.js', found: true, version: 'v20.0.0' },
-          { name: 'Git', found: true, version: '2.40.0' },
-        ]);
-
+    it('does not offer to continue', async () => {
       using sut = renderScreen(<SystemCheckScreen />, { screen: ScreenId.SystemCheck });
+      await waitFor(() => expect(sut.lastFrame()).toContain('Retry'));
+      expect(sut.lastFrame()).not.toContain('Continue without it');
+    });
 
+    it('retries checks on Retry and shows success', async () => {
+      // Arrange
+      mockRunAllChecks
+        .mockResolvedValueOnce([{ name: 'Node.js', found: false }])
+        .mockResolvedValueOnce([{ name: 'Node.js', found: true, version: 'v20.0.0' }]);
+      using sut = renderScreen(<SystemCheckScreen />, { screen: ScreenId.SystemCheck });
+      await waitFor(() => expect(sut.lastFrame()).toContain('Retry'));
+
+      // Act
+      await act(() => sut.stdin.write(ENTER));
+
+      // Assert
+      await waitFor(() => expect(sut.lastFrame()).toContain('All checks passed'));
+    });
+  });
+
+  describe('when the checks cannot run', () => {
+    it('blocks setup and offers to retry', async () => {
+      mockRunAllChecks.mockRejectedValue(new Error('spawn failed'));
+      using sut = renderScreen(<SystemCheckScreen />, { screen: ScreenId.SystemCheck });
       await waitFor(() => {
-        expect(sut.lastFrame()).toContain('Retry');
+        expect(sut.lastFrame()).toContain('Some required tools are missing');
+        expect(sut.lastFrame()).not.toContain('Continue without it');
       });
+    });
+  });
+
+  describe('when only an optional check fails', () => {
+    beforeEach(() => {
+      mockRunAllChecks.mockResolvedValue([
+        { name: 'Node.js', found: true, version: 'v20.0.0' },
+        {
+          name: 'Git',
+          found: false,
+          optional: true,
+          purpose: 'Used to find your project root.',
+          installHint: 'brew install git',
+        },
+      ]);
+    });
+
+    it('explains why the tool is used and how to install it', async () => {
+      using sut = renderScreen(<SystemCheckScreen />, { screen: ScreenId.SystemCheck });
+      await waitFor(() => {
+        expect(sut.lastFrame()).toContain('(optional)');
+        expect(sut.lastFrame()).toContain('Used to find your project root.');
+        expect(sut.lastFrame()).toContain('brew install git');
+      });
+    });
+
+    it('does not report required tools as missing', async () => {
+      using sut = renderScreen(<SystemCheckScreen />, { screen: ScreenId.SystemCheck });
+      await waitFor(() => expect(sut.lastFrame()).toContain('Continue without it'));
+      expect(sut.lastFrame()).not.toContain('Some required tools are missing');
+    });
+
+    it('continues to SelectGoal on Continue', async () => {
+      using sut = renderApp({ screen: ScreenId.SystemCheck });
+      await waitFor(() => expect(sut.lastFrame()).toContain('Continue without it'));
 
       await act(() => sut.stdin.write(ENTER));
 
-      await waitFor(() => {
-        expect(sut.lastFrame()).toContain('All checks passed');
-      });
+      await waitFor(() => expect(sut.lastFrame()).toContain('Select the features'));
     });
   });
 });

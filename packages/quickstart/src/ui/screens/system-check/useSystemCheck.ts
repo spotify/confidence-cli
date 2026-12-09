@@ -6,13 +6,20 @@ import { useWizardEffects } from '../../hooks/useWizardEffects.js';
 import { failed } from '../../lib/log-messages.js';
 import { ScreenId } from '../../lib/session.js';
 
+export type SystemCheckOutcome = 'running' | 'passed' | 'optional-missing' | 'required-missing';
+
 export type SystemCheckState = {
   checks: CheckResult[];
-  running: boolean;
-  allPassed: boolean;
-  hasFailed: boolean;
+  outcome: SystemCheckOutcome;
   retry: () => void;
 };
+
+function outcomeOf(checks: CheckResult[], running: boolean): SystemCheckOutcome {
+  if (running) return 'running';
+  const missing = checks.filter((c) => !c.found);
+  if (missing.some((c) => !c.optional)) return 'required-missing';
+  return missing.length > 0 ? 'optional-missing' : 'passed';
+}
 
 export function useSystemCheck(): SystemCheckState {
   const effects = useWizardEffects();
@@ -51,8 +58,5 @@ export function useSystemCheck(): SystemCheckState {
     runChecks();
   }
 
-  const allPassed = checks.length > 0 && checks.every((c) => c.found);
-  const hasFailed = checks.length > 0 && checks.some((c) => !c.found);
-
-  return { checks, running, allPassed, hasFailed, retry };
+  return { checks, outcome: outcomeOf(checks, running), retry };
 }

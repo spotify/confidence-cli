@@ -16,3 +16,7 @@ export function systemCheckQuit(): TelemetryEvent {
     completion: 'done',
   };
 }
+
+export function systemCheckContinuedWithWarnings(): TelemetryEvent {
+  return { step: 'system-check.result', action: 'continued-with-warnings' };
+}
