@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.10.0](https://github.com/spotify/confidence-cli/compare/quickstart-v1.9.1...quickstart-v1.10.0) (2026-12-10)
+
+
+### Features
+
+* **core:** identify the CLI in a User-Agent on Confidence API requests ([#161](https://github.com/spotify/confidence-cli/issues/161)) ([ddfe6fa](https://github.com/spotify/confidence-cli/commit/ddfe6fac5adf1d201888e249aad315df60fc5ea3))
+
+
+### Bug Fixes
+
+* **quickstart:** make git optional in the system check ([#167](https://github.com/spotify/confidence-cli/issues/167)) ([3d82a62](https://github.com/spotify/confidence-cli/commit/3d82a6290df3f49da2629ae5add86148772eb2f5))
+
 ## [1.9.1](https://github.com/spotify/confidence-cli/compare/quickstart-v1.9.0...quickstart-v1.9.1) (2026-12-07)
 
 

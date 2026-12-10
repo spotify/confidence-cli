@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.1.0](https://github.com/spotify/confidence-cli/compare/cli-v2.0.1...cli-v2.1.0) (2026-12-10)
+
+
+### Features
+
+* **cli:** send variant values and schema on flags create and update ([322ba01](https://github.com/spotify/confidence-cli/commit/322ba0116cdd06843f21a0473807b2ea952cd952))
+* **core:** identify the CLI in a User-Agent on Confidence API requests ([#161](https://github.com/spotify/confidence-cli/issues/161)) ([ddfe6fa](https://github.com/spotify/confidence-cli/commit/ddfe6fac5adf1d201888e249aad315df60fc5ea3))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @spotify-confidence/quickstart bumped to 1.10.0
+
 ## [2.0.1](https://github.com/spotify/confidence-cli/compare/cli-v2.0.0...cli-v2.0.1) (2026-12-07)
 
 
