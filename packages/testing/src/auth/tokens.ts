@@ -8,12 +8,15 @@ import type { TokenType } from './types.js';
 
 const DEFAULT_EMAIL = 'existing@example.com';
 
-const SCAFFOLDS: Record<TokenType, (dir: string) => void> = {
+type Claims = Record<string, unknown>;
+
+const SCAFFOLDS: Record<TokenType, (dir: string, claims: Claims) => void> = {
   none: noop,
-  valid: (dir) => writeCredentials(dir, { accessToken: buildTestJwt({ email: DEFAULT_EMAIL }) }),
-  'with-refresh': (dir) =>
+  valid: (dir, claims) =>
+    writeCredentials(dir, { accessToken: buildTestJwt({ email: DEFAULT_EMAIL, ...claims }) }),
+  'with-refresh': (dir, claims) =>
     writeCredentials(dir, {
-      accessToken: buildTestJwt({ email: DEFAULT_EMAIL }),
+      accessToken: buildTestJwt({ email: DEFAULT_EMAIL, ...claims }),
       refreshToken: TEST_REFRESH_TOKEN,
     }),
   expired: (dir) => writeCredentials(dir, { accessToken: buildExpiredJwt() }),
@@ -28,6 +31,7 @@ const SCAFFOLDS: Record<TokenType, (dir: string) => void> = {
  *
  * @param type - A named scaffold.
  *   @defaultValue `'valid'`
+ * @param claims - Extra JWT claims for the `valid` and `with-refresh` tokens.
  * @returns An object with a disposer that removes the config directory.
  *
  * @example
@@ -37,11 +41,11 @@ const SCAFFOLDS: Record<TokenType, (dir: string) => void> = {
  * using _auth = prepareAuthTokens('with-refresh');
  * ```
  */
-export function prepareAuthTokens(type: TokenType = 'valid') {
+export function prepareAuthTokens(type: TokenType = 'valid', claims: Claims = {}) {
   const configDir = mkdtempSync(join(tmpdir(), 'confidence-auth-test-'));
   process.env[CONFIG_DIR_ENV] = configDir;
 
-  SCAFFOLDS[type](configDir);
+  SCAFFOLDS[type](configDir, claims);
 
   return {
     [Symbol.dispose]() {

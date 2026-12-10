@@ -229,7 +229,7 @@ Things the CLI deliberately never does:
 | `--profile`      | Use a named auth profile                   |
 | `--dry-run`      | Print the request without sending it       |
 | `--debug`        | Print diagnostic output                    |
-| `--no-telemetry` | Turn off anonymous usage telemetry         |
+| `--no-telemetry` | Turn off usage telemetry (see Telemetry)   |
 | `--no-color`     | Turn off colors                            |
 | `--help`         | Show help                                  |
 | `--version`      | Show version number                        |
@@ -252,6 +252,28 @@ confidence events list --json              # Force JSON
 confidence whoami --output plain           # Force plain text
 confidence events list | jq '.data.eventDefinitions[].name' # Pipe-friendly JSON
 ```
+
+## Telemetry
+
+The CLI sends usage telemetry to Confidence to show which commands are used and where they fail. For each command it sends:
+
+- the command name (for example `flags.create`), never its arguments or flag values
+- whether it succeeded, and how long it took
+- the CLI version, operating system, CPU architecture and Node.js version
+- whether it ran in CI, and the AI coding agent that ran it, if any
+- when you're logged in, your Confidence account (`accounts/<id>`) and identity (`identities/<id>`) from your login
+
+It never sends your email, tokens, file contents or API responses.
+
+Telemetry is off in CI and in development. To turn it off yourself:
+
+- pass `--no-telemetry` to a command
+- set `CONFIDENCE_TELEMETRY=false`
+- set `DO_NOT_TRACK=1`
+
+To see what would be sent without sending it, set `CONFIDENCE_TELEMETRY=log`. Each event is printed to stderr.
+
+API requests also carry a `User-Agent` such as `confidence-cli/2.0.1 (darwin; arm64) node/24.17.0 ci/false agent/claude-code`.
 
 ## License
 

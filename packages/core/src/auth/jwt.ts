@@ -32,6 +32,12 @@ export function extractWorkspace(token: string): string | undefined {
   );
 }
 
+export function extractLoginIdentity(token: string): { account?: string; identity?: string } {
+  const payload = decodeJwtPayload(token);
+  const text = (key: string) => (typeof payload[key] === 'string' ? payload[key] : undefined);
+  return { account: text(JWT_CLAIMS.accountName), identity: text(JWT_CLAIMS.identity) };
+}
+
 export function isValidToken(token: string): boolean {
   try {
     const payload = decodeJwtPayload(token);

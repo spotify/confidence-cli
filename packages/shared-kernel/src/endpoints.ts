@@ -52,6 +52,7 @@ export const JWT_CLAIMS = {
   region: `https://${CONFIDENCE_DOMAIN}/region`,
   organization: `https://${CONFIDENCE_DOMAIN}/org_login_id`,
   accountName: `https://${CONFIDENCE_DOMAIN}/account_name`,
+  identity: `https://${CONFIDENCE_DOMAIN}/identity`,
 } as const;
 
 /** Environment variables users (and tests) can set to override endpoints and behaviour. */
