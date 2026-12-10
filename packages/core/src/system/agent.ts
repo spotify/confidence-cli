@@ -1,5 +1,7 @@
 const isOne = (value: string | undefined) => value === '1';
-const isSet = (value: string | undefined) => Boolean(value);
+const UNSET = new Set(['', '0', 'false', 'no', 'off']);
+const isSet = (value: string | undefined) =>
+  value !== undefined && !UNSET.has(value.trim().toLowerCase());
 
 const AGENTS = [
   { name: 'claude-code', key: 'CLAUDECODE', matches: isOne },

@@ -7,7 +7,8 @@ import {
   ENV_VARS,
 } from '@spotify-confidence/shared-kernel';
 import { confidenceHeaders } from '../api/headers.js';
-import { env, isCI } from '../system/env.js';
+import { env } from '../system/env.js';
+import { isTelemetryEnabled, optOutOfTelemetry, resetTelemetryConsent } from './consent.js';
 
 const TELEMETRY_EVENT_DEFINITION = 'eventDefinitions/agent-telemetry';
 const TELEMETRY_TIMEOUT_MS = 3000;
@@ -152,27 +153,12 @@ function createNoopClient(): TelemetryClient {
   };
 }
 
-let optedOut = false;
-
-export function isTelemetryEnabled(): boolean {
-  if (optedOut) return false;
-
-  const explicit = env(ENV_VARS.telemetry);
-  if (explicit === 'true') return true;
-  if (explicit === 'false') return false;
-
-  if (isCI()) return false;
-  if (env('NODE_ENV') === 'test' || env('NODE_ENV') === 'development') return false;
-
-  return true;
-}
-
 let client: TelemetryClient = createNoopClient();
 /** Clients replaced by a later `initTelemetry` (e.g. cli → quickstart); still flushed. */
 let replaced: TelemetryClient[] = [];
 
 export function initTelemetry(opts: TelemetryOptions): void {
-  if (opts.enabled === false) optedOut = true;
+  if (opts.enabled === false) optOutOfTelemetry();
   if (!isTelemetryEnabled()) return;
   replaced.push(client);
   client = createTelemetryClient(opts);
@@ -191,7 +177,7 @@ export async function flush(): Promise<void> {
 }
 
 export function resetTelemetry(): void {
-  optedOut = false;
+  resetTelemetryConsent();
   client = createNoopClient();
   replaced = [];
 }

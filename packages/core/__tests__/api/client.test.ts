@@ -325,6 +325,7 @@ describe('apiRequest', () => {
 describe('apiRequest User-Agent', () => {
   beforeEach(() => {
     vi.stubEnv('CI', 'false');
+    vi.stubEnv('CONFIDENCE_TELEMETRY', 'true');
     vi.stubEnv('CLAUDECODE', '');
     vi.stubEnv('CURSOR_AGENT', '');
     vi.stubEnv('GEMINI_CLI', '');
@@ -370,5 +371,22 @@ describe('apiRequest User-Agent', () => {
     const sut = await sentUserAgent();
 
     expect(sut).toMatch(new RegExp(` agent/${agent}$`, 'u'));
+  });
+
+  it.each(['0', 'false', ''])('does not name Codex when CODEX_SANDBOX=%s', async (value) => {
+    vi.stubEnv('CODEX_SANDBOX', value);
+
+    const sut = await sentUserAgent();
+
+    expect(sut).not.toContain('agent/');
+  });
+
+  it('leaves out CI and agent when telemetry is off', async () => {
+    vi.stubEnv('CONFIDENCE_TELEMETRY', 'false');
+    vi.stubEnv('CLAUDECODE', '1');
+
+    const sut = await sentUserAgent();
+
+    expect(sut).toMatch(/^confidence-cli\/9\.9\.9 \(\S+; \S+\) node\/[\d.]+$/u);
   });
 });

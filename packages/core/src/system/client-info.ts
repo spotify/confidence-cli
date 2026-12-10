@@ -35,14 +35,16 @@ export function clientContext(): ClientContext {
   };
 }
 
-/** For example `confidence-cli/2.0.1 (darwin; arm64) node/24.1.0 ci/false agent/claude-code`. */
-export function userAgent(): string {
+/**
+ * For example `confidence-cli/2.0.1 (darwin; arm64) node/24.1.0 ci/false agent/claude-code`.
+ * `ci/` and `agent/` say how the CLI is used, so they are only sent with telemetry consent.
+ */
+export function userAgent({ usage }: { usage: boolean }): string {
   const c = clientContext();
   return [
     `${c.client}/${c.client_version}`,
     `(${c.platform}; ${c.arch})`,
     `node/${c.node_version}`,
-    `ci/${c.ci}`,
-    ...(c.agent ? [`agent/${c.agent}`] : []),
+    ...(usage ? [`ci/${c.ci}`, ...(c.agent ? [`agent/${c.agent}`] : [])] : []),
   ].join(' ');
 }

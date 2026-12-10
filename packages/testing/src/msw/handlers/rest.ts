@@ -17,6 +17,7 @@ export type RestRequest = {
   params: Record<string, string>;
   body: unknown;
   authorization: string | null;
+  userAgent: string | null;
 };
 
 export type RestReply = { status?: number; body?: unknown; headers?: Record<string, string> };
@@ -41,6 +42,7 @@ async function record(service: RestService, region: Region, request: Request) {
     params: Object.fromEntries(url.searchParams),
     body: text ? JSON.parse(text) : undefined,
     authorization: request.headers.get('Authorization'),
+    userAgent: request.headers.get('User-Agent'),
   };
   recorded.push(received);
   return received;
