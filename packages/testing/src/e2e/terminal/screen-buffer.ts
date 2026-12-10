@@ -220,6 +220,11 @@ export function renderScreen(raw: string, cols: number, rows: number): string {
  */
 export function normalizeSnapshot(text: string, cwd: string): string {
   let result = text.replaceAll(cwd, '<project-dir>');
+  // Right-aligned versions (at end of line) pad on the left so their start column
+  // doesn't shift when the version string changes length (e.g. 1.9.0 -> 1.10.0).
+  result = result.replace(/ *v\d+\.\d+\.\d+(-[\w.]+)?(?=[ \t]*$)/gm, (m) =>
+    'vX.Y.Z'.padStart(m.length),
+  );
   result = result.replace(/v\d+\.\d+\.\d+(-[\w.]+)?/g, (m) => 'vX.Y.Z'.padEnd(m.length));
   result = result.replace(/(?<=[\s])\d+\.\d+\.\d+/gm, (m) => 'X.Y.Z'.padEnd(m.length));
   result = result.replace(/\n{4,}/g, '\n\n\n');
