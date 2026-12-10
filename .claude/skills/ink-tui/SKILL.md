@@ -34,7 +34,7 @@ No other files need changes.
 
 For state that affects screen resolution:
 
-1. Add field to `WizardSession` interface
+1. Add field to the `WizardSession` type
 2. Add its default in `createSession()` (same file)
 3. Add a setter to `store` in `store.ts` that calls `updateSession()`
 

@@ -78,7 +78,7 @@ Always use `ScreenId` enum values from `packages/quickstart/src/ui/lib/session.t
 
 ### State mutations
 
-All session state changes go through `WizardStore` setters. Never mutate the session object directly.
+All session state changes go through the `store` setters in `packages/quickstart/src/ui/store.ts`. Never mutate the session object directly.
 
 ### UI component sourcing
 

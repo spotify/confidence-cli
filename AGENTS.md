@@ -142,9 +142,9 @@ The stable `node-pty` release (v1.1.0) doesn't ship prebuilt binaries for Node.j
 - When working on the `packages/cli/` package, load the `cli` skill.
 - When making commits or working with the CI/release pipeline, use the `development-harness` skill for guidelines.
 
-## Skills (Mandatory)
+## Skills
 
-Before making any changes, agents MUST load the relevant skill(s) from `.claude/skills/`. These skills contain the authoritative guidelines for this project — architecture constraints, coding conventions, testing philosophy, and development harness rules. Skipping them leads to guideline violations.
+The skills in `.claude/skills/` hold this project's architecture constraints, coding conventions, testing philosophy and development-harness rules. Load the ones that match the change, as below.
 
 | Skill                 | When to load                | Key rules                                                                                                                                       |
 | --------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |

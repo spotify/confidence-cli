@@ -36,7 +36,7 @@ Test **observable behavior**, never implementation details.
 - Never mock the module under test.
 - MSW setup (`listen`, `resetHandlers`, `close`) belongs in `packages/testing/src/msw/setup.ts`.
 - **MCP tool calls** go through the MSW MCP server, never a mocked `mcpCallTool`: queue results with `mcpToolReturns(mcpText(...) | mcpJson(...))` or `mcpToolFails(message)`, and read `mcpToolCalls()` only when the call itself is the command's only effect.
-- **Other HTTP APIs** have MSW fakes in `@spotify-confidence/testing` too (e.g. `metricsReturns`, `accountCreated`) — use them instead of mocking fetch.
+- **Other HTTP APIs** have MSW fakes in `@spotify-confidence/testing` too (e.g. `restReturns`/`restFails`, `registryReturns`, `accountCreated`) — use them instead of mocking fetch.
 - **CLI command tests** run the real parser via `runCli(args)` (`packages/cli/__tests__/helpers/`, built from `buildCli()`, the same as the binary).
 
 ## Test Infrastructure Imports
