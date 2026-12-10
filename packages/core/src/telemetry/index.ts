@@ -4,7 +4,7 @@ export {
   track,
   flush,
   resetTelemetry,
-  isTelemetryEnabled,
   type TelemetryEvent,
   type TelemetryCompletion,
 } from './telemetry.js';
+export { isTelemetryEnabled } from './consent.js';

@@ -1,5 +1,5 @@
 import yargs, { type Argv } from 'yargs';
-import { CONFIDENCE_DOCS_URL } from '@spotify-confidence/core';
+import { CONFIDENCE_DOCS_URL, setClientInfo } from '@spotify-confidence/core';
 import { APP_NAME, CLI_VERSION } from '@meta';
 import { debugMiddleware, telemetryMiddleware } from '@utils/index.js';
 import { explicitFlagsMiddleware } from '@input/index.js';
@@ -23,6 +23,7 @@ import { clientsCommand } from './clients.js';
 import { dataCommand } from './data.js';
 
 export function buildCli(args: string[]): Argv {
+  setClientInfo({ name: 'confidence-cli', version: CLI_VERSION });
   const cli = yargs(args);
   return cli
     .scriptName(APP_NAME)

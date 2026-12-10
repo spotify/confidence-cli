@@ -1,6 +1,7 @@
 import { http, HttpResponse, server } from '@spotify-confidence/testing';
 import { resolveBaseUrl, apiRequest } from '@api/client.js';
 import type { ApiRequestOptions } from '@api/types.js';
+import { setClientInfo } from '@system/client-info.js';
 
 const TEST_BASE = 'https://test-svc.eu.confidence.dev';
 const requestOptions: ApiRequestOptions = {
@@ -318,5 +319,74 @@ describe('apiRequest', () => {
       expect(result.status).toBe(0);
       expect(result.error.message).toMatch(/Network error/);
     }
+  });
+});
+
+describe('apiRequest User-Agent', () => {
+  beforeEach(() => {
+    vi.stubEnv('CI', 'false');
+    vi.stubEnv('CONFIDENCE_TELEMETRY', 'true');
+    vi.stubEnv('CLAUDECODE', '');
+    vi.stubEnv('CURSOR_AGENT', '');
+    vi.stubEnv('GEMINI_CLI', '');
+    vi.stubEnv('CODEX_SANDBOX', '');
+    vi.stubEnv('CODEX_SANDBOX_NETWORK_DISABLED', '');
+    setClientInfo({ name: 'confidence-cli', version: '9.9.9' });
+    server.use(
+      http.get(`${TEST_BASE}/v1/items`, (info) =>
+        HttpResponse.json({ userAgent: info.request.headers.get('User-Agent') }),
+      ),
+    );
+  });
+
+  async function sentUserAgent(): Promise<string> {
+    const result = await apiRequest<{ userAgent: string }>(requestOptions);
+    if (!result.ok) throw new Error('request failed');
+    return result.data.userAgent;
+  }
+
+  it('names the client, its version and the platform', async () => {
+    const sut = await sentUserAgent();
+
+    expect(sut).toMatch(/^confidence-cli\/9\.9\.9 \(\S+; \S+\) node\/[\d.]+ ci\/false$/u);
+  });
+
+  it('says when it runs in CI', async () => {
+    vi.stubEnv('CI', 'true');
+
+    const sut = await sentUserAgent();
+
+    expect(sut).toContain(' ci/true');
+  });
+
+  it.each([
+    ['CLAUDECODE', '1', 'claude-code'],
+    ['CURSOR_AGENT', '1', 'cursor-or-grok'],
+    ['GEMINI_CLI', '1', 'gemini-cli'],
+    ['CODEX_SANDBOX', 'seatbelt', 'codex'],
+    ['CODEX_SANDBOX_NETWORK_DISABLED', '1', 'codex'],
+  ])('names the coding agent when %s=%s', async (key, value, agent) => {
+    vi.stubEnv(key, value);
+
+    const sut = await sentUserAgent();
+
+    expect(sut).toMatch(new RegExp(` agent/${agent}$`, 'u'));
+  });
+
+  it.each(['0', 'false', ''])('does not name Codex when CODEX_SANDBOX=%s', async (value) => {
+    vi.stubEnv('CODEX_SANDBOX', value);
+
+    const sut = await sentUserAgent();
+
+    expect(sut).not.toContain('agent/');
+  });
+
+  it('leaves out CI and agent when telemetry is off', async () => {
+    vi.stubEnv('CONFIDENCE_TELEMETRY', 'false');
+    vi.stubEnv('CLAUDECODE', '1');
+
+    const sut = await sentUserAgent();
+
+    expect(sut).toMatch(/^confidence-cli\/9\.9\.9 \(\S+; \S+\) node\/[\d.]+$/u);
   });
 });
