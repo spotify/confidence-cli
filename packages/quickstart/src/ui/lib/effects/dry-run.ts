@@ -126,9 +126,7 @@ export const dryRunEffects: WizardEffects = {
 
   mcp: {
     detect: () => Promise.resolve({ statuses: notInstalled(), preference: null }),
-    register: () => Promise.resolve(),
-    verify: (_name, _token, signal) =>
-      sleep(MCP_CONNECT_DELAY_MS, 'connected' as const, { signal }),
+    register: (_ide, _opts, signal) => sleep(MCP_CONNECT_DELAY_MS, undefined, { signal }),
     savePreference: noop,
   },
 

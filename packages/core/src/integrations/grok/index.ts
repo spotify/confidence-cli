@@ -1,3 +1,4 @@
+import { mcpLoginCommandsHint } from '../mcp/servers.js';
 import type { IdeDefinition } from '../types.js';
 import { launchChat } from './chat.js';
 import { GROK_CLI, GROK_INSTALL_HINT } from './cli.js';
@@ -13,6 +14,7 @@ export const grokIntegration: IdeDefinition = {
   name: 'Grok Build',
   cliCommand: GROK_CLI,
   cliInstallHint: GROK_INSTALL_HINT,
+  mcpSignInHint: mcpLoginCommandsHint('grok'),
   onboardingNeedsFullFsAccess: true,
   mcpToolName,
   skillInvocation,

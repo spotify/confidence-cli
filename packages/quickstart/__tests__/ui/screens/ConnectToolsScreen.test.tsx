@@ -10,7 +10,7 @@ import {
   waitFor,
 } from '../testing-framework/index.js';
 import { ConnectToolsScreen } from '@ui/screens/connect-tools/index.js';
-import { mcpUnreachable, server } from '@spotify-confidence/testing';
+import { execFile } from 'node:child_process';
 import { ScreenId } from '@ui/lib/session.js';
 
 vi.mock('node:child_process', async (importOriginal) => {
@@ -66,14 +66,15 @@ describe('ConnectToolsScreen', () => {
     });
   });
 
-  describe('when connection succeeds', () => {
-    it('connects and shows success message', async () => {
+  describe('when installing succeeds', () => {
+    it('says the tools are installed and how the agent signs in to them', async () => {
       using project = createProjectDir();
       using _home = isolateHome(project.path);
       using _auth = prepareAuthTokens('none');
       using sut = renderScreen(<ConnectToolsScreen />, {
         screen: ScreenId.ConnectTools,
         dir: project.path,
+        ide: 'claude',
       });
 
       await waitFor(() => {
@@ -83,55 +84,39 @@ describe('ConnectToolsScreen', () => {
       await act(() => sut.stdin.write(ENTER));
 
       await waitFor(() => {
-        expect(sut.lastFrame()).toContain('Connected successfully');
+        expect(sut.lastFrame()).toContain('Installed.');
+        expect(sut.lastFrame()).toContain('/mcp');
       });
     }, 10000);
   });
 
-  describe('when connection fails', () => {
-    it('shows failure message when all servers fail', async () => {
-      server.use(...mcpUnreachable());
-
+  describe('when installing fails', () => {
+    it('keeps asking instead of reporting success', async () => {
+      // Arrange
+      vi.mocked(execFile).mockImplementation(((...args: unknown[]) => {
+        const callback = args.at(-1) as (err: Error) => void;
+        callback(new Error('claude: command failed'));
+      }) as unknown as typeof execFile);
       using project = createProjectDir();
       using _home = isolateHome(project.path);
       using _auth = prepareAuthTokens('none');
       using sut = renderScreen(<ConnectToolsScreen />, {
         screen: ScreenId.ConnectTools,
         dir: project.path,
+        ide: 'claude',
       });
-
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Connect all tools');
       });
 
+      // Act
       await act(() => sut.stdin.write(ENTER));
 
-      await waitFor(() => {
-        expect(sut.lastFrame()).toContain('not responding');
-      });
-    }, 10000);
-
-    it('shows partial failure status', async () => {
-      server.use(...mcpUnreachable(['confidence-docs']));
-
-      using project = createProjectDir();
-      using _home = isolateHome(project.path);
-      using _auth = prepareAuthTokens('none');
-      using sut = renderScreen(<ConnectToolsScreen />, {
-        screen: ScreenId.ConnectTools,
-        dir: project.path,
-      });
-
+      // Assert
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Connect all tools');
       });
-
-      await act(() => sut.stdin.write(ENTER));
-
-      await waitFor(() => {
-        expect(sut.lastFrame()).toContain('not responding');
-        expect(sut.lastFrame()).not.toContain('Connected successfully');
-      });
+      expect(sut.lastFrame()).not.toContain('Installed.');
     }, 10000);
   });
 

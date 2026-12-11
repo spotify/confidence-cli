@@ -1,77 +1,58 @@
 import ora from 'ora';
 import type { IdeId } from '@spotify-confidence/shared-kernel';
-import { getIntegration, getMcpServers, type IdeIntegration } from '@spotify-confidence/core';
-import { tryResolveAuth } from '@utils/index.js';
+import {
+  getIntegration,
+  getMcpServers,
+  type McpServerName,
+  type McpStatusMap,
+  serversWithStatus,
+} from '@spotify-confidence/core';
+import { message } from '@output/index.js';
 import { reportResults } from './report-results.js';
 
+/**
+ * Registers the MCP servers without a token: each coding agent signs in to them itself
+ * (OAuth), keeps the token and refreshes it, so nothing here needs a Confidence login.
+ * Reinstalling also replaces entries an older CLI wrote with a fixed token.
+ */
 export async function installMcpServers(
   ideId: IdeId,
   projectDir: string,
-  profile?: string,
-): Promise<void> {
+  names: McpServerName[] = getMcpServers().map((s) => s.name),
+): Promise<boolean> {
   const integration = getIntegration(ideId);
-  await connectAllServers({
-    integration,
-    projectDir,
-    profile,
-    spinnerLabel: `Installing MCP servers for ${integration.name}...`,
-    progressVerb: 'Connecting',
-    action: 'install',
-    success: `MCP servers installed for ${integration.name}`,
-  });
-}
-
-export async function refreshMcpAuth(
-  ideId: IdeId,
-  projectDir: string,
-  profile?: string,
-): Promise<void> {
-  await connectAllServers({
-    integration: getIntegration(ideId),
-    projectDir,
-    profile,
-    forceNewToken: true,
-    spinnerLabel: 'Updating MCP server credentials...',
-    progressVerb: 'Updating',
-    action: 'update',
-    success: 'MCP server credentials updated',
-  });
-}
-
-async function connectAllServers(opts: {
-  integration: IdeIntegration;
-  projectDir: string;
-  profile?: string;
-  forceNewToken?: boolean;
-  spinnerLabel: string;
-  progressVerb: string;
-  action: 'install' | 'update';
-  success: string;
-}): Promise<void> {
-  const servers = getMcpServers();
-
-  const token = await tryResolveAuth(opts.profile, {
-    forceLogin: opts.forceNewToken,
-    loginWhenNonInteractive: true,
-  });
-  if (!token) return;
-
-  const spinner = ora(opts.spinnerLabel).start();
+  const servers = getMcpServers().filter((s) => names.includes(s.name));
+  const spinner = ora(`Installing MCP servers for ${integration.name}...`).start();
   const failed: string[] = [];
 
   for (const server of servers) {
-    spinner.text = `${opts.progressVerb} ${server.name}...`;
-
+    spinner.text = `Installing ${server.name}...`;
     try {
-      await opts.integration.connectMcpServer({
-        serverName: server.name,
-        projectDir: opts.projectDir,
-        accessToken: token,
-      });
+      await integration.connectMcpServer({ serverName: server.name, projectDir });
     } catch (err) {
       failed.push(`${server.name}: ${(err as Error).message}`);
     }
   }
 
-  reportResults({ spinner, servers, failed, action: opts.action, success: opts.success });
+  reportResults({
+    spinner,
+    servers,
+    failed,
+    action: 'install',
+    success: `MCP servers installed for ${integration.name}`,
+  });
+  if (failed.length < servers.length) {
+    message(`To sign in: ${integration.mcpSignInHint}`);
+  }
+  return failed.length === 0;
+}
+
+/** Reinstalls only the servers an older CLI registered with a fixed token. False on failure. */
+export async function updateOutdatedMcpServers(
+  ideId: IdeId,
+  projectDir: string,
+  statuses: McpStatusMap,
+): Promise<boolean> {
+  const outdated = serversWithStatus(statuses, 'needs-update');
+  return outdated.length === 0 || installMcpServers(ideId, projectDir, outdated);
 }

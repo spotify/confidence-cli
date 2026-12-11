@@ -7,7 +7,6 @@ export {
   mcpToolCalls,
   mcpToolFails,
   mcpToolReturns,
-  mcpUnreachable,
 } from './msw/handlers/mcp.js';
 export {
   restFails,

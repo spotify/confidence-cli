@@ -69,8 +69,3 @@ export function resetMcpTools(): void {
   queuedReplies.length = 0;
   recordedCalls.length = 0;
 }
-
-/** Makes the given MCP servers (default: all) fail with a network error. */
-export function mcpUnreachable(servers: readonly McpServerName[] = SERVER_NAMES) {
-  return servers.map((name) => http.post(mcpServerUrl(name), () => HttpResponse.error()));
-}

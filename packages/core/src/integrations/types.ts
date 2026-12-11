@@ -6,7 +6,6 @@ import type { SkillName } from './skills/const.js';
 export type McpConnectOpts = {
   serverName: McpServerName;
   projectDir: string;
-  accessToken?: string;
 };
 
 export type McpDisconnectOpts = {
@@ -45,6 +44,11 @@ export type IdeIntegration = {
   label: string;
   /** How to install `cliCommand`, shown when it is missing. */
   cliInstallHint: string;
+  /**
+   * How to sign in to the Confidence MCP servers. They are installed without a token: the IDE
+   * runs their OAuth sign-in itself, keeps the token and refreshes it.
+   */
+  mcpSignInHint: string;
   /**
    * The IDE this one was renamed to. A superseded IDE is only offered to people still
    * using it, so new users are steered to its successor.

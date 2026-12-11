@@ -48,7 +48,7 @@ describe('happy-path flow', () => {
     expect(session.snapshot()).toMatchSnapshot('connect-tools');
     session.checkpoint();
     await session.press('Enter');
-    await session.waitForText('Connected successfully');
+    await session.waitForText('Installed.');
 
     // OnboardProject
     await session.waitForText('Start onboarding?');

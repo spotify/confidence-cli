@@ -194,13 +194,15 @@ Things the CLI deliberately never does:
 
 ### MCP Servers
 
+The servers are installed without a token. Your coding agent signs in to them itself the first time (OAuth), keeps the token and refreshes it, so `mcp install` doesn't need `confidence login`.
+
 | Command                    | Description                                  |
 | -------------------------- | -------------------------------------------- |
 | `confidence mcp install`   | Install MCP servers for your AI coding agent |
 | `confidence mcp uninstall` | Remove MCP server configuration              |
-| `confidence mcp status`    | Check MCP server connection status           |
+| `confidence mcp status`    | Show which MCP servers are installed         |
 | `confidence mcp list`      | List available MCP servers                   |
-| `confidence mcp auth`      | Refresh MCP server credentials               |
+| `confidence mcp auth`      | Show how your agent signs in to the servers  |
 
 ### Configuration
 

@@ -1,4 +1,5 @@
 import { getIntegration, hasSkills } from '@spotify-confidence/core';
+import { updateOutdatedMcpServers } from '@features/mcp/index.js';
 import { markFailed } from '@output/index.js';
 import { resolveProjectDir, tryResolveAuth } from '@utils/index.js';
 import { resolveIde } from './resolve-ide.js';
@@ -31,10 +32,7 @@ export async function launchSkillChat(
     return;
   }
 
-  if (Object.values(statuses).some((s) => s === 'auth-expired')) {
-    markFailed('MCP server auth expired. Run "confidence mcp auth" to re-authenticate.');
-    return;
-  }
+  if (!(await updateOutdatedMcpServers(ideId, projectDir, statuses))) return;
 
   const loggedIn = await tryResolveAuth(argv.profile as string | undefined, {
     loginWhenNonInteractive: true,

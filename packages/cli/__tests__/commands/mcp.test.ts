@@ -6,8 +6,8 @@ import { runCli as run } from '../helpers/run-command.js';
 
 const mockIntegration = createMockIntegration({
   detectMcpStatuses: vi.fn().mockResolvedValue({
-    'confidence-flags': 'connected',
-    'confidence-docs': 'connected',
+    'confidence-flags': 'installed',
+    'confidence-docs': 'installed',
   }),
 });
 
@@ -62,8 +62,8 @@ describe('mcp status', () => {
     const parsed = JSON.parse(output.stdout);
     expect(parsed.data).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ server: 'confidence-flags', status: 'Connected' }),
-        expect.objectContaining({ server: 'confidence-docs', status: 'Connected' }),
+        expect.objectContaining({ server: 'confidence-flags', status: 'Installed' }),
+        expect.objectContaining({ server: 'confidence-docs', status: 'Installed' }),
       ]),
     );
   });
@@ -122,14 +122,28 @@ describe('mcp uninstall', () => {
 });
 
 describe('mcp auth', () => {
-  it('re-authenticates and reconnects all servers', async () => {
-    using _auth = prepareAuthTokens('valid');
+  it('reinstalls only the servers an older CLI installed with a token', async () => {
     using _output = captureOutput();
+    vi.mocked(mockIntegration.detectMcpStatuses).mockResolvedValueOnce({
+      'confidence-flags': 'needs-update',
+      'confidence-docs': 'installed',
+    });
 
     await run(['mcp', 'auth', '--ide', 'claude']);
 
-    expect(mockAuthenticate).toHaveBeenCalled();
-    expect(mockIntegration.connectMcpServer).toHaveBeenCalledTimes(2);
+    expect(mockIntegration.connectMcpServer).toHaveBeenCalledTimes(1);
+    expect(mockIntegration.connectMcpServer).toHaveBeenCalledWith(
+      expect.objectContaining({ serverName: 'confidence-flags' }),
+    );
+  });
+
+  it('explains how to sign in when every server is up to date', async () => {
+    using output = captureOutput();
+
+    await run(['mcp', 'auth', '--ide', 'claude']);
+
+    expect(output.stdout + output.stderr).toContain('run /mcp');
+    expect(mockIntegration.connectMcpServer).not.toHaveBeenCalled();
   });
 });
 
@@ -170,26 +184,16 @@ describe('--dry-run', () => {
   });
 });
 
-describe('--profile', () => {
-  it('forwards profile to authenticate during install', async () => {
+describe('without a Confidence login', () => {
+  it('installs the servers and says how the agent signs in to them', async () => {
     using _auth = prepareAuthTokens('none');
-    using _output = captureOutput();
+    using output = captureOutput();
 
-    await run(['mcp', 'install', '--ide', 'claude', '--profile', 'staging']);
+    await run(['mcp', 'install', '--ide', 'claude']);
 
-    expect(mockAuthenticate).toHaveBeenCalledWith(
-      expect.objectContaining({ mode: 'login', profile: 'staging' }),
-    );
-  });
-
-  it('forwards profile to authenticate during auth refresh', async () => {
-    using _output = captureOutput();
-
-    await run(['mcp', 'auth', '--ide', 'claude', '--profile', 'staging']);
-
-    expect(mockAuthenticate).toHaveBeenCalledWith(
-      expect.objectContaining({ mode: 'login', profile: 'staging' }),
-    );
+    expect(mockAuthenticate).not.toHaveBeenCalled();
+    expect(mockIntegration.connectMcpServer).toHaveBeenCalledTimes(2);
+    expect(output.stdout + output.stderr).toContain('run /mcp');
   });
 });
 
@@ -225,9 +229,13 @@ describe('--dir', () => {
     expect(mockIntegration.detectMcpStatuses).toHaveBeenCalledWith(resolve('/tmp/my-project'));
   });
 
-  it('passes --dir through to auth refresh', async () => {
+  it('passes --dir through to the auth update', async () => {
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
+    vi.mocked(mockIntegration.detectMcpStatuses).mockResolvedValueOnce({
+      'confidence-flags': 'needs-update',
+      'confidence-docs': 'installed',
+    });
 
     await run(['mcp', 'auth', '--ide', 'claude', '--dir', '/tmp/my-project']);
 

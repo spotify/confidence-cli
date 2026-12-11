@@ -19,7 +19,6 @@ import {
   runAllChecks,
   setConfigValue,
   updatePlugin,
-  verifyMcpServer,
 } from '@spotify-confidence/core';
 import type { AuthState } from '@spotify-confidence/shared-kernel';
 
@@ -84,7 +83,6 @@ export const realEffects: WizardEffects = {
       return { statuses, preference: loadMcpPreference() };
     },
     register: (ide, opts) => getIntegration(ide).connectMcpServer(opts),
-    verify: (name, token) => verifyMcpServer(name, { authToken: token }),
     savePreference: persistMcpPreference,
   },
 

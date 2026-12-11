@@ -19,16 +19,16 @@ import { ScreenId } from '../../lib/session.js';
 
 const STATUS_ICON: Record<McpServerStatus, { icon: string; color: string }> = {
   'not-installed': { icon: Icons.dash, color: Colors.muted },
-  installed: { icon: Icons.circle, color: Colors.warning },
-  'auth-expired': { icon: Icons.circle, color: Colors.warning },
-  connected: { icon: Icons.check, color: Colors.success },
+  'needs-update': { icon: Icons.circle, color: Colors.warning },
+  installed: { icon: Icons.check, color: Colors.success },
 };
 
 export function ConnectToolsScreen() {
   const log = useLogger(ScreenId.ConnectTools);
   const isShort = useIsShort();
   const isNarrow = useIsNarrow();
-  const { phase, serverStatuses, available, connectedNames, connect, skip } = useMcpConnect();
+  const { phase, serverStatuses, available, connectedNames, signInHint, connect, skip } =
+    useMcpConnect();
 
   const isComplete = phase === 'already-connected' || phase === 'connected' || phase === 'skipped';
   const showBullets = !isShort && !isNarrow;
@@ -46,23 +46,20 @@ export function ConnectToolsScreen() {
 
   const promptOptions = useMemo(() => {
     const hasConnected = connectedNames.length > 0;
-    const verb = phase === 'auth-expired' ? 'Reconnect' : 'Connect';
-    const remaining = available.filter(
-      (s) => (serverStatuses[s.name] ?? 'not-installed') !== 'connected',
-    );
+    const remaining = available.filter((s) => !connectedNames.includes(s.name));
 
     return [
       {
-        label: hasConnected ? `${verb} all remaining` : `${verb} all tools`,
+        label: hasConnected ? 'Connect all remaining' : 'Connect all tools',
         value: 'all',
       },
-      ...remaining.map((s) => ({ label: `${verb} ${s.name}`, value: s.name })),
+      ...remaining.map((s) => ({ label: `Connect ${s.name}`, value: s.name })),
       {
         label: hasConnected ? 'Done' : 'Skip for now',
         value: 'skip',
       },
     ];
-  }, [available, serverStatuses, connectedNames, phase]);
+  }, [available, connectedNames]);
 
   const tasks = useWizardTasks(ScreenId.ConnectTools, isComplete ? 'done' : 'active');
 
@@ -118,10 +115,9 @@ export function ConnectToolsScreen() {
                 </Box>
                 <Text color={status === 'not-installed' ? Colors.muted : undefined}>
                   {server.name}{' '}
-                  {status === 'installed' && (
-                    <Text color={Colors.muted}>(installed, not responding)</Text>
+                  {status === 'needs-update' && (
+                    <Text color={Colors.muted}>(uses an old token)</Text>
                   )}
-                  {status === 'auth-expired' && <Text color={Colors.muted}>(auth expired)</Text>}
                 </Text>
               </Box>
             );
@@ -130,21 +126,12 @@ export function ConnectToolsScreen() {
       )}
 
       {(phase === 'already-connected' || phase === 'connected') && (
-        <Box marginTop={1}>
+        <Box marginTop={1} flexDirection="column">
           <Text color={Colors.success}>
-            {phase === 'already-connected'
-              ? 'All tools connected and responding.'
-              : 'Connected successfully.'}{' '}
+            {phase === 'already-connected' ? 'All tools are installed.' : 'Installed.'}{' '}
             Continuing...
           </Text>
-        </Box>
-      )}
-
-      {phase === 'auth-expired' && (
-        <Box marginTop={1}>
-          <Text color={Colors.warning}>
-            Some tools are already installed but authentication has expired — reconnect to refresh.
-          </Text>
+          <Text color={Colors.muted}>Sign in when your agent asks. {signInHint}</Text>
         </Box>
       )}
 
@@ -170,15 +157,11 @@ export function ConnectToolsScreen() {
       main={main}
       aside={<TaskList tasks={tasks} />}
       prompt={
-        (phase === 'ask-install' || phase === 'auth-expired') && (
+        phase === 'ask-install' && (
           <PromptPanel
             mode="select"
             status={
-              phase === 'auth-expired'
-                ? 'Reconnect to refresh credentials?'
-                : connectedNames.length > 0
-                  ? 'Connect another tool?'
-                  : 'Connect Confidence tools?'
+              connectedNames.length > 0 ? 'Connect another tool?' : 'Connect Confidence tools?'
             }
             options={promptOptions}
             onSelect={(value) => {

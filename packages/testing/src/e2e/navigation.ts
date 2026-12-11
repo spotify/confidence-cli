@@ -97,7 +97,7 @@ export async function navigateToOnboarding(session: TerminalSession): Promise<vo
   await navigateToConnectTools(session);
   session.checkpoint();
   await session.press('Enter');
-  await session.waitForText('Connected successfully');
+  await session.waitForText('Installed.');
   await session.waitForText('Start onboarding?');
 }
 
@@ -130,7 +130,7 @@ export async function selectIdeAndOnboard(
 
   if (matched === 'Connect Confidence tools?') {
     await session.press('Enter');
-    await session.waitForText('Connected successfully');
+    await session.waitForText('Installed.');
     await session.waitForText('Start onboarding?');
   }
 
