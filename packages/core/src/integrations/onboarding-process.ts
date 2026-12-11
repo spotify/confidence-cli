@@ -5,7 +5,7 @@ import { ONBOARDING_TIMEOUT_MS } from './constants.js';
 import type { OnboardingCallbacks, OnboardingOpts } from './types.js';
 import { ProcessExitError } from './errors.js';
 import { spawnErrorMessage } from './errors.js';
-import { isStatusLine, normalizeStatusLine, tokenEnv } from './utils.js';
+import { isStatusLine, normalizeStatusLine } from './utils.js';
 
 type OnboardingProcessOpts = {
   bin: string;
@@ -29,7 +29,6 @@ export function runOnboardingProcess(
       cwd: opts.projectDir,
       timeout: ONBOARDING_TIMEOUT_MS,
       stdio: [promptOnStdin ? 'pipe' : 'ignore', 'pipe', 'pipe'],
-      env: tokenEnv(opts.token),
     });
   } catch (err) {
     callbacks.onError(spawnErrorMessage(bin, err as NodeJS.ErrnoException), err as Error);
