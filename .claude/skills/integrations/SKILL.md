@@ -14,7 +14,7 @@ Each supported IDE (Claude Code, Cursor, Codex, Grok Build) is a self-contained 
 
 Each subdir exports an `IdeDefinition`; `registry.ts` derives `isCliInstalled()` and `label` to make the full `IdeIntegration`. See `types.ts` for the contract.
 
-IDEs whose CLI cannot install plugins set `supportsPluginCli: false` instead of throwing; `skills/plugin.ts` then delivers skills locally only. A renamed IDE sets `supersededBy` (Cursor → `grok`): it stays a valid `--ide` value, but `getOfferedIntegrations()` only offers it to people still using it. `connectMcpServer` receives only `{ serverName, projectDir, accessToken }` — look up url/type/headers with `getMcpServer()` / `mcpServerHeaders()` from `mcp/servers.ts`.
+IDEs whose CLI cannot install plugins set `supportsPluginCli: false` instead of throwing; `skills/plugin.ts` then delivers skills locally only. A renamed IDE sets `supersededBy` (Cursor → `grok`): it stays a valid `--ide` value, but `getOfferedIntegrations()` only offers it to people still using it. `connectMcpServer` receives only `{ serverName, projectDir }`: look up url/type/headers with `getMcpServer()` from `mcp/servers.ts`. Never write an `Authorization` header: the IDE signs in to the MCP servers itself (OAuth) and refreshes the token, and a fixed header turns that off. `detectMcpStatuses` reports `installed`, `not-installed`, or `needs-update` for entries an older CLI wrote with a token (built with `mcpStatuses()`); each IDE's `mcpSignInHint` says how its user signs in.
 
 Callers resolve the strategy via `getIntegration(ide)` and pass narrow option objects, never quickstart wizard state; prompt text is built by the caller.
 

@@ -11,6 +11,7 @@ export const claudeIntegration: IdeDefinition = {
   name: 'Claude Code',
   cliCommand: 'claude',
   cliInstallHint: 'curl -fsSL https://claude.ai/install.sh | bash',
+  mcpSignInHint: 'In Claude Code, run /mcp, pick each Confidence server and choose Authenticate.',
   onboardingNeedsFullFsAccess: false,
   mcpToolName,
   skillInvocation,

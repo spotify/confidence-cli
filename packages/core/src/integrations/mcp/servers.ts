@@ -3,8 +3,6 @@ import {
   MCP_BASE_URL as DEFAULT_MCP_BASE_URL,
   MCP_SERVER_PATHS,
 } from '@spotify-confidence/shared-kernel';
-import { bearerAuthorization } from '../../auth/bearer.js';
-import { isValidToken } from '../../auth/jwt.js';
 import { env } from '../../system/env.js';
 
 export type McpServerName = keyof typeof MCP_SERVER_PATHS;
@@ -38,69 +36,29 @@ export function getMcpServers(): McpServer[] {
   return MCP_SERVER_NAMES.map(getMcpServer);
 }
 
-/** The server's static headers plus `Authorization` when a token is given. */
-export function mcpServerHeaders(
-  name: McpServerName,
-  accessToken?: string | null,
-): Record<string, string> {
-  const headers: Record<string, string> = { ...getMcpServer(name).headers };
-  if (accessToken) headers['Authorization'] = bearerAuthorization(accessToken);
-  return headers;
-}
-
-export type McpServerStatus = 'not-installed' | 'installed' | 'auth-expired' | 'connected';
+/**
+ * `installed`: registered without a token, so the coding agent signs in itself (OAuth) and
+ * refreshes on its own. `needs-update`: registered by an older CLI with a fixed
+ * `Authorization` header, which expires and turns off the agent's own sign-in.
+ */
+export type McpServerStatus = 'not-installed' | 'installed' | 'needs-update';
 export type McpStatusMap = Record<McpServerName, McpServerStatus>;
 
-export function allServersConnected(statuses: Record<string, McpServerStatus>): boolean {
-  return Object.values(statuses).every((s) => s === 'connected');
+export function allServersInstalled(statuses: Partial<Record<string, McpServerStatus>>): boolean {
+  return MCP_SERVER_NAMES.every((name) => statuses[name] === 'installed');
 }
 
-export async function detectMcpStatuses(deps: {
-  getRegisteredNames: () => string[];
-  getAuthToken: (name: McpServerName) => string | null;
-}): Promise<McpStatusMap> {
-  const registered = deps.getRegisteredNames();
-
-  const statuses = await Promise.all(
-    MCP_SERVER_NAMES.map(async (name): Promise<[McpServerName, McpServerStatus]> => {
-      if (!registered.includes(name)) {
-        return [name, 'not-installed'];
-      }
-
-      const authToken = deps.getAuthToken(name);
-      const status = await verifyMcpServer(name, { authToken });
-      return [name, status];
+/** Builds the status map from what an agent's MCP config holds. */
+export function mcpStatuses(config: {
+  registeredNames: string[];
+  headers: (name: McpServerName) => Readonly<Record<string, string>> | undefined;
+}): McpStatusMap {
+  return Object.fromEntries(
+    MCP_SERVER_NAMES.map((name): [McpServerName, McpServerStatus] => {
+      if (!config.registeredNames.includes(name)) return [name, 'not-installed'];
+      const headers = config.headers(name) ?? {};
+      const hasToken = Object.keys(headers).some((key) => key.toLowerCase() === 'authorization');
+      return [name, hasToken ? 'needs-update' : 'installed'];
     }),
-  );
-
-  return Object.fromEntries(statuses) as McpStatusMap;
-}
-
-export type McpVerifyOpts = {
-  authToken?: string | null;
-};
-
-export async function verifyMcpServer(
-  serverName: McpServerName,
-  opts?: McpVerifyOpts,
-): Promise<McpServerStatus> {
-  if (opts?.authToken) {
-    if (!isValidToken(opts.authToken)) return 'auth-expired';
-  }
-
-  try {
-    const { status } = await fetch(getMcpServer(serverName).url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...mcpServerHeaders(serverName, opts?.authToken),
-      },
-      body: '{}',
-      signal: AbortSignal.timeout(5000),
-    });
-
-    return status === 401 || status === 403 ? 'auth-expired' : 'connected';
-  } catch {
-    return 'installed';
-  }
+  ) as McpStatusMap;
 }

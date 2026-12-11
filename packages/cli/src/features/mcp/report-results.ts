@@ -5,7 +5,7 @@ import type { McpServer } from '@spotify-confidence/core';
 export function reportResults(opts: {
   spinner: Ora;
   servers: McpServer[];
-  action: 'install' | 'uninstall' | 'update';
+  action: 'install' | 'uninstall';
   failed: string[];
   success: string;
 }): void {

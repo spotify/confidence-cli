@@ -3,8 +3,6 @@ import type {
   CreateAccountResult,
   McpConnectOpts,
   McpPreference,
-  McpServerName,
-  McpServerStatus,
   McpStatusMap,
   NewAccount,
   UserInfo,
@@ -78,12 +76,8 @@ export type WizardEffects = {
   };
   mcp: {
     detect: (ide: IdeId, projectDir: string) => Promise<McpDetection>;
-    register: (ide: IdeId, opts: McpConnectOpts) => Promise<void>;
-    verify: (
-      name: McpServerName,
-      token: string | undefined,
-      signal: AbortSignal,
-    ) => Promise<McpServerStatus>;
+    /** Installs a server without a token: the IDE signs in to it itself. */
+    register: (ide: IdeId, opts: McpConnectOpts, signal: AbortSignal) => Promise<void>;
     savePreference: (preference: McpPreference) => void;
   };
   onboarding: {

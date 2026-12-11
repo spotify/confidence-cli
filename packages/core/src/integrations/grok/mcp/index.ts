@@ -1,12 +1,9 @@
 import { execFile } from '../../../exec/exec.js';
-import { parseBearerToken } from '../../../auth/bearer.js';
 import type { McpConnectOpts, McpDisconnectOpts } from '../../types.js';
 import {
-  type McpServerName,
   type McpStatusMap,
-  detectMcpStatuses as detectShared,
   getMcpServer,
-  mcpServerHeaders,
+  mcpStatuses,
   onlyKnownServerNames,
 } from '../../mcp/servers.js';
 import { parseJson } from '../../utils.js';
@@ -26,10 +23,9 @@ async function userServers(projectDir: string): Promise<GrokMcpServer[]> {
 
 export async function detectMcpStatuses(projectDir: string): Promise<McpStatusMap> {
   const servers = await userServers(projectDir);
-  return detectShared({
-    getRegisteredNames: () => onlyKnownServerNames(servers.map((s) => s.name)),
-    getAuthToken: (name: McpServerName) =>
-      parseBearerToken(servers.find((s) => s.name === name)?.headers?.['Authorization']),
+  return mcpStatuses({
+    registeredNames: onlyKnownServerNames(servers.map((s) => s.name)),
+    headers: (name) => servers.find((s) => s.name === name)?.headers,
   });
 }
 
@@ -48,7 +44,7 @@ export async function connectMcpServer(opts: McpConnectOpts): Promise<void> {
     configPath: userConfigPath(),
     serverName: opts.serverName,
     url: getMcpServer(opts.serverName).url,
-    headers: mcpServerHeaders(opts.serverName, opts.accessToken),
+    headers: getMcpServer(opts.serverName).headers,
   });
 }
 

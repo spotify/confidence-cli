@@ -1,32 +1,22 @@
 import { existsSync, readFileSync } from 'node:fs';
-import type { McpServerName, McpStatusMap } from '../../mcp/servers.js';
-import { onlyKnownServerNames } from '../../mcp/servers.js';
-import { detectMcpStatuses as detectShared } from '../../mcp/servers.js';
+import { type McpStatusMap, mcpStatuses, onlyKnownServerNames } from '../../mcp/servers.js';
 import { listTomlSections, readHttpHeader } from './toml.js';
-import { parseBearerToken } from '../../../auth/bearer.js';
 import { globalConfigPath, projectConfigPath } from '../paths.js';
 
+function readConfig(path: string): string {
+  return existsSync(path) ? readFileSync(path, 'utf-8') : '';
+}
+
 export function detectMcpStatuses(projectDir: string): Promise<McpStatusMap> {
-  return detectShared({
-    getRegisteredNames: () => getRegisteredMcpNames(projectDir),
-    getAuthToken: (name) => getStoredAuthToken(name),
-  });
-}
-
-function getRegisteredMcpNames(projectDir: string): string[] {
-  const paths = [globalConfigPath(), projectConfigPath(projectDir)];
-
-  const names = paths.flatMap((configPath) =>
-    existsSync(configPath) ? listTomlSections(readFileSync(configPath, 'utf-8')) : [],
-  );
-
-  return onlyKnownServerNames(names);
-}
-
-function getStoredAuthToken(serverName: McpServerName): string | null {
-  const configPath = globalConfigPath();
-  if (!existsSync(configPath)) return null;
-  return parseBearerToken(
-    readHttpHeader(readFileSync(configPath, 'utf-8'), serverName, 'Authorization'),
+  const global = readConfig(globalConfigPath());
+  const configs = [global, readConfig(projectConfigPath(projectDir))];
+  return Promise.resolve(
+    mcpStatuses({
+      registeredNames: onlyKnownServerNames(configs.flatMap(listTomlSections)),
+      headers: (name) => {
+        const authorization = readHttpHeader(global, name, 'Authorization');
+        return authorization ? { Authorization: authorization } : undefined;
+      },
+    }),
   );
 }

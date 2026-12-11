@@ -13,6 +13,7 @@ export const grokIntegration: IdeDefinition = {
   name: 'Grok Build',
   cliCommand: GROK_CLI,
   cliInstallHint: GROK_INSTALL_HINT,
+  mcpSignInHint: 'Run `grok mcp login confidence-flags` (and the same for each Confidence server).',
   onboardingNeedsFullFsAccess: true,
   mcpToolName,
   skillInvocation,

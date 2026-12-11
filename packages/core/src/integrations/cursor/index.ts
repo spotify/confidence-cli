@@ -11,6 +11,7 @@ export const cursorIntegration: IdeDefinition = {
   name: 'Cursor',
   cliCommand: 'cursor',
   cliInstallHint: `In Cursor, open the Command Palette and run "Shell Command: Install 'cursor' command"`,
+  mcpSignInHint: 'In Cursor, open Settings → MCP and click Login next to each Confidence server.',
   supersededBy: 'grok',
   onboardingNeedsFullFsAccess: true,
   mcpToolName,

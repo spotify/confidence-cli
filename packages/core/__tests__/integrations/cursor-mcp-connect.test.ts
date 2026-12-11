@@ -20,7 +20,6 @@ describe('cursor connectMcpServer', () => {
     const sut = connectMcpServer({
       serverName: 'confidence-flags',
       projectDir: project.path,
-      accessToken: 'tok',
     });
 
     // Assert

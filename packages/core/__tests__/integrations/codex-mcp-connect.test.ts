@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createProjectDir, isolateHome } from '@spotify-confidence/testing/scaffold';
 
@@ -23,43 +23,35 @@ function readGlobalConfig(home: string) {
 }
 
 describe('codex connectMcpServer', () => {
-  it('writes the server url and auth header to the global config', async () => {
+  it('writes the server url to the global config without a token', async () => {
     using project = createProjectDir('empty');
     using _home = isolateHome(project.path);
     const sut = await loadConnect();
 
-    await sut({ serverName: 'confidence-flags', projectDir: project.path, accessToken: 'tok' });
+    await sut({ serverName: 'confidence-flags', projectDir: project.path });
 
     const config = readGlobalConfig(project.path);
     expect(config).toContain('[mcp_servers.confidence-flags]');
-    expect(config).toContain('"Authorization" = "Bearer tok"');
+    expect(config).not.toContain('Authorization');
   });
 
-  it('escapes quotes and backslashes in header values', async () => {
+  it('replaces an entry an older CLI wrote with a token', async () => {
+    // Arrange
     using project = createProjectDir('empty');
     using _home = isolateHome(project.path);
+    mkdirSync(join(project.path, '.codex'), { recursive: true });
+    writeFileSync(
+      join(project.path, '.codex', 'config.toml'),
+      '[mcp_servers.confidence-flags]\nurl = "https://mcp.confidence.dev/mcp/flags"\nhttp_headers = { "Authorization" = "Bearer old" }\n',
+    );
     const sut = await loadConnect();
 
-    await sut({
-      serverName: 'confidence-flags',
-      projectDir: project.path,
-      accessToken: 'a"b\\c',
-    });
+    // Act
+    await sut({ serverName: 'confidence-flags', projectDir: project.path });
 
-    expect(readGlobalConfig(project.path)).toContain('"Authorization" = "Bearer a\\"b\\\\c"');
-  });
-
-  it('replaces the previous entry when reconnecting', async () => {
-    using project = createProjectDir('empty');
-    using _home = isolateHome(project.path);
-    const sut = await loadConnect();
-
-    await sut({ serverName: 'confidence-flags', projectDir: project.path, accessToken: 'old' });
-    await sut({ serverName: 'confidence-flags', projectDir: project.path, accessToken: 'new' });
-
+    // Assert
     const config = readGlobalConfig(project.path);
     expect(config.match(/\[mcp_servers\.confidence-flags\]/g)).toHaveLength(1);
-    expect(config).toContain('Bearer new');
     expect(config).not.toContain('Bearer old');
   });
 });

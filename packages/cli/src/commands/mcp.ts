@@ -1,16 +1,20 @@
 import type { Argv } from 'yargs';
 import { noop } from '@spotify-confidence/shared-kernel';
-import { getIntegration, getMcpServers, type McpServerStatus } from '@spotify-confidence/core';
-import { print, extractFlags } from '@output/index.js';
+import {
+  getIntegration,
+  getMcpServers,
+  type McpServerName,
+  type McpServerStatus,
+} from '@spotify-confidence/core';
+import { print, extractFlags, message } from '@output/index.js';
 import { resolveIde } from '@features/ide/index.js';
-import { installMcpServers, uninstallMcpServers, refreshMcpAuth } from '@features/mcp/index.js';
+import { installMcpServers, uninstallMcpServers } from '@features/mcp/index.js';
 import { dryRunGuard, resolveProjectDir, safely } from '@utils/index.js';
 import { dirOption, ideOption } from './options.js';
 
 const STATUS_LABELS: Record<McpServerStatus, string> = {
-  connected: 'Connected',
-  installed: 'Installed (unreachable)',
-  'auth-expired': 'Auth expired',
+  installed: 'Installed',
+  'needs-update': 'Uses an old token: run "confidence mcp install"',
   'not-installed': 'Not installed',
 };
 
@@ -35,7 +39,7 @@ export const mcpCommand = {
       )
       .command('status', 'Show MCP server connection status', noop, safely(statusCmd))
       .command('list', 'List available Confidence MCP servers', noop, listCmd)
-      .command('auth', 'Re-authenticate MCP servers with a fresh token', noop, safely(authCmd))
+      .command('auth', 'Show how to sign in to the MCP servers', noop, safely(authCmd))
       .demandCommand(1)
       .strict();
   },
@@ -49,7 +53,7 @@ function serverNames(): string[] {
 async function installCmd(argv: Record<string, unknown>): Promise<void> {
   const ide = await resolveIde(argv.ide as string | undefined);
   if (dryRunGuard(argv, { action: 'install', ide, servers: serverNames() })) return;
-  await installMcpServers(ide, resolveProjectDir(argv), argv.profile as string | undefined);
+  await installMcpServers(ide, resolveProjectDir(argv));
 }
 
 async function uninstallCmd(argv: Record<string, unknown>): Promise<void> {
@@ -86,8 +90,22 @@ function listCmd(argv: Record<string, unknown>): void {
   });
 }
 
+/**
+ * Agents sign in to the MCP servers themselves, so this only replaces entries an older CLI
+ * wrote with a fixed token and says how to sign in.
+ */
 async function authCmd(argv: Record<string, unknown>): Promise<void> {
   const ide = await resolveIde(argv.ide as string | undefined);
   if (dryRunGuard(argv, { action: 'auth', ide, servers: serverNames() })) return;
-  await refreshMcpAuth(ide, resolveProjectDir(argv), argv.profile as string | undefined);
+  const integration = getIntegration(ide);
+  const projectDir = resolveProjectDir(argv);
+  const statuses = await integration.detectMcpStatuses(projectDir);
+  const outdated = (Object.keys(statuses) as McpServerName[]).filter(
+    (name) => statuses[name] === 'needs-update',
+  );
+  if (outdated.length > 0) {
+    await installMcpServers(ide, projectDir, outdated);
+    return;
+  }
+  message(integration.mcpSignInHint);
 }

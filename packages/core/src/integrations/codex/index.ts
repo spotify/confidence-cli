@@ -11,6 +11,8 @@ export const codexIntegration: IdeDefinition = {
   name: 'Codex',
   cliCommand: 'codex',
   cliInstallHint: 'npm install -g @openai/codex',
+  mcpSignInHint:
+    'Run `codex mcp login confidence-flags` (and the same for each Confidence server).',
   onboardingNeedsFullFsAccess: true,
   mcpToolName,
   skillInvocation,

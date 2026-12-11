@@ -4,10 +4,10 @@ import {
   type McpServerName,
   type McpServerStatus,
   MCP_SERVER_NAMES,
-  allServersConnected,
+  allServersInstalled,
+  getIntegration,
   getMcpServer,
   getMcpServers,
-  isValidToken,
 } from '@spotify-confidence/core';
 import { useLogger } from '../../hooks/useLog.js';
 import { useUnmountSignal } from '../../hooks/useUnmountSignal.js';
@@ -16,22 +16,18 @@ import { ideOrDefault } from '../../lib/ide-config.js';
 import { failed } from '../../lib/log-messages.js';
 import { ScreenId } from '../../lib/session.js';
 import { useSession, $session, store } from '../../store.js';
-import { mcpDetected, mcpRegistered, mcpVerified } from './log-messages.js';
+import { mcpDetected, mcpRegistered } from './log-messages.js';
 
 export type McpPhase =
-  | 'detecting'
-  | 'already-connected'
-  | 'ask-install'
-  | 'auth-expired'
-  | 'connecting'
-  | 'connected'
-  | 'skipped';
+  'detecting' | 'already-connected' | 'ask-install' | 'connecting' | 'connected' | 'skipped';
 
 export type McpConnectState = {
   phase: McpPhase;
   serverStatuses: Record<string, McpServerStatus>;
   available: McpServer[];
   connectedNames: string[];
+  /** How to sign in to the servers in the chosen IDE, which runs the sign-in itself. */
+  signInHint: string;
   connect: (value: string) => void;
   skip: () => void;
 };
@@ -52,7 +48,7 @@ export function useMcpConnect(): McpConnectState {
   const phase = phaseOverride ?? resolvePhaseFromStatuses(serverStatuses);
 
   const connectedNames = useMemo(
-    () => MCP_SERVER_NAMES.filter((name) => serverStatuses[name] === 'connected'),
+    () => MCP_SERVER_NAMES.filter((name) => serverStatuses[name] === 'installed'),
     [serverStatuses],
   );
 
@@ -69,57 +65,48 @@ export function useMcpConnect(): McpConnectState {
     [connectedNames],
   );
 
-  const registerAndVerify = useCallback(
-    async function registerAndVerify(
-      names: McpServerName[],
-      token: string | undefined,
-    ): Promise<Statuses> {
+  const register = useCallback(
+    async function register(names: McpServerName[]): Promise<Statuses> {
+      const results: Statuses = {};
       for (const name of names) {
         const url = getMcpServer(name).url;
         try {
-          await effects.mcp.register(ide, { serverName: name, projectDir, accessToken: token });
+          await effects.mcp.register(ide, { serverName: name, projectDir }, unmounted);
           log(mcpRegistered({ name, url, ide }));
+          results[name] = 'installed';
         } catch (err) {
-          // Verification below reports the resulting status.
           log(failed(`Register ${name} → ${url} [${ide}]`, err));
         }
       }
-
-      const results = await Promise.all(
-        names.map(async (name) => {
-          const status = await effects.mcp.verify(name, token, unmounted);
-          log(mcpVerified(getMcpServer(name).url, status));
-          return [name, status] as const;
-        }),
-      );
-
-      return Object.fromEntries(results);
+      return results;
     },
     [effects, ide, projectDir, unmounted, log],
   );
 
   useEffect(
-    function detectAndAutoConnect() {
+    function detectAndUpdate() {
       async function run() {
         const { statuses, preference } = await effects.mcp.detect(ide, projectDir);
         if (unmounted.aborted) return;
 
         for (const [name, status] of Object.entries(statuses)) {
-          log(mcpDetected(getMcpServer(name as McpServerName).url, status));
+          log(mcpDetected(name, status));
         }
         setServerStatuses(statuses);
 
-        if (preference !== 'connected') return setPhaseOverride(null);
-        if (allServersConnected(statuses)) return setPhaseOverride('already-connected');
+        if (allServersInstalled(statuses)) return setPhaseOverride('already-connected');
 
-        const token = $session.get().authState.token;
-        const needReconnect = MCP_SERVER_NAMES.filter((name) => needsReconnect(statuses[name]));
-        if (!token || !isValidToken(token) || needReconnect.length === 0) {
-          return setPhaseOverride(null);
-        }
+        // Entries an older CLI wrote with a fixed token are ours to replace; others the user
+        // chooses, unless they already chose to connect.
+        const toUpdate = MCP_SERVER_NAMES.filter(
+          (name) =>
+            statuses[name] === 'needs-update' ||
+            (preference === 'connected' && statuses[name] === 'not-installed'),
+        );
+        if (toUpdate.length === 0) return setPhaseOverride(null);
 
         setPhaseOverride('connecting');
-        const results = await registerAndVerify(needReconnect, token);
+        const results = await register(toUpdate);
         if (unmounted.aborted) return;
         setServerStatuses((prev) => ({ ...prev, ...results }));
         setPhaseOverride(null);
@@ -131,7 +118,7 @@ export function useMcpConnect(): McpConnectState {
         setPhaseOverride('ask-install');
       });
     },
-    [effects, ide, projectDir, unmounted, log, registerAndVerify],
+    [effects, ide, projectDir, unmounted, log, register],
   );
 
   function connect(value: string) {
@@ -139,10 +126,10 @@ export function useMcpConnect(): McpConnectState {
 
     const names =
       value === 'all'
-        ? MCP_SERVER_NAMES.filter((name) => serverStatuses[name] !== 'connected')
+        ? MCP_SERVER_NAMES.filter((name) => serverStatuses[name] !== 'installed')
         : [value as McpServerName];
 
-    registerAndVerify(names, $session.get().authState.token)
+    register(names)
       .then((results) => {
         if (unmounted.aborted) return;
         setServerStatuses((prev) => ({ ...prev, ...results }));
@@ -161,16 +148,10 @@ export function useMcpConnect(): McpConnectState {
     setPhaseOverride('skipped');
   }
 
-  return { phase, serverStatuses, available, connectedNames, connect, skip };
+  const signInHint = getIntegration(ide).mcpSignInHint;
+  return { phase, serverStatuses, available, connectedNames, signInHint, connect, skip };
 }
 
 function resolvePhaseFromStatuses(statuses: Statuses): McpPhase {
-  const values = Object.values(statuses);
-  if (values.length > 0 && values.every((s) => s === 'connected')) return 'connected';
-  if (values.some((s) => s === 'auth-expired')) return 'auth-expired';
-  return 'ask-install';
-}
-
-function needsReconnect(status: McpServerStatus | undefined): boolean {
-  return status === 'installed' || status === 'auth-expired';
+  return allServersInstalled(statuses) ? 'connected' : 'ask-install';
 }

@@ -4,10 +4,9 @@ export {
   type McpServerStatus,
   type McpStatusMap,
   MCP_SERVER_NAMES,
-  allServersConnected,
+  allServersInstalled,
   getMcpServer,
   getMcpServers,
-  verifyMcpServer,
 } from './servers.js';
 export {
   loadMcpPreference,

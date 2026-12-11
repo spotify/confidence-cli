@@ -6,8 +6,8 @@ import { runCli as run } from '../helpers/run-command.js';
 const mockIntegration = createMockIntegration({
   detectPlugin: vi.fn().mockResolvedValue(true),
   detectMcpStatuses: vi.fn().mockResolvedValue({
-    'confidence-flags': 'connected',
-    'confidence-docs': 'connected',
+    'confidence-flags': 'installed',
+    'confidence-docs': 'installed',
   }),
 });
 
@@ -81,18 +81,23 @@ describe('warehouse setup', () => {
     expect(mockIntegration.launchChat).not.toHaveBeenCalled();
   });
 
-  it('fails when MCP auth is expired', async () => {
+  it('replaces servers an older CLI installed with a token, then starts the chat', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
+    using _output = captureOutput();
     vi.mocked(mockIntegration.detectMcpStatuses).mockResolvedValueOnce({
-      'confidence-flags': 'auth-expired',
-      'confidence-docs': 'connected',
+      'confidence-flags': 'needs-update',
+      'confidence-docs': 'installed',
     });
 
+    // Act
     await run(['warehouse', 'setup', '--warehouse-type', 'bigquery', '--ide', 'claude']);
 
-    expect(output.stderr).toContain('MCP server auth expired');
-    expect(mockIntegration.launchChat).not.toHaveBeenCalled();
+    // Assert
+    expect(mockIntegration.connectMcpServer).toHaveBeenCalledWith(
+      expect.objectContaining({ serverName: 'confidence-flags' }),
+    );
+    expect(mockIntegration.launchChat).toHaveBeenCalled();
   });
 
   it('fails when the browser login fails', async () => {

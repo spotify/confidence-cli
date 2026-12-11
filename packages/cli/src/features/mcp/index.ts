@@ -1,2 +1,2 @@
-export { installMcpServers, refreshMcpAuth } from './install.js';
+export { installMcpServers } from './install.js';
 export { uninstallMcpServers } from './uninstall.js';
