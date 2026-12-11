@@ -3,8 +3,14 @@ export {
   refreshAccessToken,
   hasExpiredSession,
   hasMalformedToken,
-  AUTH_TIMEOUT_MS,
+  startAuthentication,
+  beginLogin,
+  finishLogin,
+  CALLBACK_ADDRESS,
+  PASTE_CALLBACK_HINT,
   type AuthResult,
+  type AuthOptions,
+  type PasteResult,
 } from './authenticate/index.js';
 export {
   loadValidToken,

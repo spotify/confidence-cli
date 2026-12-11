@@ -50,6 +50,6 @@ describe('whoami', () => {
 
     await run(['whoami']);
 
-    expect(output.stdout).not.toContain('Opening browser');
+    expect(output.stdout).not.toContain('Signing in');
   });
 });

@@ -1,6 +1,6 @@
 import {
   type AuthResult,
-  authenticate,
+  startAuthentication,
   createAccount,
   detectInstalledPlugins,
   detectProviders,
@@ -53,7 +53,10 @@ export const realEffects: WizardEffects = {
 
   auth: {
     loadExisting: loadExistingAuth,
-    login: (opts) => authenticate(opts).then(toAuthState),
+    startLogin(opts) {
+      const session = startAuthentication(opts);
+      return { result: session.result.then(toAuthState), paste: session.paste };
+    },
     refresh: () => refreshAccessToken().then(toAuthState),
     userInfo: fetchUserInfo,
   },

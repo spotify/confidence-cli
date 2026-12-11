@@ -1,13 +1,17 @@
+import { createInterface } from 'node:readline';
 import {
   loadValidToken,
+  PASTE_CALLBACK_HINT,
   refreshAccessToken,
   hasExpiredSession,
   hasMalformedToken,
-  authenticate,
+  startAuthentication,
   isInteractive,
+  type AuthOptions,
   type AuthResult,
   type StoredToken,
 } from '@spotify-confidence/core';
+import { noop } from '@spotify-confidence/shared-kernel';
 import { markFailed, hint } from '@output/index.js';
 
 /** Loads the stored token, refreshing it when it has expired. */
@@ -34,24 +38,58 @@ function failNotAuthenticated(expired: boolean): null {
   return null;
 }
 
+const CANCEL_HINT = '(Ctrl+C to cancel)';
+export const LOGIN_PROMPT = `Signing in to Confidence... ${CANCEL_HINT}`;
+
 /** Loads a stored token without ever opening a browser; fails when none is usable. */
 export async function requireAuth(profile?: string): Promise<string | null> {
   const { token, expired } = await tryLoadAuthToken(profile);
   return token ?? failNotAuthenticated(expired);
 }
 
-/** Opens the browser OAuth flow; `say` prints the prompt and fallback URL. */
+/**
+ * Runs the OAuth flow in the terminal: prints the sign-in URL, and with `paste`
+ * (default: stdin is a terminal) also takes the pasted callback address from stdin.
+ */
+export async function terminalAuth(
+  opts: AuthOptions & { say: (text: string) => void; paste?: boolean },
+): Promise<AuthResult> {
+  const { say, paste = Boolean(process.stdin.isTTY), ...authOptions } = opts;
+  const session = startAuthentication({
+    ...authOptions,
+    onUrl: (url) => {
+      say(`Sign in at:\n${url}`);
+      if (paste) say(PASTE_CALLBACK_HINT);
+    },
+  });
+  if (paste) {
+    const lines = createInterface({ input: process.stdin, terminal: false });
+    lines.on('line', async (line) => {
+      if (!line.trim()) return;
+      const pasted = await session.paste(line);
+      if (!pasted.accepted) say(pasted.reason);
+    });
+    void session.result.finally(() => lines.close()).catch(noop);
+  }
+  return session.result;
+}
+
+/** Logs in; `browser: false` never opens one, `browser: true` always does. */
 export async function browserLogin(opts: {
   profile?: string;
   prompt: string;
   say?: (text: string) => void;
+  browser?: boolean;
+  paste?: boolean;
 }): Promise<AuthResult> {
   const say = opts.say ?? hint;
   say(opts.prompt);
-  const result = await authenticate({
+  const result = await terminalAuth({
     mode: 'login',
     profile: opts.profile,
-    onUrl: (url) => say(`If the browser did not open, visit:\n${url}`),
+    openBrowser: opts.browser,
+    paste: opts.paste,
+    say,
   });
   say(`Authenticated as ${result.workspace ?? 'unknown'} (${result.region})`);
   return result;
@@ -59,8 +97,8 @@ export async function browserLogin(opts: {
 
 function loginPrompt(expired: boolean): string {
   return expired
-    ? 'Session expired. Opening browser to re-authenticate... (Ctrl+C to cancel)'
-    : 'Not logged in to Confidence. Opening browser to authenticate... (Ctrl+C to cancel)';
+    ? `Session expired. Signing in again... ${CANCEL_HINT}`
+    : `Not logged in to Confidence. ${LOGIN_PROMPT}`;
 }
 
 /**
@@ -77,7 +115,7 @@ export async function tryResolveAuth(
     if (opts?.forceLogin) {
       const result = await browserLogin({
         profile,
-        prompt: 'Opening browser to authenticate... (Ctrl+C to cancel)',
+        prompt: LOGIN_PROMPT,
       });
       return result.accessToken;
     }

@@ -18,19 +18,22 @@ import {
 import { ONBOARDING_ACCOUNTS_PATH, ONBOARDING_BASE_URL } from '@spotify-confidence/shared-kernel';
 import { ScreenId } from '@ui/lib/session.js';
 
-// Mocking `authenticate` because it opens
-// a real browser and starts a local HTTP server.
+// Mocking the login because it opens a real browser and starts a local HTTP server.
+// `startAuthentication` delegates to the `authenticate` mock, which tests override.
 vi.mock('@spotify-confidence/core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
+  const { fakeAuthSession } = await import('@spotify-confidence/testing/auth');
+  const authenticate = vi.fn().mockResolvedValue({
+    accessToken: 'workspace-token',
+    refreshToken: 'workspace-refresh',
+    region: 'EU' as const,
+    workspace: 'jane@acme.com',
+  });
   return {
     ...actual,
     track: vi.fn(),
-    authenticate: vi.fn().mockResolvedValue({
-      accessToken: 'workspace-token',
-      refreshToken: 'workspace-refresh',
-      region: 'EU' as const,
-      workspace: 'jane@acme.com',
-    }),
+    authenticate,
+    startAuthentication: vi.fn(fakeAuthSession(authenticate)),
   };
 });
 

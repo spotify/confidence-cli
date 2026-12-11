@@ -1,11 +1,14 @@
 import type { AuthMode } from '@spotify-confidence/shared-kernel';
 import { PromptPanel } from '../../../components/PromptPanel.js';
+import { PasteCallbackPrompt } from '../../../components/PasteCallback.js';
+import type { BrowserLogin } from '../../../hooks/useBrowserLogin.js';
 import type { AuthPhase } from '../useAuthFlow.js';
 import { CHOOSE_OPTIONS, EXISTING_OPTIONS, FAIL_OPTIONS } from '../actions.js';
 
 type BottomPromptProps = {
   phase: AuthPhase;
   workspace: string | null;
+  login: BrowserLogin;
   onUseExisting: () => void;
   onStart: (mode: AuthMode) => void;
   onRetry: () => void;
@@ -16,6 +19,7 @@ type BottomPromptProps = {
 export function BottomPrompt({
   phase,
   workspace,
+  login,
   onUseExisting,
   onStart,
   onRetry,
@@ -58,8 +62,8 @@ export function BottomPrompt({
       );
     case 'waiting-browser':
       return (
-        <PromptPanel
-          mode="info"
+        <PasteCallbackPrompt
+          login={login}
           status="Waiting for browser authentication..."
           onCancel={onCancelBrowser}
         />

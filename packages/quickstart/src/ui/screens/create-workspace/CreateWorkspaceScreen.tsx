@@ -5,6 +5,7 @@ import { Colors, Icons } from '../../styles.js';
 import { MainLayout } from '../../components/MainLayout.js';
 import { PromptPanel } from '../../components/PromptPanel.js';
 import { TaskList } from '../../components/TaskList.js';
+import { PasteCallbackHelp, PasteCallbackPrompt } from '../../components/PasteCallback.js';
 import { useAutoAdvance } from '../../hooks/useAutoAdvance.js';
 import { useLogger } from '../../hooks/useLog.js';
 import { useQuit } from '../../hooks/useQuit.js';
@@ -62,7 +63,12 @@ export function CreateWorkspaceScreen() {
 
       {phase === 'loading' && <Spinner label="Checking your sign-up..." />}
       {phase === 'creating' && <Spinner label="Creating your workspace..." />}
-      {phase === 'connecting' && <Spinner label="Logging in to your new workspace..." />}
+      {phase === 'connecting' && (
+        <Box flexDirection="column">
+          <Spinner label="Logging in to your new workspace..." />
+          <PasteCallbackHelp login={flow.login} />
+        </Box>
+      )}
 
       {phase === 'ready' && (
         <Box flexDirection="column">
@@ -127,9 +133,8 @@ export function CreateWorkspaceScreen() {
         );
       case 'connecting':
         return (
-          <PromptPanel
-            key={phase}
-            mode="info"
+          <PasteCallbackPrompt
+            login={flow.login}
             status="Finishing login in your browser..."
             onCancel={flow.cancelConnect}
           />

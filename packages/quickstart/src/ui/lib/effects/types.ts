@@ -1,5 +1,6 @@
 import type {
   CheckResult,
+  PasteResult,
   CreateAccountResult,
   McpConnectOpts,
   McpPreference,
@@ -52,11 +53,12 @@ export type WizardEffects = {
   detectProviders: (projectDir: string) => DetectedProvider[];
   auth: {
     loadExisting: () => AuthState | null;
-    login: (opts: {
+    startLogin: (opts: {
       mode: AuthMode;
       organization?: string;
       signal: AbortSignal;
-    }) => Promise<AuthState>;
+      onUrl: (url: string) => void;
+    }) => { result: Promise<AuthState>; paste: (text: string) => Promise<PasteResult> };
     refresh: () => Promise<AuthState>;
     userInfo: (token: string, signal: AbortSignal) => Promise<UserInfo>;
   };

@@ -73,6 +73,7 @@ export function createSession({
 
   const sessionEnv: Record<string, string> = {
     PATH: `${mockBinDir}${delimiter}${systemPath}`,
+    BROWSER: 'none',
     ...env,
   };
 
