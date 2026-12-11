@@ -1,3 +1,4 @@
+import { mcpLoginCommandsHint } from '../mcp/servers.js';
 import type { IdeDefinition } from '../types.js';
 import { launchChat } from './chat.js';
 import { detectPlugin, installPlugin, updatePlugin, uninstallPlugin } from './plugins.js';
@@ -11,8 +12,7 @@ export const codexIntegration: IdeDefinition = {
   name: 'Codex',
   cliCommand: 'codex',
   cliInstallHint: 'npm install -g @openai/codex',
-  mcpSignInHint:
-    'Run `codex mcp login confidence-flags` (and the same for each Confidence server).',
+  mcpSignInHint: mcpLoginCommandsHint('codex'),
   onboardingNeedsFullFsAccess: true,
   mcpToolName,
   skillInvocation,

@@ -5,6 +5,7 @@ import {
   type McpServerStatus,
   MCP_SERVER_NAMES,
   allServersInstalled,
+  serversWithStatus,
   getIntegration,
   getMcpServer,
   getMcpServers,
@@ -48,7 +49,7 @@ export function useMcpConnect(): McpConnectState {
   const phase = phaseOverride ?? resolvePhaseFromStatuses(serverStatuses);
 
   const connectedNames = useMemo(
-    () => MCP_SERVER_NAMES.filter((name) => serverStatuses[name] === 'installed'),
+    () => serversWithStatus(serverStatuses, 'installed'),
     [serverStatuses],
   );
 
@@ -98,11 +99,10 @@ export function useMcpConnect(): McpConnectState {
 
         // Entries an older CLI wrote with a fixed token are ours to replace; others the user
         // chooses, unless they already chose to connect.
-        const toUpdate = MCP_SERVER_NAMES.filter(
-          (name) =>
-            statuses[name] === 'needs-update' ||
-            (preference === 'connected' && statuses[name] === 'not-installed'),
-        );
+        const toUpdate = [
+          ...serversWithStatus(statuses, 'needs-update'),
+          ...(preference === 'connected' ? serversWithStatus(statuses, 'not-installed') : []),
+        ];
         if (toUpdate.length === 0) return setPhaseOverride(null);
 
         setPhaseOverride('connecting');
@@ -126,7 +126,7 @@ export function useMcpConnect(): McpConnectState {
 
     const names =
       value === 'all'
-        ? MCP_SERVER_NAMES.filter((name) => serverStatuses[name] !== 'installed')
+        ? MCP_SERVER_NAMES.filter((name) => !connectedNames.includes(name))
         : [value as McpServerName];
 
     register(names)

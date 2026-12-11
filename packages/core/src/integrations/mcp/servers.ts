@@ -48,6 +48,19 @@ export function allServersInstalled(statuses: Partial<Record<string, McpServerSt
   return MCP_SERVER_NAMES.every((name) => statuses[name] === 'installed');
 }
 
+/** The servers that have `status`, in `MCP_SERVER_NAMES` order. */
+export function serversWithStatus(
+  statuses: Partial<Record<string, McpServerStatus>>,
+  status: McpServerStatus,
+): McpServerName[] {
+  return MCP_SERVER_NAMES.filter((name) => (statuses[name] ?? 'not-installed') === status);
+}
+
+/** A sign-in hint for IDEs whose CLI signs in to one MCP server per command. */
+export function mcpLoginCommandsHint(cli: string): string {
+  return `Run ${MCP_SERVER_NAMES.map((name) => `\`${cli} mcp login ${name}\``).join(' and ')}.`;
+}
+
 /** Builds the status map from what an agent's MCP config holds. */
 export function mcpStatuses(config: {
   registeredNames: string[];

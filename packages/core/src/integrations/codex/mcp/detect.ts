@@ -8,13 +8,14 @@ function readConfig(path: string): string {
 }
 
 export function detectMcpStatuses(projectDir: string): Promise<McpStatusMap> {
-  const global = readConfig(globalConfigPath());
-  const configs = [global, readConfig(projectConfigPath(projectDir))];
+  const configs = [readConfig(globalConfigPath()), readConfig(projectConfigPath(projectDir))];
   return Promise.resolve(
     mcpStatuses({
       registeredNames: onlyKnownServerNames(configs.flatMap(listTomlSections)),
       headers: (name) => {
-        const authorization = readHttpHeader(global, name, 'Authorization');
+        const authorization = configs
+          .map((config) => readHttpHeader(config, name, 'Authorization'))
+          .find(Boolean);
         return authorization ? { Authorization: authorization } : undefined;
       },
     }),

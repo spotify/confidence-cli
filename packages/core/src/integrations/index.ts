@@ -19,6 +19,7 @@ export {
   type McpStatusMap,
   MCP_SERVER_NAMES,
   allServersInstalled,
+  serversWithStatus,
   getMcpServer,
   getMcpServers,
   loadMcpPreference,

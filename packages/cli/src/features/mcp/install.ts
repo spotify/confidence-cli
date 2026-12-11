@@ -1,6 +1,12 @@
 import ora from 'ora';
 import type { IdeId } from '@spotify-confidence/shared-kernel';
-import { getIntegration, getMcpServers, type McpServerName } from '@spotify-confidence/core';
+import {
+  getIntegration,
+  getMcpServers,
+  type McpServerName,
+  type McpStatusMap,
+  serversWithStatus,
+} from '@spotify-confidence/core';
 import { message } from '@output/index.js';
 import { reportResults } from './report-results.js';
 
@@ -39,4 +45,14 @@ export async function installMcpServers(
     message(`To sign in: ${integration.mcpSignInHint}`);
   }
   return failed.length === 0;
+}
+
+/** Reinstalls only the servers an older CLI registered with a fixed token. False on failure. */
+export async function updateOutdatedMcpServers(
+  ideId: IdeId,
+  projectDir: string,
+  statuses: McpStatusMap,
+): Promise<boolean> {
+  const outdated = serversWithStatus(statuses, 'needs-update');
+  return outdated.length === 0 || installMcpServers(ideId, projectDir, outdated);
 }

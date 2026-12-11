@@ -3,12 +3,16 @@ import { noop } from '@spotify-confidence/shared-kernel';
 import {
   getIntegration,
   getMcpServers,
-  type McpServerName,
   type McpServerStatus,
+  serversWithStatus,
 } from '@spotify-confidence/core';
 import { print, extractFlags, message } from '@output/index.js';
 import { resolveIde } from '@features/ide/index.js';
-import { installMcpServers, uninstallMcpServers } from '@features/mcp/index.js';
+import {
+  installMcpServers,
+  uninstallMcpServers,
+  updateOutdatedMcpServers,
+} from '@features/mcp/index.js';
 import { dryRunGuard, resolveProjectDir, safely } from '@utils/index.js';
 import { dirOption, ideOption } from './options.js';
 
@@ -90,22 +94,14 @@ function listCmd(argv: Record<string, unknown>): void {
   });
 }
 
-/**
- * Agents sign in to the MCP servers themselves, so this only replaces entries an older CLI
- * wrote with a fixed token and says how to sign in.
- */
 async function authCmd(argv: Record<string, unknown>): Promise<void> {
   const ide = await resolveIde(argv.ide as string | undefined);
   if (dryRunGuard(argv, { action: 'auth', ide, servers: serverNames() })) return;
-  const integration = getIntegration(ide);
   const projectDir = resolveProjectDir(argv);
-  const statuses = await integration.detectMcpStatuses(projectDir);
-  const outdated = (Object.keys(statuses) as McpServerName[]).filter(
-    (name) => statuses[name] === 'needs-update',
-  );
-  if (outdated.length > 0) {
-    await installMcpServers(ide, projectDir, outdated);
+  const statuses = await getIntegration(ide).detectMcpStatuses(projectDir);
+  if (serversWithStatus(statuses, 'needs-update').length > 0) {
+    await updateOutdatedMcpServers(ide, projectDir, statuses);
     return;
   }
-  message(integration.mcpSignInHint);
+  message(getIntegration(ide).mcpSignInHint);
 }

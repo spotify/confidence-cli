@@ -46,9 +46,7 @@ export function ConnectToolsScreen() {
 
   const promptOptions = useMemo(() => {
     const hasConnected = connectedNames.length > 0;
-    const remaining = available.filter(
-      (s) => (serverStatuses[s.name] ?? 'not-installed') !== 'installed',
-    );
+    const remaining = available.filter((s) => !connectedNames.includes(s.name));
 
     return [
       {
@@ -61,7 +59,7 @@ export function ConnectToolsScreen() {
         value: 'skip',
       },
     ];
-  }, [available, serverStatuses, connectedNames]);
+  }, [available, connectedNames]);
 
   const tasks = useWizardTasks(ScreenId.ConnectTools, isComplete ? 'done' : 'active');
 
@@ -117,7 +115,9 @@ export function ConnectToolsScreen() {
                 </Box>
                 <Text color={status === 'not-installed' ? Colors.muted : undefined}>
                   {server.name}{' '}
-                  {status === 'needs-update' && <Text color={Colors.muted}>(updating)</Text>}
+                  {status === 'needs-update' && (
+                    <Text color={Colors.muted}>(uses an old token)</Text>
+                  )}
                 </Text>
               </Box>
             );
