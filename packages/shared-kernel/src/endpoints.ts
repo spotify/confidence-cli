@@ -64,6 +64,7 @@ export const ENV_VARS = {
   organization: 'CONFIDENCE_ORGANIZATION',
   authDomain: 'CONFIDENCE_AUTH_DOMAIN',
   authUrl: 'CONFIDENCE_AUTH_URL',
+  authClientId: 'CONFIDENCE_AUTH_CLIENT_ID',
   skillsUrl: 'CONFIDENCE_SKILLS_URL',
   mcpUrl: 'CONFIDENCE_MCP_URL',
   onboardingUrl: 'CONFIDENCE_ONBOARDING_URL',

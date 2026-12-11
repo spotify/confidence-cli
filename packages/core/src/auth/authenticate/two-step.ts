@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { ensureDir } from '../../system/config-dir.js';
 import { tryReadJsonFile } from '../../system/json-file.js';
 import { credentialsDir } from '../credentials/paths.js';
-import { AUTH_CLIENT_ID_LOGIN, AUTH_TIMEOUT_MS } from './constants.js';
+import { AUTH_TIMEOUT_MS, loginClientId } from './constants.js';
 import { CODE_NOT_ACCEPTED, NOT_A_CALLBACK, REDIRECT_URI, parseAuthCallback } from './callback.js';
 import { buildAuthUrl, exchangeCode } from './exchange.js';
 import { generatePKCE } from './pkce.js';
@@ -14,7 +14,8 @@ import { persistTokens, resolveOrganization, toAuthResult, type AuthResult } fro
  * running between showing the URL and receiving the callback (dropped SSH, one-shot tools).
  * The PKCE verifier waits on disk, readable only by this user, until the code arrives.
  */
-type PendingLogin = { verifier: string; createdAt: number };
+/** The client is kept too, so both steps use the same one even if the default changes between them. */
+type PendingLogin = { verifier: string; clientId: string; createdAt: number };
 
 const PENDING_FILE = 'pending-login.json';
 
@@ -32,12 +33,13 @@ function clearPending(profile?: string): void {
 /** Starts a login and returns the URL to sign in at. Replaces any login still waiting. */
 export function beginLogin(opts: { profile?: string } = {}): string {
   const { verifier, challenge } = generatePKCE();
+  const clientId = loginClientId();
   ensureDir(credentialsDir(opts.profile));
   const path = pendingPath(opts.profile);
-  const pending: PendingLogin = { verifier, createdAt: Date.now() };
+  const pending: PendingLogin = { verifier, clientId, createdAt: Date.now() };
   writeFileSync(path, JSON.stringify(pending), { encoding: 'utf-8', mode: 0o600 });
   return buildAuthUrl({
-    clientId: AUTH_CLIENT_ID_LOGIN,
+    clientId,
     challenge,
     redirectUri: REDIRECT_URI,
     organization: resolveOrganization(opts.profile),
@@ -50,7 +52,7 @@ export function beginLogin(opts: { profile?: string } = {}): string {
  */
 export async function finishLogin(opts: { input: string; profile?: string }): Promise<AuthResult> {
   const pending = tryReadJsonFile<PendingLogin>(pendingPath(opts.profile));
-  if (!pending?.verifier || Date.now() - pending.createdAt > AUTH_TIMEOUT_MS) {
+  if (!pending?.verifier || !pending.clientId || Date.now() - pending.createdAt > AUTH_TIMEOUT_MS) {
     clearPending(opts.profile);
     throw new Error(NO_PENDING_LOGIN);
   }
@@ -69,7 +71,7 @@ export async function finishLogin(opts: { input: string; profile?: string }): Pr
   try {
     data = await exchangeCode({
       code,
-      clientId: AUTH_CLIENT_ID_LOGIN,
+      clientId: pending.clientId,
       verifier: pending.verifier,
       redirectUri: REDIRECT_URI,
     });
@@ -77,6 +79,6 @@ export async function finishLogin(opts: { input: string; profile?: string }): Pr
     throw new Error(CODE_NOT_ACCEPTED, { cause: err });
   }
   clearPending(opts.profile);
-  persistTokens(data.access_token, data.refresh_token, opts.profile);
+  persistTokens(data, pending.clientId, opts.profile);
   return toAuthResult(data);
 }

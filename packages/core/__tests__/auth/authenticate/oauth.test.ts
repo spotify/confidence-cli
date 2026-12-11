@@ -136,6 +136,22 @@ describe('authenticate', () => {
   });
 });
 
+describe('which client a login uses', () => {
+  it('signs in with the CONFIDENCE_AUTH_CLIENT_ID client and refreshes with it later', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    useTokenHandler({ org_id: 'org_123' });
+    vi.stubEnv('CONFIDENCE_AUTH_CLIENT_ID', 'new-cli-client');
+
+    // Act
+    const authUrl = await completeAuth('login');
+
+    // Assert
+    expect(new URL(authUrl).searchParams.get('client_id')).toBe('new-cli-client');
+    expect(readCredentials()?.clientId).toBe('new-cli-client');
+  });
+});
+
 describe('signup', () => {
   it('opens the sign-up form instead of the login form', async () => {
     using _auth = prepareAuthTokens('none');

@@ -5,7 +5,8 @@ import { AuthCancelledError } from '../errors.js';
 import { successPage, errorPage, exchangeErrorPage } from '../callback-pages.js';
 import {
   AUTH_CLIENT_ID_SIGNUP,
-  AUTH_CLIENT_ID_LOGIN,
+  WEB_APP_CLIENT_ID,
+  loginClientId,
   AUTH_TIMEOUT_MS,
   SESSION_EXPIRED_ERR,
 } from './constants.js';
@@ -23,11 +24,9 @@ export async function refreshAccessToken(profile?: string): Promise<AuthResult> 
     throw new Error('No refresh token available', { cause: SESSION_EXPIRED_ERR });
   }
 
-  const data = await refreshTokens({
-    clientId: AUTH_CLIENT_ID_LOGIN,
-    refreshToken: creds.refreshToken,
-  });
-  persistTokens(data.access_token, data.refresh_token, profile);
+  const clientId = creds.clientId ?? WEB_APP_CLIENT_ID;
+  const data = await refreshTokens({ clientId, refreshToken: creds.refreshToken });
+  persistTokens(data, clientId, profile);
   return toAuthResult(data);
 }
 
@@ -74,7 +73,7 @@ export type AuthOptions = {
  */
 export function startAuthentication(opts: AuthOptions): AuthSession {
   const signup = opts.mode === 'signup';
-  const clientId = signup ? AUTH_CLIENT_ID_SIGNUP : AUTH_CLIENT_ID_LOGIN;
+  const clientId = signup ? AUTH_CLIENT_ID_SIGNUP : loginClientId();
   const organization = signup
     ? undefined
     : (opts.organization ?? resolveOrganization(opts.profile));
@@ -123,7 +122,7 @@ export function startAuthentication(opts: AuthOptions): AuthSession {
       // A paste and the local callback can race; only the first exchange to finish counts.
       if (claimed) return { kind: 'failed', error: new AuthCancelledError() };
       claimed = true;
-      if (!signup) persistTokens(data.access_token, data.refresh_token, opts.profile);
+      if (!signup) persistTokens(data, clientId, opts.profile);
       return { kind: 'done', result: toAuthResult(data) };
     } catch (err) {
       return { kind: 'exchange-failed', error: err };
