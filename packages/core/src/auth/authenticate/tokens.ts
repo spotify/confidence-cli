@@ -11,9 +11,18 @@ export type AuthResult = {
   workspace?: string;
 };
 
-export function persistTokens(accessToken: string, refreshToken?: string, profile?: string): void {
-  const organization = extractOrganization(accessToken);
-  writeCredentials({ accessToken, refreshToken, organization }, profile);
+/** Saves login tokens with the client that issued them: a refresh token only works with it. */
+export function persistTokens(data: TokenResponse, clientId: string, profile?: string): void {
+  const accessToken = data.access_token;
+  writeCredentials(
+    {
+      accessToken,
+      refreshToken: data.refresh_token,
+      organization: extractOrganization(accessToken),
+      clientId,
+    },
+    profile,
+  );
 }
 
 export function toAuthResult(data: TokenResponse): AuthResult {

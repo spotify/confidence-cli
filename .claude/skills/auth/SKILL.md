@@ -21,15 +21,15 @@ Handles OAuth2 PKCE authentication with Confidence via Auth0.
 
 ## Auth0 Configuration
 
-| Parameter          | Value                                 |
-| ------------------ | ------------------------------------- |
-| Domain             | `auth.confidence.dev`                 |
-| Audience           | `https://confidence.dev/`             |
-| Scope              | `openid profile email offline_access` |
-| Client ID (signup) | `82qMvwZvqd3t3S0gRDvs8R53TehQXSJY`    |
-| Client ID (login)  | `2fG3H4RhlAbIZm9Rfn32zTaILH7w1X4w`    |
-| Callback port      | `8084`                                |
-| Callback path      | `/callback`                           |
+| Parameter          | Value                                                                                                                                             |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Domain             | `auth.confidence.dev`                                                                                                                             |
+| Audience           | `https://confidence.dev/`                                                                                                                         |
+| Scope              | `openid profile email offline_access`                                                                                                             |
+| Client ID (signup) | `82qMvwZvqd3t3S0gRDvs8R53TehQXSJY`                                                                                                                |
+| Client ID (login)  | `2fG3H4RhlAbIZm9Rfn32zTaILH7w1X4w` (the web app's client, until the dedicated native CLI client exists; `CONFIDENCE_AUTH_CLIENT_ID` overrides it) |
+| Callback port      | `8084`                                                                                                                                            |
+| Callback path      | `/callback`                                                                                                                                       |
 
 ## Constraints
 
@@ -54,9 +54,9 @@ The auth flow is implemented in `packages/core/src/auth/authenticate/` using Nod
 
 Tokens are stored in the Confidence config directory (`$CONFIDENCE_CONFIG_DIR` or `~/.config/confidence/`):
 
-| File               | Content                                       |
-| ------------------ | --------------------------------------------- |
-| `credentials.json` | JWT access token, refresh token, organization |
+| File               | Content                                                                                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `credentials.json` | JWT access token, refresh token, organization, and the client ID that issued them (refreshes use it; files without one came from the web app's client) |
 
 The `CONFIDENCE_TOKEN` env var overrides persisted tokens when present. Only login tokens are persisted.
 

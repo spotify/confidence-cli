@@ -7,6 +7,7 @@ const CALLBACK = 'http://localhost:8084/callback?code=test-code-from-browser&sta
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllEnvs();
 });
 
 describe('two-step login', () => {
@@ -71,5 +72,20 @@ describe('two-step login', () => {
     await finishLogin({ input: CALLBACK });
 
     await expect(finishLogin({ input: CALLBACK })).rejects.toThrow(/No sign-in is waiting/);
+  });
+
+  it('finishes with the client it started with, and saves it with the tokens', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    server.use(tokenResponse(buildTestJwt({ org_id: 'org_123' })));
+    vi.stubEnv('CONFIDENCE_AUTH_CLIENT_ID', 'client-at-start');
+    beginLogin();
+    vi.stubEnv('CONFIDENCE_AUTH_CLIENT_ID', 'client-changed-later');
+
+    // Act
+    await finishLogin({ input: CALLBACK });
+
+    // Assert
+    expect(readCredentials()?.clientId).toBe('client-at-start');
   });
 });

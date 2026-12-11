@@ -28,6 +28,8 @@ export type Credentials = {
   accessToken: string;
   refreshToken?: string;
   organization?: string;
+  /** The Auth0 client that issued the tokens; a refresh token only works with its own client. */
+  clientId?: string;
 };
 
 /** Browser auth flow: sign in to an existing account, or create a new one. */
