@@ -5,6 +5,7 @@ import { debugMiddleware, telemetryMiddleware } from '@utils/index.js';
 import { explicitFlagsMiddleware } from '@input/index.js';
 import { loginCommand } from './login.js';
 import { signupCommand } from './signup.js';
+import { bootstrapCommand } from './bootstrap.js';
 import { logoutCommand } from './logout.js';
 import { whoamiCommand } from './whoami.js';
 import { configCommand } from './config.js';
@@ -67,6 +68,7 @@ export function buildCli(args: string[]): Argv {
     .middleware(telemetryMiddleware)
     .command(loginCommand)
     .command(signupCommand)
+    .command(bootstrapCommand)
     .command(logoutCommand)
     .command(whoamiCommand)
     .command(configCommand)
@@ -83,14 +85,24 @@ export function buildCli(args: string[]): Argv {
     .command(warehouseCommand)
     .command(dataCommand)
     .command(clientsCommand)
-    .example('$0 login', 'Sign in to Confidence')
-    .example('$0 signup', 'Create a new Confidence account')
-    .example('$0 flags setup', 'Set up feature flags in your project')
-    .example('$0 docs search "feature flags"', 'Search the documentation')
-    .example('$0 events list', 'List all event definitions')
-    .example('$0 quickstart', 'Launch the interactive setup wizard')
-    .example('$0 update', 'Update to the latest CLI version')
-    .epilogue(`Docs: ${CONFIDENCE_DOCS_URL}`)
+    .example(
+      '$0 bootstrap --org Acme --email dev@acme.com --json',
+      'Bootstrap an unclaimed workspace (agent-first, no browser)',
+    )
+    .example(
+      '$0 login --no-wait',
+      'Start headless two-step sign-in (or use --client-id/--client-secret)',
+    )
+    .example('$0 docs search "react sdk" --json', 'Search SDK guides (no login needed)')
+    .example('$0 flags create my-flag --json', 'Create a feature flag')
+    .example(
+      '$0 flags eval my-flag --client-secret <secret> --json',
+      'Evaluate a flag via the public resolve API',
+    )
+    .example('$0 quickstart', 'Launch the interactive TUI setup wizard (human terminals)')
+    .epilogue(
+      `Agents & scripts: use --json on any command. No MCP server is required for signup or setup.\nDocs: ${CONFIDENCE_DOCS_URL}`,
+    )
     .demandCommand(1, `Run "${APP_NAME} --help" to see available commands.`)
     .strict()
     .help()

@@ -29,6 +29,7 @@ export const MCP_BASE_URL = `https://mcp.${CONFIDENCE_DOMAIN}`;
 export const ONBOARDING_BASE_URL = `https://onboarding.${CONFIDENCE_DOMAIN}`;
 
 export const ONBOARDING_ACCOUNTS_PATH = '/v1/accounts';
+export const ONBOARDING_BOOTSTRAP_PATH = '/v1/accounts:bootstrap';
 export const COUNTRY_VALIDATE_PATH = '/v1/country:validate';
 
 export const TELEMETRY_KEY_URL = `${ONBOARDING_BASE_URL}/v1/agentTelemetryKey:acquire`;
