@@ -13,21 +13,23 @@ Handles OAuth2 PKCE authentication with Confidence via Auth0.
 1. **Check existing credentials** — Look for persisted token at `$CONFIDENCE_CONFIG_DIR/credentials.json`. Validate JWT expiry; refresh if expired.
 2. **Prompt user** — If valid token exists, offer to reuse or re-authenticate. If no token, ask whether to create a new account or sign in.
 3. **Browser-based OAuth2 PKCE** — Start local HTTP server on port 8084, open browser to Auth0 authorize endpoint, wait for callback with authorization code.
+   - **Remote machines (SSH, containers):** a browser on another machine can't reach this machine's localhost. `canOpenBrowser()` (core `system/browser.ts`) detects that (SSH, Codespaces, dev containers, `/.dockerenv`, Linux without a display; WSL counts as local), and then no browser is opened. The URL is always printed. `startAuthentication()` returns a session whose `paste(text)` accepts the `localhost:8084/callback?code=...` address (or bare code) the user pastes from the browser's "can't connect" page, parsed by `parseAuthCallback`; the callback server keeps listening, and whichever arrives first wins. Every login times out after 10 minutes. `confidence login` always reads a paste and takes `--no-browser`; auto-login on other commands reads one when stdin is a terminal; the wizard shows a paste prompt.
+   - **Two-step login (agents, unstable SSH):** `confidence login --no-wait` calls `beginLogin()`, which saves the PKCE verifier to `pending-login.json` next to the credentials (mode 0600) and prints the URL; no process keeps running. `confidence login --code '<callback address>'` calls `finishLogin()`, which exchanges the code within 10 minutes and persists the tokens. A refused code keeps the login waiting; an Auth0 error on the callback discards it. No Auth0 changes: it uses the login client and the same redirect URI.
 4. **Token exchange** — Exchange authorization code + PKCE verifier for access token and refresh token.
 5. **Persist tokens** — Write credentials to the config directory.
 6. **Extract region** — Decode JWT payload, read `https://confidence.dev/region` claim (EU or US) to determine regional API endpoints.
 
 ## Auth0 Configuration
 
-| Parameter          | Value                                 |
-| ------------------ | ------------------------------------- |
-| Domain             | `auth.confidence.dev`                 |
-| Audience           | `https://confidence.dev/`             |
-| Scope              | `openid profile email offline_access` |
-| Client ID (signup) | `82qMvwZvqd3t3S0gRDvs8R53TehQXSJY`    |
-| Client ID (login)  | `2fG3H4RhlAbIZm9Rfn32zTaILH7w1X4w`    |
-| Callback port      | `8084`                                |
-| Callback path      | `/callback`                           |
+| Parameter          | Value                                                                                                                                             |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Domain             | `auth.confidence.dev`                                                                                                                             |
+| Audience           | `https://confidence.dev/`                                                                                                                         |
+| Scope              | `openid profile email offline_access`                                                                                                             |
+| Client ID (signup) | `82qMvwZvqd3t3S0gRDvs8R53TehQXSJY`                                                                                                                |
+| Client ID (login)  | `2fG3H4RhlAbIZm9Rfn32zTaILH7w1X4w` (the web app's client, until the dedicated native CLI client exists; `CONFIDENCE_AUTH_CLIENT_ID` overrides it) |
+| Callback port      | `8084`                                                                                                                                            |
+| Callback path      | `/callback`                                                                                                                                       |
 
 ## Constraints
 
@@ -52,9 +54,9 @@ The auth flow is implemented in `packages/core/src/auth/authenticate/` using Nod
 
 Tokens are stored in the Confidence config directory (`$CONFIDENCE_CONFIG_DIR` or `~/.config/confidence/`):
 
-| File               | Content                                       |
-| ------------------ | --------------------------------------------- |
-| `credentials.json` | JWT access token, refresh token, organization |
+| File               | Content                                                                                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `credentials.json` | JWT access token, refresh token, organization, and the client ID that issued them (refreshes use it; files without one came from the web app's client) |
 
 The `CONFIDENCE_TOKEN` env var overrides persisted tokens when present. Only login tokens are persisted.
 

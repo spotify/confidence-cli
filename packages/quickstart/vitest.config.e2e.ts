@@ -11,6 +11,8 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    // Never open a real browser from tests.
+    env: { BROWSER: 'none' },
     include: ['__tests__/e2e/**/*.e2e.ts'],
     globalSetup: ['__tests__/e2e/global-setup.ts'],
     setupFiles: [],

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { AuthCancelledError, COUNTRY_NOT_SUPPORTED, track } from '@spotify-confidence/core';
 import type { AuthMode, AuthState } from '@spotify-confidence/shared-kernel';
+import { useBrowserLogin, type BrowserLogin } from '../../hooks/useBrowserLogin.js';
 import { useUnmountSignal } from '../../hooks/useUnmountSignal.js';
 import { useWizardEffects } from '../../hooks/useWizardEffects.js';
 import { store, useSession } from '../../store.js';
@@ -16,6 +17,7 @@ export type AuthFlowState = {
   notice: string | null;
   workspace: string | null;
   mode: AuthMode;
+  login: BrowserLogin;
   startAuth: (mode: AuthMode) => void;
   cancelAuth: () => void;
   confirmExisting: () => void;
@@ -32,6 +34,7 @@ export function useAuthFlow(): AuthFlowState {
   const [workspace, setWorkspace] = useState<string | null>(initial.workspace);
   const mode: AuthMode = useSession().authState.mode ?? 'login';
   const loginRef = useRef<AbortController | null>(null);
+  const browserLogin = useBrowserLogin();
 
   function authenticated(state: AuthState) {
     store.setAuthState(state);
@@ -62,7 +65,7 @@ export function useAuthFlow(): AuthFlowState {
 
     const signal = AbortSignal.any([login.signal, unmounted]);
     countryCheck(mode, signal)
-      .then(() => effects.auth.login({ mode, signal }))
+      .then(() => browserLogin.start({ mode, signal }))
       .then((state) => {
         if (unmounted.aborted) return;
         if (mode === 'signup') return signedUp(state);
@@ -121,6 +124,7 @@ export function useAuthFlow(): AuthFlowState {
     notice,
     workspace,
     mode,
+    login: browserLogin,
     startAuth,
     cancelAuth,
     confirmExisting,

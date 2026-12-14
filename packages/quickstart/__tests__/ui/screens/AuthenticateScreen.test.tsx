@@ -11,23 +11,27 @@ import {
   ESCAPE,
   waitFor,
 } from '../testing-framework/index.js';
+import type { AuthResult } from '@spotify-confidence/core';
 import { AuthenticateScreen } from '@ui/screens/authenticate/index.js';
 import { AUTH_COPY } from '@ui/lib/auth-copy.js';
 import { ScreenId } from '@ui/lib/session.js';
 
-// Mocking `authenticate` because it opens
-// a real browser and starts a local HTTP server.
+// Mocking the login because it opens a real browser and starts a local HTTP server.
+// `startAuthentication` delegates to the `authenticate` mock, which tests override.
 vi.mock('@spotify-confidence/core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
+  const { fakeAuthSession } = await import('@spotify-confidence/testing/auth');
+  const authenticate = vi.fn().mockResolvedValue({
+    accessToken: 'test-token',
+    refreshToken: 'test-refresh',
+    region: 'EU' as const,
+    workspace: 'test@example.com',
+  });
   return {
     ...actual,
     track: vi.fn(),
-    authenticate: vi.fn().mockResolvedValue({
-      accessToken: 'test-token',
-      refreshToken: 'test-refresh',
-      region: 'EU' as const,
-      workspace: 'test@example.com',
-    }),
+    authenticate,
+    startAuthentication: vi.fn(fakeAuthSession(authenticate)),
   };
 });
 
@@ -340,12 +344,91 @@ describe('AuthenticateScreen', () => {
         expect(sut.lastFrame()).toContain('Try again');
       });
 
-      // Act — retry (succeeds)
+      // Act — retry, then log in again (succeeds)
+      await act(() => sut.stdin.write(ENTER));
+      await waitFor(() => {
+        expect(sut.lastFrame()).toContain('Log in to a Confidence account');
+      });
       await act(() => sut.stdin.write(ENTER));
 
       // Assert
       await waitFor(() => {
-        expect(sut.lastFrame()).toContain('Log in to a Confidence account');
+        expect(sut.lastFrame()).toContain('retry@example.com');
+      });
+    });
+  });
+
+  describe('when the browser cannot reach the callback', () => {
+    const AUTH_URL = 'https://auth.confidence.dev/authorize?client_id=test';
+
+    /** Behaves like core's login: shows the URL, then finishes on the pasted callback. */
+    async function waitForPaste() {
+      const { startAuthentication } = await import('@spotify-confidence/core');
+      vi.mocked(startAuthentication).mockImplementationOnce((opts) => {
+        opts.onUrl?.(AUTH_URL);
+        const login = Promise.withResolvers<AuthResult>();
+        return {
+          result: login.promise,
+          async paste(text) {
+            if (!text.includes('code=pasted-code')) {
+              return { accepted: false, reason: 'That is not the sign-in callback.' };
+            }
+            login.resolve({
+              accessToken: 'pasted-token',
+              region: 'EU',
+              workspace: 'pasted@example.com',
+            });
+            return { accepted: true };
+          },
+        };
+      });
+    }
+
+    it('shows the sign-in URL and how to paste the callback', async () => {
+      using _auth = prepareAuthTokens('none');
+      await waitForPaste();
+      using sut = renderScreen(<AuthenticateScreen />, testOpts);
+
+      await act(() => sut.stdin.write(ENTER));
+
+      await waitFor(() => {
+        expect(sut.lastFrame()).toContain('Open the sign-in page');
+        expect(sut.lastFrame()).toContain("can't connect");
+      });
+    });
+
+    it('logs in with a pasted callback address', async () => {
+      // Arrange
+      using _auth = prepareAuthTokens('none');
+      await waitForPaste();
+      using sut = renderScreen(<AuthenticateScreen />, testOpts);
+      await act(() => sut.stdin.write(ENTER));
+      await waitFor(() => expect(sut.lastFrame()).toContain('Open the sign-in page'));
+
+      // Act
+      await act(() => sut.stdin.write('http://localhost:8084/callback?code=pasted-code'));
+      await act(() => sut.stdin.write(ENTER));
+
+      // Assert
+      await waitFor(() => expect(sut.lastFrame()).toContain('pasted@example.com'));
+    });
+
+    it('rejects a pasted address that is not the callback and keeps waiting', async () => {
+      // Arrange
+      using _auth = prepareAuthTokens('none');
+      await waitForPaste();
+      using sut = renderScreen(<AuthenticateScreen />, testOpts);
+      await act(() => sut.stdin.write(ENTER));
+      await waitFor(() => expect(sut.lastFrame()).toContain('Open the sign-in page'));
+
+      // Act
+      await act(() => sut.stdin.write('https://app.confidence.spotify.com/'));
+      await act(() => sut.stdin.write(ENTER));
+
+      // Assert
+      await waitFor(() => {
+        expect(sut.lastFrame()).toContain('That is not the sign-in callback');
+        expect(sut.lastFrame()).toContain('Waiting for browser authentication');
       });
     });
   });

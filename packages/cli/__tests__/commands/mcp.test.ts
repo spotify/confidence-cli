@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
+import { buildTestJwt, prepareAuthTokens, fakeAuthSession } from '@spotify-confidence/testing/auth';
 import { captureOutput } from '../helpers/capture.js';
 import { createMockIntegration } from '../helpers/mock-integration.js';
 import { runCli as run } from '../helpers/run-command.js';
@@ -23,6 +23,7 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => {
     getIntegration: () => mockIntegration,
     getIntegrations: () => [mockIntegration],
     authenticate: (...args: unknown[]) => mockAuthenticate(...args),
+    startAuthentication: fakeAuthSession((opts: unknown) => mockAuthenticate(opts)),
   };
 });
 

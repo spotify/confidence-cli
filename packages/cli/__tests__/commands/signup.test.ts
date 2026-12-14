@@ -9,7 +9,7 @@ import {
   server,
   userinfoResponse,
 } from '@spotify-confidence/testing';
-import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
+import { buildTestJwt, prepareAuthTokens, fakeAuthSession } from '@spotify-confidence/testing/auth';
 import { ONBOARDING_ACCOUNTS_PATH, ONBOARDING_BASE_URL } from '@spotify-confidence/shared-kernel';
 import { AuthCancelledError, getConfigDir, type AuthResult } from '@spotify-confidence/core';
 import { captureOutput } from '../helpers/capture.js';
@@ -33,6 +33,7 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => {
   return {
     ...actual,
     authenticate: (opts: AuthOpts) => mockAuthenticate(opts),
+    startAuthentication: fakeAuthSession((opts: AuthOpts) => mockAuthenticate(opts)),
     getTelemetry: () => ({ track: mockTrack, updateRegion: vi.fn(), flush: vi.fn() }),
   };
 });

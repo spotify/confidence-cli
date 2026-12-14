@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { CREDENTIALS_FILE } from '@spotify-confidence/shared-kernel';
 import { getConfigDir } from '../../system/config-dir.js';
 
@@ -15,4 +15,9 @@ export function credentialsPath(profile?: string): string {
   }
 
   return join(base, CREDENTIALS_FILE);
+}
+
+/** The folder holding a profile's credentials, and any other per-login state. */
+export function credentialsDir(profile?: string): string {
+  return dirname(credentialsPath(profile));
 }
