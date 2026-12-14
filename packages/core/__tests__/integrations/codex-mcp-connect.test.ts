@@ -18,8 +18,8 @@ async function loadConnect() {
   return mod.connectMcpServer;
 }
 
-function readGlobalConfig(home: string) {
-  return readFileSync(join(home, '.codex', 'config.toml'), 'utf-8');
+function readConfig(dir: string) {
+  return readFileSync(join(dir, '.codex', 'config.toml'), 'utf-8');
 }
 
 describe('codex connectMcpServer', () => {
@@ -30,27 +30,30 @@ describe('codex connectMcpServer', () => {
 
     await sut({ serverName: 'confidence-flags', projectDir: project.path });
 
-    const config = readGlobalConfig(project.path);
+    const config = readConfig(project.path);
     expect(config).toContain('[mcp_servers.confidence-flags]');
     expect(config).not.toContain('Authorization');
   });
 
-  it('replaces an entry an older CLI wrote with a token', async () => {
+  it.each(['global', 'project'])('replaces an old token in the %s config', async (scope) => {
     // Arrange
     using project = createProjectDir('empty');
     using _home = isolateHome(project.path);
-    mkdirSync(join(project.path, '.codex'), { recursive: true });
+    const projectDir = join(project.path, 'repo');
+    const dir = scope === 'global' ? project.path : projectDir;
+    mkdirSync(join(dir, '.codex'), { recursive: true });
     writeFileSync(
-      join(project.path, '.codex', 'config.toml'),
+      join(dir, '.codex', 'config.toml'),
       '[mcp_servers.confidence-flags]\nurl = "https://mcp.confidence.dev/mcp/flags"\nhttp_headers = { "Authorization" = "Bearer old" }\n',
     );
     const sut = await loadConnect();
 
     // Act
-    await sut({ serverName: 'confidence-flags', projectDir: project.path });
+    await sut({ serverName: 'confidence-flags', projectDir });
 
     // Assert
-    const config = readGlobalConfig(project.path);
+    const config = readConfig(dir);
+    expect(config).not.toContain('Authorization');
     expect(config.match(/\[mcp_servers\.confidence-flags\]/g)).toHaveLength(1);
     expect(config).not.toContain('Bearer old');
   });
