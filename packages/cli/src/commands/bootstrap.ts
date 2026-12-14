@@ -5,10 +5,12 @@ import { safely } from '@utils/index.js';
 
 export const bootstrapCommand = {
   command: 'bootstrap',
-  describe:
-    'Bootstrap an unclaimed Confidence workspace for agent-first setup (claim via email within 24h)',
+  describe: false as const,
   builder(yargs: Argv) {
     return yargs
+      .usage(
+        '$0 bootstrap --org <name> --email <email> [options]\n\nUnreleased: requires the bootstrap API. Use --dry-run to preview the request.',
+      )
       .option('org', {
         type: 'string',
         demandOption: true,

@@ -4,6 +4,7 @@ import {
   type Region,
 } from '@spotify-confidence/shared-kernel';
 import { onboardingUrl } from '../api/onboarding-url.js';
+import { isRecord } from '../utils/guards.js';
 import { errorInfoReason, type ErrorBody } from './client.js';
 import type { CreateAccountFailure, CreatedAccount } from './types.js';
 
@@ -65,9 +66,30 @@ export function suggestCompanyWebsite(email: string): string | undefined {
   return `https://${domain}`;
 }
 
+function isBootstrapResponse(value: unknown): value is BootstrappedAccount {
+  if (!isRecord(value)) return false;
+  const { account, apiClient, flagClient } = value;
+  return (
+    isRecord(account) &&
+    typeof account.name === 'string' &&
+    typeof account.loginId === 'string' &&
+    typeof account.displayName === 'string' &&
+    (account.mustClaimBy === undefined || typeof account.mustClaimBy === 'string') &&
+    isRecord(apiClient) &&
+    typeof apiClient.clientId === 'string' &&
+    apiClient.clientId.trim() !== '' &&
+    typeof apiClient.clientSecret === 'string' &&
+    apiClient.clientSecret.trim() !== '' &&
+    (flagClient === undefined ||
+      (isRecord(flagClient) &&
+        typeof flagClient.name === 'string' &&
+        (flagClient.clientSecret === undefined || typeof flagClient.clientSecret === 'string')))
+  );
+}
+
 function classify(status: number, body: ErrorBody, message: string): BootstrapAccountFailure {
   const reason = errorInfoReason(body);
-  if (reason && reason in REASONS) return REASONS[reason];
+  if (reason && Object.hasOwn(REASONS, reason)) return REASONS[reason];
   if (status === 429) return 'rate-limited';
   if (status === 401) return 'unauthorized';
   if (status === 400 && message.toLowerCase().includes('work email')) return 'work-email-required';
@@ -90,6 +112,7 @@ export async function bootstrapAccount(
   try {
     res = await fetch(url, {
       method: 'POST',
+      redirect: 'error',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         displayName: request.displayName,
@@ -104,12 +127,17 @@ export async function bootstrapAccount(
     return { ok: false, reason: 'unavailable', message: (err as Error).message };
   }
 
+  const data: unknown = await res.json().catch(() => undefined);
+  signal?.throwIfAborted();
   if (res.ok) {
-    return { ok: true, data: (await res.json()) as BootstrappedAccount };
+    if (!isBootstrapResponse(data)) {
+      return { ok: false, reason: 'unavailable', message: 'Incomplete bootstrap response.' };
+    }
+    return { ok: true, data };
   }
 
-  const body = (await res.json().catch(() => ({}))) as ErrorBody;
-  const message = body.message ?? res.statusText;
+  const body = isRecord(data) ? data : {};
+  const message = typeof body.message === 'string' ? body.message : res.statusText;
   return { ok: false, reason: classify(res.status, body, message), message };
 }
 
@@ -131,7 +159,7 @@ export function describeBootstrapFailure(failure: {
     case 'unauthorized':
       return 'Bootstrap request was not authorized.';
     case 'unavailable':
-      return `Could not reach Confidence onboarding: ${failure.message}`;
+      return 'Workspace creation could not be confirmed. Check your email for a claim link before trying again.';
     case 'invalid':
       return failure.message || 'Bootstrap request was rejected.';
     default: {

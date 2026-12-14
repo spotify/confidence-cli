@@ -1,4 +1,5 @@
 import {
+  API_CLIENT_TOKEN_URL,
   JWT_CLAIMS,
   ONBOARDING_BASE_URL,
   ONBOARDING_BOOTSTRAP_PATH,
@@ -80,6 +81,58 @@ describe('bootstrap', () => {
       accessToken: jwt,
       apiClient: { clientId: 'cid-boot', clientSecret: 'csec-boot' },
     });
+  });
+
+  it('keeps root help limited to available agent commands', async () => {
+    const help = await run(['--help']);
+
+    expect(help).toContain('login --help');
+    expect(help).not.toMatch(/bootstrap|--no-wait|flags eval/);
+    expect(await run(['bootstrap', '--help'])).toContain('Unreleased');
+  });
+
+  it('warns to check email when creation returns an incomplete response', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    server.use(
+      countryCheck(true),
+      http.post(BOOTSTRAP_URL, () => HttpResponse.json({})),
+    );
+    using output = captureOutput();
+
+    // Act
+    await run(['bootstrap', '--org', 'Acme', '--email', 'dev@acme.com']);
+
+    // Assert
+    expect(output.stderr).toContain('Check your email');
+    expect(process.exitCode).toBe(1);
+    expect(readCredentials()).toBeNull();
+  });
+
+  it('preserves claim instructions when sign-in fails after creation', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    server.use(
+      countryCheck(true),
+      http.post(BOOTSTRAP_URL, () =>
+        HttpResponse.json({
+          account: { name: 'accounts/acme', loginId: 'acme', displayName: 'Acme' },
+          apiClient: { clientId: 'cid-boot', clientSecret: 'fake' },
+        }),
+      ),
+      http.post(API_CLIENT_TOKEN_URL, () => new HttpResponse(null, { status: 503 })),
+    );
+    using output = captureOutput();
+
+    // Act
+    await run(['bootstrap', '--org', 'Acme', '--email', 'dev@acme.com', '--json']);
+
+    // Assert
+    expect(process.exitCode).toBe(1);
+    expect(output.stderr).toContain('Workspace created');
+    expect(output.stderr).toContain('24 hours');
+    expect(output.stderr).toContain('confidence login');
+    expect(readCredentials()).toBeNull();
   });
 
   it('refuses to overwrite existing credentials without --force', async () => {

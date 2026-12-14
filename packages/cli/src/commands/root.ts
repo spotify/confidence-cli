@@ -85,23 +85,14 @@ export function buildCli(args: string[]): Argv {
     .command(warehouseCommand)
     .command(dataCommand)
     .command(clientsCommand)
-    .example(
-      '$0 bootstrap --org Acme --email dev@acme.com --json',
-      'Bootstrap an unclaimed workspace (agent-first, no browser)',
-    )
-    .example(
-      '$0 login --no-wait',
-      'Start headless two-step sign-in (or use --client-id/--client-secret)',
-    )
+    .example('$0 login --help', 'See sign-in options, including API client credentials')
+    .example('$0 signup', 'Create a Confidence account in your browser')
     .example('$0 docs search "react sdk" --json', 'Search SDK guides (no login needed)')
-    .example('$0 flags create my-flag --json', 'Create a feature flag')
-    .example(
-      '$0 flags eval my-flag --client-secret <secret> --json',
-      'Evaluate a flag via the public resolve API',
-    )
+    .example('$0 flags list --json', 'List feature flags')
+    .example('$0 flags create my-flag --dry-run --json', 'Preview a flag creation request')
     .example('$0 quickstart', 'Launch the interactive TUI setup wizard (human terminals)')
     .epilogue(
-      `Agents & scripts: use --json on any command. No MCP server is required for signup or setup.\nDocs: ${CONFIDENCE_DOCS_URL}`,
+      `Agents & scripts: use --json for structured output. Check command help for supported options.\nDocs: ${CONFIDENCE_DOCS_URL}`,
     )
     .demandCommand(1, `Run "${APP_NAME} --help" to see available commands.`)
     .strict()

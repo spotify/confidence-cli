@@ -63,13 +63,20 @@ export async function runBootstrap(argv: Record<string, unknown>): Promise<void>
   }
 
   const { account, apiClient, flagClient } = created.data;
-  const auth = await authenticateWithClientCredentials({
-    clientId: apiClient.clientId,
-    clientSecret: apiClient.clientSecret,
-    profile,
-  });
-
   const claimNotice = `A claim link has been emailed to ${email}. Claim the workspace within 24 hours (including accepting the Spotify Technology Master Customer Agreement) or the account will be blocked.`;
+  let auth;
+  try {
+    auth = await authenticateWithClientCredentials({
+      clientId: apiClient.clientId,
+      clientSecret: apiClient.clientSecret,
+      profile,
+    });
+  } catch {
+    markFailed(
+      `Workspace created, but sign-in failed. ${claimNotice} After claiming, run \`confidence login\` instead of repeating bootstrap.`,
+    );
+    return;
+  }
   const jsonPayload = {
     workspace: account.loginId,
     displayName: account.displayName,
