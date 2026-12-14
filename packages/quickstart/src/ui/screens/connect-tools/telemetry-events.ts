@@ -4,7 +4,6 @@ export function connectToolsAdvanced(phase: string): TelemetryEvent {
   return {
     step: `connect-tools.${phase}`,
     action: phase === 'skipped' ? 'skipped' : 'connected',
-    sentiment: phase === 'skipped' ? 'neutral' : 'positive',
   };
 }
 

@@ -18,13 +18,11 @@ type TelemetryKeyResponse = {
   client_secret?: string;
 };
 
-export type TelemetrySentiment = 'positive' | 'neutral' | 'confused' | 'frustrated';
 export type TelemetryCompletion = 'starting' | 'in_progress' | 'completing' | 'done';
 
 export type TelemetryEvent = {
   step: string;
   action: string;
-  sentiment?: TelemetrySentiment;
   completion?: TelemetryCompletion;
 };
 
@@ -107,7 +105,6 @@ function createTelemetryClient(opts: TelemetryOptions): TelemetryClient {
                 skill: source,
                 step: event.step,
                 action: event.action,
-                sentiment: event.sentiment ?? 'neutral',
                 completion: event.completion ?? 'in_progress',
               },
               event_time: now,

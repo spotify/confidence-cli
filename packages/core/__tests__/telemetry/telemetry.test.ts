@@ -43,7 +43,6 @@ describe('when telemetry is initialized', () => {
             skill: 'test',
             step: 'welcome.menu',
             action: 'start',
-            sentiment: 'neutral',
             completion: 'in_progress',
           },
         },
@@ -69,7 +68,7 @@ describe('when telemetry is initialized', () => {
     await vi.waitFor(() => expect(us.bodies).toHaveLength(1));
   });
 
-  it('uses explicit sentiment and completion when provided', async () => {
+  it('uses explicit completion when provided and never sends sentiment', async () => {
     const eu = capturePublished('EU');
     server.use(eu.handler);
     initTelemetry({ source: 'test', sessionId: 'explicit-test' });
@@ -77,13 +76,12 @@ describe('when telemetry is initialized', () => {
     getTelemetry().track({
       step: 'done.action',
       action: 'exit',
-      sentiment: 'positive',
       completion: 'done',
     });
 
     await vi.waitFor(() => expect(eu.bodies).toHaveLength(1));
     const { payload } = (eu.bodies[0] as PublishedBody).events[0];
-    expect(payload.sentiment).toBe('positive');
+    expect(payload).not.toHaveProperty('sentiment');
     expect(payload.completion).toBe('done');
   });
 });

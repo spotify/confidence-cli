@@ -175,11 +175,11 @@ function safeWorkspace(token: string): string | undefined {
 }
 
 function signupCompleted(): TelemetryEvent {
-  return { step: 'signup.result', action: 'completed', sentiment: 'positive', completion: 'done' };
+  return { step: 'signup.result', action: 'completed', completion: 'done' };
 }
 
 function signupFailed(): TelemetryEvent {
-  return { step: 'signup.result', action: 'failed', sentiment: 'frustrated', completion: 'done' };
+  return { step: 'signup.result', action: 'failed', completion: 'done' };
 }
 
 function signupAborted(): TelemetryEvent {

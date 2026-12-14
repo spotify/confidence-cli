@@ -1,7 +1,7 @@
 import type { TelemetryEvent } from '@spotify-confidence/core';
 
 export function systemCheckPassed(): TelemetryEvent {
-  return { step: 'system-check.result', action: 'passed', sentiment: 'positive' };
+  return { step: 'system-check.result', action: 'passed' };
 }
 
 export function systemCheckRetried(): TelemetryEvent {
@@ -12,7 +12,6 @@ export function systemCheckQuit(): TelemetryEvent {
   return {
     step: 'system-check.quit',
     action: 'quit',
-    sentiment: 'frustrated',
     completion: 'done',
   };
 }

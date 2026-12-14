@@ -4,17 +4,16 @@ export function onboardingCompleted(): TelemetryEvent {
   return {
     step: 'onboard-project.result',
     action: 'completed',
-    sentiment: 'positive',
     completion: 'completing',
   };
 }
 
 export function onboardingFailed(): TelemetryEvent {
-  return { step: 'onboard-project.result', action: 'failed', sentiment: 'frustrated' };
+  return { step: 'onboard-project.result', action: 'failed' };
 }
 
 export function onboardingCancelled(): TelemetryEvent {
-  return { step: 'onboard-project.cancel', action: 'cancelled', sentiment: 'confused' };
+  return { step: 'onboard-project.cancel', action: 'cancelled' };
 }
 
 export function onboardingSkipped(): TelemetryEvent {

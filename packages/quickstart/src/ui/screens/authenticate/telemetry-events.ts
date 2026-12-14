@@ -7,11 +7,11 @@ function resultStep(mode: AuthMode): string {
 }
 
 export function authCompleted(mode: AuthMode): TelemetryEvent {
-  return { step: resultStep(mode), action: 'completed', sentiment: 'positive' };
+  return { step: resultStep(mode), action: 'completed' };
 }
 
 export function authFailed(mode: AuthMode): TelemetryEvent {
-  return { step: resultStep(mode), action: 'failed', sentiment: 'frustrated' };
+  return { step: resultStep(mode), action: 'failed' };
 }
 
 export function authCancelled(mode: AuthMode): TelemetryEvent {
@@ -31,14 +31,13 @@ export function authRetried(): TelemetryEvent {
 }
 
 export function authRefreshFailed(): TelemetryEvent {
-  return { step: 'authenticate.refresh', action: 'failed', sentiment: 'frustrated' };
+  return { step: 'authenticate.refresh', action: 'failed' };
 }
 
 export function authQuit(): TelemetryEvent {
   return {
     step: 'authenticate.quit',
     action: 'quit',
-    sentiment: 'frustrated',
     completion: 'done',
   };
 }

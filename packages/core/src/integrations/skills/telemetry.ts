@@ -5,6 +5,5 @@ export function cliFailed(step: string, ide: IdeId): void {
   track({
     step: `plugin.${step}`,
     action: `cli-failed:${ide}`,
-    sentiment: 'frustrated',
   });
 }
