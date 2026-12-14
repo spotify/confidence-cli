@@ -1,5 +1,6 @@
 import { FLAGS_RESOLVE_URL } from '@spotify-confidence/shared-kernel';
-import { http, HttpResponse, server } from '@spotify-confidence/testing';
+import { http, HttpResponse, restReturns, server } from '@spotify-confidence/testing';
+import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { captureOutput } from '../helpers/capture.js';
 import { runCli as run } from '../helpers/run-command.js';
 
@@ -74,5 +75,56 @@ describe('flags eval', () => {
     await run(['flags', 'eval', '--client-secret', 'sec', '--context', '[1,2,3]']);
 
     expect(output.stderr).toContain('--context must be a JSON object');
+  });
+
+  it('fetches the client secret automatically when --client is given', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    let capturedSecret: string | undefined;
+    restReturns('iam', 'GET /v1/clients/default/credentials', {
+      body: {
+        clientCredentials: [
+          {
+            name: 'clients/default/credentials/c1',
+            clientSecret: { secret: 'auto-fetched-secret' },
+          },
+        ],
+      },
+    });
+    server.use(
+      http.post(FLAGS_RESOLVE_URL, async ({ request }) => {
+        const body = (await request.json()) as { clientSecret?: string };
+        capturedSecret = body.clientSecret;
+        return HttpResponse.json({
+          resolvedFlags: [
+            {
+              flag: 'flags/checkout-v2',
+              variant: 'flags/checkout-v2/variants/on',
+              value: { enabled: true },
+              reason: 'RESOLVE_REASON_MATCH',
+            },
+          ],
+        });
+      }),
+    );
+    using output = captureOutput();
+
+    // Act
+    await run(['flags', 'eval', 'checkout-v2', '--client', 'clients/default', '--json']);
+
+    // Assert
+    expect(capturedSecret).toBe('auto-fetched-secret');
+    const parsed = JSON.parse(output.stdout);
+    expect(parsed.data.resolvedFlags[0].value).toEqual({ enabled: true });
+  });
+
+  it('fails clearly when --client has no credentials', async () => {
+    using _auth = prepareAuthTokens('valid');
+    restReturns('iam', 'GET /v1/clients/empty/credentials', { body: { clientCredentials: [] } });
+    using output = captureOutput();
+
+    await run(['flags', 'eval', 'checkout-v2', '--client', 'clients/empty']);
+
+    expect(output.stderr).toContain('No client secret found');
   });
 });

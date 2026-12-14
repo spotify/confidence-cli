@@ -39,7 +39,7 @@ describe('bootstrap', () => {
             mustClaimBy: '2026-12-15T12:00:00Z',
           },
           apiClient: { clientId: 'cid-boot', clientSecret: 'csec-boot' },
-          flagClient: { name: 'clients/default' },
+          flagClient: { name: 'clients/default', clientSecret: 'fsec-boot' },
         });
       }),
       apiClientTokenResponse(jwt),
@@ -72,6 +72,7 @@ describe('bootstrap', () => {
       region: 'EU',
       email: 'dev@acme.com',
       mustClaimBy: '2026-12-15T12:00:00Z',
+      flagClient: { name: 'clients/default', clientSecret: 'fsec-boot' },
     });
     expect(parsed.data.claimNotice).toContain('dev@acme.com');
     expect(parsed.data.claimNotice).toContain('24 hours');

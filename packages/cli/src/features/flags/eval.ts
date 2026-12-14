@@ -1,6 +1,8 @@
 import { env } from '@spotify-confidence/core';
 import { ENV_VARS, FLAGS_RESOLVE_URL, type JsonObject } from '@spotify-confidence/shared-kernel';
+import { resolveClientSecret } from '@features/iam/index.js';
 import { extractFlags, markFailed, print } from '@output/index.js';
+import { requireAuth } from '@utils/index.js';
 import { dryRunGuard } from '@utils/dry-run.js';
 
 type ResolvedFlag = {
@@ -39,14 +41,14 @@ function maskSecret(secret: string): string {
 }
 
 export async function evalFlagCmd(argv: Record<string, unknown>): Promise<void> {
-  const clientSecret = argv.clientSecret as string;
+  const directSecret = argv.clientSecret as string | undefined;
+  const client = argv.client as string | undefined;
   const flagKey = argv.flagKey as string | undefined;
   const apply = Boolean(argv.apply);
   const evaluationContext = parseContext(argv.context);
   const url = env(ENV_VARS.flagsResolveUrl, FLAGS_RESOLVE_URL);
 
-  const body = {
-    clientSecret,
+  const baseBody = {
     evaluationContext,
     flags: flagKey ? [normalizeFlagResource(flagKey)] : [],
     apply,
@@ -57,17 +59,37 @@ export async function evalFlagCmd(argv: Record<string, unknown>): Promise<void> 
       request: {
         method: 'POST',
         url,
-        body: { ...body, clientSecret: maskSecret(clientSecret) },
+        body: {
+          clientSecret: directSecret ? maskSecret(directSecret) : '<from client>',
+          ...baseBody,
+        },
       },
+      ...(client ? { local: { client } } : {}),
     })
   ) {
     return;
   }
 
+  let clientSecret = directSecret;
+  if (!clientSecret) {
+    if (!client) {
+      markFailed('Provide either --client-secret or --client.');
+      return;
+    }
+    const token = await requireAuth(argv.profile as string | undefined);
+    if (!token) return;
+    const lookedUp = await resolveClientSecret(token, client);
+    if (!lookedUp.ok) {
+      markFailed(lookedUp.error.message);
+      return;
+    }
+    clientSecret = lookedUp.data;
+  }
+
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ clientSecret, ...baseBody }),
   });
 
   if (!res.ok) {

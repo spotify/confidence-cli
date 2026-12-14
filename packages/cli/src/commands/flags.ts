@@ -124,7 +124,7 @@ export const flagsCommand = {
       )
       .command(
         'eval [flag-key]',
-        'Evaluate one or all flags for a client secret using the public resolve API',
+        'Evaluate one or all flags using the public resolve API',
         (y: Argv) =>
           y
             .positional('flag-key', {
@@ -133,9 +133,20 @@ export const flagsCommand = {
             })
             .option('client-secret', {
               type: 'string',
-              demandOption: true,
               describe:
-                'Client credential secret (see "confidence clients credentials list --show-secrets")',
+                'Client credential secret (see "confidence clients credentials list --client <name> --show-secrets")',
+            })
+            .option('client', {
+              type: 'string',
+              describe:
+                'Client name (clients/<id>) or display name; fetches the client secret automatically',
+            })
+            .conflicts('client', 'client-secret')
+            .check((args) => {
+              if (!args.clientSecret && !args.client) {
+                throw new Error('Provide either --client-secret or --client.');
+              }
+              return true;
             })
             .option('context', {
               type: 'string',

@@ -76,7 +76,14 @@ export async function runBootstrap(argv: Record<string, unknown>): Promise<void>
     region: auth.region,
     email,
     mustClaimBy: account.mustClaimBy ?? null,
-    ...(flagClient ? { flagClient: { name: flagClient.name } } : {}),
+    ...(flagClient
+      ? {
+          flagClient: {
+            name: flagClient.name,
+            ...(flagClient.clientSecret ? { clientSecret: flagClient.clientSecret } : {}),
+          },
+        }
+      : {}),
     claimNotice,
   };
 
