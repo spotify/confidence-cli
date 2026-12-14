@@ -125,9 +125,12 @@ describe('migrate <provider>', () => {
       'confidence-docs': 'not-installed',
     });
 
-    await run(['migrate', 'statsig', '--ide', 'claude']);
+    await run(['migrate', 'statsig', '--ide', 'claude', '--profile', 'staging']);
 
-    expect(mockIntegration.launchChat).toHaveBeenCalled();
+    const { userPrompt } = vi.mocked(mockIntegration.launchChat).mock.calls[0][0];
+    expect(userPrompt).toContain('confidence flags');
+    expect(userPrompt).toContain('--profile staging');
+    expect(userPrompt).not.toMatch(/\bMCP\b|mcp__/i);
   });
 
   it('opens the browser login when no token is stored', async () => {

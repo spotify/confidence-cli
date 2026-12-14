@@ -77,7 +77,9 @@ describe('warehouse setup', () => {
 
     await run(['warehouse', 'setup', '--warehouse-type', 'bigquery', '--ide', 'claude']);
 
-    expect(mockIntegration.launchChat).toHaveBeenCalled();
+    const { userPrompt } = vi.mocked(mockIntegration.launchChat).mock.calls[0][0];
+    expect(userPrompt).toContain('confidence warehouse');
+    expect(userPrompt).not.toMatch(/\bMCP\b|mcp__/i);
   });
 
   it('fails when the browser login fails', async () => {

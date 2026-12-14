@@ -25,10 +25,14 @@ export async function launchSkillChat(
     return;
   }
 
-  const loggedIn = await tryResolveAuth(argv.profile as string | undefined, {
+  const profile = argv.profile as string | undefined;
+  const loggedIn = await tryResolveAuth(profile, {
     loginWhenNonInteractive: true,
   });
   if (!loggedIn) return;
 
+  if (profile) {
+    userPrompt += `\nInclude --profile ${profile} in every Confidence CLI command.`;
+  }
   integration.launchChat({ userPrompt, cwd: projectDir });
 }
