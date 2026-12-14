@@ -1,15 +1,13 @@
 import {
-  ENV_VARS,
-  ONBOARDING_BASE_URL,
   ONBOARDING_BOOTSTRAP_PATH,
   type ApiClientCredentials,
   type Region,
 } from '@spotify-confidence/shared-kernel';
-import { env } from '../system/env.js';
+import { onboardingUrl } from '../api/onboarding-url.js';
+import { errorInfoReason, type ErrorBody } from './client.js';
 import type { CreateAccountFailure, CreatedAccount } from './types.js';
 
 const BOOTSTRAP_TIMEOUT_MS = 120_000;
-const ERROR_INFO_TYPE = 'type.googleapis.com/google.rpc.ErrorInfo';
 
 const FREE_EMAIL_DOMAINS = new Set([
   'gmail.com',
@@ -49,8 +47,6 @@ export type BootstrapAccountResult =
   | { ok: true; data: BootstrappedAccount }
   | { ok: false; reason: BootstrapAccountFailure; message: string };
 
-type ErrorBody = { message?: string; details?: unknown };
-
 const REASONS: Record<string, BootstrapAccountFailure> = {
   ACCOUNT_ALREADY_EXISTS: 'already-has-account',
   ACCOUNT_UNDER_REVIEW: 'under-review',
@@ -69,14 +65,6 @@ export function suggestCompanyWebsite(email: string): string | undefined {
   return `https://${domain}`;
 }
 
-function errorInfoReason(body: ErrorBody): string | undefined {
-  if (!Array.isArray(body.details)) return undefined;
-  const info = (body.details as { '@type'?: string; reason?: unknown }[]).find(
-    (detail) => detail?.['@type'] === ERROR_INFO_TYPE,
-  );
-  return typeof info?.reason === 'string' ? info.reason : undefined;
-}
-
 function classify(status: number, body: ErrorBody, message: string): BootstrapAccountFailure {
   const reason = errorInfoReason(body);
   if (reason && reason in REASONS) return REASONS[reason];
@@ -92,7 +80,7 @@ export async function bootstrapAccount(
   request: BootstrapAccountRequest,
   signal?: AbortSignal,
 ): Promise<BootstrapAccountResult> {
-  const url = `${env(ENV_VARS.onboardingUrl, ONBOARDING_BASE_URL)}${ONBOARDING_BOOTSTRAP_PATH}`;
+  const url = onboardingUrl(ONBOARDING_BOOTSTRAP_PATH);
   const companyWebsite = request.companyWebsite ?? suggestCompanyWebsite(request.email);
   const timeout = signal
     ? AbortSignal.any([signal, AbortSignal.timeout(BOOTSTRAP_TIMEOUT_MS)])

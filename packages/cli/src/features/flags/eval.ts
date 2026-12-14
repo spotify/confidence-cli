@@ -1,6 +1,6 @@
 import { env } from '@spotify-confidence/core';
 import { ENV_VARS, FLAGS_RESOLVE_URL, type JsonObject } from '@spotify-confidence/shared-kernel';
-import { resolveClientSecret } from '@features/iam/index.js';
+import { maskSecret, resolveClientSecret } from '@features/iam/index.js';
 import { extractFlags, markFailed, print } from '@output/index.js';
 import { requireAuth } from '@utils/index.js';
 import { dryRunGuard } from '@utils/dry-run.js';
@@ -34,10 +34,6 @@ function parseContext(raw: unknown): JsonObject {
 
 function normalizeFlagResource(flagKey: string): string {
   return flagKey.startsWith('flags/') ? flagKey : `flags/${flagKey}`;
-}
-
-function maskSecret(secret: string): string {
-  return secret.length <= 4 ? '****' : `****${secret.slice(-4)}`;
 }
 
 export async function evalFlagCmd(argv: Record<string, unknown>): Promise<void> {

@@ -4,8 +4,27 @@ import {
   authenticateWithDevice,
   beginDeviceLogin,
   finishDeviceLogin,
+  type AuthResult,
 } from '@spotify-confidence/core';
-import { extractFlags, isJsonOutput, markFailed, message, print } from '@output/index.js';
+import {
+  extractFlags,
+  isJsonOutput,
+  markFailed,
+  message,
+  print,
+  type FormatFlags,
+} from '@output/index.js';
+
+function printAuthResult(result: AuthResult, flags: FormatFlags): void {
+  if (isJsonOutput(flags)) {
+    print({
+      data: { workspace: result.workspace ?? 'unknown', region: result.region },
+      flags,
+    });
+  } else {
+    message(`Authenticated as ${result.workspace ?? 'unknown'} (${result.region})`);
+  }
+}
 
 /** Non-interactive login using a Confidence IAM API client's ID and secret. */
 async function clientCredentialsLogin(argv: Record<string, unknown>): Promise<void> {
@@ -21,7 +40,7 @@ async function clientCredentialsLogin(argv: Record<string, unknown>): Promise<vo
       clientSecret,
       profile: argv.profile as string | undefined,
     });
-    message(`Authenticated as ${result.workspace ?? 'unknown'} (${result.region})`);
+    printAuthResult(result, extractFlags(argv));
   } catch (err) {
     markFailed(`Login failed: ${(err as Error).message}`);
   }
@@ -36,15 +55,7 @@ async function deviceLogin(argv: Record<string, unknown>): Promise<void> {
 
   try {
     if (finish) {
-      const result = await finishDeviceLogin({ profile, wait: !noWait });
-      if (isJsonOutput(flags)) {
-        print({
-          data: { workspace: result.workspace ?? 'unknown', region: result.region },
-          flags,
-        });
-      } else {
-        message(`Authenticated as ${result.workspace ?? 'unknown'} (${result.region})`);
-      }
+      printAuthResult(await finishDeviceLogin({ profile, wait: !noWait }), flags);
       return;
     }
 
@@ -78,14 +89,7 @@ async function deviceLogin(argv: Record<string, unknown>): Promise<void> {
         message('Sign in or create a workspace there, then approve. Waiting for approval...');
       },
     });
-    if (isJsonOutput(flags)) {
-      print({
-        data: { workspace: result.workspace ?? 'unknown', region: result.region },
-        flags,
-      });
-    } else {
-      message(`Authenticated as ${result.workspace ?? 'unknown'} (${result.region})`);
-    }
+    printAuthResult(result, flags);
   } catch (err) {
     markFailed(`Login failed: ${(err as Error).message}`);
   }

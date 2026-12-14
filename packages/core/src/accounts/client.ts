@@ -1,11 +1,6 @@
-import {
-  COUNTRY_VALIDATE_PATH,
-  ENV_VARS,
-  ONBOARDING_ACCOUNTS_PATH,
-  ONBOARDING_BASE_URL,
-} from '@spotify-confidence/shared-kernel';
+import { COUNTRY_VALIDATE_PATH, ONBOARDING_ACCOUNTS_PATH } from '@spotify-confidence/shared-kernel';
 import { confidenceHeaders } from '../api/headers.js';
-import { env } from '../system/env.js';
+import { onboardingUrl } from '../api/onboarding-url.js';
 import type {
   CreateAccountFailure,
   CreateAccountResult,
@@ -23,14 +18,10 @@ const REASONS: Record<string, CreateAccountFailure> = {
   ACCOUNT_UNDER_REVIEW: 'under-review',
 };
 
-type ErrorBody = { message?: string; details?: unknown };
+export type ErrorBody = { message?: string; details?: unknown };
 
 function timeoutSignal(ms: number, signal?: AbortSignal): AbortSignal {
   return signal ? AbortSignal.any([signal, AbortSignal.timeout(ms)]) : AbortSignal.timeout(ms);
-}
-
-function onboardingUrl(path: string): string {
-  return `${env(ENV_VARS.onboardingUrl, ONBOARDING_BASE_URL)}${path}`;
 }
 
 /** Whether sign-up is open in the caller's country; `true` when the check itself fails. */
@@ -48,7 +39,7 @@ export async function isCountrySupported(signal?: AbortSignal): Promise<boolean>
   }
 }
 
-function errorInfoReason(body: ErrorBody): string | undefined {
+export function errorInfoReason(body: ErrorBody): string | undefined {
   if (!Array.isArray(body.details)) return undefined;
   const info = (body.details as { '@type'?: string; reason?: unknown }[]).find(
     (detail) => detail?.['@type'] === ERROR_INFO_TYPE,

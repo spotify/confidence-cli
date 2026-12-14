@@ -4,8 +4,6 @@ export {
   hasExpiredSession,
   hasMalformedToken,
   startAuthentication,
-  beginLogin,
-  finishLogin,
   authenticateWithClientCredentials,
   envClientCredentials,
   exchangeClientCredentials,

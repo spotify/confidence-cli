@@ -64,8 +64,8 @@ describe('whoami', () => {
     });
     server.use(apiClientTokenResponse(jwt));
     using loginOut = captureOutput();
-    await run(['login', '--client-id', 'cid-whoami', '--client-secret', 'csec-whoami']);
-    expect(loginOut.stdout).toContain('Authenticated');
+    await run(['login', '--client-id', 'cid-whoami', '--client-secret', 'csec-whoami', '--json']);
+    expect(JSON.parse(loginOut.stdout).data).toEqual({ workspace: 'Acme', region: 'EU' });
     using output = captureOutput();
 
     // Act

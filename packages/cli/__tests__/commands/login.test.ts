@@ -46,13 +46,14 @@ describe('login (hosted /device default)', () => {
     expect(finishParsed.data).toEqual({ workspace: 'Acme', region: 'EU' });
   });
 
-  it('explains how to start when --finish is given without a waiting sign-in', async () => {
+  it('fails with a clear error when --finish is given without a waiting sign-in', async () => {
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
 
     await run(['login', '--finish', '--no-wait']);
 
-    expect(output.stderr + output.stdout).toContain('confidence login');
+    expect(process.exitCode).toBe(1);
+    expect(output.stderr).toContain('No device sign-in is waiting');
   });
 });
 
@@ -67,9 +68,9 @@ describe('login --client-id / --client-secret', () => {
     server.use(apiClientTokenResponse(jwt));
     using output = captureOutput();
 
-    await run(['login', '--client-id', 'cid-test', '--client-secret', 'csec-test']);
+    await run(['login', '--client-id', 'cid-test', '--client-secret', 'csec-test', '--json']);
 
-    expect(output.stdout).toContain('Authenticated as acme (EU)');
+    expect(JSON.parse(output.stdout).data).toEqual({ workspace: 'acme', region: 'EU' });
   });
 
   it('fails clearly when only --client-id is passed', async () => {

@@ -8,10 +8,13 @@ export const logoutCommand = {
   handler: safely(async (argv) => {
     const profile = argv.profile as string | undefined;
     const creds = readCredentials(profile);
-    if (creds?.authSource === 'device' && creds.refreshToken) {
-      await revokeDeviceToken(creds.refreshToken);
+    try {
+      if (creds?.authSource === 'device' && creds.refreshToken) {
+        await revokeDeviceToken(creds.refreshToken);
+      }
+    } finally {
+      clearTokens(profile);
     }
-    clearTokens(profile);
     message('Logged out.');
   }),
 };

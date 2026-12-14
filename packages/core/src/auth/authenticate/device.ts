@@ -5,13 +5,11 @@ import {
   DEVICE_REFRESH_PATH,
   DEVICE_REVOKE_PATH,
   DEVICE_TOKEN_PATH,
-  ENV_VARS,
-  ONBOARDING_BASE_URL,
   type ApiClientCredentials,
 } from '@spotify-confidence/shared-kernel';
+import { onboardingUrl } from '../../api/onboarding-url.js';
 import { ensureDir } from '../../system/config-dir.js';
 import { canOpenBrowser, openBrowser } from '../../system/browser.js';
-import { env } from '../../system/env.js';
 import { tryReadJsonFile } from '../../system/json-file.js';
 import { credentialsDir } from '../credentials/paths.js';
 import { writeCredentials } from '../credentials/store.js';
@@ -66,10 +64,6 @@ type RawTokenResponse = {
 
 export type DevicePollOutcome =
   { status: 'approved'; result: AuthResult } | { status: 'pending' } | { status: 'slow_down' };
-
-function onboardingUrl(path: string): string {
-  return `${env(ENV_VARS.onboardingUrl, ONBOARDING_BASE_URL)}${path}`;
-}
 
 function pendingPath(profile?: string): string {
   return join(credentialsDir(profile), PENDING_DEVICE_FILE);
