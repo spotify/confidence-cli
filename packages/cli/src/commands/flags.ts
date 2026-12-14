@@ -9,6 +9,7 @@ import {
   toggleFlagCmd,
   targetFlagCmd,
   archiveFlagCmd,
+  evalFlagCmd,
 } from '@features/flags/index.js';
 import { listFlags } from '@network/rest/index.js';
 import { safely } from '@utils/index.js';
@@ -120,6 +121,32 @@ export const flagsCommand = {
               describe: 'Read rule from JSON file',
             }),
         safely(targetFlagCmd),
+      )
+      .command(
+        'eval [flag-key]',
+        'Evaluate one or all flags for a client secret using the public resolve API',
+        (y: Argv) =>
+          y
+            .positional('flag-key', {
+              type: 'string',
+              describe: 'Optional flag key (omit to evaluate all flags for the client)',
+            })
+            .option('client-secret', {
+              type: 'string',
+              demandOption: true,
+              describe:
+                'Client credential secret (see "confidence clients credentials list --show-secrets")',
+            })
+            .option('context', {
+              type: 'string',
+              describe: 'Evaluation context as a JSON object (e.g. \'{"user_id":"u1"}\')',
+            })
+            .option('apply', {
+              type: 'boolean',
+              default: false,
+              describe: 'Record flag apply events on evaluation',
+            }),
+        safely(evalFlagCmd),
       )
       .command(
         'archive <flag-key>',

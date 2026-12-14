@@ -23,6 +23,7 @@ export const AUTH_USERINFO_PATH = '/userinfo';
 export const AUTH_AUDIENCE = `https://${CONFIDENCE_DOMAIN}/`;
 export const AUTH_CALLBACK_PORT = 8084;
 export const API_CLIENT_TOKEN_URL = `https://iam.${CONFIDENCE_DOMAIN}/v1/oauth/token`;
+export const FLAGS_RESOLVE_URL = `https://resolver.${CONFIDENCE_DOMAIN}/v1/flags:resolve`;
 
 export const MCP_BASE_URL = `https://mcp.${CONFIDENCE_DOMAIN}`;
 
@@ -61,6 +62,7 @@ export const ENV_VARS = {
   clientId: 'CONFIDENCE_CLIENT_ID',
   clientSecret: 'CONFIDENCE_CLIENT_SECRET',
   iamTokenUrl: 'CONFIDENCE_IAM_TOKEN_URL',
+  flagsResolveUrl: 'CONFIDENCE_FLAGS_RESOLVE_URL',
   configDir: 'CONFIDENCE_CONFIG_DIR',
   telemetry: 'CONFIDENCE_TELEMETRY',
   organization: 'CONFIDENCE_ORGANIZATION',
