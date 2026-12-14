@@ -32,6 +32,7 @@ export async function refreshAccessToken(profile?: string): Promise<AuthResult> 
     clientId,
     refreshToken: creds.refreshToken,
   });
+  data.refresh_token ??= creds.refreshToken;
   persistTokens(data, clientId, profile);
   return toAuthResult(data);
 }

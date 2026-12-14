@@ -5,6 +5,43 @@ import { captureOutput } from '../helpers/capture.js';
 import { runCli as run } from '../helpers/run-command.js';
 
 describe('whoami', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('identifies the overriding token rather than an unrelated environment client', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
+    vi.stubEnv('CONFIDENCE_TOKEN', buildTestJwt());
+    vi.stubEnv('CONFIDENCE_CLIENT_ID', 'unused-client');
+    vi.stubEnv('CONFIDENCE_CLIENT_SECRET', 'unused-secret');
+    server.use(userinfoResponse('active@example.com'));
+
+    // Act
+    await run(['whoami', '--json']);
+
+    // Assert
+    expect(JSON.parse(output.stdout).data.email).toBe('active@example.com');
+  });
+
+  it('identifies an environment client when it supplies the token', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
+    vi.stubEnv('CONFIDENCE_CLIENT_ID', 'env-client');
+    vi.stubEnv('CONFIDENCE_CLIENT_SECRET', 'env-secret');
+    server.use(apiClientTokenResponse(buildTestJwt({ [JWT_CLAIMS.region]: 'US' })));
+
+    // Act
+    await run(['whoami', '--json']);
+
+    // Assert
+    expect(JSON.parse(output.stdout).data).toMatchObject({
+      authType: 'api-client',
+      clientId: 'env-client',
+      region: 'US',
+    });
+  });
+
   it('prints user info when logged in', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();

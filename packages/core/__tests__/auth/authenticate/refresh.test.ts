@@ -70,6 +70,26 @@ describe('refreshAccessToken', () => {
     expect((sut as Error).message).toContain('503');
   });
 
+  it('can refresh again when Auth0 does not rotate the refresh token', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    writeCredentials({ accessToken: 'old', refreshToken: 'r', clientId: 'cli-client' });
+    server.use(
+      http.post(`https://${AUTH_HOST}${AUTH_TOKEN_PATH}`, () =>
+        HttpResponse.json({ access_token: buildTestJwt() }),
+      ),
+    );
+
+    // Act
+    await refreshAccessToken();
+    const sut = recordTokenClients();
+    await refreshAccessToken();
+
+    // Assert
+    expect(sut).toEqual(['cli-client']);
+    expect(readCredentials()?.refreshToken).toBe('rotated');
+  });
+
   describe('which client the refresh is sent with', () => {
     it('uses the client that issued the stored tokens', async () => {
       using _auth = prepareAuthTokens('none');

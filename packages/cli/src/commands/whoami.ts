@@ -1,5 +1,6 @@
 import {
   decodeJwtPayload,
+  env,
   envClientCredentials,
   extractRegion,
   fetchUserEmail,
@@ -7,8 +8,16 @@ import {
   extractWorkspace,
   readCredentials,
 } from '@spotify-confidence/core';
+import { ENV_VARS } from '@spotify-confidence/shared-kernel';
 import { print, extractFlags } from '@output/index.js';
 import { requireAuth, safely } from '@utils/index.js';
+
+function activeClientId(token: string, profile?: string): string | undefined {
+  if (token === env(ENV_VARS.token)) return undefined;
+  const stored = readCredentials(profile);
+  if (stored?.accessToken === token) return stored.apiClient?.clientId;
+  return envClientCredentials()?.clientId;
+}
 
 export const whoamiCommand = {
   command: 'whoami',
@@ -19,10 +28,9 @@ export const whoamiCommand = {
     if (!token) return;
 
     const { exp } = decodeJwtPayload(token) as { exp?: number };
-    const storedCreds = readCredentials(profile);
-    const apiClient = storedCreds?.apiClient ?? (!storedCreds ? envClientCredentials() : undefined);
-    const identity = apiClient
-      ? { authType: 'api-client', clientId: apiClient.clientId }
+    const clientId = activeClientId(token, profile);
+    const identity = clientId
+      ? { authType: 'api-client', clientId }
       : { email: (await fetchUserEmail(token)) ?? 'unknown' };
 
     print({

@@ -39,6 +39,7 @@ export async function exchangeClientCredentials(
 ): Promise<AuthResult> {
   const res = await fetch(iamTokenUrl(), {
     method: 'POST',
+    redirect: 'error',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       grantType: 'client_credentials',

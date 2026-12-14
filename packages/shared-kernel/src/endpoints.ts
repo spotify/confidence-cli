@@ -57,10 +57,10 @@ export const JWT_CLAIMS = {
 
 /** Environment variables users (and tests) can set to override endpoints and behaviour. */
 export const ENV_VARS = {
-  token: 'CONFIDENCE_TOKEN',
   clientId: 'CONFIDENCE_CLIENT_ID',
   clientSecret: 'CONFIDENCE_CLIENT_SECRET',
   iamTokenUrl: 'CONFIDENCE_IAM_TOKEN_URL',
+  token: 'CONFIDENCE_TOKEN',
   /** Passed to IDE agents for plugin skills; the name is a contract with confidence-ai-plugins. */
   accessToken: 'CONFIDENCE_ACCESS_TOKEN',
   configDir: 'CONFIDENCE_CONFIG_DIR',
