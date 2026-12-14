@@ -1,4 +1,4 @@
-import { isRecord } from '@spotify-confidence/core';
+import { apiFailure, isRecord, type ApiResponse } from '@spotify-confidence/core';
 import {
   getOperation,
   listOperation,
@@ -71,4 +71,23 @@ export function listCredentialsOperation(
       return listOperation(credentialsOf(resolved.data), options, project).run(token);
     },
   };
+}
+
+/** Resolves a client (resource name or display name) and returns its first credential secret. */
+export async function resolveClientSecret(
+  token: string,
+  client: string,
+): Promise<ApiResponse<string>> {
+  const res = await listCredentialsOperation(client, { all: false, showSecrets: true }).run(token);
+  if (!res.ok) return res;
+  const data = res.data;
+  const list =
+    isRecord(data) && Array.isArray(data.clientCredentials) ? data.clientCredentials : [];
+  for (const entry of list) {
+    if (!isRecord(entry) || !isRecord(entry.clientSecret)) continue;
+    if (typeof entry.clientSecret.secret === 'string' && entry.clientSecret.secret) {
+      return { ok: true, data: entry.clientSecret.secret };
+    }
+  }
+  return apiFailure(`No client secret found for "${client}".`);
 }

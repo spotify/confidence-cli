@@ -9,6 +9,7 @@ import {
   toggleFlagCmd,
   targetFlagCmd,
   archiveFlagCmd,
+  evalFlagCmd,
 } from '@features/flags/index.js';
 import { listFlags } from '@network/rest/index.js';
 import { safely } from '@utils/index.js';
@@ -20,7 +21,7 @@ export const flagsCommand = {
     return yargs
       .command(
         'setup',
-        'Set up feature flags in your project',
+        'Launch interactive TUI wizard to set up feature flags (human terminals)',
         QUICKSTART_BUILDER,
         async (argv) => {
           await launchQuickstart(argv as Record<string, unknown>, { features: ['flags'] });
@@ -120,6 +121,43 @@ export const flagsCommand = {
               describe: 'Read rule from JSON file',
             }),
         safely(targetFlagCmd),
+      )
+      .command(
+        'eval [flag-key]',
+        'Evaluate one or all flags using the public resolve API',
+        (y: Argv) =>
+          y
+            .positional('flag-key', {
+              type: 'string',
+              describe: 'Optional flag key (omit to evaluate all flags for the client)',
+            })
+            .option('client-secret', {
+              type: 'string',
+              describe:
+                'Client credential secret (see "confidence clients credentials list --client <name> --show-secrets")',
+            })
+            .option('client', {
+              type: 'string',
+              describe:
+                'Client name (clients/<id>) or display name; fetches the client secret automatically',
+            })
+            .conflicts('client', 'client-secret')
+            .check((args) => {
+              if (!args.clientSecret && !args.client) {
+                throw new Error('Provide either --client-secret or --client.');
+              }
+              return true;
+            })
+            .option('context', {
+              type: 'string',
+              describe: 'Evaluation context as a JSON object (e.g. \'{"user_id":"u1"}\')',
+            })
+            .option('apply', {
+              type: 'boolean',
+              default: false,
+              describe: 'Record flag apply events on evaluation',
+            }),
+        safely(evalFlagCmd),
       )
       .command(
         'archive <flag-key>',
