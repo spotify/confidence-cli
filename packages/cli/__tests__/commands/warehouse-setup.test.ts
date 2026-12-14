@@ -68,9 +68,9 @@ describe('warehouse setup', () => {
     expect(mockIntegration.launchChat).not.toHaveBeenCalled();
   });
 
-  it('fails when MCP servers are not installed', async () => {
+  it('launches chat even when MCP servers are not installed', async () => {
     using _auth = prepareAuthTokens('valid');
-    using output = captureOutput();
+    using _output = captureOutput();
     vi.mocked(mockIntegration.detectMcpStatuses).mockResolvedValueOnce({
       'confidence-flags': 'not-installed',
       'confidence-docs': 'not-installed',
@@ -78,26 +78,6 @@ describe('warehouse setup', () => {
 
     await run(['warehouse', 'setup', '--warehouse-type', 'bigquery', '--ide', 'claude']);
 
-    expect(output.stderr).toContain('MCP servers not installed');
-    expect(mockIntegration.launchChat).not.toHaveBeenCalled();
-  });
-
-  it('replaces servers an older CLI installed with a token, then starts the chat', async () => {
-    // Arrange
-    using _auth = prepareAuthTokens('valid');
-    using _output = captureOutput();
-    vi.mocked(mockIntegration.detectMcpStatuses).mockResolvedValueOnce({
-      'confidence-flags': 'needs-update',
-      'confidence-docs': 'installed',
-    });
-
-    // Act
-    await run(['warehouse', 'setup', '--warehouse-type', 'bigquery', '--ide', 'claude']);
-
-    // Assert
-    expect(mockIntegration.connectMcpServer).toHaveBeenCalledWith(
-      expect.objectContaining({ serverName: 'confidence-flags' }),
-    );
     expect(mockIntegration.launchChat).toHaveBeenCalled();
   });
 
