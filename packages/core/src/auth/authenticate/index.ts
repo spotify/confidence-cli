@@ -14,3 +14,11 @@ export {
   envClientCredentials,
   exchangeClientCredentials,
 } from './client-credentials.js';
+export {
+  authenticateWithDevice,
+  beginDeviceLogin,
+  finishDeviceLogin,
+  pollDeviceLoginOnce,
+  type DeviceAuthorization,
+  type DevicePollOutcome,
+} from './device.js';
