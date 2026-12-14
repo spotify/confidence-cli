@@ -3,6 +3,9 @@ export {
   refreshAccessToken,
   hasExpiredSession,
   hasMalformedToken,
+  authenticateWithClientCredentials,
+  envClientCredentials,
+  exchangeClientCredentials,
   AUTH_TIMEOUT_MS,
   type AuthResult,
 } from './authenticate/index.js';

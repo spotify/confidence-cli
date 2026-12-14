@@ -1,5 +1,6 @@
-import { server, userinfoResponse } from '@spotify-confidence/testing';
-import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
+import { JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
+import { apiClientTokenResponse, server, userinfoResponse } from '@spotify-confidence/testing';
+import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { captureOutput } from '../helpers/capture.js';
 import { runCli as run } from '../helpers/run-command.js';
 
@@ -50,6 +51,35 @@ describe('whoami', () => {
 
     await run(['whoami']);
 
-    expect(output.stdout).not.toContain('Opening browser');
+    expect(output.stdout).not.toContain('Signing in');
+  });
+
+  it('shows authType and clientId for API client sessions instead of unknown email', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    const jwt = buildTestJwt({
+      region: 'EU',
+      [JWT_CLAIMS.organization]: 'acme-1',
+      [JWT_CLAIMS.accountName]: 'Acme',
+    });
+    server.use(apiClientTokenResponse(jwt));
+    using loginOut = captureOutput();
+    await run(['login', '--client-id', 'cid-whoami', '--client-secret', 'csec-whoami', '--json']);
+    expect(JSON.parse(loginOut.stdout).data).toEqual({ workspace: 'Acme', region: 'EU' });
+    using output = captureOutput();
+
+    // Act
+    await run(['whoami', '--json']);
+
+    // Assert
+    const parsed = JSON.parse(output.stdout);
+    expect(parsed.data).toMatchObject({
+      authType: 'api-client',
+      clientId: 'cid-whoami',
+      organization: 'acme-1',
+      region: 'EU',
+      workspace: 'Acme',
+    });
+    expect(parsed.data.email).toBeUndefined();
   });
 });

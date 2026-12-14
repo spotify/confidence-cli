@@ -23,11 +23,20 @@ export type DetectedProvider = {
   skillName: string;
 };
 
+export type ApiClientCredentials = {
+  clientId: string;
+  clientSecret: string;
+};
+
 /** Contents of the persisted `credentials.json`. */
 export type Credentials = {
   accessToken: string;
   refreshToken?: string;
   organization?: string;
+  /** The Auth0 client that issued the tokens; a refresh token only works with its own client. */
+  clientId?: string;
+  /** Confidence IAM API client credentials used to mint fresh access tokens without a browser. */
+  apiClient?: ApiClientCredentials;
 };
 
 /** Browser auth flow: sign in to an existing account, or create a new one. */

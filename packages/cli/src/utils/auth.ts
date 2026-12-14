@@ -1,4 +1,6 @@
 import {
+  envClientCredentials,
+  exchangeClientCredentials,
   loadValidToken,
   refreshAccessToken,
   hasExpiredSession,
@@ -13,7 +15,14 @@ import { markFailed, hint } from '@output/index.js';
 /** Loads the stored token, refreshing it when it has expired. */
 async function tryLoadAuthToken(profile?: string): Promise<StoredToken> {
   const stored = loadValidToken(profile);
-  if (!stored.expired) return stored;
+  if (stored.token) return stored;
+
+  if (!stored.expired) {
+    const envClient = envClientCredentials();
+    if (!envClient) return stored;
+    const result = await exchangeClientCredentials(envClient);
+    return { token: result.accessToken, expired: false };
+  }
 
   try {
     const refreshed = await refreshAccessToken(profile);

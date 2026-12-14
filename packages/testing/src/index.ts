@@ -1,5 +1,11 @@
 export { server } from './msw/server.js';
-export { tokenResponse, tokenError, userinfoResponse, userinfoError } from './msw/handlers/auth.js';
+export {
+  apiClientTokenResponse,
+  tokenResponse,
+  tokenError,
+  userinfoResponse,
+  userinfoError,
+} from './msw/handlers/auth.js';
 export {
   mcpJson,
   mcpServerUrl,

@@ -1,4 +1,5 @@
 export type {
+  ApiClientCredentials,
   AuthMode,
   AuthState,
   Credentials,
@@ -29,6 +30,7 @@ export {
   AUTH_USERINFO_PATH,
   AUTH_AUDIENCE,
   AUTH_CALLBACK_PORT,
+  API_CLIENT_TOKEN_URL,
   MCP_BASE_URL,
   ONBOARDING_BASE_URL,
   ONBOARDING_ACCOUNTS_PATH,
