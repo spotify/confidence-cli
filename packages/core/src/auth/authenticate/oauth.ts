@@ -14,12 +14,16 @@ import { generatePKCE } from './pkce.js';
 import { CODE_NOT_ACCEPTED, NOT_A_CALLBACK, REDIRECT_URI, parseAuthCallback } from './callback.js';
 import { canOpenBrowser, openBrowser } from '../../system/browser.js';
 import { exchangeCode, refreshTokens, buildAuthUrl } from './exchange.js';
+import { authenticateWithClientCredentials } from './client-credentials.js';
 import { persistTokens, resolveOrganization, toAuthResult, type AuthResult } from './tokens.js';
 
 export type { AuthResult };
 
 export async function refreshAccessToken(profile?: string): Promise<AuthResult> {
   const creds = readCredentials(profile);
+  if (creds?.apiClient) {
+    return authenticateWithClientCredentials({ ...creds.apiClient, profile });
+  }
   if (!creds?.refreshToken) {
     throw new Error('No refresh token available', { cause: SESSION_EXPIRED_ERR });
   }

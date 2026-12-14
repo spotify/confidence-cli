@@ -1,5 +1,10 @@
 import { http, HttpResponse } from 'msw';
-import { AUTH_HOST, AUTH_TOKEN_PATH, AUTH_USERINFO_PATH } from '@spotify-confidence/shared-kernel';
+import {
+  API_CLIENT_TOKEN_URL,
+  AUTH_HOST,
+  AUTH_TOKEN_PATH,
+  AUTH_USERINFO_PATH,
+} from '@spotify-confidence/shared-kernel';
 import { TEST_REFRESH_TOKEN } from '../../internal/config-files.js';
 import { tokenBody } from '../../internal/responses.js';
 
@@ -25,6 +30,13 @@ export function userinfoResponse(email: string, emailVerified = true) {
 
 export function userinfoError(status = 401) {
   return http.get(USERINFO_URL, () => HttpResponse.json({}, { status }));
+}
+
+/** Responds to the Confidence IAM API client token endpoint. */
+export function apiClientTokenResponse(accessToken: string, expiresIn = 86400) {
+  return http.post(API_CLIENT_TOKEN_URL, () =>
+    HttpResponse.json({ accessToken, expiresIn: String(expiresIn) }),
+  );
 }
 
 export const authHandlers = [tokenResponse(), userinfoError()];

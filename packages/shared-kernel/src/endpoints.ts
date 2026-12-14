@@ -22,6 +22,7 @@ export const AUTH_TOKEN_PATH = '/oauth/token';
 export const AUTH_USERINFO_PATH = '/userinfo';
 export const AUTH_AUDIENCE = `https://${CONFIDENCE_DOMAIN}/`;
 export const AUTH_CALLBACK_PORT = 8084;
+export const API_CLIENT_TOKEN_URL = `https://iam.${CONFIDENCE_DOMAIN}/v1/oauth/token`;
 
 export const MCP_BASE_URL = `https://mcp.${CONFIDENCE_DOMAIN}`;
 
@@ -57,6 +58,9 @@ export const JWT_CLAIMS = {
 /** Environment variables users (and tests) can set to override endpoints and behaviour. */
 export const ENV_VARS = {
   token: 'CONFIDENCE_TOKEN',
+  clientId: 'CONFIDENCE_CLIENT_ID',
+  clientSecret: 'CONFIDENCE_CLIENT_SECRET',
+  iamTokenUrl: 'CONFIDENCE_IAM_TOKEN_URL',
   configDir: 'CONFIDENCE_CONFIG_DIR',
   telemetry: 'CONFIDENCE_TELEMETRY',
   organization: 'CONFIDENCE_ORGANIZATION',
