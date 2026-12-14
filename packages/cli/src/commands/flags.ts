@@ -21,7 +21,7 @@ export const flagsCommand = {
     return yargs
       .command(
         'setup',
-        'Set up feature flags in your project',
+        'Launch interactive TUI wizard to set up feature flags (human terminals)',
         QUICKSTART_BUILDER,
         async (argv) => {
           await launchQuickstart(argv as Record<string, unknown>, { features: ['flags'] });
