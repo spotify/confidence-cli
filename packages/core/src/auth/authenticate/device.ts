@@ -101,7 +101,7 @@ export async function beginDeviceLogin(
   const res = await fetch(onboardingUrl(DEVICE_AUTHORIZE_PATH), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ clientName: 'confidence-cli' }),
+    body: JSON.stringify({ clientName: 'Confidence CLI' }),
     signal: opts.signal,
   });
 
