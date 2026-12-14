@@ -22,9 +22,10 @@ export const AUTH_TOKEN_PATH = '/oauth/token';
 export const AUTH_USERINFO_PATH = '/userinfo';
 export const AUTH_AUDIENCE = `https://${CONFIDENCE_DOMAIN}/`;
 export const AUTH_CALLBACK_PORT = 8084;
-export const FLAGS_RESOLVE_URL = `https://resolver.${CONFIDENCE_DOMAIN}/v1/flags:resolve`;
 
 export const MCP_BASE_URL = `https://mcp.${CONFIDENCE_DOMAIN}`;
+
+export const FLAGS_RESOLVE_URL = `https://resolver.${CONFIDENCE_DOMAIN}/v1/flags:resolve`;
 
 export const ONBOARDING_BASE_URL = `https://onboarding.${CONFIDENCE_DOMAIN}`;
 
@@ -58,7 +59,6 @@ export const JWT_CLAIMS = {
 /** Environment variables users (and tests) can set to override endpoints and behaviour. */
 export const ENV_VARS = {
   token: 'CONFIDENCE_TOKEN',
-  flagsResolveUrl: 'CONFIDENCE_FLAGS_RESOLVE_URL',
   /** Passed to IDE agents for plugin skills; the name is a contract with confidence-ai-plugins. */
   accessToken: 'CONFIDENCE_ACCESS_TOKEN',
   configDir: 'CONFIDENCE_CONFIG_DIR',
@@ -72,6 +72,7 @@ export const ENV_VARS = {
   telemetryKeyUrl: 'CONFIDENCE_TELEMETRY_KEY_URL',
   telemetryEventsUrl: 'CONFIDENCE_TELEMETRY_EVENTS_URL',
   apiBaseUrl: 'CONFIDENCE_API_BASE_URL',
+  flagsResolveUrl: 'CONFIDENCE_FLAGS_RESOLVE_URL',
 } as const;
 
 export const CONFIG_DIR_ENV = ENV_VARS.configDir;

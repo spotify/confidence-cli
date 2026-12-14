@@ -69,6 +69,22 @@ describe('flags eval', () => {
     expect(output.stdout).toContain('****9999');
   });
 
+  it('does not turn an empty key into an apply for all flags', async () => {
+    using output = captureOutput();
+
+    await run(['flags', 'eval', '', '--client-secret', 'sec', '--apply', '--dry-run']);
+
+    expect(output.stderr).toContain('Flag key must not be empty');
+  });
+
+  it('rejects an explicitly empty context', async () => {
+    using output = captureOutput();
+
+    await run(['flags', 'eval', '--client-secret', 'sec', '--context', '', '--dry-run']);
+
+    expect(output.stderr).toContain('--context is not valid JSON');
+  });
+
   it('rejects non-object --context JSON', async () => {
     using output = captureOutput();
 
@@ -116,6 +132,79 @@ describe('flags eval', () => {
     expect(capturedSecret).toBe('auto-fetched-secret');
     const parsed = JSON.parse(output.stdout);
     expect(parsed.data.resolvedFlags[0].value).toEqual({ enabled: true });
+  });
+
+  it('finds a usable credential after an empty page when evaluating all flags', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    restReturns('iam', 'GET /v1/clients', {
+      body: { clients: [{ name: 'clients/web', displayName: 'Web' }] },
+    });
+    restReturns('iam', 'GET /v1/clients/web/credentials', ({ params }) => ({
+      body:
+        params.pageToken === 'next'
+          ? {
+              clientCredentials: [
+                { name: 'clients/web/clientCredentials/web', clientSecret: { secret: 'web-test' } },
+              ],
+            }
+          : { nextPageToken: 'next' },
+    }));
+    let body: unknown;
+    server.use(
+      http.post(FLAGS_RESOLVE_URL, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ resolveId: 'result' });
+      }),
+    );
+    using output = captureOutput();
+
+    // Act
+    await run(['flags', 'eval', '--client', 'Web', '--apply', '--json']);
+
+    // Assert
+    expect(body).toEqual({
+      clientSecret: 'web-test',
+      flags: [],
+      evaluationContext: {},
+      apply: true,
+    });
+    expect(JSON.parse(output.stdout).data).toEqual({ resolveId: 'result' });
+  });
+
+  it('requires an explicit secret when credentials target different environments', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    restReturns('iam', 'GET /v1/clients/web/credentials', ({ params }) => ({
+      body:
+        params.pageToken === 'next'
+          ? {
+              clientCredentials: [
+                {
+                  name: 'clients/web/clientCredentials/prod',
+                  clientSecret: { secret: 'prod-test' },
+                  environments: ['environments/prod'],
+                },
+              ],
+            }
+          : {
+              clientCredentials: [
+                {
+                  name: 'clients/web/clientCredentials/dev',
+                  clientSecret: { secret: 'dev-test' },
+                  environments: ['environments/dev'],
+                },
+              ],
+              nextPageToken: 'next',
+            },
+    }));
+    using output = captureOutput();
+
+    // Act
+    await run(['flags', 'eval', '--client', 'clients/web', '--apply']);
+
+    // Assert
+    expect(output.stderr).toContain('--client-secret');
   });
 
   it('fails clearly when --client has no credentials', async () => {

@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util';
+
 import { apiFailure, isRecord, type ApiResponse } from '@spotify-confidence/core';
 import {
   getOperation,
@@ -73,21 +75,33 @@ export function listCredentialsOperation(
   };
 }
 
-/** Resolves a client (resource name or display name) and returns its first credential secret. */
+/** Only choose a credential automatically when the environment scope is unambiguous. */
 export async function resolveClientSecret(
   token: string,
   client: string,
 ): Promise<ApiResponse<string>> {
-  const res = await listCredentialsOperation(client, { all: false, showSecrets: true }).run(token);
+  const res = await listCredentialsOperation(client, { all: true, showSecrets: true }).run(token);
   if (!res.ok) return res;
   const data = res.data;
   const list =
     isRecord(data) && Array.isArray(data.clientCredentials) ? data.clientCredentials : [];
+  let secret: string | undefined;
+  let scope: Set<string> | undefined;
   for (const entry of list) {
     if (!isRecord(entry) || !isRecord(entry.clientSecret)) continue;
-    if (typeof entry.clientSecret.secret === 'string' && entry.clientSecret.secret) {
-      return { ok: true, data: entry.clientSecret.secret };
+    const candidate = entry.clientSecret.secret;
+    if (typeof candidate !== 'string' || !candidate) continue;
+    const environments = new Set<string>(
+      Array.isArray(entry.environments) ? entry.environments : [],
+    );
+    if (scope && !isDeepStrictEqual(scope, environments)) {
+      return apiFailure(
+        `Credentials for "${client}" target different environments. Specify --client-secret.`,
+      );
     }
+    scope = environments;
+    secret ??= candidate;
   }
-  return apiFailure(`No client secret found for "${client}".`);
+  if (!secret) return apiFailure(`No client secret found for "${client}".`);
+  return { ok: true, data: secret };
 }

@@ -18,7 +18,7 @@ type ResolveFlagsResponse = {
 };
 
 function parseContext(raw: unknown): JsonObject {
-  if (raw === undefined || raw === '') return {};
+  if (raw === undefined) return {};
   if (typeof raw !== 'string') throw new Error('--context must be a JSON object string.');
   let parsed: unknown;
   try {
@@ -33,7 +33,9 @@ function parseContext(raw: unknown): JsonObject {
 }
 
 function normalizeFlagResource(flagKey: string): string {
-  return flagKey.startsWith('flags/') ? flagKey : `flags/${flagKey}`;
+  const key = flagKey.replace(/^flags\//, '');
+  if (!key.trim()) throw new Error('Flag key must not be empty.');
+  return `flags/${key}`;
 }
 
 export async function evalFlagCmd(argv: Record<string, unknown>): Promise<void> {
@@ -46,7 +48,7 @@ export async function evalFlagCmd(argv: Record<string, unknown>): Promise<void> 
 
   const baseBody = {
     evaluationContext,
-    flags: flagKey ? [normalizeFlagResource(flagKey)] : [],
+    flags: flagKey === undefined ? [] : [normalizeFlagResource(flagKey)],
     apply,
   };
 
@@ -84,6 +86,7 @@ export async function evalFlagCmd(argv: Record<string, unknown>): Promise<void> 
 
   const res = await fetch(url, {
     method: 'POST',
+    redirect: 'error',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ clientSecret, ...baseBody }),
   });
