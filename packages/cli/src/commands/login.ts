@@ -3,15 +3,31 @@ import {
   authenticateWithClientCredentials,
   authenticateWithDevice,
   beginDeviceLogin,
-  beginLogin,
-  CALLBACK_ADDRESS,
   finishDeviceLogin,
-  finishLogin,
 } from '@spotify-confidence/core';
-import { extractFlags, hint, isJsonOutput, markFailed, message, print } from '@output/index.js';
-import { browserLogin, LOGIN_PROMPT } from '@utils/index.js';
+import { extractFlags, isJsonOutput, markFailed, message, print } from '@output/index.js';
 
-/** Phone/couch-friendly device-code flow (supports inline signup and existing accounts). */
+/** Non-interactive login using a Confidence IAM API client's ID and secret. */
+async function clientCredentialsLogin(argv: Record<string, unknown>): Promise<void> {
+  const clientId = argv.clientId as string | undefined;
+  const clientSecret = argv.clientSecret as string | undefined;
+  if (!clientId || !clientSecret) {
+    markFailed('Provide both --client-id and --client-secret to sign in with an API client.');
+    return;
+  }
+  try {
+    const result = await authenticateWithClientCredentials({
+      clientId,
+      clientSecret,
+      profile: argv.profile as string | undefined,
+    });
+    message(`Authenticated as ${result.workspace ?? 'unknown'} (${result.region})`);
+  } catch (err) {
+    markFailed(`Login failed: ${(err as Error).message}`);
+  }
+}
+
+/** Hosted /device sign-in & inline sign-up (works on any machine, zero localhost callback). */
 async function deviceLogin(argv: Record<string, unknown>): Promise<void> {
   const profile = argv.profile as string | undefined;
   const flags = extractFlags(argv);
@@ -39,7 +55,7 @@ async function deviceLogin(argv: Record<string, unknown>): Promise<void> {
         verificationUri: auth.verificationUri,
         verificationUriComplete: auth.verificationUriComplete,
         expiresIn: auth.expiresIn,
-        nextCommand: 'confidence login --device --finish',
+        nextCommand: 'confidence login --finish',
       };
       if (isJsonOutput(flags)) {
         print({ data: payload, flags });
@@ -47,7 +63,7 @@ async function deviceLogin(argv: Record<string, unknown>): Promise<void> {
         message(`Open this link on your phone or browser:\n  ${auth.verificationUriComplete}`);
         message(`Code: ${auth.userCode}`);
         message(
-          'Sign in or create a workspace there, approve, then run:\n  confidence login --device --finish',
+          'Sign in or create a workspace there, approve, then run:\n  confidence login --finish',
         );
       }
       return;
@@ -55,6 +71,7 @@ async function deviceLogin(argv: Record<string, unknown>): Promise<void> {
 
     const result = await authenticateWithDevice({
       profile,
+      openBrowser: argv.browser as boolean | undefined,
       onPrompt: (auth) => {
         message(`Open this link on your phone or browser:\n  ${auth.verificationUriComplete}`);
         message(`Code: ${auth.userCode}`);
@@ -74,79 +91,26 @@ async function deviceLogin(argv: Record<string, unknown>): Promise<void> {
   }
 }
 
-/** Non-interactive login using a Confidence IAM API client's ID and secret. */
-async function clientCredentialsLogin(argv: Record<string, unknown>): Promise<void> {
-  const clientId = argv.clientId as string | undefined;
-  const clientSecret = argv.clientSecret as string | undefined;
-  if (!clientId || !clientSecret) {
-    markFailed('Provide both --client-id and --client-secret to sign in with an API client.');
-    return;
-  }
-  try {
-    const result = await authenticateWithClientCredentials({
-      clientId,
-      clientSecret,
-      profile: argv.profile as string | undefined,
-    });
-    message(`Authenticated as ${result.workspace ?? 'unknown'} (${result.region})`);
-  } catch (err) {
-    markFailed(`Login failed: ${(err as Error).message}`);
-  }
-}
-
-/** For agents and remote shells: one command prints the URL, the next one finishes. */
-async function twoStepLogin(argv: Record<string, unknown>): Promise<void> {
-  const profile = argv.profile as string | undefined;
-  const code = argv.code as string | undefined;
-  if (code === undefined) {
-    message(`Sign in at:\n${beginLogin({ profile })}`);
-    message(
-      `The browser then shows a "can't connect" page for ${CALLBACK_ADDRESS}. Copy its full address and run:\n` +
-        "  confidence login --code '<address>'",
-    );
-    return;
-  }
-  try {
-    const result = await finishLogin({ input: code, profile });
-    message(`Authenticated as ${result.workspace ?? 'unknown'} (${result.region})`);
-  } catch (err) {
-    // Agents run this without a terminal, where hint() prints nothing, so the next step is in the error.
-    markFailed(
-      `Login failed: ${(err as Error).message}\nPaste the address again, or run \`confidence login --no-wait\` to start over.`,
-    );
-  }
-}
-
 export const loginCommand = {
   command: 'login',
-  describe: 'Sign in to Confidence via browser OAuth',
+  describe: 'Sign in or create a Confidence workspace from any phone or browser',
   builder(yargs: Argv) {
     return yargs
       .option('browser', {
         type: 'boolean',
         describe:
-          'Open a browser to sign in. Use --no-browser over SSH or in a container, then paste the callback address',
+          'Open the verification link in a local browser (use --no-browser over SSH or in a container)',
       })
       .option('wait', {
         type: 'boolean',
         default: true,
         describe:
-          'Wait for the sign-in to finish. --no-wait prints the sign-in URL and exits; finish with --code (for agents and unstable SSH)',
-      })
-      .option('code', {
-        type: 'string',
-        describe: 'Finish a --no-wait sign-in with the callback address (or code) from the browser',
-      })
-      .option('device', {
-        type: 'boolean',
-        default: false,
-        describe:
-          'Sign in or sign up from any phone or browser using a short code (no localhost callback)',
+          'Wait for approval. --no-wait prints the verification link and exits; finish with --finish (for agents)',
       })
       .option('finish', {
         type: 'boolean',
         default: false,
-        describe: 'Finish a --device --no-wait sign-in after approving in the browser',
+        describe: 'Finish a --no-wait sign-in after approving in the browser',
       })
       .option('client-id', {
         type: 'string',
@@ -158,29 +122,10 @@ export const loginCommand = {
       });
   },
   async handler(argv: Record<string, unknown>) {
-    if (argv.device || argv.finish) {
-      await deviceLogin(argv);
-      return;
-    }
     if (argv.clientId !== undefined || argv.clientSecret !== undefined) {
       await clientCredentialsLogin(argv);
       return;
     }
-    if (argv.wait === false || argv.code !== undefined) {
-      await twoStepLogin(argv);
-      return;
-    }
-    try {
-      await browserLogin({
-        profile: argv.profile as string | undefined,
-        prompt: LOGIN_PROMPT,
-        say: message,
-        browser: argv.browser as boolean | undefined,
-        paste: true,
-      });
-    } catch (err) {
-      markFailed(`Login failed: ${(err as Error).message}`);
-      hint('No account yet? Run `confidence signup` to create one.');
-    }
+    await deviceLogin(argv);
   },
 };

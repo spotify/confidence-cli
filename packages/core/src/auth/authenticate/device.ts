@@ -10,6 +10,7 @@ import {
   type ApiClientCredentials,
 } from '@spotify-confidence/shared-kernel';
 import { ensureDir } from '../../system/config-dir.js';
+import { canOpenBrowser, openBrowser } from '../../system/browser.js';
 import { env } from '../../system/env.js';
 import { tryReadJsonFile } from '../../system/json-file.js';
 import { credentialsDir } from '../credentials/paths.js';
@@ -153,7 +154,7 @@ export async function pollDeviceLoginOnce(
   if (!deviceCode || (pending && Date.now() > pending.expiresAt)) {
     clearPending(opts.profile);
     throw new Error(
-      'No device sign-in is waiting, or the code has expired. Run `confidence login --device` again.',
+      'No device sign-in is waiting, or the code has expired. Run `confidence login` again.',
     );
   }
 
@@ -174,7 +175,7 @@ export async function pollDeviceLoginOnce(
       throw new Error('Sign-in was denied in the browser.');
     }
     if (body.error === 'expired_token') {
-      throw new Error('Device code expired. Run `confidence login --device` again.');
+      throw new Error('Device code expired. Run `confidence login` again.');
     }
     throw new Error(
       `Device sign-in failed (${res.status}): ${body.error_description ?? body.message ?? body.error ?? res.statusText}`,
@@ -222,7 +223,7 @@ export async function finishDeviceLogin(
   if (!pending?.deviceCode || Date.now() > pending.expiresAt) {
     clearPending(opts.profile);
     throw new Error(
-      'No device sign-in is waiting, or the code has expired. Run `confidence login --device` again.',
+      'No device sign-in is waiting, or the code has expired. Run `confidence login` again.',
     );
   }
 
@@ -236,22 +237,23 @@ export async function finishDeviceLogin(
     if (outcome.status === 'approved') return outcome.result;
     if (opts.wait === false) {
       throw new Error(
-        'Still waiting for approval in the browser. Complete sign-in at the link and run `confidence login --device --finish` again.',
+        'Still waiting for approval in the browser. Complete sign-in at the link and run `confidence login --finish` again.',
       );
     }
     if (outcome.status === 'slow_down') intervalMs += 5000;
     if (Date.now() + intervalMs > pending.expiresAt) {
       clearPending(opts.profile);
-      throw new Error('Device code expired. Run `confidence login --device` again.');
+      throw new Error('Device code expired. Run `confidence login` again.');
     }
     await waitMs(intervalMs, opts.signal);
   }
 }
 
-/** Starts a device sign-in, displays the prompt via `onPrompt`, and polls until approved. */
+/** Starts a device sign-in, displays the prompt via `onPrompt`, opens the browser when local, and polls until approved. */
 export async function authenticateWithDevice(
   opts: {
     profile?: string;
+    openBrowser?: boolean;
     onPrompt?: (auth: DeviceAuthorization) => void;
     intervalMs?: number;
     signal?: AbortSignal;
@@ -259,6 +261,9 @@ export async function authenticateWithDevice(
 ): Promise<AuthResult> {
   const auth = await beginDeviceLogin({ profile: opts.profile, signal: opts.signal });
   opts.onPrompt?.(auth);
+  if (opts.openBrowser ?? canOpenBrowser()) {
+    openBrowser(auth.verificationUriComplete);
+  }
   return finishDeviceLogin({
     profile: opts.profile,
     wait: true,
