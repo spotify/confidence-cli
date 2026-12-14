@@ -37,6 +37,8 @@ export type Credentials = {
   clientId?: string;
   /** Confidence IAM API client credentials used to mint fresh access tokens without a browser. */
   apiClient?: ApiClientCredentials;
+  /** Set to `'device'` when the refresh token rotates via `onboarding.confidence.dev/v1/device:refresh`. */
+  authSource?: 'device';
 };
 
 /** Browser auth flow: sign in to an existing account, or create a new one. */

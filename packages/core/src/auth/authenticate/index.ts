@@ -19,6 +19,8 @@ export {
   beginDeviceLogin,
   finishDeviceLogin,
   pollDeviceLoginOnce,
+  refreshDeviceToken,
+  revokeDeviceToken,
   type DeviceAuthorization,
   type DevicePollOutcome,
 } from './device.js';

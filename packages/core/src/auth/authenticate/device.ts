@@ -2,6 +2,8 @@ import { existsSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   DEVICE_AUTHORIZE_PATH,
+  DEVICE_REFRESH_PATH,
+  DEVICE_REVOKE_PATH,
   DEVICE_TOKEN_PATH,
   ENV_VARS,
   ONBOARDING_BASE_URL,
@@ -14,6 +16,7 @@ import { credentialsDir } from '../credentials/paths.js';
 import { writeCredentials } from '../credentials/store.js';
 import { AuthCancelledError } from '../errors.js';
 import { extractOrganization, extractRegion, extractWorkspace } from '../jwt.js';
+import { SESSION_EXPIRED_ERR } from './constants.js';
 import type { AuthResult } from './tokens.js';
 
 const PENDING_DEVICE_FILE = 'pending-device.json';
@@ -188,7 +191,7 @@ export async function pollDeviceLoginOnce(
   writeCredentials(
     {
       accessToken,
-      ...(refreshToken ? { refreshToken } : {}),
+      ...(refreshToken ? { refreshToken, authSource: 'device' as const } : {}),
       ...(body.apiClient ? { apiClient: body.apiClient } : {}),
       organization: extractOrganization(accessToken),
     },
@@ -262,4 +265,62 @@ export async function authenticateWithDevice(
     intervalMs: opts.intervalMs,
     signal: opts.signal,
   });
+}
+
+/** Rotates a 30-day device refresh token for a fresh 24-hour Confidence JWT. */
+export async function refreshDeviceToken(
+  refreshToken: string,
+  profile?: string,
+): Promise<AuthResult> {
+  const res = await fetch(onboardingUrl(DEVICE_REFRESH_PATH), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refreshToken }),
+  });
+
+  const body = (await res.json().catch(() => ({}))) as RawTokenResponse;
+  if (!res.ok) {
+    const isRejected = res.status === 400 || res.status === 401 || res.status === 403;
+    throw new Error(
+      `Device token refresh failed (${res.status}): ${body.message ?? res.statusText}`,
+      isRejected ? { cause: SESSION_EXPIRED_ERR } : undefined,
+    );
+  }
+
+  const accessToken = body.accessToken ?? body.access_token;
+  const nextRefresh = body.refreshToken ?? body.refresh_token;
+  if (!accessToken || !nextRefresh) {
+    throw new Error('Device token refresh response was missing required tokens.');
+  }
+
+  writeCredentials(
+    {
+      accessToken,
+      refreshToken: nextRefresh,
+      authSource: 'device',
+      organization: extractOrganization(accessToken),
+    },
+    profile,
+  );
+
+  return {
+    accessToken,
+    refreshToken: nextRefresh,
+    region: extractRegion(accessToken),
+    workspace: extractWorkspace(accessToken),
+  };
+}
+
+/** Best-effort revocation of a device refresh token on logout. */
+export async function revokeDeviceToken(refreshToken: string): Promise<void> {
+  try {
+    await fetch(onboardingUrl(DEVICE_REVOKE_PATH), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+      signal: AbortSignal.timeout(5_000),
+    });
+  } catch {
+    // Logout always clears local credentials even when offline.
+  }
 }

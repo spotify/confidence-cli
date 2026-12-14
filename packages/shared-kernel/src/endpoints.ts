@@ -33,6 +33,8 @@ export const ONBOARDING_ACCOUNTS_PATH = '/v1/accounts';
 export const ONBOARDING_BOOTSTRAP_PATH = '/v1/accounts:bootstrap';
 export const DEVICE_AUTHORIZE_PATH = '/v1/device:authorize';
 export const DEVICE_TOKEN_PATH = '/v1/device:token';
+export const DEVICE_REFRESH_PATH = '/v1/device:refresh';
+export const DEVICE_REVOKE_PATH = '/v1/device:revoke';
 export const COUNTRY_VALIDATE_PATH = '/v1/country:validate';
 
 export const TELEMETRY_KEY_URL = `${ONBOARDING_BASE_URL}/v1/agentTelemetryKey:acquire`;

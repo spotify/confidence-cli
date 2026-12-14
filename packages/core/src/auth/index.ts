@@ -13,6 +13,8 @@ export {
   beginDeviceLogin,
   finishDeviceLogin,
   pollDeviceLoginOnce,
+  refreshDeviceToken,
+  revokeDeviceToken,
   type DeviceAuthorization,
   type DevicePollOutcome,
   CALLBACK_ADDRESS,
