@@ -1,8 +1,10 @@
 import {
+  manifestAtTag,
   modulesPublished,
   profileRegisterFails,
   profileRegistrations,
   restRequests,
+  resolverTags,
   restReturns,
 } from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
@@ -39,8 +41,8 @@ function telemetryShows(rates: Record<string, number>): void {
       status: 'success',
       data: {
         resultType: 'matrix',
-        result: Object.entries(rates).map(([sdkId, rate]) => ({
-          metric: { client_id: 'web', sdk_id: sdkId },
+        result: Object.entries(rates).map(([key, rate]) => ({
+          metric: { client_id: 'web', sdk_id: key.split('@')[0], sdk_version: key.split('@')[1] },
           values: [{ timestamp: 1, value: String(rate) }],
         })),
       },
@@ -83,6 +85,43 @@ describe('clients credentials prewarm', () => {
 
     expect(profileRegistrations().map((r) => r.profile)).toEqual(['OPENFEATURE_MT_1']);
     expect(restRequests('insights')[0].body).toMatchObject({ labelFilters: { client_id: 'web' } });
+  });
+
+  it('uses the profile from the manifest at the SDK version telemetry reports', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using _output = captureOutput();
+    credentialExists();
+    telemetryShows({ 'SDK_ID_JAVA_LOCAL_PROVIDER@2.0.0': 1 });
+    resolverTags('openfeature-provider-java-v', ['2.0.0', '2.1.0-rc1']);
+    manifestAtTag('openfeature-provider-java-v2.0.0', {
+      version: 1,
+      profiles: { OPENFEATURE_MT_2: { description: 'Multi-threaded host v2' } },
+      sdks: { SDK_ID_JAVA_LOCAL_PROVIDER: { alias: 'java', profile: 'OPENFEATURE_MT_2' } },
+    });
+
+    // Act
+    await sut(['clients', 'credentials', 'prewarm', CREDENTIAL, '--json']);
+
+    // Assert
+    expect(profileRegistrations().map((r) => r.profile)).toEqual(['OPENFEATURE_MT_2']);
+  });
+
+  it('warns about SDK versions that do not use module profiles', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    credentialExists();
+    telemetryShows({ 'SDK_ID_JAVA_LOCAL_PROVIDER@3.0.0': 1, 'SDK_ID_GO_LOCAL_PROVIDER@1.0.0': 1 });
+    resolverTags('openfeature-provider-java-v', ['3.0.0']);
+    manifestAtTag('openfeature-provider-java-v3.0.0', { version: 1, profiles: {}, sdks: {} });
+
+    // Act
+    await sut(['clients', 'credentials', 'prewarm', CREDENTIAL, '--output', 'table']);
+
+    // Assert
+    expect(output.stderr).toContain("java 3.0.0 doesn't use module profiles");
+    expect(profileRegistrations().map((r) => r.profile)).toEqual(['OPENFEATURE_MT_1']);
   });
 
   it('asks an agent to choose when the client has several credentials and mixed profiles', async () => {

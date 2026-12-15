@@ -2,11 +2,9 @@ import checkbox from '@inquirer/checkbox';
 import {
   isInteractive,
   isModulePublished,
-  loadModuleProfiles,
   registerModuleProfile,
   requireString,
   type ApiResponse,
-  type ModuleProfiles,
 } from '@spotify-confidence/core';
 import {
   extractFlags,
@@ -14,12 +12,20 @@ import {
   markFailed,
   message,
   print,
+  warn,
   withSpinner,
   type FormatFlags,
 } from '@output/index.js';
-import { debug, isDryRun, printApiError, requireAuth } from '@utils/index.js';
+import { isDryRun, printApiError, requireAuth } from '@utils/index.js';
 import { clientOf, countCredentials, fetchSdkUsage, getCredential } from './api.js';
-import { planFromUsage, profilesFromFlags, type Candidate, type Plan } from './plan.js';
+import {
+  planFromUsage,
+  profilesFromFlags,
+  resolveUsage,
+  type Candidate,
+  type Plan,
+  type Unsupported,
+} from './plan.js';
 
 /** Exit code when the CLI needs a choice it can't make alone (no TTY, or JSON output). */
 export const NEEDS_INPUT_EXIT_CODE = 2;
@@ -48,9 +54,7 @@ export async function prewarm(
 ): Promise<void> {
   const flags = extractFlags(argv);
   clientOf(options.credential);
-  const { manifest, source } = await loadModuleProfiles();
-  debug('module profiles', `using the ${source} manifest`);
-  const explicit = profilesFromFlags(manifest, options);
+  const explicit = await profilesFromFlags(options);
 
   const token = await requireAuth(options.authProfile);
   if (!token) return;
@@ -60,7 +64,7 @@ export async function prewarm(
   const profiles =
     explicit.length > 0
       ? explicit
-      : await suggestProfiles({ token, manifest, client: credential.client, options, flags });
+      : await suggestProfiles({ token, client: credential.client, options, flags });
   if (!profiles) return;
 
   if (isDryRun(argv)) {
@@ -98,12 +102,11 @@ export async function prewarm(
 
 async function suggestProfiles(args: {
   token: string;
-  manifest: ModuleProfiles;
   client: string;
   options: PrewarmOptions;
   flags: FormatFlags;
 }): Promise<string[] | undefined> {
-  const { token, manifest, client, options, flags } = args;
+  const { token, client, options, flags } = args;
   const [usage, count] = await Promise.all([
     fetchSdkUsage(token, client),
     countCredentials(token, client),
@@ -112,7 +115,8 @@ async function suggestProfiles(args: {
   const credentialCount = unwrap(count);
   if (sdkUsage === undefined || credentialCount === undefined) return undefined;
 
-  const plan = planFromUsage(manifest, sdkUsage, credentialCount);
+  const plan = planFromUsage(await resolveUsage(sdkUsage), credentialCount);
+  if (!isJsonOutput(flags)) warnUnsupported(plan.unsupported);
   if (plan.status === 'ready') return plan.profiles;
   if (isInteractive() && !isJsonOutput(flags)) return promptForProfiles(plan, options.credential);
   reportNeedsInput(plan, options.credential, flags);
@@ -152,11 +156,18 @@ function reportNeedsInput(plan: NeedsInput, credential: string, flags: FormatFla
       reason: plan.reason,
       candidates: plan.candidates,
       unknownSdks: plan.unknownSdks,
+      unsupported: plan.unsupported,
       retry: `confidence clients credentials prewarm ${credential} --module-profile <profile>`,
     },
   });
   if (!isJsonOutput(flags)) message(`\n${explain(plan)} Re-run with --module-profile or --sdk.`);
   process.exitCode = NEEDS_INPUT_EXIT_CODE;
+}
+
+function warnUnsupported(unsupported: Unsupported[]): void {
+  for (const { sdk, version } of unsupported) {
+    warn(`${sdk} ${version} doesn't use module profiles. Upgrade it to prewarm its modules.`);
+  }
 }
 
 function explain(plan: NeedsInput): string {

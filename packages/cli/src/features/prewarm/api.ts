@@ -42,8 +42,11 @@ export async function countCredentials(
   return { ok: true, data: Array.isArray(list) ? list.length : 0 };
 }
 
-/** Sums a client's local-resolve rate over the last week, per `sdk_id`. */
-export async function fetchSdkUsage(token: string, client: string): Promise<ApiResponse<SdkUsage>> {
+/** Sums a client's local-resolve rate over the last week, per SDK and version. */
+export async function fetchSdkUsage(
+  token: string,
+  client: string,
+): Promise<ApiResponse<SdkUsage[]>> {
   const result = await send(token, 'insights', {
     method: 'POST',
     path: '/v1/metrics:rangeQuery',
@@ -57,18 +60,22 @@ export async function fetchSdkUsage(token: string, client: string): Promise<ApiR
   return { ok: true, data: readUsage(result.data) };
 }
 
-function readUsage(response: unknown): SdkUsage {
-  const usage: SdkUsage = {};
+function readUsage(response: unknown): SdkUsage[] {
+  const usage = new Map<string, SdkUsage>();
   const data = isRecord(response) ? response.data : undefined;
   const series = isRecord(data) && Array.isArray(data.result) ? data.result : [];
   for (const entry of series) {
-    if (!isRecord(entry) || !isRecord(entry.metric)) continue;
-    const sdkId = entry.metric.sdk_id;
-    if (typeof sdkId !== 'string' || !Array.isArray(entry.values)) continue;
+    if (!isRecord(entry) || !isRecord(entry.metric) || !Array.isArray(entry.values)) continue;
+    const { sdk_id: sdkId, sdk_version: version } = entry.metric;
+    if (typeof sdkId !== 'string') continue;
+    const row = { sdkId, ...(typeof version === 'string' && version ? { version } : {}) };
+    const key = `${row.sdkId}@${row.version ?? ''}`;
+    const seen = usage.get(key) ?? { ...row, rate: 0 };
     for (const sample of entry.values) {
       const value = isRecord(sample) ? Number(sample.value) : NaN;
-      if (Number.isFinite(value)) usage[sdkId] = (usage[sdkId] ?? 0) + value;
+      if (Number.isFinite(value)) seen.rate += value;
     }
+    usage.set(key, seen);
   }
-  return usage;
+  return [...usage.values()];
 }

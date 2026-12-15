@@ -18,7 +18,8 @@ export {
   type RestService,
 } from './msw/handlers/rest.js';
 export {
-  moduleProfilesReturns,
+  manifestAtTag,
+  resolverTags,
   modulesPublished,
   profileRegisterFails,
   profileRegistrations,

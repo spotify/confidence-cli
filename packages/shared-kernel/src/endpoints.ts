@@ -46,9 +46,10 @@ export const PLUGIN_REPO_SLUG = 'spotify/confidence-ai-plugins';
 export const PLUGIN_REPO_URL = `https://github.com/${PLUGIN_REPO_SLUG}/`;
 export const SKILLS_RAW_BASE_URL = `https://raw.githubusercontent.com/${PLUGIN_REPO_SLUG}/main/skills`;
 
-/** The SDK-to-module-profile manifest; its source of truth is the resolver repo. */
-export const MODULE_PROFILES_URL =
-  'https://raw.githubusercontent.com/spotify/confidence-resolver/main/module-profiles.json';
+/** The resolver repo holds module-profiles.json, read at each SDK's release tag. */
+export const RESOLVER_REPO_SLUG = 'spotify/confidence-resolver';
+export const RESOLVER_RAW_BASE_URL = `https://raw.githubusercontent.com/${RESOLVER_REPO_SLUG}`;
+export const RESOLVER_TAGS_API_URL = `https://api.github.com/repos/${RESOLVER_REPO_SLUG}/git/matching-refs/tags`;
 export const PROFILE_REGISTER_URL = 'https://resolver.confidence.dev/v1/profile:register';
 export const MODULE_CDN_URL = 'https://confidence-resolver-module-cdn.spotifycdn.com';
 
