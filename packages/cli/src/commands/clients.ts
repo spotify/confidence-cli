@@ -38,7 +38,7 @@ export const clientsCommand = {
               yy
                 .positional('credential', {
                   type: 'string',
-                  describe: 'Credential name (clients/<id>/credentials/<id>)',
+                  describe: 'Credential name (clients/<id>/clientCredentials/<id>)',
                 })
                 .option('module-profile', {
                   type: 'string',

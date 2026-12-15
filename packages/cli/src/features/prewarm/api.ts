@@ -4,16 +4,16 @@ import { getResource, listResources, send } from '@network/rest/index.js';
 import type { SdkUsage } from './plan.js';
 
 const TELEMETRY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
-const CREDENTIAL_NAME = /^(clients\/[^/]+)\/credentials\/[^/]+$/u;
+const CREDENTIAL_NAME = /^(clients\/[^/]+)\/clientCredentials\/[^/]+$/u;
 
 export type Credential = { name: string; client: string; secret: string };
 
-/** Returns the client part of `clients/<id>/credentials/<id>`, or throws. */
+/** Returns the client part of `clients/<id>/clientCredentials/<id>`, or throws. */
 export function clientOf(credential: string): string {
   const match = CREDENTIAL_NAME.exec(credential);
   if (!match) {
     throw new Error(
-      `Invalid credential name "${credential}". Expected clients/<id>/credentials/<id>; ` +
+      `Invalid credential name "${credential}". Expected clients/<id>/clientCredentials/<id>; ` +
         'run "confidence clients credentials list --client <client>" to find it.',
     );
   }

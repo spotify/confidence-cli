@@ -19,7 +19,7 @@ vi.mock('@inquirer/checkbox', () => ({
   default: (config: Parameters<typeof mockCheckbox>[0]) => mockCheckbox(config),
 }));
 
-const CREDENTIAL = 'clients/web/credentials/c1';
+const CREDENTIAL = 'clients/web/clientCredentials/c1';
 const SECRET = 'abcdefghijklmnop';
 
 function credentialExists(count = 1): void {
@@ -29,7 +29,7 @@ function credentialExists(count = 1): void {
   restReturns('iam', 'GET /v1/clients/web/credentials', {
     body: {
       clientCredentials: Array.from({ length: count }, (_, i) => ({
-        name: `clients/web/credentials/c${i + 1}`,
+        name: `clients/web/clientCredentials/c${i + 1}`,
       })),
     },
   });
@@ -237,7 +237,7 @@ describe('clients credentials prewarm', () => {
 
     await sut(['clients', 'credentials', 'prewarm', 'clients/web', '--sdk', 'java']);
 
-    expect(output.stderr).toContain('clients/<id>/credentials/<id>');
+    expect(output.stderr).toContain('clients/<id>/clientCredentials/<id>');
     expect(process.exitCode).toBe(1);
   });
 });
