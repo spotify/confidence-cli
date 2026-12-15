@@ -6,7 +6,7 @@ export {
   buildTestJwt,
   CHAT_PROMPT_FILE,
 } from './mocks/index.js';
-export { simulateAuthCallback, readInvocation } from './utils.js';
+export { readInvocation } from './utils.js';
 export {
   navigatePastWelcome,
   navigatePastGoalSelection,

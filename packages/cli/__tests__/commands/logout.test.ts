@@ -25,4 +25,16 @@ describe('logout', () => {
 
     expect(output.stderr + output.stdout).toContain('Logged out.');
   });
+
+  it('confirms local logout with JSON output', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+
+    // Act
+    await run(['logout', '--json']);
+
+    // Assert
+    expect(existsSync(join(getConfigDir(), CREDENTIALS_FILE))).toBe(false);
+    expect(JSON.parse(output.stdout).data).toEqual({ message: 'Logged out.' });
+  });
 });

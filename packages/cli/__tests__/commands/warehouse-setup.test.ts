@@ -24,7 +24,7 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => {
     getIntegration: () => mockIntegration,
     getIntegrations: () => [mockIntegration],
     hasSkills: () => mockHasSkills(),
-    authenticate: (...args: unknown[]) => mockAuthenticate(...args),
+    authenticateWithDevice: (...args: unknown[]) => mockAuthenticate(...args),
   };
 });
 

@@ -22,7 +22,7 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => {
     ...actual,
     getIntegration: () => mockIntegration,
     getIntegrations: () => [mockIntegration],
-    authenticate: (...args: unknown[]) => mockAuthenticate(...args),
+    authenticateWithDevice: (...args: unknown[]) => mockAuthenticate(...args),
   };
 });
 
@@ -177,9 +177,7 @@ describe('--profile', () => {
 
     await run(['mcp', 'install', '--ide', 'claude', '--profile', 'staging']);
 
-    expect(mockAuthenticate).toHaveBeenCalledWith(
-      expect.objectContaining({ mode: 'login', profile: 'staging' }),
-    );
+    expect(mockAuthenticate).toHaveBeenCalledWith(expect.objectContaining({ profile: 'staging' }));
   });
 
   it('forwards profile to authenticate during auth refresh', async () => {
@@ -187,9 +185,7 @@ describe('--profile', () => {
 
     await run(['mcp', 'auth', '--ide', 'claude', '--profile', 'staging']);
 
-    expect(mockAuthenticate).toHaveBeenCalledWith(
-      expect.objectContaining({ mode: 'login', profile: 'staging' }),
-    );
+    expect(mockAuthenticate).toHaveBeenCalledWith(expect.objectContaining({ profile: 'staging' }));
   });
 });
 

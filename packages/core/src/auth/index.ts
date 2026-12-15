@@ -1,9 +1,13 @@
 export {
-  authenticate,
   refreshAccessToken,
   hasExpiredSession,
   hasMalformedToken,
-  AUTH_TIMEOUT_MS,
+  authenticateWithDevice,
+  beginDeviceLogin,
+  finishDeviceLogin,
+  pollDeviceLoginOnce,
+  type DeviceAuthorization,
+  type DevicePollOutcome,
   type AuthResult,
 } from './authenticate/index.js';
 export {

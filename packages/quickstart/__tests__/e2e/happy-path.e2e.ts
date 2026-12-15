@@ -1,4 +1,4 @@
-import { createSession, simulateAuthCallback } from '@spotify-confidence/testing/e2e';
+import { createSession } from '@spotify-confidence/testing/e2e';
 
 describe('happy-path flow', () => {
   it('navigates Welcome → SystemCheck → SelectGoal → Authenticate → InstallPlugins → ConnectTools → OnboardProject → Done', async () => {
@@ -29,8 +29,8 @@ describe('happy-path flow', () => {
     await session.waitForText('Log in to Confidence');
     await session.waitForText('Log in to a Confidence account');
     await session.press('Enter');
-    await session.waitForText('Waiting for browser');
-    await simulateAuthCallback();
+    await session.waitForText('https://example.test/activate?user_code=TEST-CODE');
+    await session.waitForText('Code: TEST-CODE');
     await session.waitForText('Authenticated');
     expect(session.snapshot()).toMatchSnapshot('authenticate');
     session.checkpoint();

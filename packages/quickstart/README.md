@@ -30,6 +30,8 @@ npx @spotify-confidence/quickstart
 
 Requires Node.js 24+.
 
+Use an existing session, log in, or create a Confidence account. For login and signup, open the link shown in the terminal if your browser doesn't open automatically. Check that the code matches the one in the terminal before approving. Complete any email verification and workspace setup in the browser. The wizard continues automatically. Press Esc while waiting to cancel.
+
 ## Usage
 
 ```

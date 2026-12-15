@@ -33,7 +33,7 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => {
     getIntegrations: () => [mockIntegration],
     hasSkills: () => mockHasSkills(),
     detectProviders: (...args: unknown[]) => mockDetectProviders(...args),
-    authenticate: (...args: unknown[]) => mockAuthenticate(...args),
+    authenticateWithDevice: (...args: unknown[]) => mockAuthenticate(...args),
   };
 });
 
@@ -160,13 +160,15 @@ describe('migrate <provider>', () => {
     );
   });
 
-  it('opens the browser login when no token is stored', async () => {
+  it('starts hosted login when no token is stored', async () => {
     using _auth = prepareAuthTokens('none');
     using _output = captureOutput();
 
     await run(['migrate', 'statsig', '--ide', 'claude']);
 
-    expect(mockAuthenticate).toHaveBeenCalledWith(expect.objectContaining({ mode: 'login' }));
+    expect(mockAuthenticate).toHaveBeenCalledWith(
+      expect.objectContaining({ onPrompt: expect.any(Function) }),
+    );
     expect(mockIntegration.launchChat).toHaveBeenCalled();
   });
 

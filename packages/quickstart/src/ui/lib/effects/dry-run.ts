@@ -3,10 +3,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import {
   AuthCancelledError,
   type CheckResult,
-  type CreateAccountResult,
-  createdAccountFor,
   MCP_SERVER_NAMES,
-  type NewAccount,
   type McpStatusMap,
 } from '@spotify-confidence/core';
 import { type AuthState, type OnboardingGoal, noop } from '@spotify-confidence/shared-kernel';
@@ -26,7 +23,6 @@ const CHECKS: CheckResult[] = [
 ];
 
 const LOGIN_DELAY_MS = 2000;
-const CREATE_ACCOUNT_DELAY_MS = 1500;
 const PLUGIN_INSTALL_DELAY_MS = 1000;
 const MCP_CONNECT_DELAY_MS = 1000;
 const ONBOARDING_STEP_MS = 3000;
@@ -85,15 +81,6 @@ function notInstalled(): McpStatusMap {
 }
 
 /** Simulates every side effect with canned data and delays; touches nothing on disk or network. */
-async function fakeCreate(
-  _token: string,
-  account: NewAccount,
-  signal: AbortSignal,
-): Promise<CreateAccountResult> {
-  await sleep(CREATE_ACCOUNT_DELAY_MS, undefined, { signal });
-  return { ok: true, account: createdAccountFor(account, 'demo') };
-}
-
 export const dryRunEffects: WizardEffects = {
   checkSystem: () => Promise.resolve(CHECKS),
   isProjectEmpty: () => false,
@@ -101,21 +88,18 @@ export const dryRunEffects: WizardEffects = {
 
   auth: {
     loadExisting: () => null,
-    async login({ organization, signal }) {
+    async login({ signal, onPrompt }) {
+      onPrompt({
+        verificationUriComplete: 'https://example.invalid/device?code=DRY-RUN',
+        userCode: 'DRY-RUN',
+      });
       try {
         await sleep(LOGIN_DELAY_MS, undefined, { signal });
       } catch {
         throw new AuthCancelledError();
       }
-      return organization ? { ...DEMO_AUTH, workspace: organization } : DEMO_AUTH;
+      return DEMO_AUTH;
     },
-    refresh: () => Promise.resolve(DEMO_AUTH),
-    userInfo: () => Promise.resolve({ email: 'demo@example.com', emailVerified: true }),
-  },
-
-  accounts: {
-    isCountrySupported: () => Promise.resolve(true),
-    create: fakeCreate,
   },
 
   plugins: {

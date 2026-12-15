@@ -19,6 +19,7 @@ import {
 export type StoreOptions = {
   dryRun?: boolean;
   debug?: boolean;
+  profile?: string;
   dir?: string;
   goals?: OnboardingGoal[];
 };
@@ -35,6 +36,7 @@ export const store = {
       createSession({
         dryRun: opts?.dryRun,
         debug: opts?.debug,
+        profile: opts?.profile,
         dir: opts?.dir,
         goals: opts?.goals,
         ide: opts?.dryRun ? null : readSavedIde(),
@@ -66,11 +68,6 @@ export const store = {
   setAuthState: (authState: AuthState): void =>
     updateSession({
       authState,
-    }),
-
-  setSignupToken: (signupToken: string | null): void =>
-    updateSession({
-      signupToken,
     }),
 
   setIde: (ide: IdeId): void =>

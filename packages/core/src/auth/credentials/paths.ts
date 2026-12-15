@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { CREDENTIALS_FILE } from '@spotify-confidence/shared-kernel';
 import { getConfigDir } from '../../system/config-dir.js';
 
@@ -15,4 +15,8 @@ export function credentialsPath(profile?: string): string {
   }
 
   return join(base, CREDENTIALS_FILE);
+}
+
+export function pendingPath(profile?: string): string {
+  return join(dirname(credentialsPath(profile)), 'pending-device.json');
 }

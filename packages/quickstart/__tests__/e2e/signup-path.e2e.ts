@@ -2,11 +2,10 @@ import {
   createSession,
   navigatePastGoalSelection,
   navigatePastWelcome,
-  simulateAuthCallback,
 } from '@spotify-confidence/testing/e2e';
 
 describe('signup flow', () => {
-  it('signs up, creates a workspace, and continues the wizard', async () => {
+  it('continues directly to agent setup after hosted signup', async () => {
     using session = createSession();
     await navigatePastWelcome(session);
     await navigatePastGoalSelection(session);
@@ -18,18 +17,9 @@ describe('signup flow', () => {
     await session.waitForText('Create your Confidence account');
     await session.waitForText('Waiting for browser sign-up');
 
-    await simulateAuthCallback();
-    await session.waitForText('Signed up');
-
-    // CreateWorkspace — name and region
-    await session.waitForText('Workspace name');
-    await session.write('Acme');
-    await session.press('Enter');
-    await session.waitForText('Where should your data be stored?');
-    await session.press('Enter');
-    await session.waitForText('Logging in to your new workspace');
-    await simulateAuthCallback();
-    await session.waitForText('Workspace Acme (e2e) is ready');
+    await session.waitForText('https://example.test/activate?user_code=TEST-CODE');
+    await session.waitForText('Code: TEST-CODE');
+    await session.waitForText('Authenticated');
 
     // InstallPlugins
     await session.waitForText('Select agent to set up');

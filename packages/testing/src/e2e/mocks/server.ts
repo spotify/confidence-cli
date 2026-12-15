@@ -1,19 +1,13 @@
+import { randomUUID } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import { buildTestJwt } from '../../auth/index.js';
 import {
+  AUTH_DEVICE_CODE_PATH,
   AUTH_TOKEN_PATH,
-  AUTH_USERINFO_PATH,
-  COUNTRY_VALIDATE_PATH,
-  ONBOARDING_ACCOUNTS_PATH,
   MCP_SERVER_PATHS,
   TELEMETRY_PUBLISH_PATH,
 } from '@spotify-confidence/shared-kernel';
-import {
-  mcpResponse,
-  skillMarkdown,
-  TELEMETRY_KEY_BODY,
-  tokenBody,
-} from '../../internal/responses.js';
+import { mcpResponse, skillMarkdown, TELEMETRY_KEY_BODY } from '../../internal/responses.js';
 import { buildMockEnv, TELEMETRY_KEY_PATH } from '../env.js';
 
 /**
@@ -37,13 +31,11 @@ export type MockServer = {
  * the Confidence backend endpoints used during e2e tests.
  *
  * Endpoints handled:
- * - `POST /oauth/token` — returns a test JWT + refresh token
  * - `POST /mcp/flags`, `POST /mcp/docs` — answers JSON-RPC, or `{ status: 'ok' }` to probes
  * - `GET /skills/:skill/SKILL.md` — returns placeholder skill content
  * - `POST .../agentTelemetryKey` — returns a test telemetry key
  * - `POST .../events:publish` — accepts and discards telemetry events
- * - `GET /userinfo` — returns a test email
- * - `GET /v1/country:validate`, `POST /v1/accounts` — sign-up is allowed and creates workspace `e2e`
+ * - Device authorization and polling, with approval on the second poll.
  *
  * @returns A promise that resolves with a disposable {@link MockServer}.
  *
@@ -67,6 +59,7 @@ function parseJson(buffer: Buffer): unknown {
 export function startMockServer(): Promise<MockServer> {
   return new Promise((resolve, reject) => {
     const testJwt = buildTestJwt();
+    const devices = new Map<string, boolean>();
 
     const server = createServer((req, res) => {
       const url = new URL(req.url ?? '/', `http://localhost`);
@@ -78,11 +71,6 @@ export function startMockServer(): Promise<MockServer> {
 
       req.on('end', () => {
         res.setHeader('Content-Type', 'application/json');
-
-        if (req.method === 'POST' && url.pathname === AUTH_TOKEN_PATH) {
-          res.end(JSON.stringify(tokenBody(testJwt)));
-          return;
-        }
 
         const mcpPaths: string[] = Object.values(MCP_SERVER_PATHS);
         if (req.method === 'POST' && mcpPaths.includes(url.pathname)) {
@@ -111,22 +99,41 @@ export function startMockServer(): Promise<MockServer> {
           return;
         }
 
-        if (req.method === 'GET' && url.pathname === AUTH_USERINFO_PATH) {
-          res.end(JSON.stringify({ email: 'e2e@example.com', email_verified: true }));
+        if (req.method === 'POST' && url.pathname === AUTH_DEVICE_CODE_PATH) {
+          const deviceCode = randomUUID();
+          devices.set(deviceCode, false);
+          res.end(
+            JSON.stringify({
+              device_code: deviceCode,
+              user_code: 'TEST-CODE',
+              verification_uri: 'https://example.test/activate',
+              verification_uri_complete: 'https://example.test/activate?user_code=TEST-CODE',
+              interval: 1,
+            }),
+          );
           return;
         }
 
-        if (req.method === 'GET' && url.pathname === COUNTRY_VALIDATE_PATH) {
-          res.end(JSON.stringify({ allowed: true }));
-          return;
-        }
-
-        if (req.method === 'POST' && url.pathname === ONBOARDING_ACCOUNTS_PATH) {
-          const body = parseJson(Buffer.concat(chunks)) as {
-            account?: { displayName?: string };
-          } | null;
-          const displayName = body?.account?.displayName ?? '';
-          res.end(JSON.stringify({ name: 'accounts/e2e', loginId: 'e2e', displayName }));
+        if (req.method === 'POST' && url.pathname === AUTH_TOKEN_PATH) {
+          const code = new URLSearchParams(Buffer.concat(chunks).toString()).get('device_code');
+          if (!code || !devices.has(code)) {
+            res.statusCode = 400;
+            res.end(JSON.stringify({ error: 'expired_token' }));
+          } else if (!devices.get(code)) {
+            devices.set(code, true);
+            res.statusCode = 400;
+            res.end(JSON.stringify({ error: 'authorization_pending' }));
+          } else {
+            devices.delete(code);
+            res.end(
+              JSON.stringify({
+                access_token: testJwt,
+                refresh_token: 'test-refresh',
+                token_type: 'Bearer',
+                expires_in: 86400,
+              }),
+            );
+          }
           return;
         }
 

@@ -1,21 +1,17 @@
 import {
   type AuthResult,
-  authenticate,
-  createAccount,
+  authenticateWithDevice,
   detectInstalledPlugins,
   detectProviders,
   extractCodeChanges,
   extractRegion,
   extractWorkspace,
-  fetchUserInfo,
   getIntegration,
   installPlugin,
   isDirectoryEmpty,
-  isCountrySupported,
   loadMcpPreference,
   loadValidToken,
   persistMcpPreference,
-  refreshAccessToken,
   runAllChecks,
   setConfigValue,
   updatePlugin,
@@ -29,14 +25,13 @@ function toAuthState(result: AuthResult): AuthState {
   return {
     status: 'authenticated',
     token: result.accessToken,
-    refreshToken: result.refreshToken,
     region: result.region,
     workspace: result.workspace,
   };
 }
 
-function loadExistingAuth(): AuthState | null {
-  const { token } = loadValidToken();
+function loadExistingAuth(profile?: string): AuthState | null {
+  const { token } = loadValidToken(profile);
   if (!token) return null;
   return {
     status: 'authenticated',
@@ -53,14 +48,7 @@ export const realEffects: WizardEffects = {
 
   auth: {
     loadExisting: loadExistingAuth,
-    login: (opts) => authenticate(opts).then(toAuthState),
-    refresh: () => refreshAccessToken().then(toAuthState),
-    userInfo: fetchUserInfo,
-  },
-
-  accounts: {
-    isCountrySupported,
-    create: createAccount,
+    login: (opts) => authenticateWithDevice(opts).then(toAuthState),
   },
 
   plugins: {

@@ -1,5 +1,4 @@
 import { TerminalSession } from './terminal/index.js';
-import { simulateAuthCallback } from './utils.js';
 
 /**
  * Advances the wizard past the Welcome and SystemCheck screens.
@@ -31,11 +30,7 @@ export async function navigatePastGoalSelection(session: TerminalSession): Promi
 }
 
 /**
- * Completes the full authentication flow via browser-simulated OAuth.
- *
- * Initiates sign-in, triggers {@link simulateAuthCallback}, and waits
- * for the "Authenticated" confirmation. The session is left at the
- * InstallPlugins screen.
+ * Starts hosted login and waits for the mock server to approve the device.
  *
  * @param session - An active terminal session showing the Authenticate screen.
  */
@@ -43,8 +38,7 @@ export async function navigatePastAuth(session: TerminalSession): Promise<void> 
   await session.waitForText('Log in to Confidence');
   await session.waitForText('Log in to a Confidence account');
   await session.press('Enter');
-  await session.waitForText('Waiting for browser');
-  await simulateAuthCallback();
+  await session.waitForText('Code: TEST-CODE');
   await session.waitForText('Authenticated');
 }
 

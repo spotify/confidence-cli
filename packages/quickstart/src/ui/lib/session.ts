@@ -18,10 +18,9 @@ export type WizardSession = {
   /** When true, all side effects (auth, installs, onboarding) are simulated. */
   dryRun: boolean;
   debug: boolean;
+  profile?: string;
   projectDir: string;
   authState: AuthState;
-  /** Sign-up token from the browser step; it has no workspace, so it never goes in `authState`. */
-  signupToken: string | null;
   ide: IdeId | null;
   /** IDEs that received plugin installations during this session. */
   pluginTargets: IdeId[];
@@ -58,7 +57,6 @@ export enum ScreenId {
   SystemCheck = 'system-check',
   InstallPlugins = 'install-plugins',
   Authenticate = 'authenticate',
-  CreateWorkspace = 'create-workspace',
   ConnectTools = 'connect-tools',
   SelectGoal = 'select-goal',
   OnboardProject = 'onboard-project',
@@ -68,6 +66,7 @@ export enum ScreenId {
 export function createSession(opts?: {
   dryRun?: boolean;
   debug?: boolean;
+  profile?: string;
   dir?: string;
   goals?: OnboardingGoal[];
   ide?: IdeId | null;
@@ -81,9 +80,9 @@ export function createSession(opts?: {
     debugLog: [],
     dryRun: opts?.dryRun ?? false,
     debug: opts?.debug ?? false,
+    profile: opts?.profile,
     projectDir: opts?.dir ?? process.cwd(),
     authState: { status: 'idle' },
-    signupToken: null,
     ide: opts?.ide ?? null,
     pluginTargets: [],
     connectedMcps: [],

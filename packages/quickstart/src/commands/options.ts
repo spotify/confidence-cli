@@ -13,6 +13,7 @@ export type CliOption = {
 
 /** Wizard launch options, also registered by `confidence quickstart`. */
 export const LAUNCH_OPTIONS = {
+  profile: { type: 'string', describe: 'Use named auth profile' },
   dir: {
     type: 'string',
     describe: 'Project directory to run the wizard in',
@@ -33,6 +34,7 @@ export function toTuiOptions(
 ): TuiOptions {
   const features = (argv.features as string[] | undefined) ?? defaults?.features;
   return {
+    profile: argv.profile as string | undefined,
     dryRun: Boolean(argv.dryRun),
     debug: Boolean(argv.debug),
     dir: argv.dir as string | undefined,
@@ -43,6 +45,7 @@ export function toTuiOptions(
 
 /** Options shared by the yargs parser and the help text, in help order. */
 export const CLI_OPTIONS: CliOption[] = [
+  { name: 'profile', usage: '--profile <name>', option: LAUNCH_OPTIONS.profile },
   { name: 'dir', usage: '--dir <path>', option: LAUNCH_OPTIONS.dir },
   { name: 'features', usage: '--features <f>', option: LAUNCH_OPTIONS.features },
   {

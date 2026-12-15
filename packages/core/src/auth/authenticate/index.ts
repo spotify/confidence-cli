@@ -1,3 +1,10 @@
-export { authenticate, refreshAccessToken, type AuthResult } from './oauth.js';
-export { AUTH_TIMEOUT_MS } from './constants.js';
+export { refreshAccessToken, type AuthResult } from './oauth.js';
 export { hasExpiredSession, hasMalformedToken } from './utils.js';
+export {
+  authenticateWithDevice,
+  beginDeviceLogin,
+  finishDeviceLogin,
+  pollDeviceLoginOnce,
+  type DeviceAuthorization,
+  type DevicePollOutcome,
+} from './device.js';

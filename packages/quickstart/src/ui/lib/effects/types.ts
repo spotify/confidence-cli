@@ -1,21 +1,20 @@
 import type {
   CheckResult,
-  CreateAccountResult,
+  DeviceAuthorization,
   McpConnectOpts,
   McpPreference,
   McpServerName,
   McpServerStatus,
   McpStatusMap,
-  NewAccount,
-  UserInfo,
 } from '@spotify-confidence/core';
 import type {
-  AuthMode,
   AuthState,
   DetectedProvider,
   IdeId,
   OnboardingGoal,
 } from '@spotify-confidence/shared-kernel';
+
+export type DevicePrompt = Pick<DeviceAuthorization, 'verificationUriComplete' | 'userCode'>;
 
 export type McpDetection = {
   statuses: McpStatusMap;
@@ -51,22 +50,12 @@ export type WizardEffects = {
   isProjectEmpty: (projectDir: string) => boolean;
   detectProviders: (projectDir: string) => DetectedProvider[];
   auth: {
-    loadExisting: () => AuthState | null;
+    loadExisting: (profile?: string) => AuthState | null;
     login: (opts: {
-      mode: AuthMode;
-      organization?: string;
+      profile?: string;
+      onPrompt: (auth: DevicePrompt) => void;
       signal: AbortSignal;
     }) => Promise<AuthState>;
-    refresh: () => Promise<AuthState>;
-    userInfo: (token: string, signal: AbortSignal) => Promise<UserInfo>;
-  };
-  accounts: {
-    isCountrySupported: (signal: AbortSignal) => Promise<boolean>;
-    create: (
-      token: string,
-      account: NewAccount,
-      signal: AbortSignal,
-    ) => Promise<CreateAccountResult>;
   };
 
   plugins: {

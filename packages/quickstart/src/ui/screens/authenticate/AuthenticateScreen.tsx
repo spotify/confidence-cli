@@ -21,7 +21,7 @@ export function AuthenticateScreen() {
   const quit = useQuit();
   const {
     phase,
-    error,
+    prompt,
     notice,
     workspace,
     mode,
@@ -36,7 +36,7 @@ export function AuthenticateScreen() {
     screen: ScreenId.Authenticate,
     when: phase === 'authenticated',
     delay: 2000,
-    event: mode === 'signup' ? 'createWorkspace' : 'next',
+    event: 'next',
     onAdvance() {
       const auth = $session.get().authState;
       log(authCompleted(workspace, auth.region));
@@ -66,14 +66,16 @@ export function AuthenticateScreen() {
         </Box>
       )}
 
-      {phase === 'checking' && <Spinner label="Verifying selected account..." />}
-
       {phase === 'waiting-browser' && (
         <Box flexDirection="column">
           <Spinner label={copy.spinner} />
-          <Box marginTop={1}>
-            <Text color={Colors.muted}>{copy.waiting}</Text>
-          </Box>
+          {prompt && (
+            <Box marginTop={1} flexDirection="column">
+              <Text>{copy.waiting}</Text>
+              <Text color={Colors.primary}>{prompt.verificationUriComplete}</Text>
+              <Text bold>Code: {prompt.userCode}</Text>
+            </Box>
+          )}
         </Box>
       )}
 
@@ -91,7 +93,7 @@ export function AuthenticateScreen() {
 
       {phase === 'failed' && (
         <Box flexDirection="column">
-          <Text color={Colors.error}>Authentication failed: {error}</Text>
+          <Text color={Colors.error}>Authentication failed. Please try again.</Text>
         </Box>
       )}
     </Box>

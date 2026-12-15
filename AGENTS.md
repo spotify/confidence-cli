@@ -29,7 +29,7 @@ shared-kernel (shared leaf)
 ### packages/core/ modules
 
 - **`api/`** — HTTP client, types, and base request helpers for Confidence APIs
-- **`auth/`** — OAuth PKCE flow + token persistence
+- **`auth/`** — Hosted device authorization + token persistence
 - **`config/`** — Persistent CLI configuration (read/write/reset)
 - **`telemetry/`** — Analytics + session tracking
 - **`exec/`** — Running external commands (spawn, execFile, resolveBin)
@@ -123,7 +123,7 @@ The stable `node-pty` release (v1.1.0) doesn't ship prebuilt binaries for Node.j
 
 ## Conventions
 
-- **Cross-package imports** use npm package names: `import { authenticate } from '@spotify-confidence/core'`, `import type { IdeId } from '@spotify-confidence/shared-kernel'`.
+- **Cross-package imports** use npm package names: `import { authenticateWithDevice } from '@spotify-confidence/core'`, `import type { IdeId } from '@spotify-confidence/shared-kernel'`.
 - **Within quickstart**, use path aliases (`@commands/*`, `@features/*`, `@ui/*`) for cross-domain imports. Keep relative imports within the same domain.
 - **Within cli**, use path aliases (`@commands/*`, `@features/*`, `@input/*`, `@output/*`, `@network/*`, `@utils/*`, `@meta`) for cross-domain imports. Keep relative imports within the same domain.
 - **Within core source** (`packages/core/src/`), use relative imports. Core's `__tests__/` may use tsconfig path aliases (`@auth/*`, `@integrations/*`, etc.).
@@ -150,7 +150,7 @@ Before making any changes, agents MUST load the relevant skill(s) from `.claude/
 | --------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `architecture`        | Any code change             | Monorepo structure, dependency graph, domain separation, package boundaries, cross-package imports                                              |
 | `coding-conventions`  | Any code change             | TypeScript style (`type` over `interface`, `satisfies never`, object params for 4+ args), import ordering, module exports, linting, React hooks |
-| `auth`                | Authentication changes      | OAuth PKCE flow, token persistence, Auth0 config, JWT handling, regional endpoints                                                              |
+| `auth`                | Authentication changes      | Hosted device authorization, token persistence, Auth0 config, JWT handling, regional endpoints                                                  |
 | `cli`                 | `packages/cli/` changes     | Command architecture, output formatting, config feature, quickstart integration, path aliases                                                   |
 | `ink-tui`             | Any TUI/screen change       | Ink rendering model, `@inkjs/ui` over standalone packages, `Colors`/`Icons`/`HAlign`/`VAlign` from `styles.ts`, named functions in `useEffect`  |
 | `integrations`        | IDE integration changes     | Strategy pattern, self-contained IDE subdirs, adding new IDEs, MCP/chat/plugin flows                                                            |

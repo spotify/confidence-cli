@@ -26,7 +26,7 @@ Requires Node.js 24+.
 
 ```bash
 confidence signup          # Create an account and workspace (or `login` if you have one)
-confidence login           # Log in via browser OAuth
+confidence login           # Sign in or create a workspace from any browser
 confidence flags setup     # Set up feature flags in your project
 confidence events list     # List all event definitions
 confidence quickstart      # Launch the interactive setup wizard
@@ -40,19 +40,18 @@ The `setup` commands hand the integration work to your AI coding agent. `flags`,
 
 | Command             | Description                                      |
 | ------------------- | ------------------------------------------------ |
-| `confidence login`  | Log in to Confidence via browser OAuth           |
+| `confidence login`  | Sign in or create a workspace from any browser   |
 | `confidence signup` | Create a new Confidence account and workspace    |
 | `confidence logout` | Clear stored credentials                         |
 | `confidence whoami` | Show current user, org, region, and token expiry |
 
-`confidence signup` works like self-serve sign-up on the web. It checks that sign-up is available in your country, signs you up in the browser, and waits until your email is verified. It then creates the workspace and logs you in to it. Confidence picks the workspace's login ID. In a terminal it asks for the workspace name and region; without one, pass `--display-name` and `--region`.
+For agents or remote terminals, run `confidence login --no-wait --json`. Open `data.verificationUriComplete` on your phone or computer, check the code, and approve the request. Run `data.nextCommand` (`confidence login --finish` by default) in the same environment. Use the same `--profile` throughout. No localhost callback or MCP server is required.
 
-| Option           | Description                                                 |
-| ---------------- | ----------------------------------------------------------- |
-| `--display-name` | Workspace name, usually your company name                   |
-| `--region`       | Where data is stored (`EU` or `US`); can't be changed later |
-| `--admin-email`  | First admin (work email); defaults to the sign-up email     |
-| `--force`        | Replace existing credentials without asking                 |
+`confidence login --no-browser` prints the link and waits without opening a browser. Approval grants access for 24 hours. After expiry, run `confidence login` again. `confidence logout` cancels pending sign-in locally and clears saved credentials. It doesn't revoke an issued access token.
+
+`confidence signup` uses the same hosted approval flow. In a signed-out browser, choose **Create a new workspace** on the verification page and enter your workspace details there. Use `--force` to replace existing credentials. For remote signup, use `confidence signup --no-wait --json` and run the returned command after approval.
+
+Your agent needs shell access, network access to Confidence, and a configuration directory that persists between commands. After approval, run `confidence whoami --json` to confirm the workspace. Quickstart uses the same verification link and code. Existing Auth0 sessions can still refresh.
 
 ### Feature Flags
 

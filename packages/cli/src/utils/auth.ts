@@ -3,12 +3,11 @@ import {
   refreshAccessToken,
   hasExpiredSession,
   hasMalformedToken,
-  authenticate,
+  authenticateWithDevice,
   isInteractive,
-  type AuthResult,
   type StoredToken,
 } from '@spotify-confidence/core';
-import { markFailed, hint } from '@output/index.js';
+import { markFailed, error } from '@output/index.js';
 
 /** Loads the stored token, refreshing it when it has expired. */
 async function tryLoadAuthToken(profile?: string): Promise<StoredToken> {
@@ -40,29 +39,6 @@ export async function requireAuth(profile?: string): Promise<string | null> {
   return token ?? failNotAuthenticated(expired);
 }
 
-/** Opens the browser OAuth flow; `say` prints the prompt and fallback URL. */
-export async function browserLogin(opts: {
-  profile?: string;
-  prompt: string;
-  say?: (text: string) => void;
-}): Promise<AuthResult> {
-  const say = opts.say ?? hint;
-  say(opts.prompt);
-  const result = await authenticate({
-    mode: 'login',
-    profile: opts.profile,
-    onUrl: (url) => say(`If the browser did not open, visit:\n${url}`),
-  });
-  say(`Authenticated as ${result.workspace ?? 'unknown'} (${result.region})`);
-  return result;
-}
-
-function loginPrompt(expired: boolean): string {
-  return expired
-    ? 'Session expired. Opening browser to re-authenticate... (Ctrl+C to cancel)'
-    : 'Not logged in to Confidence. Opening browser to authenticate... (Ctrl+C to cancel)';
-}
-
 /**
  * Returns a usable token: the stored one (refreshed if needed), or a fresh one from a
  * browser login when interactive (or always, with `loginWhenNonInteractive`).
@@ -74,21 +50,21 @@ export async function tryResolveAuth(
   opts?: { forceLogin?: boolean; loginWhenNonInteractive?: boolean },
 ): Promise<string | null> {
   try {
-    if (opts?.forceLogin) {
-      const result = await browserLogin({
-        profile,
-        prompt: 'Opening browser to authenticate... (Ctrl+C to cancel)',
-      });
-      return result.accessToken;
+    if (!opts?.forceLogin) {
+      const loaded = await tryLoadAuthToken(profile);
+      if (loaded.token) return loaded.token;
+      if (!isInteractive() && !opts?.loginWhenNonInteractive) {
+        return failNotAuthenticated(loaded.expired);
+      }
+      if (loaded.expired) error('Session expired.');
     }
 
-    const loaded = await tryLoadAuthToken(profile);
-    if (loaded.token) return loaded.token;
-    if (!isInteractive() && !opts?.loginWhenNonInteractive) {
-      return failNotAuthenticated(loaded.expired);
-    }
-
-    const result = await browserLogin({ profile, prompt: loginPrompt(loaded.expired) });
+    const result = await authenticateWithDevice({
+      profile,
+      onPrompt: ({ verificationUriComplete, userCode }) => {
+        error(`Open ${verificationUriComplete} on any device and approve code ${userCode}.`);
+      },
+    });
     return result.accessToken;
   } catch (err) {
     markFailed(`Login failed: ${(err as Error).message}`);

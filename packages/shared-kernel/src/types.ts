@@ -28,6 +28,10 @@ export type Credentials = {
   accessToken: string;
   refreshToken?: string;
   organization?: string;
+  /** The Auth0 client that issued the tokens; a refresh token only works with its own client. */
+  clientId?: string;
+  /** The scope the tokens were requested with; refreshing with it keeps the same workspace. */
+  scope?: string;
 };
 
 /** Browser auth flow: sign in to an existing account, or create a new one. */
@@ -36,7 +40,6 @@ export type AuthMode = 'signup' | 'login';
 export type AuthState = {
   status: 'idle' | 'pending' | 'authenticated' | 'failed';
   token?: string;
-  refreshToken?: string;
   region?: Region;
   workspace?: string;
   error?: string;

@@ -20,7 +20,6 @@ probe.unmount();
 type RenderOptions = StoreOptions & {
   screen?: ScreenId;
   authState?: AuthState;
-  signupToken?: string;
 
   ide?: IdeId;
   plugins?: IdeId[];
@@ -63,6 +62,5 @@ function setupStore(opts: RenderOptions = {}): void {
   if (opts.plugins) store.setPluginTargets(opts.plugins);
   if (opts.framework) store.setFramework(opts.framework);
   if (opts.authState) store.setAuthState(opts.authState);
-  if (opts.signupToken) store.setSignupToken(opts.signupToken);
   if (opts.goals) store.setOnboardingGoals(opts.goals);
 }

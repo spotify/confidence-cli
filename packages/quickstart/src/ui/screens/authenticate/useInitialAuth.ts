@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { AuthState } from '@spotify-confidence/shared-kernel';
 import { useWizardEffects } from '../../hooks/useWizardEffects.js';
 import type { WizardEffects } from '../../lib/effects/index.js';
-import { store } from '../../store.js';
+import { store, $session } from '../../store.js';
 import type { AuthPhase } from './useAuthFlow.js';
 
 type ResolvedAuth = {
@@ -12,7 +12,7 @@ type ResolvedAuth = {
 };
 
 function resolveAuth(effects: WizardEffects): ResolvedAuth {
-  const existing = effects.auth.loadExisting();
+  const existing = effects.auth.loadExisting($session.get().profile);
   if (!existing) return { phase: 'choose-action', workspace: null, authState: null };
   return { phase: 'has-existing', workspace: existing.workspace ?? null, authState: existing };
 }
