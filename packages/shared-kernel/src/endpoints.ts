@@ -14,7 +14,7 @@ export const REST_SERVICES = [
   'iam',
   'connectors',
   'recording',
-  'insights',
+  'graphql',
 ] as const;
 export type RestService = (typeof REST_SERVICES)[number];
 

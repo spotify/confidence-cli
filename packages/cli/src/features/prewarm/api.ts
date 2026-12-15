@@ -1,4 +1,4 @@
-import { isRecord, type ApiResponse } from '@spotify-confidence/core';
+import { apiFailure, isRecord, type ApiResponse } from '@spotify-confidence/core';
 import { credentialsOf } from '@features/iam/index.js';
 import { getResource, listResources, send } from '@network/rest/index.js';
 import type { SdkUsage } from './plan.js';
@@ -42,33 +42,77 @@ export async function countCredentials(
   return { ok: true, data: Array.isArray(list) ? list.length : 0 };
 }
 
+// Insights has no public REST host; the web and mobile apps call it through GraphQL too.
+const RANGE_QUERY = `
+  mutation RangeQuery($graph: InsightsV1GraphType!, $startTime: String) {
+    rangeQuery(graph: $graph, startTime: $startTime) {
+      ... on InsightsV1QueryResponse {
+        data { result { metric { key value } values { timestamp value } } }
+      }
+      ... on Error { message }
+    }
+  }
+`;
+
 /** Sums a client's local-resolve rate over the last week, per SDK and version. */
 export async function fetchSdkUsage(
   token: string,
   client: string,
 ): Promise<ApiResponse<SdkUsage[]>> {
-  const result = await send(token, 'insights', {
+  const result = await send(token, 'graphql', {
     method: 'POST',
-    path: '/v1/metrics:rangeQuery',
+    path: '/graphql',
     body: {
-      graph: 'GRAPH_TYPE_APOLLO_RESOLVED_FLAGS_BY_CLIENT',
-      labelFilters: { client_id: client.slice('clients/'.length) },
-      startTime: new Date(Date.now() - TELEMETRY_WINDOW_MS).toISOString(),
+      query: RANGE_QUERY,
+      variables: {
+        graph: 'GRAPH_TYPE_APOLLO_RESOLVED_FLAGS_BY_CLIENT',
+        startTime: new Date(Date.now() - TELEMETRY_WINDOW_MS).toISOString(),
+      },
     },
   });
   if (!result.ok) return result;
-  return { ok: true, data: readUsage(result.data) };
+  const rangeQuery =
+    isRecord(result.data) && isRecord(result.data.data) ? result.data.data.rangeQuery : undefined;
+  if (!isRecord(rangeQuery) || !isRecord(rangeQuery.data)) {
+    const message =
+      isRecord(rangeQuery) && typeof rangeQuery.message === 'string'
+        ? rangeQuery.message
+        : graphqlError(result.data);
+    return apiFailure(`Could not read resolve telemetry: ${message}`);
+  }
+  return { ok: true, data: readUsage(rangeQuery.data, client.slice('clients/'.length)) };
 }
 
-function readUsage(response: unknown): SdkUsage[] {
+function graphqlError(response: unknown): string {
+  const errors = isRecord(response) && Array.isArray(response.errors) ? response.errors : [];
+  const first: unknown = errors[0];
+  return isRecord(first) && typeof first.message === 'string'
+    ? first.message
+    : 'unexpected response';
+}
+
+function labels(metric: unknown): Record<string, string> {
+  const entries = Array.isArray(metric) ? metric : [];
+  return Object.fromEntries(
+    entries
+      .filter(isRecord)
+      .filter((e) => typeof e.key === 'string' && typeof e.value === 'string')
+      .map((e) => [e.key, e.value]),
+  );
+}
+
+/**
+ * Keeps the series of one client. The query is account-wide because the `client_id` label
+ * holds either `clients/<id>` or `<id>`, so the client is matched on its last name segment.
+ */
+function readUsage(data: Record<string, unknown>, clientId: string): SdkUsage[] {
   const usage = new Map<string, SdkUsage>();
-  const data = isRecord(response) ? response.data : undefined;
-  const series = isRecord(data) && Array.isArray(data.result) ? data.result : [];
+  const series = Array.isArray(data.result) ? data.result : [];
   for (const entry of series) {
-    if (!isRecord(entry) || !isRecord(entry.metric) || !Array.isArray(entry.values)) continue;
-    const { sdk_id: sdkId, sdk_version: version } = entry.metric;
-    if (typeof sdkId !== 'string') continue;
-    const row = { sdkId, ...(typeof version === 'string' && version ? { version } : {}) };
+    if (!isRecord(entry) || !Array.isArray(entry.values)) continue;
+    const { client_id: client, sdk_id: sdkId, sdk_version: version } = labels(entry.metric);
+    if (!sdkId || client?.split('/').at(-1) !== clientId) continue;
+    const row = { sdkId, ...(version ? { version } : {}) };
     const key = `${row.sdkId}@${row.version ?? ''}`;
     const seen = usage.get(key) ?? { ...row, rate: 0 };
     for (const sample of entry.values) {

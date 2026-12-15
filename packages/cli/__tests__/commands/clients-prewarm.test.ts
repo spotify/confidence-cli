@@ -3,7 +3,6 @@ import {
   modulesPublished,
   profileRegisterFails,
   profileRegistrations,
-  restRequests,
   resolverTags,
   restReturns,
 } from '@spotify-confidence/testing';
@@ -35,18 +34,20 @@ function credentialExists(count = 1): void {
   });
 }
 
-function telemetryShows(rates: Record<string, number>): void {
-  restReturns('insights', 'POST /v1/metrics:rangeQuery', {
-    body: {
-      status: 'success',
-      data: {
-        resultType: 'matrix',
-        result: Object.entries(rates).map(([key, rate]) => ({
-          metric: { client_id: 'web', sdk_id: key.split('@')[0], sdk_version: key.split('@')[1] },
-          values: [{ timestamp: 1, value: String(rate) }],
-        })),
-      },
-    },
+function telemetryShows(rates: Record<string, number>, client = 'clients/web'): void {
+  const series = Object.entries(rates).map(([key, rate]) => {
+    const [sdkId, version] = key.split('@');
+    return {
+      metric: [
+        { key: 'client_id', value: client },
+        { key: 'sdk_id', value: sdkId },
+        ...(version ? [{ key: 'sdk_version', value: version }] : []),
+      ],
+      values: [{ timestamp: 1, value: String(rate) }],
+    };
+  });
+  restReturns('graphql', 'POST /graphql', {
+    body: { data: { rangeQuery: { data: { result: series } } } },
   });
 }
 
@@ -84,7 +85,59 @@ describe('clients credentials prewarm', () => {
     await sut(['clients', 'credentials', 'prewarm', CREDENTIAL, '--json']);
 
     expect(profileRegistrations().map((r) => r.profile)).toEqual(['OPENFEATURE_MT_1']);
-    expect(restRequests('insights')[0].body).toMatchObject({ labelFilters: { client_id: 'web' } });
+  });
+
+  it('counts telemetry labelled with the bare client id and ignores other clients', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using _output = captureOutput();
+    credentialExists(2);
+    restReturns('graphql', 'POST /graphql', {
+      body: {
+        data: {
+          rangeQuery: {
+            data: {
+              result: [
+                {
+                  metric: [
+                    { key: 'client_id', value: 'web' },
+                    { key: 'sdk_id', value: 'SDK_ID_JS_LOCAL_SERVER_PROVIDER' },
+                  ],
+                  values: [{ timestamp: 1, value: '5' }],
+                },
+                {
+                  metric: [
+                    { key: 'client_id', value: 'clients/other' },
+                    { key: 'sdk_id', value: 'SDK_ID_JAVA_LOCAL_PROVIDER' },
+                  ],
+                  values: [{ timestamp: 1, value: '9' }],
+                },
+              ],
+            },
+          },
+        },
+      },
+    });
+
+    // Act
+    await sut(['clients', 'credentials', 'prewarm', CREDENTIAL, '--json']);
+
+    // Assert
+    expect(profileRegistrations().map((r) => r.profile)).toEqual(['OPENFEATURE_ST_1']);
+  });
+
+  it('reports a telemetry error from the GraphQL gateway', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    credentialExists();
+    restReturns('graphql', 'POST /graphql', {
+      body: { data: { rangeQuery: { message: 'Permission denied' } } },
+    });
+
+    await sut(['clients', 'credentials', 'prewarm', CREDENTIAL, '--json']);
+
+    expect(output.stderr).toContain('Could not read resolve telemetry: Permission denied');
+    expect(process.exitCode).toBe(1);
   });
 
   it('uses the profile from the manifest at the SDK version telemetry reports', async () => {
