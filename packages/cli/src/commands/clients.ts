@@ -1,6 +1,7 @@
 import type { Argv } from 'yargs';
 import { noop } from '@spotify-confidence/shared-kernel';
 import { CLIENTS, getClientCmd, listClientsCmd, listCredentialsCmd } from '@features/iam/index.js';
+import { prewarmCmd } from '@features/prewarm/index.js';
 import { listFlags, nameFlag } from '@network/rest/index.js';
 import { safely } from '@utils/index.js';
 
@@ -30,7 +31,39 @@ export const clientsCommand = {
                 }),
             safely(listCredentialsCmd),
           )
-          .demandCommand(1, 'Available actions: list')
+          .command(
+            'prewarm <credential>',
+            "Register a credential's module profiles ahead of its first SDK start",
+            (yy: Argv) =>
+              yy
+                .positional('credential', {
+                  type: 'string',
+                  describe: 'Credential name (clients/<id>/credentials/<id>)',
+                })
+                .option('module-profile', {
+                  type: 'string',
+                  array: true,
+                  describe: 'Module profile to warm, e.g. OPENFEATURE_MT_1 (repeatable)',
+                })
+                .option('sdk', {
+                  type: 'string',
+                  array: true,
+                  describe:
+                    'SDK whose profile to warm: java, go, js, python, cloudflare (repeatable)',
+                })
+                .option('wait', {
+                  type: 'boolean',
+                  default: false,
+                  describe: 'Wait until the modules are published on the CDN',
+                })
+                .epilog(
+                  'Without --module-profile or --sdk, profiles are suggested from the last 7 days ' +
+                    'of resolve telemetry. When the CLI cannot choose and cannot prompt (no TTY or ' +
+                    'JSON output), it prints the candidates and exits with code 2.',
+                ),
+            safely(prewarmCmd),
+          )
+          .demandCommand(1, 'Available actions: list, prewarm')
           .strict(),
       )
       .demandCommand(

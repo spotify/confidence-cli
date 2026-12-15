@@ -1,6 +1,7 @@
 import { server } from './server.js';
 import { resetMcpTools } from './handlers/mcp.js';
 import { resetRest } from './handlers/rest.js';
+import { resetResolver } from './handlers/resolver.js';
 
 const ALLOWED_HOSTS: string[] = [];
 
@@ -22,5 +23,6 @@ afterEach(() => {
   server.resetHandlers();
   resetMcpTools();
   resetRest();
+  resetResolver();
 });
 afterAll(() => server.close());

@@ -67,7 +67,7 @@ export const restRecorders = eachRegion(['flags', 'iam'], '/v1/*').map(({ servic
 );
 
 export const restFallbacks = eachRegion(
-  ['metrics', 'events', 'connectors', 'recording'],
+  ['metrics', 'events', 'connectors', 'recording', 'insights'],
   '/v1/*',
 ).map(({ service, region, url }) =>
   http.all(url, async ({ request }) => {

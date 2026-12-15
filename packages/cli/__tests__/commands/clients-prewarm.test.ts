@@ -1,0 +1,204 @@
+import {
+  modulesPublished,
+  profileRegisterFails,
+  profileRegistrations,
+  restRequests,
+  restReturns,
+} from '@spotify-confidence/testing';
+import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
+import { captureOutput } from '../helpers/capture.js';
+import { runCli as sut } from '../helpers/run-command.js';
+import { simulateTTY } from '../helpers/simulate-tty.js';
+
+const mockCheckbox =
+  vi.fn<(config: { choices: { value: string; checked: boolean }[] }) => Promise<string[]>>();
+
+vi.mock('@inquirer/checkbox', () => ({
+  default: (config: Parameters<typeof mockCheckbox>[0]) => mockCheckbox(config),
+}));
+
+const CREDENTIAL = 'clients/web/credentials/c1';
+const SECRET = 'abcdefghijklmnop';
+
+function credentialExists(count = 1): void {
+  restReturns('iam', `GET /v1/${CREDENTIAL}`, {
+    body: { name: CREDENTIAL, clientSecret: { secret: SECRET } },
+  });
+  restReturns('iam', 'GET /v1/clients/web/credentials', {
+    body: {
+      clientCredentials: Array.from({ length: count }, (_, i) => ({
+        name: `clients/web/credentials/c${i + 1}`,
+      })),
+    },
+  });
+}
+
+function telemetryShows(rates: Record<string, number>): void {
+  restReturns('insights', 'POST /v1/metrics:rangeQuery', {
+    body: {
+      status: 'success',
+      data: {
+        resultType: 'matrix',
+        result: Object.entries(rates).map(([sdkId, rate]) => ({
+          metric: { client_id: 'web', sdk_id: sdkId },
+          values: [{ timestamp: 1, value: String(rate) }],
+        })),
+      },
+    },
+  });
+}
+
+describe('clients credentials prewarm', () => {
+  it('registers the profiles of the given SDKs with the client secret', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    credentialExists();
+
+    await sut([
+      'clients',
+      'credentials',
+      'prewarm',
+      CREDENTIAL,
+      '--sdk',
+      'java,go',
+      '--sdk',
+      'js',
+      '--json',
+    ]);
+
+    expect(profileRegistrations()).toEqual([
+      { profile: 'OPENFEATURE_MT_1', authorization: `ClientSecret ${SECRET}` },
+      { profile: 'OPENFEATURE_ST_1', authorization: `ClientSecret ${SECRET}` },
+    ]);
+    expect(output.stdout).not.toContain(SECRET);
+  });
+
+  it('warms the profile telemetry shows when every SDK needs the same one', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using _output = captureOutput();
+    credentialExists(2);
+    telemetryShows({ SDK_ID_JAVA_LOCAL_PROVIDER: 3, SDK_ID_GO_LOCAL_PROVIDER: 1 });
+
+    await sut(['clients', 'credentials', 'prewarm', CREDENTIAL, '--json']);
+
+    expect(profileRegistrations().map((r) => r.profile)).toEqual(['OPENFEATURE_MT_1']);
+    expect(restRequests('insights')[0].body).toMatchObject({ labelFilters: { client_id: 'web' } });
+  });
+
+  it('asks an agent to choose when the client has several credentials and mixed profiles', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    credentialExists(2);
+    telemetryShows({ SDK_ID_JAVA_LOCAL_PROVIDER: 3, SDK_ID_JS_LOCAL_SERVER_PROVIDER: 1 });
+
+    // Act
+    await sut(['clients', 'credentials', 'prewarm', CREDENTIAL, '--json']);
+
+    // Assert
+    const result = JSON.parse(output.stdout).data;
+    expect(result).toMatchObject({
+      status: 'needs_input',
+      reason: 'ambiguous_attribution',
+      candidates: [
+        { profile: 'OPENFEATURE_MT_1', sdks: ['java'], share: 0.75, suggested: true },
+        { profile: 'OPENFEATURE_ST_1', sdks: ['js'], share: 0.25, suggested: true },
+      ],
+    });
+    expect(process.exitCode).toBe(2);
+    expect(profileRegistrations()).toEqual([]);
+  });
+
+  it('prompts a person to choose when there is no telemetry, with nothing preselected', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using _output = captureOutput();
+    using _tty = simulateTTY(true);
+    credentialExists();
+    telemetryShows({});
+    mockCheckbox.mockResolvedValueOnce(['OPENFEATURE_ST_1']);
+
+    // Act
+    await sut(['clients', 'credentials', 'prewarm', CREDENTIAL, '--output', 'table']);
+
+    // Assert
+    const { choices } = mockCheckbox.mock.calls[0][0];
+    expect(choices.map((c) => c.checked)).toEqual([false, false]);
+    expect(profileRegistrations().map((r) => r.profile)).toEqual(['OPENFEATURE_ST_1']);
+  });
+
+  it('reports each profile and fails when one registration fails', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    credentialExists();
+    profileRegisterFails('OPENFEATURE_ST_1', 403);
+
+    await sut(['clients', 'credentials', 'prewarm', CREDENTIAL, '--sdk', 'java,js', '--json']);
+
+    expect(JSON.parse(output.stdout).data.results).toEqual([
+      { profile: 'OPENFEATURE_MT_1', status: 'registered' },
+      {
+        profile: 'OPENFEATURE_ST_1',
+        status: 'failed',
+        error: 'Profile registration failed (HTTP 403).',
+      },
+    ]);
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('reports the modules as published with --wait', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    credentialExists();
+    modulesPublished();
+
+    await sut(['clients', 'credentials', 'prewarm', CREDENTIAL, '--sdk', 'go', '--wait', '--json']);
+
+    expect(JSON.parse(output.stdout).data.results).toEqual([
+      { profile: 'OPENFEATURE_MT_1', status: 'published' },
+    ]);
+  });
+
+  it('registers nothing with --dry-run', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    credentialExists();
+
+    await sut([
+      'clients',
+      'credentials',
+      'prewarm',
+      CREDENTIAL,
+      '--sdk',
+      'python',
+      '--dry-run',
+      '--json',
+    ]);
+
+    expect(JSON.parse(output.stdout).data).toEqual({
+      credential: CREDENTIAL,
+      profiles: ['OPENFEATURE_ST_1'],
+    });
+    expect(profileRegistrations()).toEqual([]);
+  });
+
+  it('rejects an SDK the manifest does not know', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+
+    await sut(['clients', 'credentials', 'prewarm', CREDENTIAL, '--sdk', 'cobol']);
+
+    expect(output.stderr).toContain('Unknown SDK "cobol"');
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('rejects a name that is not a credential', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+
+    await sut(['clients', 'credentials', 'prewarm', 'clients/web', '--sdk', 'java']);
+
+    expect(output.stderr).toContain('clients/<id>/credentials/<id>');
+    expect(process.exitCode).toBe(1);
+  });
+});

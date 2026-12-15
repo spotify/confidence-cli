@@ -17,6 +17,13 @@ export {
   type RestRequest,
   type RestService,
 } from './msw/handlers/rest.js';
+export {
+  moduleProfilesReturns,
+  modulesPublished,
+  profileRegisterFails,
+  profileRegistrations,
+  type ProfileRegistration,
+} from './msw/handlers/resolver.js';
 export { capturePublished } from './msw/handlers/telemetry.js';
 export { registryReturns, registryFails } from './msw/handlers/registry.js';
 export {

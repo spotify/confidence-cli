@@ -14,6 +14,7 @@ export const REST_SERVICES = [
   'iam',
   'connectors',
   'recording',
+  'insights',
 ] as const;
 export type RestService = (typeof REST_SERVICES)[number];
 
@@ -44,6 +45,12 @@ export const DOCS_MCP_URL = 'https://confidence.spotify.com/docs/mcp';
 export const PLUGIN_REPO_SLUG = 'spotify/confidence-ai-plugins';
 export const PLUGIN_REPO_URL = `https://github.com/${PLUGIN_REPO_SLUG}/`;
 export const SKILLS_RAW_BASE_URL = `https://raw.githubusercontent.com/${PLUGIN_REPO_SLUG}/main/skills`;
+
+/** The SDK-to-module-profile manifest; its source of truth is the resolver repo. */
+export const MODULE_PROFILES_URL =
+  'https://raw.githubusercontent.com/spotify/confidence-resolver/main/module-profiles.json';
+export const PROFILE_REGISTER_URL = 'https://resolver.confidence.dev/v1/profile:register';
+export const MODULE_CDN_URL = 'https://confidence-resolver-module-cdn.spotifycdn.com';
 
 export const CLI_PACKAGE_NAME = '@spotify-confidence/cli';
 export const NPM_REGISTRY_LATEST_URL = `https://registry.npmjs.org/${CLI_PACKAGE_NAME}/latest`;
