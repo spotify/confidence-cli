@@ -55,8 +55,8 @@ export function useAuthFlow(): AuthFlowState {
       .login({
         profile,
         signal,
-        onPrompt: ({ verificationUriComplete, userCode }) => {
-          if (!signal.aborted) setPrompt({ verificationUriComplete, userCode });
+        onPrompt: (auth) => {
+          if (!signal.aborted) setPrompt(auth);
         },
       })
       .then((state) => {

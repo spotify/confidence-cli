@@ -4,7 +4,7 @@ import { ensureDir } from '../../system/config-dir.js';
 import { tryReadJsonFile } from '../../system/json-file.js';
 import { credentialsPath } from './paths.js';
 
-/** A device sign-in started by `confidence login --no-wait` and finished by a later process. */
+/** A device sign-in that may be finished by a later process. */
 export type PendingDevice = {
   deviceCode: string;
   interval: number;

@@ -5,16 +5,11 @@ export class AuthCancelledError extends Error {
   }
 }
 
-/**
- * `restart`: start a new sign-in. `finish`: the code is still valid, so finishing the same
- * sign-in later can succeed.
- */
-export type DeviceLoginNextStep = 'restart' | 'finish';
-
 export class DeviceLoginError extends Error {
   constructor(
     message: string,
-    readonly nextStep: DeviceLoginNextStep,
+    /** `finish`: the same sign-in can still be finished later; `restart`: start a new one. */
+    readonly nextStep: 'restart' | 'finish',
   ) {
     super(message);
     this.name = 'DeviceLoginError';

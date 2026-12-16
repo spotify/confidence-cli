@@ -27,7 +27,8 @@ export const loginCommand = {
   describe: 'Sign in to Confidence from any phone or browser',
   builder: withDeviceOptions,
   async handler(argv: Record<string, unknown>) {
-    if (dryRunGuard(argv, { command: 'login', mode: 'device' })) return;
+    if (dryRunGuard(argv, { action: 'login', mode: 'device', profile: argv.profile ?? null }))
+      return;
     await deviceLogin(argv);
   },
 };

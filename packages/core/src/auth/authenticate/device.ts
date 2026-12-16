@@ -27,7 +27,6 @@ export type DeviceAuthorization = {
   verificationUri: string;
   verificationUriComplete: string;
   expiresIn: number;
-  interval: number;
 };
 
 type RawAuthorizeResponse = {
@@ -51,11 +50,15 @@ function seconds(value: number | string | undefined, fallback: number): number {
   return Number.isSafeInteger(n) && n > 0 ? n : fallback;
 }
 
+function expired(): DeviceLoginError {
+  return new DeviceLoginError('No device sign-in is waiting, or the code has expired.', 'restart');
+}
+
 function readPending(profile?: string): PendingDevice {
   const pending = readPendingDevice(profile);
   if (pending?.deviceCode && Date.now() < pending.expiresAt) return pending;
   clearPendingDevice(profile);
-  throw new DeviceLoginError('No device sign-in is waiting, or the code has expired.', 'restart');
+  throw expired();
 }
 
 /** A newer sign-in, logout or cancel replaces or removes the pending code. */
@@ -116,7 +119,7 @@ export async function beginDeviceLogin(
     opts.profile,
   );
 
-  return { deviceCode, userCode, verificationUri, verificationUriComplete, expiresIn, interval };
+  return { deviceCode, userCode, verificationUri, verificationUriComplete, expiresIn };
 }
 
 async function pollOnce(
@@ -145,7 +148,7 @@ async function pollOnce(
       throw new Error(body.error_description || 'Sign-in was denied in the browser.');
     }
     if (body.error === 'expired_token') {
-      throw new DeviceLoginError('Device code expired.', 'restart');
+      throw expired();
     }
     throw new Error(
       `Device sign-in failed (${res.status}): ${body.error_description ?? body.error ?? res.statusText}`,
@@ -187,7 +190,7 @@ export async function finishDeviceLogin(
     if (outcome.status === 'slow_down') intervalMs += 5000;
     if (Date.now() >= pending.expiresAt) {
       clearPendingDevice(opts.profile);
-      throw new DeviceLoginError('Device code expired.', 'restart');
+      throw expired();
     }
     await waitMs(Math.min(intervalMs, pending.expiresAt - Date.now()), opts.signal);
   }

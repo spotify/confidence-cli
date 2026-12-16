@@ -170,7 +170,7 @@ describe('device authorization flow', () => {
 
     const sut = await beginDeviceLogin();
 
-    expect(sut).toMatchObject({ expiresIn: 1800, interval: 5 });
+    expect(sut).toMatchObject({ expiresIn: 1800 });
     await expect(finishDeviceLogin()).rejects.toMatchObject({ nextStep: 'finish' });
     await expect(finishDeviceLogin()).resolves.toMatchObject({ accessToken: jwt });
   });

@@ -21,5 +21,5 @@ export {
   extractWorkspace,
   isValidToken,
 } from './jwt.js';
-export { AuthCancelledError, DeviceLoginError, type DeviceLoginNextStep } from './errors.js';
+export { AuthCancelledError, DeviceLoginError } from './errors.js';
 export { fetchUserEmail, fetchUserInfo, type UserInfo } from './userinfo.js';

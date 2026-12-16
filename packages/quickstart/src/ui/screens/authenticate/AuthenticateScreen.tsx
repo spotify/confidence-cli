@@ -13,7 +13,7 @@ import { useAuthFlow } from './useAuthFlow.js';
 import { authCompleted } from './log-messages.js';
 import * as te from './telemetry-events.js';
 import { BottomPrompt } from './components/index.js';
-import { AUTH_COPY } from '../../lib/auth-copy.js';
+import { AUTH_COPY, authenticatedAs } from '../../lib/auth-copy.js';
 import { ScreenId } from '../../lib/session.js';
 
 export function AuthenticateScreen() {
@@ -83,7 +83,7 @@ export function AuthenticateScreen() {
         <Box flexDirection="column">
           <Box gap={1}>
             <Text color={Colors.success}>{Icons.check}</Text>
-            <Text>{copy.done(workspace)}</Text>
+            <Text>{authenticatedAs(workspace)}</Text>
           </Box>
           <Box marginTop={1}>
             <Text color={Colors.success}>Continuing...</Text>
