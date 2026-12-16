@@ -3,8 +3,11 @@ import { join } from 'node:path';
 import {
   accountCreated,
   accountRefused,
+  approveDeviceLogin,
+  AUTH_URL,
   captureAccountCreation,
   countryCheck,
+  denyDeviceLogin,
   http,
   HttpResponse,
   server,
@@ -22,7 +25,6 @@ import {
 } from '@spotify-confidence/shared-kernel';
 import { getConfigDir, readCredentials } from '@spotify-confidence/core';
 import { captureOutput } from '../helpers/capture.js';
-import { approveDeviceLogin, denyDeviceLogin, deviceUrl, tokenUrl } from '../helpers/device.js';
 import { runCli as run } from '../helpers/run-command.js';
 import { simulateTTY } from '../helpers/simulate-tty.js';
 
@@ -53,21 +55,14 @@ function workspaceFlags(overrides: Record<string, string> = {}): string[] {
 }
 
 function approveIdentity() {
-  server.use(
-    http.post(
-      deviceUrl,
-      () =>
-        HttpResponse.json(
-          deviceAuthorization({ device_code: 'identity', user_code: 'IDENTITY-CODE' }),
-        ),
-      { once: true },
-    ),
-    http.post(tokenUrl, () => HttpResponse.json({ access_token: buildTestJwt() }), { once: true }),
-  );
+  approveDeviceLogin(buildTestJwt(), {
+    once: true,
+    grant: { device_code: 'identity', user_code: 'IDENTITY-CODE' },
+  });
 }
 
 beforeEach(() => {
-  approveDeviceLogin();
+  approveDeviceLogin(buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/acme' }));
 });
 
 function onboardingApi(...responses: Parameters<typeof captureAccountCreation>) {
@@ -110,7 +105,7 @@ describe('signup without a terminal', () => {
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
     approveDeviceLogin(
-      buildTestJwt({ [JWT_CLAIMS.accountName]: 'Other', [JWT_CLAIMS.region]: 'US' }),
+      buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/acme-x1', [JWT_CLAIMS.region]: 'US' }),
     );
     const capture = onboardingApi(accountCreated('acme-x1'));
 
@@ -130,7 +125,7 @@ describe('signup without a terminal', () => {
       },
     ]);
     expect(output.stdout).toContain('Created workspace Acme (acme-x1).');
-    expect(output.stdout).toContain('Authenticated as Other (US)');
+    expect(output.stdout).toContain('(US)');
     expect(output.stdout).not.toContain('jane@acme.com');
     expect(trackedActions()).toEqual(['completed']);
   });
@@ -141,7 +136,7 @@ describe('signup without a terminal', () => {
   ])('%s', async (_name, extra, website) => {
     using _auth = prepareAuthTokens('none');
     using _output = captureOutput();
-    approveDeviceLogin(buildTestJwt({ [JWT_CLAIMS.accountName]: 'Acme' }));
+    approveDeviceLogin(buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/acme' }));
     const capture = captureAccountCreation(accountCreated('acme'));
     server.use(
       userinfoResponse(website === undefined ? 'jane@gmail.com' : 'jane@acme.com'),
@@ -169,7 +164,7 @@ describe('signup without a terminal', () => {
     expect(JSON.parse(output.stdout)).toEqual({
       data: {
         createdWorkspace: { displayName: 'Acme', loginId: 'acme' },
-        workspace: 'Acme',
+        workspace: 'accounts/acme',
         region: 'EU',
       },
     });
@@ -292,7 +287,7 @@ describe('signup without a terminal', () => {
     });
   });
 
-  it('warns when the browser sign-in picks a different workspace', async () => {
+  it('refuses a browser sign-in to a different workspace', async () => {
     // Arrange
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
@@ -304,6 +299,8 @@ describe('signup without a terminal', () => {
 
     // Assert
     expect(output.stderr).toContain('You signed in to accounts/other, not Acme.');
+    expect(output.stderr).toContain('Workspace Acme (acme) was created.');
+    expect(process.exitCode).toBe(1);
   });
 
   it.each([
@@ -496,7 +493,7 @@ describe('signup in a terminal', () => {
     onboardingApi(accountCreated('acme'));
     const sigintListeners = process.listenerCount('SIGINT');
     server.use(
-      http.post(tokenUrl, () => {
+      http.post(AUTH_URL, () => {
         process.emit('SIGINT');
         return HttpResponse.json({ error: 'authorization_pending' }, { status: 400 });
       }),

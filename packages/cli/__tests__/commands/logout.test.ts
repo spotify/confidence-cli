@@ -1,7 +1,7 @@
+import { approveDeviceLogin } from '@spotify-confidence/testing';
 import { readCredentials } from '@spotify-confidence/core';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { captureOutput } from '../helpers/capture.js';
-import { approveDeviceLogin } from '../helpers/device.js';
 import { runCli as run } from '../helpers/run-command.js';
 
 afterEach(() => vi.unstubAllEnvs());

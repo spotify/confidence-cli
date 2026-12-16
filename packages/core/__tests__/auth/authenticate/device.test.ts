@@ -25,7 +25,6 @@ const workspaceToken = buildTestJwt({
 
 describe('device authorization flow', () => {
   beforeEach(() => {
-    vi.stubEnv('BROWSER', 'none');
     server.use(http.post(AUTHORIZE_URL, () => HttpResponse.json(deviceAuthorization())));
   });
   afterEach(() => vi.unstubAllEnvs());

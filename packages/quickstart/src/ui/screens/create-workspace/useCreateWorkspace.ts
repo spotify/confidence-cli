@@ -66,7 +66,7 @@ export function useCreateWorkspace(): CreateWorkspaceState {
   const [phase, setPhase] = useState<WorkspacePhase>('loading');
   const [displayName, setDisplayName] = useState<string>();
   const [region, setRegion] = useState<Region>();
-  const [email, setEmail] = useState<string>();
+  const [suggestedWebsite, setSuggestedWebsite] = useState<string>();
   const [website, setWebsite] = useState<string>();
   const [created, setCreated] = useState<CreatedAccount | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -79,26 +79,21 @@ export function useCreateWorkspace(): CreateWorkspaceState {
     setPhase(next);
   }
 
-  useEffect(
-    function checkOnMount() {
-      firstPhase(effects, token, unmounted).then(([next, message, address]) => {
-        if (unmounted.aborted) return;
-        setEmail(address);
-        setProblem(message);
-        setPhase(next);
-      });
-    },
-    [effects, token, unmounted],
-  );
-
-  function checkVerified() {
-    ask('loading');
+  function check() {
     firstPhase(effects, token, unmounted).then(([next, message, address]) => {
       if (unmounted.aborted) return;
-      setEmail(address);
+      setSuggestedWebsite(suggestCompanyWebsite(address));
       ask(next, message);
     });
   }
+
+  function checkVerified() {
+    ask('loading');
+    check();
+  }
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(check, []);
 
   function submitDisplayName(value: string) {
     const name = value.trim();
@@ -204,7 +199,7 @@ export function useCreateWorkspace(): CreateWorkspaceState {
     created,
     prompt,
     problem,
-    suggestedWebsite: suggestCompanyWebsite(email),
+    suggestedWebsite,
     checkVerified,
     submitDisplayName,
     submitWebsite,

@@ -5,9 +5,15 @@ import {
   buildTestJwt,
   deviceAuthorization,
 } from '@spotify-confidence/testing/auth';
-import { http, HttpResponse, server, tokenResponse, tokenError } from '@spotify-confidence/testing';
+import {
+  approveDeviceLogin,
+  http,
+  HttpResponse,
+  server,
+  tokenError,
+  tokenResponse,
+} from '@spotify-confidence/testing';
 import { tryResolveAuth } from '@utils/auth.js';
-import { approveDeviceLogin } from '../helpers/device.js';
 import { captureOutput } from '../helpers/capture.js';
 import { simulateTTY } from '../helpers/simulate-tty.js';
 

@@ -55,7 +55,6 @@ function waitForApproval() {
 
 describe('AuthenticateScreen', () => {
   beforeEach(() => {
-    vi.stubEnv('BROWSER', 'none');
     vi.stubEnv('CONFIDENCE_TOKEN', undefined);
     server.use(
       http.post(authorize, () => HttpResponse.json(grant)),

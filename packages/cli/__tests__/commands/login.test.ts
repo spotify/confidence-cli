@@ -1,13 +1,19 @@
 import { readCredentials } from '@spotify-confidence/core';
 import { JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
-import { http, HttpResponse, server, tokenError } from '@spotify-confidence/testing';
+import {
+  approveDeviceLogin,
+  DEVICE_CODE_URL,
+  http,
+  HttpResponse,
+  server,
+  tokenError,
+} from '@spotify-confidence/testing';
 import {
   buildTestJwt,
   deviceAuthorization,
   prepareAuthTokens,
 } from '@spotify-confidence/testing/auth';
 import { captureOutput } from '../helpers/capture.js';
-import { approveDeviceLogin, deviceUrl } from '../helpers/device.js';
 import { runCli as run } from '../helpers/run-command.js';
 import { simulateTTY } from '../helpers/simulate-tty.js';
 
@@ -67,7 +73,7 @@ describe('login', () => {
     const token = approveDeviceLogin();
     await run(['login', '--no-wait']);
     server.use(
-      http.post(deviceUrl, () =>
+      http.post(DEVICE_CODE_URL, () =>
         HttpResponse.json(deviceAuthorization({ device_code: 'work-device' })),
       ),
     );

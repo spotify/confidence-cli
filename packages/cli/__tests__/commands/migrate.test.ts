@@ -1,6 +1,6 @@
+import { approveDeviceLogin, denyDeviceLogin } from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { captureOutput } from '../helpers/capture.js';
-import { approveDeviceLogin, denyDeviceLogin } from '../helpers/device.js';
 import { createMockIntegration } from '../helpers/mock-integration.js';
 import { runCli as run } from '../helpers/run-command.js';
 

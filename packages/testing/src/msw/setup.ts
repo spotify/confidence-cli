@@ -11,6 +11,8 @@ const ALLOWED_HOSTS: string[] = [];
 // Tests never read or write the developer's ~/.config/confidence; scaffolds may point elsewhere.
 const isolatedConfigDir = mkdtempSync(join(tmpdir(), 'confidence-test-config-'));
 process.env[CONFIG_DIR_ENV] = isolatedConfigDir;
+// Device sign-ins in tests never open a real browser.
+process.env.BROWSER = 'none';
 
 beforeAll(() =>
   server.listen({
