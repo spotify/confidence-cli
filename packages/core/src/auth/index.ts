@@ -3,6 +3,7 @@ export {
   hasExpiredSession,
   hasMalformedToken,
   authenticateWithDevice,
+  identifyWithDevice,
   beginDeviceLogin,
   finishDeviceLogin,
   type DeviceAuthorization,

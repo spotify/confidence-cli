@@ -1,38 +1,31 @@
 import type { Argv } from 'yargs';
+import { REGIONS } from '@spotify-confidence/shared-kernel';
 import { runSignup } from '@features/signup/index.js';
-import { markFailed } from '@output/index.js';
-import { dryRunGuard } from '@utils/dry-run.js';
 import { safely } from '@utils/index.js';
-import { withDeviceOptions } from './login.js';
-
-const retiredOptions = ['display-name', 'region', 'admin-email'];
 
 export const signupCommand = {
   command: 'signup',
-  describe: 'Create a Confidence workspace in your browser and sign in',
+  describe: 'Create a new Confidence account and workspace',
   builder(yargs: Argv) {
-    const builder = withDeviceOptions(yargs).option('force', {
-      type: 'boolean',
-      default: false,
-      describe: 'Replace existing credentials without asking',
-    });
-    // Recognize old scripts only to explain how to migrate them.
-    for (const option of retiredOptions) {
-      builder.option(option, { type: 'string', hidden: true });
-    }
-    return builder;
+    return yargs
+      .option('display-name', {
+        type: 'string',
+        describe: 'Workspace name, usually your company name',
+      })
+      .option('region', {
+        type: 'string',
+        choices: REGIONS,
+        describe: "Where data is stored; can't be changed later",
+      })
+      .option('admin-email', {
+        type: 'string',
+        describe: 'First admin (work email); defaults to the sign-up email',
+      })
+      .option('force', {
+        type: 'boolean',
+        default: false,
+        describe: 'Replace existing credentials without asking',
+      });
   },
-  handler: safely(async (argv) => {
-    const retired = retiredOptions.filter((option) => argv[option] !== undefined);
-    if (retired.length) {
-      markFailed(
-        `Remove --${retired.join(', --')} and run \`confidence signup\` again. You now create your workspace in the browser.`,
-      );
-      return;
-    }
-    if (dryRunGuard(argv, { action: 'signup', mode: 'device', profile: argv.profile ?? null })) {
-      return;
-    }
-    await runSignup(argv);
-  }),
+  handler: safely(runSignup),
 };

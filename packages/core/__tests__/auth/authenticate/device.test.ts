@@ -6,6 +6,7 @@ import {
   authenticateWithDevice,
   beginDeviceLogin,
   finishDeviceLogin,
+  identifyWithDevice,
   readCredentials,
 } from '@auth/index.js';
 
@@ -193,6 +194,28 @@ describe('device authorization flow', () => {
     await expect(authenticateWithDevice({ intervalMs: 1 })).rejects.toThrow(
       'Pick a workspace in the browser',
     );
+    expect(readCredentials()).toBeNull();
+  });
+
+  it('returns a signup identity without a workspace and without saving it', async () => {
+    using _auth = prepareAuthTokens('none');
+    const jwt = buildTestJwt({});
+    server.use(
+      http.post(AUTHORIZE_URL, () =>
+        HttpResponse.json({
+          device_code: 'signup',
+          user_code: 'SGNP-0000',
+          verification_uri: ACTIVATE,
+          expires_in: 1800,
+          interval: 1,
+        }),
+      ),
+      http.post(TOKEN_URL, () => HttpResponse.json({ access_token: jwt })),
+    );
+
+    const sut = await identifyWithDevice({ intervalMs: 1 });
+
+    expect(sut.accessToken).toBe(jwt);
     expect(readCredentials()).toBeNull();
   });
 });

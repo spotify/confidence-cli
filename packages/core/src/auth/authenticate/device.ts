@@ -122,8 +122,15 @@ export async function beginDeviceLogin(
   return { deviceCode, userCode, verificationUri, verificationUriComplete, expiresIn };
 }
 
+/**
+ * `session`: a sign-in to a workspace, saved as the profile's credentials. `identity`: a sign-in
+ * before the user has a workspace (signup); the token proves who they are and is not saved.
+ */
+type Purpose = 'session' | 'identity';
+
 async function pollOnce(
   pending: PendingDevice,
+  purpose: Purpose,
   opts: { profile?: string; signal?: AbortSignal },
 ): Promise<PollOutcome> {
   const res = await postAuthForm(
@@ -159,30 +166,31 @@ async function pollOnce(
   if (!body.access_token) {
     throw new Error('Device token response did not include an access token.');
   }
+  const tokens = body as TokenResponse;
+  if (purpose === 'identity') return { status: 'approved', result: toAuthResult(tokens) };
   // "Continue with personal account" in Auth0's organization picker signs in without a workspace.
-  if (!extractAccountName(body.access_token)) {
+  if (!extractAccountName(tokens.access_token)) {
     throw new Error(
       `Pick a workspace in the browser to sign in to Confidence. Not in a workspace yet? Create one at ${SIGNUP_URL}`,
     );
   }
-  const tokens = body as TokenResponse;
   persistTokens(tokens, CLI_CLIENT_ID, opts.profile);
   return { status: 'approved', result: toAuthResult(tokens) };
 }
 
-export async function finishDeviceLogin(
-  opts: {
-    profile?: string;
-    wait?: boolean;
-    intervalMs?: number;
-    signal?: AbortSignal;
-  } = {},
-): Promise<AuthResult> {
+type WaitOptions = {
+  profile?: string;
+  wait?: boolean;
+  intervalMs?: number;
+  signal?: AbortSignal;
+};
+
+async function waitForApproval(purpose: Purpose, opts: WaitOptions): Promise<AuthResult> {
   const pending = readPending(opts.profile);
 
   let intervalMs = opts.intervalMs ?? pending.interval * 1000;
   for (;;) {
-    const outcome = await pollOnce(pending, opts);
+    const outcome = await pollOnce(pending, purpose, opts);
     if (outcome.status === 'approved') return outcome.result;
     if (opts.wait === false) {
       throw new DeviceLoginError('Still waiting for approval in the browser.', 'finish');
@@ -196,24 +204,38 @@ export async function finishDeviceLogin(
   }
 }
 
-export async function authenticateWithDevice(
-  opts: {
-    profile?: string;
-    openBrowser?: boolean;
-    onPrompt?: (auth: DeviceAuthorization) => void;
-    intervalMs?: number;
-    signal?: AbortSignal;
-  } = {},
-): Promise<AuthResult> {
+export function finishDeviceLogin(opts: WaitOptions = {}): Promise<AuthResult> {
+  return waitForApproval('session', opts);
+}
+
+type DeviceSignInOptions = {
+  profile?: string;
+  openBrowser?: boolean;
+  onPrompt?: (auth: DeviceAuthorization) => void;
+  intervalMs?: number;
+  signal?: AbortSignal;
+};
+
+async function signInWithDevice(purpose: Purpose, opts: DeviceSignInOptions): Promise<AuthResult> {
   const auth = await beginDeviceLogin(opts);
   try {
     opts.onPrompt?.(auth);
     opts.signal?.throwIfAborted();
     if (opts.openBrowser ?? canOpenBrowser()) openBrowser(auth.verificationUriComplete);
-    return await finishDeviceLogin(opts);
+    return await waitForApproval(purpose, opts);
   } catch (err) {
     if (!opts.signal?.aborted) throw err;
     if (isCurrent(opts.profile, auth.deviceCode)) clearPendingDevice(opts.profile);
     throw new AuthCancelledError();
   }
+}
+
+/** Signs in to a workspace the user picks in the browser and saves the session. */
+export function authenticateWithDevice(opts: DeviceSignInOptions = {}): Promise<AuthResult> {
+  return signInWithDevice('session', opts);
+}
+
+/** Signs in without a workspace, for creating one; the token is returned, not saved. */
+export function identifyWithDevice(opts: DeviceSignInOptions = {}): Promise<AuthResult> {
+  return signInWithDevice('identity', opts);
 }
