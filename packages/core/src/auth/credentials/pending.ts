@@ -2,7 +2,7 @@ import { existsSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { ensureDir } from '../../system/config-dir.js';
 import { tryReadJsonFile } from '../../system/json-file.js';
-import { credentialsPath } from './paths.js';
+import { profileDir } from './paths.js';
 
 /** A device sign-in that may be finished by a later process. */
 export type PendingDevice = {
@@ -13,7 +13,7 @@ export type PendingDevice = {
 };
 
 function pendingPath(profile?: string): string {
-  return join(dirname(credentialsPath(profile)), 'pending-device.json');
+  return join(profileDir(profile), 'pending-device.json');
 }
 
 export function readPendingDevice(profile?: string): PendingDevice | undefined {

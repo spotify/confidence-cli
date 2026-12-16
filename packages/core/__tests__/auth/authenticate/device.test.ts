@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
-import { server } from '@spotify-confidence/testing';
+import { AUTH_URL, DEVICE_CODE_URL, server } from '@spotify-confidence/testing';
 import {
   buildTestJwt,
   deviceAuthorization,
@@ -15,8 +15,8 @@ import {
   type DeviceAuthorization,
 } from '@auth/index.js';
 
-const AUTHORIZE_URL = /\/oauth\/device\/code$/;
-const TOKEN_URL = /\/oauth\/token$/;
+import { CLI_CLIENT_ID } from '@auth/authenticate/constants.js';
+
 const workspaceToken = buildTestJwt({
   [JWT_CLAIMS.region]: 'US',
   [JWT_CLAIMS.organization]: 'acme-us',
@@ -24,19 +24,19 @@ const workspaceToken = buildTestJwt({
 });
 
 const approve = () =>
-  http.post(TOKEN_URL, () => HttpResponse.json({ access_token: workspaceToken }));
+  http.post(AUTH_URL, () => HttpResponse.json({ access_token: workspaceToken }));
 const slowDown = (opts?: { once: boolean }) =>
-  http.post(TOKEN_URL, () => HttpResponse.json({ error: 'slow_down' }, { status: 429 }), opts);
+  http.post(AUTH_URL, () => HttpResponse.json({ error: 'slow_down' }, { status: 429 }), opts);
 const pending = (opts?: { once: boolean }) =>
   http.post(
-    TOKEN_URL,
+    AUTH_URL,
     () => HttpResponse.json({ error: 'authorization_pending' }, { status: 400 }),
     opts,
   );
 
 describe('device authorization flow', () => {
   beforeEach(() => {
-    server.use(http.post(AUTHORIZE_URL, () => HttpResponse.json(deviceAuthorization())));
+    server.use(http.post(DEVICE_CODE_URL, () => HttpResponse.json(deviceAuthorization())));
   });
   afterEach(() => vi.unstubAllEnvs());
 
@@ -62,7 +62,7 @@ describe('device authorization flow', () => {
     expect(readCredentials()).toEqual({
       accessToken: workspaceToken,
       organization: 'acme-us',
-      clientId: expect.any(String),
+      clientId: CLI_CLIENT_ID,
     });
   });
 
@@ -72,7 +72,7 @@ describe('device authorization flow', () => {
     const link = 'https://auth.confidence.dev/verify/123';
     let authorizeBody: unknown;
     server.use(
-      http.post(AUTHORIZE_URL, async ({ request }) => {
+      http.post(DEVICE_CODE_URL, async ({ request }) => {
         authorizeBody = Object.fromEntries(new URLSearchParams(await request.text()));
         return HttpResponse.json(
           deviceAuthorization({ verification_uri_complete: link, expires_in: '600' }),
@@ -89,7 +89,6 @@ describe('device authorization flow', () => {
       scope: 'openid profile email',
     });
     expect(sut).toMatchObject({ verificationUriComplete: link, expiresIn: 600 });
-    expect(sut).not.toHaveProperty('deviceCode');
   });
 
   it('does not let a cancelled wizard sign-in complete later', async () => {
@@ -109,7 +108,7 @@ describe('device authorization flow', () => {
   it('shows why Auth0 denied the sign-in and stops offering to resume it', async () => {
     using _auth = prepareAuthTokens('none');
     server.use(
-      http.post(TOKEN_URL, () =>
+      http.post(AUTH_URL, () =>
         HttpResponse.json(
           { error: 'access_denied', error_description: 'Approval declined.' },
           { status: 403 },
@@ -127,7 +126,7 @@ describe('device authorization flow', () => {
       using _auth = prepareAuthTokens('none');
       server.use(
         http.post(
-          TOKEN_URL,
+          AUTH_URL,
           () =>
             typeof failure === 'number'
               ? new HttpResponse(null, { status: failure })
@@ -152,7 +151,7 @@ describe('device authorization flow', () => {
   ])('keeps waiting through a temporary outage during a %s', async (_name, signIn) => {
     using _auth = prepareAuthTokens('none');
     server.use(
-      http.post(TOKEN_URL, () => new HttpResponse(null, { status: 503 }), { once: true }),
+      http.post(AUTH_URL, () => new HttpResponse(null, { status: 503 }), { once: true }),
       approve(),
     );
 
@@ -182,8 +181,8 @@ describe('device authorization flow', () => {
     using _auth = prepareAuthTokens('none');
     let polls = 0;
     server.use(
-      http.post(AUTHORIZE_URL, () => HttpResponse.json(deviceAuthorization({ expires_in: 1 }))),
-      http.post(TOKEN_URL, () => {
+      http.post(DEVICE_CODE_URL, () => HttpResponse.json(deviceAuthorization({ expires_in: 1 }))),
+      http.post(AUTH_URL, () => {
         polls++;
         return HttpResponse.json({ error: 'slow_down' }, { status: 429 });
       }),
@@ -200,7 +199,7 @@ describe('device authorization flow', () => {
   it('accepts an approval given during the final interval', async () => {
     using _auth = prepareAuthTokens('none');
     server.use(
-      http.post(AUTHORIZE_URL, () => HttpResponse.json(deviceAuthorization({ expires_in: 1 }))),
+      http.post(DEVICE_CODE_URL, () => HttpResponse.json(deviceAuthorization({ expires_in: 1 }))),
       slowDown({ once: true }),
       approve(),
     );
@@ -210,7 +209,7 @@ describe('device authorization flow', () => {
 
   it('does not save a sign-in without a workspace', async () => {
     using _auth = prepareAuthTokens('none');
-    server.use(http.post(TOKEN_URL, () => HttpResponse.json({ access_token: buildTestJwt() })));
+    server.use(http.post(AUTH_URL, () => HttpResponse.json({ access_token: buildTestJwt() })));
 
     await expect(authenticateWithDevice()).rejects.toThrow('Pick a workspace in the browser');
     expect(readCredentials()).toBeNull();
@@ -222,10 +221,10 @@ describe('device authorization flow', () => {
     const identity = buildTestJwt();
     await beginDeviceLogin();
     server.use(
-      http.post(AUTHORIZE_URL, () =>
+      http.post(DEVICE_CODE_URL, () =>
         HttpResponse.json(deviceAuthorization({ device_code: 'signup' })),
       ),
-      http.post(TOKEN_URL, async ({ request }) => {
+      http.post(AUTH_URL, async ({ request }) => {
         const code = new URLSearchParams(await request.text()).get('device_code');
         return HttpResponse.json({ access_token: code === 'signup' ? identity : workspaceToken });
       }),

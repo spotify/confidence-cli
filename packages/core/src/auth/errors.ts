@@ -15,3 +15,7 @@ export class DeviceLoginError extends Error {
     this.name = 'DeviceLoginError';
   }
 }
+
+export function expiredDeviceLogin(): DeviceLoginError {
+  return new DeviceLoginError('No device sign-in is waiting, or the code has expired.', 'restart');
+}

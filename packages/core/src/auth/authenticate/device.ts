@@ -7,15 +7,10 @@ import {
   writePendingDevice,
   type PendingDevice,
 } from '../credentials/pending.js';
-import { AuthCancelledError, DeviceLoginError } from '../errors.js';
+import { AuthCancelledError, DeviceLoginError, expiredDeviceLogin } from '../errors.js';
 import { extractAccountName } from '../jwt.js';
 import { CLI_CLIENT_ID } from './constants.js';
-import {
-  expired,
-  pollDeviceGrant,
-  requestDeviceGrant,
-  type DeviceAuthorization,
-} from './device-grant.js';
+import { pollDeviceGrant, requestDeviceGrant, type DeviceAuthorization } from './device-grant.js';
 import { saveSession, toAuthResult, type AuthResult } from './tokens.js';
 
 export type { DeviceAuthorization };
@@ -52,7 +47,7 @@ type Saved = { profile?: string; wait?: boolean };
 
 async function waitForApproval(pending: PendingDevice, signal?: AbortSignal, session?: Saved) {
   function isCurrent() {
-    return session && readPendingDevice(session.profile)?.deviceCode === pending.deviceCode;
+    return session !== undefined && isPendingCode(session.profile, pending);
   }
 
   function assertActive() {
@@ -61,19 +56,17 @@ async function waitForApproval(pending: PendingDevice, signal?: AbortSignal, ses
   }
 
   let polledAtExpiry = false;
-  let resumable = false;
   try {
     for (;;) {
       assertActive();
       const now = Date.now();
       if (now >= pending.expiresAt) {
         // One last poll, so an approval given during the final interval still counts.
-        if (polledAtExpiry) throw expired();
+        if (polledAtExpiry) throw expiredDeviceLogin();
         polledAtExpiry = true;
       } else if (pending.nextPollAt && pending.nextPollAt > now) {
         if (session?.wait === false) {
-          resumable = true;
-          throw new DeviceLoginError('Still waiting for approval in the browser.', 'finish');
+          return new DeviceLoginError('Still waiting for approval in the browser.', 'finish');
         }
         await sleep(Math.min(pending.nextPollAt, pending.expiresAt) - now, undefined, { signal });
         continue;
@@ -82,26 +75,35 @@ async function waitForApproval(pending: PendingDevice, signal?: AbortSignal, ses
       assertActive();
       if (typeof result !== 'string') return result;
       if (result === 'unavailable' && session?.wait === false) {
-        resumable = true;
-        throw new DeviceLoginError('Sign-in temporarily unavailable.', 'finish');
+        return new DeviceLoginError('Sign-in temporarily unavailable.', 'finish');
       }
       if (result === 'slow_down') pending.interval += 5;
       pending.nextPollAt = Date.now() + pending.interval * 1000;
       if (session) writePendingDevice(pending, session.profile);
     }
   } catch (err) {
-    if (!signal?.aborted && err instanceof DeviceLoginError && err.nextStep === 'finish') throw err;
+    if (session && isCurrent()) clearPendingDevice(session.profile);
     throw signal?.aborted ? new AuthCancelledError() : err;
-  } finally {
-    if (session && isCurrent() && !resumable) clearPendingDevice(session.profile);
   }
+}
+
+/** Approved tokens; a `finish` error means the code is still pending and can be finished later. */
+async function approvedTokens(pending: PendingDevice, signal?: AbortSignal, session?: Saved) {
+  const result = await waitForApproval(pending, signal, session);
+  if (result instanceof DeviceLoginError) throw result;
+  if (session && isPendingCode(session.profile, pending)) clearPendingDevice(session.profile);
+  return result;
+}
+
+function isPendingCode(profile: string | undefined, pending: PendingDevice): boolean {
+  return readPendingDevice(profile)?.deviceCode === pending.deviceCode;
 }
 
 async function completeLogin(
   pending: PendingDevice,
   opts: LoginOptions & { wait?: boolean },
 ): Promise<AuthResult> {
-  const tokens = await waitForApproval(pending, opts.signal, opts);
+  const tokens = await approvedTokens(pending, opts.signal, opts);
   // Auth0's personal account option approves the device without selecting a workspace.
   if (!extractAccountName(tokens.access_token)) {
     throw new DeviceLoginError(
@@ -116,7 +118,7 @@ export async function finishDeviceLogin(
   opts: LoginOptions & { wait?: boolean } = {},
 ): Promise<AuthResult> {
   const pending = readPendingDevice(opts.profile);
-  if (!pending?.deviceCode) throw expired();
+  if (!pending?.deviceCode) throw expiredDeviceLogin();
   return completeLogin(pending, opts);
 }
 
@@ -133,9 +135,9 @@ export function keepDeviceSession(accessToken: string, profile?: string): AuthRe
   return saveSession({ access_token: accessToken }, CLI_CLIENT_ID, profile);
 }
 
-/** Signup only needs proof of identity. It must not replace a pending workspace login. */
+/** Keeps its code in memory, so it never replaces a pending login of the profile. */
 export async function identifyWithDevice(opts: PromptOptions = {}): Promise<AuthResult> {
   const { prompt, pending } = await requestDeviceGrant(opts.signal);
   showPrompt(prompt, opts);
-  return toAuthResult(await waitForApproval(pending, opts.signal));
+  return toAuthResult(await approvedTokens(pending, opts.signal));
 }

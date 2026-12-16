@@ -4,9 +4,9 @@ import {
   AUTH_TOKEN_PATH,
 } from '@spotify-confidence/shared-kernel';
 import type { PendingDevice } from '../credentials/pending.js';
-import { DeviceLoginError } from '../errors.js';
+import { expiredDeviceLogin } from '../errors.js';
 import { CLI_CLIENT_ID, LOGIN_SCOPE } from './constants.js';
-import { postAuthForm, type TokenResponse } from './exchange.js';
+import { oauthFailure, postAuthForm, readOAuthBody, type TokenResponse } from './exchange.js';
 
 export type DeviceAuthorization = {
   userCode: string;
@@ -24,24 +24,9 @@ type DeviceResponse = {
   interval?: number | string;
 };
 
-type OAuthError = { error?: string; error_description?: string };
-
-function oauthFailure(what: string, res: Response, body: OAuthError): Error {
-  return new Error(
-    `${what} (${res.status}): ${body.error_description ?? body.error ?? res.statusText}`,
-  );
-}
-
 function seconds(value: number | string | undefined, fallback: number): number {
   const n = Number(value);
   return Number.isSafeInteger(n) && n > 0 ? n : fallback;
-}
-
-const REQUEST_TIMEOUT_MS = 15000;
-
-function withTimeout(signal?: AbortSignal): AbortSignal {
-  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
-  return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
 
 export async function requestDeviceGrant(signal?: AbortSignal): Promise<{
@@ -51,11 +36,10 @@ export async function requestDeviceGrant(signal?: AbortSignal): Promise<{
   const res = await postAuthForm(
     AUTH_DEVICE_CODE_PATH,
     { client_id: CLI_CLIENT_ID, scope: LOGIN_SCOPE, audience: AUTH_AUDIENCE },
-    withTimeout(signal),
+    signal,
   );
   if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as OAuthError;
-    throw oauthFailure('Could not start device sign-in', res, body);
+    throw oauthFailure('Could not start device sign-in', res, await readOAuthBody(res));
   }
 
   const raw = (await res.json()) as DeviceResponse;
@@ -77,10 +61,6 @@ export async function requestDeviceGrant(signal?: AbortSignal): Promise<{
   };
 }
 
-export function expired(): DeviceLoginError {
-  return new DeviceLoginError('No device sign-in is waiting, or the code has expired.', 'restart');
-}
-
 export async function pollDeviceGrant(
   deviceCode: string,
   signal?: AbortSignal,
@@ -92,13 +72,13 @@ export async function pollDeviceGrant(
       device_code: deviceCode,
       client_id: CLI_CLIENT_ID,
     },
-    withTimeout(signal),
+    signal,
   ).catch((err: unknown) => {
     if (isNetworkFailure(err) || (isTimeout(err) && !signal?.aborted)) return null;
     throw err;
   });
   if (!res) return 'unavailable';
-  const body = (await res.json().catch(() => ({}))) as Partial<TokenResponse> & OAuthError;
+  const body = await readOAuthBody<TokenResponse>(res);
   if (!res.ok || body.error) {
     if (body.error === 'authorization_pending') return 'pending';
     if (body.error === 'slow_down' || res.status === 429) return 'slow_down';
@@ -106,7 +86,7 @@ export async function pollDeviceGrant(
     if (body.error === 'access_denied') {
       throw new Error(body.error_description || 'Sign-in was denied in the browser.');
     }
-    if (body.error === 'expired_token') throw expired();
+    if (body.error === 'expired_token') throw expiredDeviceLogin();
     throw oauthFailure('Device sign-in failed', res, body);
   }
   if (!body.access_token) {
