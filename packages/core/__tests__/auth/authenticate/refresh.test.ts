@@ -1,6 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import { AUTH_HOST, AUTH_TOKEN_PATH } from '@spotify-confidence/shared-kernel';
-import { server, tokenError } from '@spotify-confidence/testing';
+import { AUTH_URL, server, tokenError } from '@spotify-confidence/testing';
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { hasExpiredSession, readCredentials, refreshAccessToken } from '@auth/index.js';
 import { writeCredentials } from '@auth/credentials/store.js';
@@ -10,7 +9,7 @@ import { AUTH_CLIENT_ID_LOGIN as WEB_APP_CLIENT } from '@auth/authenticate/const
 function recordTokenClients(): string[] {
   const clients: string[] = [];
   server.use(
-    http.post(`https://${AUTH_HOST}${AUTH_TOKEN_PATH}`, async ({ request }) => {
+    http.post(AUTH_URL, async ({ request }) => {
       clients.push(new URLSearchParams(await request.text()).get('client_id') ?? '');
       return HttpResponse.json({
         access_token: buildTestJwt({ org_id: 'org_123' }),
@@ -73,11 +72,7 @@ describe('refreshAccessToken', () => {
     // Arrange
     using _auth = prepareAuthTokens('none');
     writeCredentials({ accessToken: 'old', refreshToken: 'r', clientId: 'cli-client' });
-    server.use(
-      http.post(`https://${AUTH_HOST}${AUTH_TOKEN_PATH}`, () =>
-        HttpResponse.json({ access_token: buildTestJwt() }),
-      ),
-    );
+    server.use(http.post(AUTH_URL, () => HttpResponse.json({ access_token: buildTestJwt() })));
 
     // Act
     await refreshAccessToken();
@@ -97,7 +92,7 @@ describe('refreshAccessToken', () => {
       expect(sut).toEqual(['cli-client']);
     });
 
-    it('uses the web app client for credentials saved before the client was recorded', async () => {
+    it('uses and records the web app client for credentials saved before the client was recorded', async () => {
       using _auth = prepareAuthTokens('none');
       writeCredentials({ accessToken: 'old', refreshToken: 'r' });
       const sut = recordTokenClients();
@@ -105,15 +100,6 @@ describe('refreshAccessToken', () => {
       await refreshAccessToken();
 
       expect(sut).toEqual([WEB_APP_CLIENT]);
-    });
-
-    it('records the client, so later refreshes keep using it', async () => {
-      using _auth = prepareAuthTokens('none');
-      writeCredentials({ accessToken: 'old', refreshToken: 'r' });
-      recordTokenClients();
-
-      await refreshAccessToken();
-
       expect(readCredentials()?.clientId).toBe(WEB_APP_CLIENT);
     });
   });
