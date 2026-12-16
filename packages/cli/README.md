@@ -61,6 +61,7 @@ With `signup --json`, `data.createdWorkspace` describes the workspace created by
 | `--region`       | Where data is stored (`EU` or `US`); can't be changed later  |
 | `--admin-email`  | First admin (work email); defaults to the sign-up email      |
 | `--website`      | Your company's website; defaults to your work email's domain |
+| `--no-browser`   | Print the sign-in links without opening a browser            |
 | `--force`        | Replace existing credentials without asking                  |
 
 ### Feature Flags
