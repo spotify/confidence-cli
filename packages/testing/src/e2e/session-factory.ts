@@ -70,11 +70,12 @@ export function createSession({
     ? createMockBinDir(ownBinDir, ideCommands)
     : process.env.E2E_MOCK_BIN_DIR!;
 
-  const configDir = token || config ? mkdtempSync(join(tmpdir(), 'e2e-config-')) : undefined;
-  if (configDir) seedConfigDir(configDir, { token, refreshToken, config });
+  // Always isolated: a device sign-in in the session saves credentials here, never in ~/.config.
+  const configDir = mkdtempSync(join(tmpdir(), 'e2e-config-'));
+  seedConfigDir(configDir, { token, refreshToken, config });
   const sessionEnv: Record<string, string> = {
     PATH: `${mockBinDir}${delimiter}${systemPath}`,
-    ...(configDir && { [CONFIG_DIR_ENV]: configDir }),
+    [CONFIG_DIR_ENV]: configDir,
     // An inherited token would override the credentials under test.
     [ENV_VARS.token]: '',
     ...env,
@@ -88,7 +89,7 @@ export function createSession({
   });
 
   session.addTempDir(projectDir);
-  if (configDir) session.addTempDir(configDir);
+  session.addTempDir(configDir);
   if (ownBinDir) session.addTempDir(ownBinDir);
   return session;
 }
