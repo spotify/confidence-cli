@@ -1,7 +1,6 @@
-import { existsSync, unlinkSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { ensureDir } from '../../system/config-dir.js';
-import { tryReadJsonFile } from '../../system/json-file.js';
+import { existsSync, unlinkSync } from 'node:fs';
+import { join } from 'node:path';
+import { tryReadJsonFile, writePrivateJsonFile } from '../../system/json-file.js';
 import { profileDir } from './paths.js';
 
 /** A device sign-in that may be finished by a later process. */
@@ -21,9 +20,7 @@ export function readPendingDevice(profile?: string): PendingDevice | undefined {
 }
 
 export function writePendingDevice(pending: PendingDevice, profile?: string): void {
-  const path = pendingPath(profile);
-  ensureDir(dirname(path));
-  writeFileSync(path, JSON.stringify(pending), { encoding: 'utf-8', mode: 0o600 });
+  writePrivateJsonFile(pendingPath(profile), pending);
 }
 
 export function clearPendingDevice(profile?: string): void {

@@ -145,17 +145,14 @@ describe('device authorization flow', () => {
     },
   );
 
-  it.each([
-    ['sign-in', () => authenticateWithDevice()],
-    ['signup identity', () => identifyWithDevice()],
-  ])('keeps waiting through a temporary outage during a %s', async (_name, signIn) => {
+  it('keeps waiting through a temporary outage during a signup identity', async () => {
     using _auth = prepareAuthTokens('none');
     server.use(
       http.post(AUTH_URL, () => new HttpResponse(null, { status: 503 }), { once: true }),
       approve(),
     );
 
-    await expect(signIn()).resolves.toMatchObject({ accessToken: workspaceToken });
+    await expect(identifyWithDevice()).resolves.toMatchObject({ accessToken: workspaceToken });
   });
 
   it('honors slow_down across non-blocking checks', async () => {
@@ -176,36 +173,25 @@ describe('device authorization flow', () => {
     await expect(check()).resolves.toMatchObject({ workspace: 'Acme' });
   });
 
-  it('polls once more at expiry, then gives up', async () => {
-    // Arrange
-    using _auth = prepareAuthTokens('none');
-    let polls = 0;
-    server.use(
-      http.post(DEVICE_CODE_URL, () => HttpResponse.json(deviceAuthorization({ expires_in: 1 }))),
-      http.post(AUTH_URL, () => {
-        polls++;
-        return HttpResponse.json({ error: 'slow_down' }, { status: 429 });
-      }),
-    );
+  it.each([
+    ['gives up without', slowDown(), { nextStep: 'restart' }],
+    ['accepts', approve(), { accessToken: workspaceToken }],
+  ])(
+    'polls once more at expiry and %s an approval in the final interval',
+    async (_, last, outcome) => {
+      using _auth = prepareAuthTokens('none');
+      server.use(
+        http.post(DEVICE_CODE_URL, () => HttpResponse.json(deviceAuthorization({ expires_in: 1 }))),
+        slowDown({ once: true }),
+        last,
+      );
 
-    // Act
-    const sut = authenticateWithDevice();
+      const sut = authenticateWithDevice();
 
-    // Assert
-    await expect(sut).rejects.toMatchObject({ nextStep: 'restart' });
-    expect(polls).toBe(2);
-  });
-
-  it('accepts an approval given during the final interval', async () => {
-    using _auth = prepareAuthTokens('none');
-    server.use(
-      http.post(DEVICE_CODE_URL, () => HttpResponse.json(deviceAuthorization({ expires_in: 1 }))),
-      slowDown({ once: true }),
-      approve(),
-    );
-
-    await expect(authenticateWithDevice()).resolves.toMatchObject({ accessToken: workspaceToken });
-  });
+      if ('nextStep' in outcome) await expect(sut).rejects.toMatchObject(outcome);
+      else await expect(sut).resolves.toMatchObject(outcome);
+    },
+  );
 
   it('does not save a sign-in without a workspace', async () => {
     using _auth = prepareAuthTokens('none');

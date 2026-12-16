@@ -45,6 +45,7 @@ function showPrompt(prompt: DeviceAuthorization, opts: PromptOptions): void {
  */
 type Saved = { profile?: string; wait?: boolean };
 
+/** Approved tokens; a `finish` error means the code is still pending and can be finished later. */
 async function waitForApproval(pending: PendingDevice, signal?: AbortSignal, session?: Saved) {
   function isCurrent() {
     return session !== undefined && isPendingCode(session.profile, pending);
@@ -66,33 +67,29 @@ async function waitForApproval(pending: PendingDevice, signal?: AbortSignal, ses
         polledAtExpiry = true;
       } else if (pending.nextPollAt && pending.nextPollAt > now) {
         if (session?.wait === false) {
-          return new DeviceLoginError('Still waiting for approval in the browser.', 'finish');
+          throw new DeviceLoginError('Still waiting for approval in the browser.', 'finish');
         }
         await sleep(Math.min(pending.nextPollAt, pending.expiresAt) - now, undefined, { signal });
         continue;
       }
       const result = await pollDeviceGrant(pending.deviceCode, signal);
       assertActive();
-      if (typeof result !== 'string') return result;
+      if (typeof result !== 'string') {
+        if (session) clearPendingDevice(session.profile);
+        return result;
+      }
       if (result === 'unavailable' && session?.wait === false) {
-        return new DeviceLoginError('Sign-in temporarily unavailable.', 'finish');
+        throw new DeviceLoginError('Sign-in temporarily unavailable.', 'finish');
       }
       if (result === 'slow_down') pending.interval += 5;
       pending.nextPollAt = Date.now() + pending.interval * 1000;
       if (session) writePendingDevice(pending, session.profile);
     }
   } catch (err) {
-    if (session && isCurrent()) clearPendingDevice(session.profile);
+    const resumable = err instanceof DeviceLoginError && err.nextStep === 'finish';
+    if (session && !resumable && isCurrent()) clearPendingDevice(session.profile);
     throw signal?.aborted ? new AuthCancelledError() : err;
   }
-}
-
-/** Approved tokens; a `finish` error means the code is still pending and can be finished later. */
-async function approvedTokens(pending: PendingDevice, signal?: AbortSignal, session?: Saved) {
-  const result = await waitForApproval(pending, signal, session);
-  if (result instanceof DeviceLoginError) throw result;
-  if (session && isPendingCode(session.profile, pending)) clearPendingDevice(session.profile);
-  return result;
 }
 
 function isPendingCode(profile: string | undefined, pending: PendingDevice): boolean {
@@ -103,7 +100,7 @@ async function completeLogin(
   pending: PendingDevice,
   opts: LoginOptions & { wait?: boolean },
 ): Promise<AuthResult> {
-  const tokens = await approvedTokens(pending, opts.signal, opts);
+  const tokens = await waitForApproval(pending, opts.signal, opts);
   // Auth0's personal account option approves the device without selecting a workspace.
   if (!extractAccountName(tokens.access_token)) {
     throw new DeviceLoginError(
@@ -139,5 +136,5 @@ export function keepDeviceSession(accessToken: string, profile?: string): AuthRe
 export async function identifyWithDevice(opts: PromptOptions = {}): Promise<AuthResult> {
   const { prompt, pending } = await requestDeviceGrant(opts.signal);
   showPrompt(prompt, opts);
-  return toAuthResult(await approvedTokens(pending, opts.signal));
+  return toAuthResult(await waitForApproval(pending, opts.signal));
 }
