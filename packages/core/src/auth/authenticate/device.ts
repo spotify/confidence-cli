@@ -4,17 +4,16 @@ import {
   AUTH_AUDIENCE,
   AUTH_DEVICE_CODE_PATH,
   AUTH_TOKEN_PATH,
-  JWT_CLAIMS,
   SIGNUP_URL,
 } from '@spotify-confidence/shared-kernel';
 import { ensureDir } from '../../system/config-dir.js';
 import { canOpenBrowser, openBrowser } from '../../system/browser.js';
 import { tryReadJsonFile } from '../../system/json-file.js';
-import { decodeJwtPayload } from '../jwt.js';
+import { extractAccountName } from '../jwt.js';
 import { pendingPath } from '../credentials/paths.js';
 import { AuthCancelledError } from '../errors.js';
-import { authBaseUrl, CLI_CLIENT_ID, LOGIN_SCOPE } from './constants.js';
-import type { TokenResponse } from './exchange.js';
+import { CLI_CLIENT_ID, LOGIN_SCOPE } from './constants.js';
+import { postAuthForm, type TokenResponse } from './exchange.js';
 import { persistTokens, toAuthResult, type AuthResult } from './tokens.js';
 
 const DEFAULT_INTERVAL_SECONDS = 5;
@@ -50,18 +49,7 @@ type RawTokenResponse = Partial<TokenResponse> & {
   error_description?: string;
 };
 
-function postForm(path: string, params: Record<string, string>, signal?: AbortSignal) {
-  return fetch(`${authBaseUrl()}${path}`, {
-    method: 'POST',
-    redirect: 'error',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(params).toString(),
-    signal,
-  });
-}
-
-export type DevicePollOutcome =
-  { status: 'approved'; result: AuthResult } | { status: 'pending' } | { status: 'slow_down' };
+type PollOutcome = { status: 'approved'; result: AuthResult } | { status: 'pending' | 'slow_down' };
 
 function seconds(value: number | string | undefined, fallback: number): number {
   const n = Number(value);
@@ -71,6 +59,21 @@ function seconds(value: number | string | undefined, fallback: number): number {
 function clearPending(profile?: string): void {
   const path = pendingPath(profile);
   if (existsSync(path)) unlinkSync(path);
+}
+
+/** The waiting device sign-in, or an error telling the user to start over. */
+function readPending(profile?: string): PendingDevice {
+  const pending = tryReadJsonFile<PendingDevice>(pendingPath(profile));
+  if (pending?.deviceCode && Date.now() < pending.expiresAt) return pending;
+  clearPending(profile);
+  throw new Error(
+    'No device sign-in is waiting, or the code has expired. Run `confidence login` again.',
+  );
+}
+
+/** A newer sign-in, logout or cancel replaces or removes the pending code. */
+function isCurrent(profile: string | undefined, deviceCode: string): boolean {
+  return tryReadJsonFile<PendingDevice>(pendingPath(profile))?.deviceCode === deviceCode;
 }
 
 function waitMs(ms: number, signal?: AbortSignal): Promise<void> {
@@ -99,7 +102,7 @@ export async function beginDeviceLogin(
   opts: { profile?: string; signal?: AbortSignal } = {},
 ): Promise<DeviceAuthorization> {
   const path = pendingPath(opts.profile);
-  const res = await postForm(
+  const res = await postAuthForm(
     AUTH_DEVICE_CODE_PATH,
     { client_id: CLI_CLIENT_ID, scope: LOGIN_SCOPE, audience: AUTH_AUDIENCE },
     opts.signal,
@@ -140,32 +143,19 @@ export async function beginDeviceLogin(
   return { deviceCode, userCode, verificationUri, verificationUriComplete, expiresIn, interval };
 }
 
-/** Polls the device token endpoint once; persists credentials if approved. */
-export async function pollDeviceLoginOnce(
-  opts: { profile?: string; deviceCode?: string; signal?: AbortSignal } = {},
-): Promise<DevicePollOutcome> {
-  const pending = tryReadJsonFile<PendingDevice>(pendingPath(opts.profile));
-  if (opts.deviceCode && pending?.deviceCode !== opts.deviceCode) {
-    throw new Error('Device sign-in was cancelled or replaced.');
-  }
-  const deviceCode = pending?.deviceCode;
-  if (!deviceCode || Date.now() >= pending.expiresAt) {
-    clearPending(opts.profile);
-    throw new Error(
-      'No device sign-in is waiting, or the code has expired. Run `confidence login` again.',
-    );
-  }
-
-  const res = await postForm(
+async function pollOnce(
+  pending: PendingDevice,
+  opts: { profile?: string; signal?: AbortSignal },
+): Promise<PollOutcome> {
+  const res = await postAuthForm(
     AUTH_TOKEN_PATH,
-    { grant_type: DEVICE_CODE_GRANT, device_code: deviceCode, client_id: CLI_CLIENT_ID },
+    { grant_type: DEVICE_CODE_GRANT, device_code: pending.deviceCode, client_id: CLI_CLIENT_ID },
     opts.signal,
   );
-
   const body = (await res.json().catch(() => ({}))) as RawTokenResponse;
 
   opts.signal?.throwIfAborted();
-  if (tryReadJsonFile<PendingDevice>(pendingPath(opts.profile))?.deviceCode !== deviceCode) {
+  if (!isCurrent(opts.profile, pending.deviceCode)) {
     throw new Error('Device sign-in was cancelled or replaced.');
   }
   if (!res.ok || body.error) {
@@ -186,19 +176,17 @@ export async function pollDeviceLoginOnce(
     );
   }
 
+  clearPending(opts.profile);
   if (!body.access_token) {
     throw new Error('Device token response did not include an access token.');
   }
-
-  const tokens = body as TokenResponse;
-  clearPending(opts.profile);
-  // "Continue with personal account" in Auth0's organization picker signs in without a workspace,
-  // and the API rejects tokens without one.
-  if (!decodeJwtPayload(tokens.access_token)[JWT_CLAIMS.accountName]) {
+  // "Continue with personal account" in Auth0's organization picker signs in without a workspace.
+  if (!extractAccountName(body.access_token)) {
     throw new Error(
       `Pick a workspace in the browser to sign in to Confidence. Not in a workspace yet? Create one at ${SIGNUP_URL}`,
     );
   }
+  const tokens = body as TokenResponse;
   persistTokens(tokens, CLI_CLIENT_ID, opts.profile);
   return { status: 'approved', result: toAuthResult(tokens) };
 }
@@ -212,21 +200,11 @@ export async function finishDeviceLogin(
     signal?: AbortSignal;
   } = {},
 ): Promise<AuthResult> {
-  const pending = tryReadJsonFile<PendingDevice>(pendingPath(opts.profile));
-  if (!pending?.deviceCode || Date.now() > pending.expiresAt) {
-    clearPending(opts.profile);
-    throw new Error(
-      'No device sign-in is waiting, or the code has expired. Run `confidence login` again.',
-    );
-  }
+  const pending = readPending(opts.profile);
 
   let intervalMs = opts.intervalMs ?? pending.interval * 1000;
   for (;;) {
-    const outcome = await pollDeviceLoginOnce({
-      profile: opts.profile,
-      deviceCode: pending.deviceCode,
-      signal: opts.signal,
-    });
+    const outcome = await pollOnce(pending, opts);
     if (outcome.status === 'approved') return outcome.result;
     if (opts.wait === false) {
       throw new Error(
@@ -234,6 +212,7 @@ export async function finishDeviceLogin(
       );
     }
     if (outcome.status === 'slow_down') intervalMs += 5000;
+    if (Date.now() >= pending.expiresAt) readPending(opts.profile);
     await waitMs(Math.min(intervalMs, pending.expiresAt - Date.now()), opts.signal);
   }
 }
@@ -248,10 +227,7 @@ export async function authenticateWithDevice(
     signal?: AbortSignal;
   } = {},
 ): Promise<AuthResult> {
-  const auth = await beginDeviceLogin({
-    profile: opts.profile,
-    signal: opts.signal,
-  });
+  const auth = await beginDeviceLogin(opts);
   try {
     opts.onPrompt?.(auth);
     opts.signal?.throwIfAborted();
@@ -259,9 +235,7 @@ export async function authenticateWithDevice(
     return await finishDeviceLogin(opts);
   } catch (err) {
     if (!opts.signal?.aborted) throw err;
-    if (tryReadJsonFile<PendingDevice>(pendingPath(opts.profile))?.deviceCode === auth.deviceCode) {
-      clearPending(opts.profile);
-    }
+    if (isCurrent(opts.profile, auth.deviceCode)) clearPending(opts.profile);
     throw new AuthCancelledError();
   }
 }

@@ -3,7 +3,7 @@ import { runSignup } from '@features/signup/index.js';
 import { markFailed } from '@output/index.js';
 import { dryRunGuard } from '@utils/dry-run.js';
 import { safely } from '@utils/index.js';
-import { deviceLogin, withDeviceOptions } from './login.js';
+import { withDeviceOptions } from './login.js';
 
 const retiredOptions = ['display-name', 'region', 'admin-email'];
 
@@ -33,6 +33,6 @@ export const signupCommand = {
     if (dryRunGuard(argv, { action: 'signup', mode: 'device', profile: argv.profile ?? null })) {
       return;
     }
-    await runSignup(argv, deviceLogin);
+    await runSignup(argv);
   }),
 };

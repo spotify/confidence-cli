@@ -4,7 +4,5 @@ export {
   authenticateWithDevice,
   beginDeviceLogin,
   finishDeviceLogin,
-  pollDeviceLoginOnce,
   type DeviceAuthorization,
-  type DevicePollOutcome,
 } from './device.js';

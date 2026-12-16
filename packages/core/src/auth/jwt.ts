@@ -25,11 +25,13 @@ export function extractOrganization(token: string): string | undefined {
   );
 }
 
+/** The workspace the token was issued for; tokens without one are rejected by the API. */
+export function extractAccountName(token: string): string | undefined {
+  return decodeJwtPayload(token)[JWT_CLAIMS.accountName] as string | undefined;
+}
+
 export function extractWorkspace(token: string): string | undefined {
-  const payload = decodeJwtPayload(token);
-  return (
-    (payload[JWT_CLAIMS.accountName] as string | undefined) ?? (payload.email as string | undefined)
-  );
+  return extractAccountName(token) ?? (decodeJwtPayload(token).email as string | undefined);
 }
 
 export function isValidToken(token: string): boolean {

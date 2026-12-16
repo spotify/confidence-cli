@@ -8,9 +8,14 @@ export type TokenResponse = {
   expires_in: number;
 };
 
-function postToken(params: Record<string, string>, signal?: AbortSignal): Promise<Response> {
-  return fetch(`${authBaseUrl()}${AUTH_TOKEN_PATH}`, {
+export function postAuthForm(
+  path: string,
+  params: Record<string, string>,
+  signal?: AbortSignal,
+): Promise<Response> {
+  return fetch(`${authBaseUrl()}${path}`, {
     method: 'POST',
+    redirect: 'error',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams(params).toString(),
     signal,
@@ -21,7 +26,8 @@ export async function refreshTokens(opts: {
   clientId: string;
   refreshToken: string;
 }): Promise<TokenResponse> {
-  const response = await postToken(
+  const response = await postAuthForm(
+    AUTH_TOKEN_PATH,
     { grant_type: 'refresh_token', client_id: opts.clientId, refresh_token: opts.refreshToken },
     AbortSignal.timeout(10000),
   );

@@ -1,56 +1,66 @@
+import { existsSync } from 'node:fs';
 import { canOpenBrowser } from '@system/browser.js';
 
-const noDockerenv = () => false;
+vi.mock('node:fs', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('node:fs')>()),
+  existsSync: vi.fn(),
+}));
+
+const ENV_KEYS = [
+  'BROWSER',
+  'SSH_CONNECTION',
+  'SSH_TTY',
+  'CODESPACES',
+  'REMOTE_CONTAINERS',
+  'DISPLAY',
+  'WAYLAND_DISPLAY',
+  'WSL_DISTRO_NAME',
+];
+
+function arrange(platform: NodeJS.Platform, env: Record<string, string> = {}, docker = false) {
+  for (const key of ENV_KEYS) vi.stubEnv(key, env[key]);
+  vi.spyOn(process, 'platform', 'get').mockReturnValue(platform);
+  vi.mocked(existsSync).mockImplementation((path) => docker && path === '/.dockerenv');
+}
 
 describe('canOpenBrowser', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
   it('is true on a local macOS session', () => {
-    const sut = canOpenBrowser({ env: {}, platform: 'darwin', exists: noDockerenv });
-    expect(sut).toBe(true);
+    arrange('darwin');
+    expect(canOpenBrowser()).toBe(true);
   });
 
   it('is true on Linux with a display', () => {
-    const sut = canOpenBrowser({ env: { DISPLAY: ':0' }, platform: 'linux', exists: noDockerenv });
-    expect(sut).toBe(true);
+    arrange('linux', { DISPLAY: ':0' });
+    expect(canOpenBrowser()).toBe(true);
   });
 
   it('is true in WSL, which opens the Windows browser', () => {
-    const sut = canOpenBrowser({
-      env: { WSL_DISTRO_NAME: 'Ubuntu' },
-      platform: 'linux',
-      exists: noDockerenv,
-    });
-    expect(sut).toBe(true);
+    arrange('linux', { WSL_DISTRO_NAME: 'Ubuntu' });
+    expect(canOpenBrowser()).toBe(true);
   });
 
   it.each([
     ['over SSH', { SSH_CONNECTION: '1.2.3.4 22 5.6.7.8 22' }],
     ['in GitHub Codespaces', { CODESPACES: 'true' }],
     ['in a VS Code dev container', { REMOTE_CONTAINERS: 'true' }],
+    ['when BROWSER=none', { BROWSER: 'none' }],
   ])('is false %s', (_, env) => {
-    const sut = canOpenBrowser({ env, platform: 'darwin', exists: noDockerenv });
-    expect(sut).toBe(false);
-  });
-
-  it('is false when BROWSER=none', () => {
-    const sut = canOpenBrowser({
-      env: { BROWSER: 'none' },
-      platform: 'darwin',
-      exists: noDockerenv,
-    });
-    expect(sut).toBe(false);
+    arrange('darwin', env);
+    expect(canOpenBrowser()).toBe(false);
   });
 
   it('is false on Linux without a display', () => {
-    const sut = canOpenBrowser({ env: {}, platform: 'linux', exists: noDockerenv });
-    expect(sut).toBe(false);
+    arrange('linux');
+    expect(canOpenBrowser()).toBe(false);
   });
 
   it('is false in a Docker container', () => {
-    const sut = canOpenBrowser({
-      env: {},
-      platform: 'darwin',
-      exists: (path) => path === '/.dockerenv',
-    });
-    expect(sut).toBe(false);
+    arrange('darwin', {}, true);
+    expect(canOpenBrowser()).toBe(false);
   });
 });

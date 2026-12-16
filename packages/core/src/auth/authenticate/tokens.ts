@@ -5,7 +5,6 @@ import type { TokenResponse } from './exchange.js';
 
 export type AuthResult = {
   accessToken: string;
-  refreshToken?: string;
   region: Region;
   workspace?: string;
 };
@@ -24,12 +23,9 @@ export function persistTokens(data: TokenResponse, clientId: string, profile?: s
   );
 }
 
-export function toAuthResult(
-  data: Pick<TokenResponse, 'access_token' | 'refresh_token'>,
-): AuthResult {
+export function toAuthResult(data: Pick<TokenResponse, 'access_token'>): AuthResult {
   return {
     accessToken: data.access_token,
-    refreshToken: data.refresh_token,
     region: extractRegion(data.access_token),
     workspace: extractWorkspace(data.access_token),
   };

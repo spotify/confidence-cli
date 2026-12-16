@@ -1,12 +1,10 @@
 import confirm from '@inquirer/confirm';
 import { env, extractWorkspace, getTelemetry, readCredentials } from '@spotify-confidence/core';
 import { ENV_VARS, SIGNUP_URL } from '@spotify-confidence/shared-kernel';
+import { deviceLogin } from '@features/login/index.js';
 import { error, extractFlags, isJsonOutput, markFailed, message, warn } from '@output/index.js';
 
-export async function runSignup(
-  argv: Record<string, unknown>,
-  deviceLogin: (argv: Record<string, unknown>) => Promise<'completed' | 'pending' | 'failed'>,
-): Promise<void> {
+export async function runSignup(argv: Record<string, unknown>): Promise<void> {
   const profile = argv.profile as string | undefined;
   if (!argv.force && !(await confirmReplacingCredentials(profile))) return;
 

@@ -5,9 +5,7 @@ export {
   authenticateWithDevice,
   beginDeviceLogin,
   finishDeviceLogin,
-  pollDeviceLoginOnce,
   type DeviceAuthorization,
-  type DevicePollOutcome,
   type AuthResult,
 } from './authenticate/index.js';
 export {
@@ -18,6 +16,7 @@ export {
 } from './credentials/index.js';
 export {
   decodeJwtPayload,
+  extractAccountName,
   extractOrganization,
   extractRegion,
   extractWorkspace,

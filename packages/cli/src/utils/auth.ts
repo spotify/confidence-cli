@@ -5,6 +5,7 @@ import {
   hasMalformedToken,
   authenticateWithDevice,
   isInteractive,
+  type DeviceAuthorization,
   type StoredToken,
 } from '@spotify-confidence/core';
 import { markFailed, error } from '@output/index.js';
@@ -22,6 +23,16 @@ async function tryLoadAuthToken(profile?: string): Promise<StoredToken> {
     if (hasExpiredSession(err)) return { token: null, expired: true };
     throw err;
   }
+}
+
+export function printDevicePrompt(
+  auth: DeviceAuthorization,
+  say: (text: string) => void,
+  nextStep: string,
+): void {
+  say(`Open this link on your phone or browser:\n  ${auth.verificationUriComplete}`);
+  say(`Code: ${auth.userCode}`);
+  say(nextStep);
 }
 
 function failNotAuthenticated(expired: boolean): null {
@@ -61,9 +72,12 @@ export async function tryResolveAuth(
 
     const result = await authenticateWithDevice({
       profile,
-      onPrompt: ({ verificationUriComplete, userCode }) => {
-        error(`Open ${verificationUriComplete} on any device and approve code ${userCode}.`);
-      },
+      onPrompt: (auth) =>
+        printDevicePrompt(
+          auth,
+          error,
+          'Sign in there and confirm the code. Waiting for approval...',
+        ),
     });
     return result.accessToken;
   } catch (err) {

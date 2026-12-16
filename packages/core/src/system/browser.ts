@@ -10,17 +10,8 @@ export function openBrowser(url: string): void {
 }
 
 /** Whether to open the hosted verification page automatically. */
-export function canOpenBrowser(
-  opts: {
-    env?: NodeJS.ProcessEnv;
-    platform?: NodeJS.Platform;
-    exists?: (path: string) => boolean;
-  } = {},
-): boolean {
-  const env = opts.env ?? process.env;
-  const platform = opts.platform ?? process.platform;
-  const exists = opts.exists ?? existsSync;
-
+export function canOpenBrowser(): boolean {
+  const env = process.env;
   // BROWSER=none is the common convention for "never open a browser" (CI, scripts, tests).
   if (env.BROWSER === 'none') return false;
 
@@ -29,6 +20,6 @@ export function canOpenBrowser(
   );
   // WSL can open the Windows browser without a Linux display.
   const noDisplay =
-    platform === 'linux' && !env.DISPLAY && !env.WAYLAND_DISPLAY && !env.WSL_DISTRO_NAME;
-  return !remote && !noDisplay && !exists('/.dockerenv');
+    process.platform === 'linux' && !env.DISPLAY && !env.WAYLAND_DISPLAY && !env.WSL_DISTRO_NAME;
+  return !remote && !noDisplay && !existsSync('/.dockerenv');
 }
