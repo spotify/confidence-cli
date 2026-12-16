@@ -20,15 +20,9 @@ function postToken(params: Record<string, string>, signal?: AbortSignal): Promis
 export async function refreshTokens(opts: {
   clientId: string;
   refreshToken: string;
-  scope?: string;
 }): Promise<TokenResponse> {
   const response = await postToken(
-    {
-      grant_type: 'refresh_token',
-      client_id: opts.clientId,
-      refresh_token: opts.refreshToken,
-      ...(opts.scope ? { scope: opts.scope } : {}),
-    },
+    { grant_type: 'refresh_token', client_id: opts.clientId, refresh_token: opts.refreshToken },
     AbortSignal.timeout(10000),
   );
 

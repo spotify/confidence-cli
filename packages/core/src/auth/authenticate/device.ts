@@ -31,7 +31,6 @@ type PendingDevice = {
   deviceCode: string;
   interval: number;
   expiresAt: number;
-  scope: string;
 };
 
 type RawAuthorizeResponse = {
@@ -130,7 +129,6 @@ export async function beginDeviceLogin(
     deviceCode,
     interval,
     expiresAt: Date.now() + expiresIn * 1000,
-    scope,
   };
   writeFileSync(path, JSON.stringify(pending), {
     encoding: 'utf-8',
@@ -192,7 +190,7 @@ export async function pollDeviceLoginOnce(
 
   const tokens = body as TokenResponse;
   clearPending(opts.profile);
-  persistTokens(tokens, CLI_CLIENT_ID, opts.profile, pending.scope);
+  persistTokens(tokens, CLI_CLIENT_ID, opts.profile);
   return { status: 'approved', result: toAuthResult(tokens) };
 }
 

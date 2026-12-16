@@ -14,7 +14,7 @@ const TOKEN_URL = /\/oauth\/token$/;
 const ACTIVATE = 'https://auth.confidence.dev/activate';
 
 describe('device authorization flow', () => {
-  it('polls through authorization_pending and saves a refreshable session after approval', async () => {
+  it('polls through authorization_pending and saves the session after approval', async () => {
     // Arrange
     using _auth = prepareAuthTokens('none');
     const jwt = buildTestJwt({
@@ -40,7 +40,6 @@ describe('device authorization flow', () => {
           return HttpResponse.json({ error: 'authorization_pending' }, { status: 400 });
         return HttpResponse.json({
           access_token: jwt,
-          refresh_token: 'refresh-1',
           token_type: 'Bearer',
           expires_in: 86400,
         });
@@ -60,10 +59,8 @@ describe('device authorization flow', () => {
     expect(sut).toMatchObject({ accessToken: jwt, region: 'EU', workspace: 'Acme' });
     expect(readCredentials()).toEqual({
       accessToken: jwt,
-      refreshToken: 'refresh-1',
       organization: 'acme-dev',
       clientId: expect.any(String),
-      scope: 'openid profile email offline_access',
     });
   });
 
@@ -94,7 +91,7 @@ describe('device authorization flow', () => {
 
     expect(authorizeBody).toMatchObject({
       audience: 'https://confidence.dev/',
-      scope: 'openid profile email offline_access workspace:acme-us',
+      scope: 'openid profile email workspace:acme-us',
     });
     expect(started.verificationUriComplete).toBe(`${ACTIVATE}?user_code=WXYZ-1234`);
     expect(sut).toMatchObject({ accessToken: jwt, region: 'US', workspace: 'Acme US' });

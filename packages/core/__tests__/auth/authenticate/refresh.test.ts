@@ -101,27 +101,6 @@ describe('refreshAccessToken', () => {
       expect(sut).toEqual(['cli-client']);
     });
 
-    it('asks for the same workspace scope the sign-in used', async () => {
-      // Arrange
-      using _auth = prepareAuthTokens('none');
-      const scope = 'openid profile email offline_access workspace:acme-us';
-      writeCredentials({ accessToken: 'old', refreshToken: 'r', clientId: 'cli-client', scope });
-      let sentScope: string | null = null;
-      server.use(
-        http.post(`https://${AUTH_HOST}${AUTH_TOKEN_PATH}`, async ({ request }) => {
-          sentScope = new URLSearchParams(await request.text()).get('scope');
-          return HttpResponse.json({ access_token: buildTestJwt(), refresh_token: 'rotated' });
-        }),
-      );
-
-      // Act
-      await refreshAccessToken();
-
-      // Assert
-      expect(sentScope).toBe(scope);
-      expect(readCredentials()).toMatchObject({ refreshToken: 'rotated', scope });
-    });
-
     it('uses the web app client for credentials saved before the client was recorded', async () => {
       using _auth = prepareAuthTokens('none');
       writeCredentials({ accessToken: 'old', refreshToken: 'r' });

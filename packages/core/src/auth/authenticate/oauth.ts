@@ -15,9 +15,8 @@ export async function refreshAccessToken(profile?: string): Promise<AuthResult> 
   const data = await refreshTokens({
     clientId,
     refreshToken: creds.refreshToken,
-    scope: creds.scope,
   });
   data.refresh_token ??= creds.refreshToken;
-  persistTokens(data, clientId, profile, creds.scope);
+  persistTokens(data, clientId, profile);
   return toAuthResult(data);
 }
