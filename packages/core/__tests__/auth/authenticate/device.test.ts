@@ -14,6 +14,9 @@ const TOKEN_URL = /\/oauth\/token$/;
 const ACTIVATE = 'https://auth.confidence.dev/activate';
 
 describe('device authorization flow', () => {
+  beforeEach(() => vi.stubEnv('BROWSER', 'none'));
+  afterEach(() => vi.unstubAllEnvs());
+
   it('polls through authorization_pending and saves the session after approval', async () => {
     // Arrange
     using _auth = prepareAuthTokens('none');
