@@ -11,3 +11,11 @@ export const AUTH_TIMEOUT_MS = 120_000;
 
 export const SESSION_EXPIRED_ERR = 'session_expired';
 export const MALFORMED_TOKEN_ERR = 'malformed_token';
+
+export const CLI_CLIENT_ID = '5byfkyEejMOxBBCXhFyJwuT95rwA03mG';
+
+/**
+ * The workspace is picked in Auth0's organization picker in the browser. No `offline_access`: a
+ * device sign-in lasts as long as its access token (24 hours).
+ */
+export const LOGIN_SCOPE = 'openid profile email';

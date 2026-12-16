@@ -4,9 +4,23 @@ import { authBaseUrl, AUTH_SCOPE, SESSION_EXPIRED_ERR } from './constants.js';
 export type TokenResponse = {
   access_token: string;
   refresh_token?: string;
-  token_type: string;
-  expires_in: number;
+  token_type?: string;
+  expires_in?: number;
 };
+
+export function postAuthForm(
+  path: string,
+  params: Record<string, string>,
+  signal?: AbortSignal,
+): Promise<Response> {
+  return fetch(`${authBaseUrl()}${path}`, {
+    method: 'POST',
+    redirect: 'error',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams(params).toString(),
+    signal,
+  });
+}
 
 function postToken(params: Record<string, string>, signal?: AbortSignal): Promise<Response> {
   return fetch(`${authBaseUrl()}${AUTH_TOKEN_PATH}`, {
