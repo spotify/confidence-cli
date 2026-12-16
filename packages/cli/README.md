@@ -103,13 +103,16 @@ The `setup` commands hand the integration work to your AI coding agent. `flags`,
 
 Clients identify the app that resolves flags, and their credentials hold the secret you pass to an SDK.
 
-| Command                                                     | Description                 |
-| ----------------------------------------------------------- | --------------------------- |
-| `confidence clients list`                                   | List clients                |
-| `confidence clients get --name clients/<id>`                | Get a client                |
-| `confidence clients credentials list --client <name or id>` | List a client's credentials |
+| Command                                                     | Description                          |
+| ----------------------------------------------------------- | ------------------------------------ |
+| `confidence clients list`                                   | List clients                         |
+| `confidence clients get --name clients/<id>`                | Get a client                         |
+| `confidence clients credentials list --client <name or id>` | List a client's credentials          |
+| `confidence clients credentials prewarm <credential>`       | Warm a credential's resolver modules |
 
 `--client` takes `clients/<id>` or the client's display name. Secrets are masked to their last four characters, in both table and JSON output. Pass `--show-secrets` to print them in full, for example when copying one into an SDK config.
+
+`prewarm` registers the credential's module profiles so local-resolve SDKs find their module on the CDN at first start. Pick them with `--sdk java,go` or `--module-profile OPENFEATURE_MT_1` (both repeatable), or let the CLI suggest them from the client's last 7 days of resolve telemetry. The profile an SDK needs is read from `module-profiles.json` in confidence-resolver at that SDK's release tag: the version telemetry reports, or the latest release (release candidates included) for `--sdk`. When a release can't be checked (no manifest yet, unknown version, or GitHub unreachable), the CLI falls back to its bundled copy and asks you to confirm instead of registering on its own. When it can't tell which profiles the credential needs, it asks; without a TTY, or with `--json`, it prints the candidates instead and exits with code 2. `--wait` waits until each module is newly published on the CDN; if the CDN can't tell a new build from an existing one, the profile is reported as `exists`.
 
 ### Data Warehouses
 

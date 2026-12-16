@@ -9,7 +9,8 @@
     "typecheck": "pnpm -r run typecheck",
     "qa": "pnpm typecheck && pnpm lint && pnpm test",
     "prepare": "husky",
-    "clear": "./scripts/clean-dev-env.sh"
+    "clear": "./scripts/clean-dev-env.sh",
+    "sync:module-profiles": "node scripts/sync-module-profiles.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",

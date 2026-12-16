@@ -12,7 +12,7 @@ import { CLIENTS, resolveClient } from './clients.js';
 
 const VISIBLE_SECRET_CHARS = 4;
 
-function credentialsOf(client: string): ResourceType {
+export function credentialsOf(client: string): ResourceType {
   return { service: 'iam', collection: `${client}/credentials`, field: 'clientCredentials' };
 }
 

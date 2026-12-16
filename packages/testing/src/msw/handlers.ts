@@ -6,6 +6,7 @@ import { eventsHandlers } from './handlers/events.js';
 import { flagsHandlers } from './handlers/flags.js';
 import { onboardingHandlers } from './handlers/onboarding.js';
 import { restFallbacks, restRecorders } from './handlers/rest.js';
+import { resolverHandlers } from './handlers/resolver.js';
 
 export const handlers = [
   ...restRecorders,
@@ -16,5 +17,6 @@ export const handlers = [
   ...eventsHandlers,
   ...flagsHandlers,
   ...onboardingHandlers,
+  ...resolverHandlers,
   ...restFallbacks,
 ];
