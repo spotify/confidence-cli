@@ -46,7 +46,9 @@ describe('login', () => {
     });
     expect(readCredentials('work')).toBeNull();
     const finish = await runLogin(...data.nextCommand.split(' ').slice(2), '--json');
-    expect(JSON.parse(finish.stdout)).toEqual({ data: { workspace: 'Acme', region: 'EU' } });
+    expect(JSON.parse(finish.stdout)).toEqual({
+      data: { workspace: 'accounts/acme', region: 'EU' },
+    });
     expect(readCredentials('work')?.accessToken).toBe(token);
     expect(readCredentials()).toEqual(previous);
   });

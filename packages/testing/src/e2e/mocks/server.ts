@@ -11,7 +11,12 @@ import {
   MCP_SERVER_PATHS,
   TELEMETRY_PUBLISH_PATH,
 } from '@spotify-confidence/shared-kernel';
-import { mcpResponse, skillMarkdown, TELEMETRY_KEY_BODY } from '../../internal/responses.js';
+import {
+  mcpResponse,
+  skillMarkdown,
+  TELEMETRY_KEY_BODY,
+  tokenBody,
+} from '../../internal/responses.js';
 import { buildMockEnv, TELEMETRY_KEY_PATH } from '../env.js';
 
 /**
@@ -147,12 +152,7 @@ export function startMockServer(): Promise<MockServer> {
             const workspace = justCreated ? 'accounts/e2e' : 'accounts/test';
             justCreated = false;
             res.end(
-              JSON.stringify({
-                access_token: buildTestJwt({ [JWT_CLAIMS.accountName]: workspace }),
-                refresh_token: 'test-refresh',
-                token_type: 'Bearer',
-                expires_in: 86400,
-              }),
+              JSON.stringify(tokenBody(buildTestJwt({ [JWT_CLAIMS.accountName]: workspace }))),
             );
           }
           return;

@@ -9,7 +9,7 @@ type DeviceGrant = Parameters<typeof deviceAuthorization>[0];
 
 /** Hands out a device code and approves its first poll with `accessToken`. `once` answers a single sign-in. */
 export function approveDeviceLogin(
-  accessToken = buildTestJwt({ [JWT_CLAIMS.accountName]: 'Acme' }),
+  accessToken = buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/acme' }),
   { once = false, grant }: { once?: boolean; grant?: DeviceGrant } = {},
 ) {
   server.use(

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   AuthCancelledError,
   type CreatedAccount,
+  type SignInAfterCreateFailed,
   DISPLAY_NAME_RULES,
   describeAccountFailure,
   EMAIL_NOT_VERIFIED,
@@ -52,7 +53,7 @@ async function firstPhase(
   if (!token) {
     return ['failed', describeAccountFailure({ reason: 'unauthorized', message: '' }), undefined];
   }
-  const { emailVerified, email } = await effects.auth
+  const { emailVerified, email } = await effects.signup
     .userInfo(token, signal)
     .catch(() => ({ emailVerified: undefined, email: undefined }));
   return emailVerified === false
@@ -115,20 +116,16 @@ export function useCreateWorkspace(): CreateWorkspaceState {
   function create(name: string, where: Region) {
     if (!token) return;
     ask('creating');
-    effects.accounts
+    effects.signup
       .create(
         token,
         { displayName: name, region: where, ...(website && { companyWebsite: website }) },
         unmounted,
       )
-      .then((result) => {
+      .then((account) => {
         if (unmounted.aborted) return;
-        if (result.ok) {
-          setCreated(result.account);
-          return connect(result.account);
-        }
-        track(workspaceFailed());
-        ask('failed', describeAccountFailure(result));
+        setCreated(account);
+        connect(account);
       })
       .catch((err: unknown) => {
         if (unmounted.aborted) return;
@@ -143,8 +140,8 @@ export function useCreateWorkspace(): CreateWorkspaceState {
     const cancel = new AbortController();
     connectRef.current = cancel;
     const signal = AbortSignal.any([cancel.signal, unmounted]);
-    effects.auth
-      .login({
+    effects.signup
+      .signIn(account, {
         profile: $session.get().profile,
         signal,
         onPrompt: (auth) => {
@@ -153,29 +150,17 @@ export function useCreateWorkspace(): CreateWorkspaceState {
       })
       .then((state) => {
         if (unmounted.aborted) return;
-        if (state.workspace !== account.name) {
-          track(workspaceFailed());
-          return ask(
-            'failed',
-            `You signed in to ${state.workspace ?? 'another workspace'}, not ${account.displayName}. Try again and pick ${account.displayName}.`,
-          );
-        }
         store.setAuthState({ ...state, mode: 'signup' });
         store.setSignupToken(null);
         ask('ready');
       })
-      .catch((err) => {
+      .catch((err: SignInAfterCreateFailed) => {
         if (unmounted.aborted) return;
         if (cancel.signal.aborted) {
           return ask('failed', 'Your workspace was created. Log in to it to continue.');
         }
         track(workspaceFailed());
-        const reason =
-          err instanceof AuthCancelledError
-            ? 'it was cancelled'
-            : err instanceof Error
-              ? err.message
-              : String(err);
+        const reason = err.cause instanceof AuthCancelledError ? 'it was cancelled' : err.message;
         ask('failed', `Your workspace was created, but logging in to it failed: ${reason}`);
       })
       .finally(() => {

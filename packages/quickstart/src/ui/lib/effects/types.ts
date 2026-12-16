@@ -1,6 +1,6 @@
 import type {
   CheckResult,
-  CreateAccountResult,
+  CreatedAccount,
   DeviceAuthorization,
   McpConnectOpts,
   McpPreference,
@@ -61,20 +61,24 @@ export type WizardEffects = {
       onPrompt: (auth: DevicePrompt) => void;
       signal: AbortSignal;
     }) => Promise<AuthState>;
-    /** Device sign-in without a workspace, for creating one. Returns its token; nothing is saved. */
-    identify: (opts: {
+  };
+  signup: {
+    /** Checks the country, then signs in without a workspace. Returns its token; nothing is saved. */
+    start: (opts: {
       onPrompt: (auth: DevicePrompt) => void;
       signal: AbortSignal;
     }) => Promise<string>;
     userInfo: (token: string, signal: AbortSignal) => Promise<UserInfo>;
-  };
-  accounts: {
-    isCountrySupported: (signal: AbortSignal) => Promise<boolean>;
-    create: (
-      token: string,
-      account: NewAccount,
-      signal: AbortSignal,
-    ) => Promise<CreateAccountResult>;
+    create: (token: string, account: NewAccount, signal: AbortSignal) => Promise<CreatedAccount>;
+    /** Throws `SignInAfterCreateFailed`, also when another workspace is picked. */
+    signIn: (
+      account: CreatedAccount,
+      opts: {
+        profile?: string;
+        onPrompt: (auth: DevicePrompt) => void;
+        signal: AbortSignal;
+      },
+    ) => Promise<AuthState>;
   };
 
   plugins: {

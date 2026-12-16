@@ -46,12 +46,11 @@ function showPrompt(prompt: DeviceAuthorization, opts: PromptOptions): void {
 
 /**
  * A `saved` sign-in keeps its pending code in the profile, so `login --finish` can resume it and a
- * newer sign-in or logout replaces it. Signup's sign-in lives only in memory.
+ * newer sign-in or logout replaces it. Without one (signup's identity), it lives only in memory.
  */
-type PendingStore = { kind: 'saved'; profile?: string; wait?: boolean } | { kind: 'memory' };
+type Saved = { profile?: string; wait?: boolean };
 
-async function waitForApproval(pending: PendingDevice, store: PendingStore, signal?: AbortSignal) {
-  const session = store.kind === 'saved' ? store : undefined;
+async function waitForApproval(pending: PendingDevice, signal?: AbortSignal, session?: Saved) {
   function isCurrent() {
     return session && readPendingDevice(session.profile)?.deviceCode === pending.deviceCode;
   }
@@ -62,6 +61,7 @@ async function waitForApproval(pending: PendingDevice, store: PendingStore, sign
   }
 
   let polledAtExpiry = false;
+  let resumable = false;
   try {
     for (;;) {
       assertActive();
@@ -72,6 +72,7 @@ async function waitForApproval(pending: PendingDevice, store: PendingStore, sign
         polledAtExpiry = true;
       } else if (pending.nextPollAt && pending.nextPollAt > now) {
         if (session?.wait === false) {
+          resumable = true;
           throw new DeviceLoginError('Still waiting for approval in the browser.', 'finish');
         }
         await sleep(Math.min(pending.nextPollAt, pending.expiresAt) - now, undefined, { signal });
@@ -79,11 +80,9 @@ async function waitForApproval(pending: PendingDevice, store: PendingStore, sign
       }
       const result = await pollDeviceGrant(pending.deviceCode, signal);
       assertActive();
-      if (typeof result !== 'string') {
-        if (session && isCurrent()) clearPendingDevice(session.profile);
-        return result;
-      }
+      if (typeof result !== 'string') return result;
       if (result === 'unavailable' && session?.wait === false) {
+        resumable = true;
         throw new DeviceLoginError('Sign-in temporarily unavailable.', 'finish');
       }
       if (result === 'slow_down') pending.interval += 5;
@@ -92,9 +91,9 @@ async function waitForApproval(pending: PendingDevice, store: PendingStore, sign
     }
   } catch (err) {
     if (!signal?.aborted && err instanceof DeviceLoginError && err.nextStep === 'finish') throw err;
-    if (session && isCurrent()) clearPendingDevice(session.profile);
-    if (signal?.aborted) throw new AuthCancelledError();
-    throw err;
+    throw signal?.aborted ? new AuthCancelledError() : err;
+  } finally {
+    if (session && isCurrent() && !resumable) clearPendingDevice(session.profile);
   }
 }
 
@@ -102,7 +101,7 @@ async function completeLogin(
   pending: PendingDevice,
   opts: LoginOptions & { wait?: boolean },
 ): Promise<AuthResult> {
-  const tokens = await waitForApproval(pending, { kind: 'saved', ...opts }, opts.signal);
+  const tokens = await waitForApproval(pending, opts.signal, opts);
   // Auth0's personal account option approves the device without selecting a workspace.
   if (!extractAccountName(tokens.access_token)) {
     throw new DeviceLoginError(
@@ -133,5 +132,5 @@ export async function authenticateWithDevice(
 export async function identifyWithDevice(opts: PromptOptions = {}): Promise<AuthResult> {
   const { prompt, pending } = await requestDeviceGrant(opts.signal);
   showPrompt(prompt, opts);
-  return toAuthResult(await waitForApproval(pending, { kind: 'memory' }, opts.signal));
+  return toAuthResult(await waitForApproval(pending, opts.signal));
 }

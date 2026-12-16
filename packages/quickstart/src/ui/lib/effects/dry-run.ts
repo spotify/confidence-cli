@@ -3,7 +3,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import {
   AuthCancelledError,
   type CheckResult,
-  type CreateAccountResult,
+  type CreatedAccount,
   createdAccountFor,
   MCP_SERVER_NAMES,
   type NewAccount,
@@ -106,9 +106,9 @@ async function fakeCreate(
   _token: string,
   account: NewAccount,
   signal: AbortSignal,
-): Promise<CreateAccountResult> {
+): Promise<CreatedAccount> {
   await sleep(CREATE_ACCOUNT_DELAY_MS, undefined, { signal });
-  return { ok: true, account: createdAccountFor(account, 'demo') };
+  return createdAccountFor(account, 'demo');
 }
 
 /** Simulates every side effect with canned data and delays; touches nothing on disk or network. */
@@ -124,16 +124,19 @@ export const dryRunEffects: WizardEffects = {
       await fakeDeviceSignIn(opts);
       return DEMO_AUTH;
     },
-    async identify(opts) {
+  },
+
+  signup: {
+    async start(opts) {
       await fakeDeviceSignIn(opts);
       return 'dry-run-signup-token';
     },
     userInfo: () => Promise.resolve({ email: 'demo@example.com', emailVerified: true }),
-  },
-
-  accounts: {
-    isCountrySupported: () => Promise.resolve(true),
     create: fakeCreate,
+    async signIn(_account, opts) {
+      await fakeDeviceSignIn(opts);
+      return DEMO_AUTH;
+    },
   },
 
   plugins: {

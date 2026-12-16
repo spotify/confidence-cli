@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-import { AuthCancelledError, COUNTRY_NOT_SUPPORTED, track } from '@spotify-confidence/core';
+import { AuthCancelledError, track } from '@spotify-confidence/core';
 import type { AuthMode, AuthState } from '@spotify-confidence/shared-kernel';
 
 import { useUnmountSignal } from '../../hooks/useUnmountSignal.js';
@@ -48,10 +48,7 @@ export function useAuthFlow() {
     };
     try {
       if (mode === 'signup') {
-        if (!(await effects.accounts.isCountrySupported(signal))) {
-          throw new Error(COUNTRY_NOT_SUPPORTED);
-        }
-        const token = await effects.auth.identify({ signal, onPrompt });
+        const token = await effects.signup.start({ signal, onPrompt });
         signal.throwIfAborted();
         store.setSignupToken(token);
         store.setAuthState({ status: 'authenticated', mode });

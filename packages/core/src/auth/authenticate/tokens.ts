@@ -1,6 +1,6 @@
 import { type Region } from '@spotify-confidence/shared-kernel';
 import { writeCredentials } from '../credentials/index.js';
-import { extractRegion, extractOrganization, extractWorkspace } from '../jwt.js';
+import { readClaims } from '../jwt.js';
 import type { TokenResponse } from './exchange.js';
 
 export type AuthResult = {
@@ -10,23 +10,20 @@ export type AuthResult = {
 };
 
 export function saveSession(data: TokenResponse, clientId: string, profile?: string): AuthResult {
-  const accessToken = data.access_token;
+  const { organization, ...result } = authClaims(data);
   writeCredentials(
-    {
-      accessToken,
-      refreshToken: data.refresh_token,
-      organization: extractOrganization(accessToken),
-      clientId,
-    },
+    { accessToken: data.access_token, refreshToken: data.refresh_token, organization, clientId },
     profile,
   );
-  return toAuthResult(data);
+  return result;
+}
+
+function authClaims(data: TokenResponse) {
+  const { region, workspace, organization } = readClaims(data.access_token);
+  return { accessToken: data.access_token, region, workspace, organization };
 }
 
 export function toAuthResult(data: TokenResponse): AuthResult {
-  return {
-    accessToken: data.access_token,
-    region: extractRegion(data.access_token),
-    workspace: extractWorkspace(data.access_token),
-  };
+  const { organization: _, ...result } = authClaims(data);
+  return result;
 }

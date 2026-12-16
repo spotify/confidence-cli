@@ -51,17 +51,10 @@ export async function collectWorkspaceDetails(
   flags: WorkspaceFlags,
   email: string | undefined,
 ): Promise<NewAccount> {
-  const admin = flags.adminEmail ? { adminEmail: flags.adminEmail } : {};
-  const suggested = flags.companyWebsite ?? suggestCompanyWebsite(flags.adminEmail ?? email);
-  if (flags.displayName && flags.region) {
-    return {
-      displayName: flags.displayName,
-      region: flags.region,
-      ...admin,
-      ...website(suggested),
-    };
-  }
-  error('\nSet up your workspace.');
+  const asking = !(flags.displayName && flags.region);
+  const suggested = suggestCompanyWebsite(flags.adminEmail ?? email);
+  const terminal = { output: process.stderr };
+  if (asking) error('\nSet up your workspace.');
   const displayName =
     flags.displayName ??
     (
@@ -70,20 +63,22 @@ export async function collectWorkspaceDetails(
           message: 'Workspace name (usually your company name):',
           validate: (value) => isValidDisplayName(value.trim()) || DISPLAY_NAME_RULES,
         },
-        { output: process.stderr },
+        terminal,
       )
     ).trim();
   const companyWebsite =
     flags.companyWebsite ??
-    (await input(
-      {
-        message: "Your company's website (optional, helps Confidence learn your product):",
-        default: suggested,
-        validate: (value) =>
-          !value.trim() || isValidWebsite(value) || 'Use a domain or URL, for example acme.com',
-      },
-      { output: process.stderr },
-    ));
+    (asking
+      ? await input(
+          {
+            message: "Your company's website (optional, helps Confidence learn your product):",
+            default: suggested,
+            validate: (value) =>
+              !value.trim() || isValidWebsite(value) || 'Use a domain or URL, for example acme.com',
+          },
+          terminal,
+        )
+      : suggested);
   const region =
     flags.region ??
     (await select<Region>(
@@ -91,9 +86,14 @@ export async function collectWorkspaceDetails(
         message: "Where should your data be stored? This can't be changed later.",
         choices: REGIONS.map((value) => ({ value, name: REGION_LABELS[value] })),
       },
-      { output: process.stderr },
+      terminal,
     ));
-  return { displayName, region, ...admin, ...website(companyWebsite) };
+  return {
+    displayName,
+    region,
+    ...(flags.adminEmail && { adminEmail: flags.adminEmail }),
+    ...website(companyWebsite),
+  };
 }
 
 function website(value: string | undefined): Pick<NewAccount, 'companyWebsite'> {

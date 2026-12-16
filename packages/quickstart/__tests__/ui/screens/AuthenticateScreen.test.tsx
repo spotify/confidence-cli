@@ -1,12 +1,14 @@
 import { http, HttpResponse } from 'msw';
 
 import { readCredentials, track } from '@spotify-confidence/core';
+import { JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
 import {
-  AUTH_DEVICE_CODE_PATH,
-  AUTH_TOKEN_PATH,
-  JWT_CLAIMS,
-} from '@spotify-confidence/shared-kernel';
-import { countryCheck, server } from '@spotify-confidence/testing';
+  approveDeviceLogin,
+  AUTH_URL as token,
+  DEVICE_CODE_URL as authorize,
+  countryCheck,
+  server,
+} from '@spotify-confidence/testing';
 import { deviceAuthorization } from '@spotify-confidence/testing/auth';
 
 import { ScreenId } from '@ui/lib/session.js';
@@ -31,23 +33,17 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => ({
 }));
 
 const testOpts = { screen: ScreenId.Authenticate };
-const authorize = `*${AUTH_DEVICE_CODE_PATH}`;
-const token = `*${AUTH_TOKEN_PATH}`;
 const link = 'https://example.test/approve?id=123';
 const grant = deviceAuthorization({ verification_uri_complete: link });
 
-function approved() {
-  return HttpResponse.json({
-    access_token: buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/test' }),
-  });
-}
+const workspaceToken = buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/test' });
 
 function waitForApproval() {
   const approval = Promise.withResolvers<void>();
   server.use(
     http.post(token, async () => {
       await approval.promise;
-      return approved();
+      return HttpResponse.json({ access_token: workspaceToken });
     }),
   );
   return approval.resolve;
@@ -56,11 +52,8 @@ function waitForApproval() {
 describe('AuthenticateScreen', () => {
   beforeEach(() => {
     vi.stubEnv('CONFIDENCE_TOKEN', undefined);
-    server.use(
-      http.post(authorize, () => HttpResponse.json(grant)),
-      http.post(token, approved),
-      countryCheck(),
-    );
+    approveDeviceLogin(workspaceToken, { grant: { verification_uri_complete: link } });
+    server.use(countryCheck());
   });
 
   afterEach(() => {

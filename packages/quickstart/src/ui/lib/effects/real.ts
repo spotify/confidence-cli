@@ -1,6 +1,5 @@
 import {
   authenticateWithDevice,
-  createAccount,
   detectInstalledPlugins,
   detectProviders,
   extractCodeChanges,
@@ -8,10 +7,11 @@ import {
   extractWorkspace,
   fetchUserInfo,
   getIntegration,
-  identifyWithDevice,
+  createWorkspace,
+  signInToWorkspace,
+  startSignup,
   installPlugin,
   isDirectoryEmpty,
-  isCountrySupported,
   loadMcpPreference,
   loadValidToken,
   persistMcpPreference,
@@ -47,13 +47,16 @@ export const realEffects: WizardEffects = {
       const { accessToken, region, workspace } = await authenticateWithDevice(opts);
       return { status: 'authenticated', token: accessToken, region, workspace };
     },
-    identify: async (opts) => (await identifyWithDevice(opts)).accessToken,
-    userInfo: fetchUserInfo,
   },
 
-  accounts: {
-    isCountrySupported,
-    create: createAccount,
+  signup: {
+    start: startSignup,
+    userInfo: fetchUserInfo,
+    create: createWorkspace,
+    async signIn(account, opts) {
+      const { accessToken, region, workspace } = await signInToWorkspace(account, opts);
+      return { status: 'authenticated', token: accessToken, region, workspace };
+    },
   },
 
   plugins: {

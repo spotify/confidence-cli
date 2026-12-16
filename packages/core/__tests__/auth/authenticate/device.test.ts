@@ -23,6 +23,17 @@ const workspaceToken = buildTestJwt({
   [JWT_CLAIMS.accountName]: 'Acme',
 });
 
+const approve = () =>
+  http.post(TOKEN_URL, () => HttpResponse.json({ access_token: workspaceToken }));
+const slowDown = (opts?: { once: boolean }) =>
+  http.post(TOKEN_URL, () => HttpResponse.json({ error: 'slow_down' }, { status: 429 }), opts);
+const pending = (opts?: { once: boolean }) =>
+  http.post(
+    TOKEN_URL,
+    () => HttpResponse.json({ error: 'authorization_pending' }, { status: 400 }),
+    opts,
+  );
+
 describe('device authorization flow', () => {
   beforeEach(() => {
     server.use(http.post(AUTHORIZE_URL, () => HttpResponse.json(deviceAuthorization())));
@@ -32,14 +43,7 @@ describe('device authorization flow', () => {
   it('prompts once and saves the workspace after approval', async () => {
     // Arrange
     using _auth = prepareAuthTokens('none');
-    server.use(
-      http.post(
-        TOKEN_URL,
-        () => HttpResponse.json({ error: 'authorization_pending' }, { status: 400 }),
-        { once: true },
-      ),
-      http.post(TOKEN_URL, () => HttpResponse.json({ access_token: workspaceToken })),
-    );
+    server.use(pending({ once: true }), approve());
     const prompts: DeviceAuthorization[] = [];
 
     // Act
@@ -130,7 +134,7 @@ describe('device authorization flow', () => {
               : HttpResponse.error(),
           { once: true },
         ),
-        http.post(TOKEN_URL, () => HttpResponse.json({ access_token: workspaceToken })),
+        approve(),
       );
 
       await beginDeviceLogin();
@@ -149,7 +153,7 @@ describe('device authorization flow', () => {
     using _auth = prepareAuthTokens('none');
     server.use(
       http.post(TOKEN_URL, () => new HttpResponse(null, { status: 503 }), { once: true }),
-      http.post(TOKEN_URL, () => HttpResponse.json({ access_token: workspaceToken })),
+      approve(),
     );
 
     await expect(signIn()).resolves.toMatchObject({ accessToken: workspaceToken });
@@ -159,12 +163,7 @@ describe('device authorization flow', () => {
     // Arrange
     using _auth = prepareAuthTokens('none');
     using clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now());
-    server.use(
-      http.post(TOKEN_URL, () => HttpResponse.json({ error: 'slow_down' }, { status: 429 }), {
-        once: true,
-      }),
-      http.post(TOKEN_URL, () => HttpResponse.json({ access_token: workspaceToken })),
-    );
+    server.use(slowDown({ once: true }), approve());
     await beginDeviceLogin();
 
     // Act
@@ -202,10 +201,8 @@ describe('device authorization flow', () => {
     using _auth = prepareAuthTokens('none');
     server.use(
       http.post(AUTHORIZE_URL, () => HttpResponse.json(deviceAuthorization({ expires_in: 1 }))),
-      http.post(TOKEN_URL, () => HttpResponse.json({ error: 'slow_down' }, { status: 429 }), {
-        once: true,
-      }),
-      http.post(TOKEN_URL, () => HttpResponse.json({ access_token: workspaceToken })),
+      slowDown({ once: true }),
+      approve(),
     );
 
     await expect(authenticateWithDevice()).resolves.toMatchObject({ accessToken: workspaceToken });

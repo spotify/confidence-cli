@@ -62,7 +62,7 @@ function approveIdentity() {
 }
 
 beforeEach(() => {
-  approveDeviceLogin(buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/acme' }));
+  approveDeviceLogin();
 });
 
 function onboardingApi(...responses: Parameters<typeof captureAccountCreation>) {
@@ -136,7 +136,7 @@ describe('signup without a terminal', () => {
   ])('%s', async (_name, extra, website) => {
     using _auth = prepareAuthTokens('none');
     using _output = captureOutput();
-    approveDeviceLogin(buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/acme' }));
+    approveDeviceLogin();
     const capture = captureAccountCreation(accountCreated('acme'));
     server.use(
       userinfoResponse(website === undefined ? 'jane@gmail.com' : 'jane@acme.com'),

@@ -26,6 +26,12 @@ type DeviceResponse = {
 
 type OAuthError = { error?: string; error_description?: string };
 
+function oauthFailure(what: string, res: Response, body: OAuthError): Error {
+  return new Error(
+    `${what} (${res.status}): ${body.error_description ?? body.error ?? res.statusText}`,
+  );
+}
+
 function seconds(value: number | string | undefined, fallback: number): number {
   const n = Number(value);
   return Number.isSafeInteger(n) && n > 0 ? n : fallback;
@@ -49,9 +55,7 @@ export async function requestDeviceGrant(signal?: AbortSignal): Promise<{
   );
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as OAuthError;
-    throw new Error(
-      `Could not start device sign-in (${res.status}): ${body.error_description ?? body.error ?? res.statusText}`,
-    );
+    throw oauthFailure('Could not start device sign-in', res, body);
   }
 
   const raw = (await res.json()) as DeviceResponse;
@@ -103,9 +107,7 @@ export async function pollDeviceGrant(
       throw new Error(body.error_description || 'Sign-in was denied in the browser.');
     }
     if (body.error === 'expired_token') throw expired();
-    throw new Error(
-      `Device sign-in failed (${res.status}): ${body.error_description ?? body.error ?? res.statusText}`,
-    );
+    throw oauthFailure('Device sign-in failed', res, body);
   }
   if (!body.access_token) {
     throw new Error('Device token response did not include an access token.');

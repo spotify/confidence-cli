@@ -11,28 +11,29 @@ export function decodeJwtPayload(token: string): Record<string, unknown> {
   }
 }
 
-export function extractRegion(token: string): Region {
+type TokenClaims = {
+  region: Region;
+  organization?: string;
+  /** The workspace the token was issued for; tokens without one are rejected by the API. */
+  accountName?: string;
+  workspace?: string;
+};
+
+export function readClaims(token: string): TokenClaims {
   const payload = decodeJwtPayload(token);
-  const region = payload[JWT_CLAIMS.region];
-  return region === 'US' ? 'US' : 'EU';
+  const accountName = payload[JWT_CLAIMS.accountName] as string | undefined;
+  return {
+    region: payload[JWT_CLAIMS.region] === 'US' ? 'US' : 'EU',
+    organization: (payload.org_id ?? payload[JWT_CLAIMS.organization]) as string | undefined,
+    accountName,
+    workspace: accountName ?? (payload.email as string | undefined),
+  };
 }
 
-export function extractOrganization(token: string): string | undefined {
-  const payload = decodeJwtPayload(token);
-  return (
-    (payload.org_id as string | undefined) ??
-    (payload[JWT_CLAIMS.organization] as string | undefined)
-  );
-}
-
-/** The workspace the token was issued for; tokens without one are rejected by the API. */
-export function extractAccountName(token: string): string | undefined {
-  return decodeJwtPayload(token)[JWT_CLAIMS.accountName] as string | undefined;
-}
-
-export function extractWorkspace(token: string): string | undefined {
-  return extractAccountName(token) ?? (decodeJwtPayload(token).email as string | undefined);
-}
+export const extractRegion = (token: string) => readClaims(token).region;
+export const extractOrganization = (token: string) => readClaims(token).organization;
+export const extractAccountName = (token: string) => readClaims(token).accountName;
+export const extractWorkspace = (token: string) => readClaims(token).workspace;
 
 export function isValidToken(token: string): boolean {
   try {
