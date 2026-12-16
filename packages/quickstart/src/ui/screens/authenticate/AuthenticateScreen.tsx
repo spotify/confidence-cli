@@ -22,6 +22,7 @@ export function AuthenticateScreen() {
     phase,
     prompt,
     notice,
+    error,
     workspace,
     region,
     mode: authMode,
@@ -37,7 +38,7 @@ export function AuthenticateScreen() {
     screen: ScreenId.Authenticate,
     when: phase === 'authenticated',
     delay: 2000,
-    event: 'next',
+    event: mode === 'signup' ? 'createWorkspace' : 'next',
     onAdvance() {
       log(authCompleted(workspace, region, authMode));
       track(te.authCompleted(mode));
@@ -83,7 +84,7 @@ export function AuthenticateScreen() {
         <Box flexDirection="column">
           <Box gap={1}>
             <Text color={Colors.success}>{Icons.check}</Text>
-            <Text>{authenticatedAs(workspace)}</Text>
+            <Text>{mode === 'signup' ? copy.signedUp : authenticatedAs(workspace)}</Text>
           </Box>
           <Box marginTop={1}>
             <Text color={Colors.success}>Continuing...</Text>
@@ -93,7 +94,7 @@ export function AuthenticateScreen() {
 
       {phase === 'failed' && (
         <Box flexDirection="column">
-          <Text color={Colors.error}>Authentication failed. Please try again.</Text>
+          <Text color={Colors.error}>{error ?? 'Authentication failed.'} Please try again.</Text>
         </Box>
       )}
     </Box>

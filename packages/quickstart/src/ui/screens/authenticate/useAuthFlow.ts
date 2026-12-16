@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-import { AuthCancelledError, track } from '@spotify-confidence/core';
+import { AuthCancelledError, COUNTRY_NOT_SUPPORTED, track } from '@spotify-confidence/core';
 import type { AuthMode, AuthState } from '@spotify-confidence/shared-kernel';
 
 import { useUnmountSignal } from '../../hooks/useUnmountSignal.js';
@@ -42,16 +42,21 @@ export function useAuthFlow() {
     const login = new AbortController();
     loginRef.current = login;
     const signal = AbortSignal.any([login.signal, unmounted]);
+    const onPrompt = (auth: DevicePrompt) => {
+      if (!signal.aborted) setPrompt(auth);
+    };
     try {
-      const state = await effects.auth.login({
-        profile,
-        // The device picker can only select a workspace after it exists.
-        openBrowser: mode === 'signup' ? false : undefined,
-        signal,
-        onPrompt: (auth) => {
-          if (!signal.aborted) setPrompt(auth);
-        },
-      });
+      if (mode === 'signup') {
+        if (!(await effects.accounts.isCountrySupported(signal))) {
+          throw new Error(COUNTRY_NOT_SUPPORTED);
+        }
+        const token = await effects.auth.identify({ signal, onPrompt });
+        signal.throwIfAborted();
+        store.setSignupToken(token);
+        store.setAuthState({ status: 'authenticated', mode });
+        return;
+      }
+      const state = await effects.auth.login({ profile, signal, onPrompt });
       signal.throwIfAborted();
       store.setAuthState({ ...state, mode });
     } catch (err) {
@@ -60,7 +65,8 @@ export function useAuthFlow() {
         resetToChoose();
         return;
       }
-      store.setAuthState({ status: 'failed', mode });
+      const error = err instanceof Error ? err.message : 'Authentication failed';
+      store.setAuthState({ status: 'failed', error, mode });
       track(authFailed(mode));
     } finally {
       loginRef.current = null;
@@ -88,6 +94,7 @@ export function useAuthFlow() {
     phase: resolvePhase(authState.status, existing),
     prompt,
     notice,
+    error: authState.error ?? null,
     workspace: (existing ?? authState).workspace ?? null,
     region: authState.region,
     mode: authState.mode,

@@ -5,9 +5,8 @@ import {
   AUTH_DEVICE_CODE_PATH,
   AUTH_TOKEN_PATH,
   JWT_CLAIMS,
-  SIGNUP_URL,
 } from '@spotify-confidence/shared-kernel';
-import { server } from '@spotify-confidence/testing';
+import { countryCheck, server } from '@spotify-confidence/testing';
 import { deviceAuthorization } from '@spotify-confidence/testing/auth';
 
 import { ScreenId } from '@ui/lib/session.js';
@@ -61,6 +60,7 @@ describe('AuthenticateScreen', () => {
     server.use(
       http.post(authorize, () => HttpResponse.json(grant)),
       http.post(token, approved),
+      countryCheck(),
     );
   });
 
@@ -68,49 +68,72 @@ describe('AuthenticateScreen', () => {
     vi.unstubAllEnvs();
   });
 
-  it.each([
-    ['login', 'Waiting for browser login...', 'Log in to Confidence'],
-    ['signup', 'Waiting for device approval...', 'Create workspace and log in'],
-  ] as const)(
-    'shows the %s instructions until approval and continues to agent setup',
-    async (mode, spinner, stepLabel) => {
-      // Arrange
-      using _auth = prepareAuthTokens('none');
-      using project = createProjectDir();
-      const approve = waitForApproval();
-      using sut = renderApp({ ...testOpts, dir: project.path, ide: 'cursor' });
-      await waitFor(() => expect(sut.lastFrame()).toContain('Create a new workspace'));
+  it('shows the login code until approval and continues to agent setup', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    using project = createProjectDir();
+    const approve = waitForApproval();
+    using sut = renderApp({ ...testOpts, dir: project.path, ide: 'cursor' });
+    await waitFor(() => expect(sut.lastFrame()).toContain('Create a new workspace'));
 
-      // Act
-      if (mode === 'signup') await act(() => sut.stdin.write(ARROW_DOWN));
-      await act(() => sut.stdin.write(ENTER));
+    // Act
+    await act(() => sut.stdin.write(ENTER));
 
-      // Assert
-      await waitFor(() => {
-        const frame = sut.lastFrame() ?? '';
-        expect(frame).toContain(spinner);
-        expect(frame).toContain(link);
-        expect(frame).toContain(`Code: ${grant.user_code}`);
-        expect(frame).not.toContain(grant.device_code);
-        if (mode === 'signup') {
-          expect(frame).toContain(SIGNUP_URL);
-          expect(frame.indexOf(SIGNUP_URL)).toBeLessThan(frame.indexOf(link));
-        } else {
-          expect(frame).not.toContain(SIGNUP_URL);
-        }
-      });
-      approve();
-      await waitFor(() => {
-        expect(sut.lastFrame()).toContain('Authenticated as accounts/test');
-        expect(sut.lastFrame()).not.toContain(link);
-        expect(sut.lastFrame()).not.toContain(SIGNUP_URL);
-      });
-      await waitFor(() => {
-        expect(sut.lastFrame()).toContain('Select agent to set up');
-        expect(sut.lastFrame()).toContain(stepLabel);
-      });
-    },
-  );
+    // Assert
+    await waitFor(() => {
+      const frame = sut.lastFrame() ?? '';
+      expect(frame).toContain('Waiting for browser login...');
+      expect(frame).toContain(link);
+      expect(frame).toContain(`Code: ${grant.user_code}`);
+      expect(frame).not.toContain(grant.device_code);
+    });
+    approve();
+    await waitFor(() => {
+      expect(sut.lastFrame()).toContain('Authenticated as accounts/test');
+      expect(sut.lastFrame()).not.toContain(link);
+    });
+    await waitFor(() => {
+      expect(sut.lastFrame()).toContain('Select agent to set up');
+      expect(sut.lastFrame()).toContain('Log in to Confidence');
+    });
+  });
+
+  it('signs up with a device code without saving it, then asks for the workspace', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    const approve = waitForApproval();
+    using sut = renderApp(testOpts);
+    await waitFor(() => expect(sut.lastFrame()).toContain('Create a new workspace'));
+
+    // Act
+    await act(() => sut.stdin.write(ARROW_DOWN));
+    await act(() => sut.stdin.write(ENTER));
+
+    // Assert
+    await waitFor(() => {
+      expect(sut.lastFrame()).toContain('Waiting for browser sign-up...');
+      expect(sut.lastFrame()).toContain(`Code: ${grant.user_code}`);
+    });
+    approve();
+    await waitFor(() =>
+      expect(sut.lastFrame()).toContain('Signed up. Next, set up your workspace.'),
+    );
+    await waitFor(() => expect(sut.lastFrame()).toContain('Create your workspace'));
+    expect(readCredentials()).toBeNull();
+  });
+
+  it('stops signup in an unsupported country before any sign-in', async () => {
+    using _auth = prepareAuthTokens('none');
+    server.use(countryCheck(false));
+    using sut = renderScreen(<AuthenticateScreen />, testOpts);
+    await waitFor(() => expect(sut.lastFrame()).toContain('Create a new workspace'));
+
+    await act(() => sut.stdin.write(ARROW_DOWN));
+    await act(() => sut.stdin.write(ENTER));
+
+    await waitFor(() => expect(sut.lastFrame()).toContain('Try again'));
+    expect(sut.lastFrame()).not.toContain(link);
+  });
 
   it('saves and reuses the named profile without changing the default account', async () => {
     // Arrange
@@ -156,7 +179,7 @@ describe('AuthenticateScreen', () => {
     await waitFor(() => {
       expect(sut.lastFrame()).toContain('Log in to a Confidence account');
       expect(sut.lastFrame()).not.toContain(grant.user_code);
-      expect(sut.lastFrame()).not.toContain(SIGNUP_URL);
+      expect(sut.lastFrame()).not.toContain(link);
     });
     expect(track).toHaveBeenCalledWith({ step: 'authenticate.signup.result', action: 'aborted' });
   });
@@ -195,9 +218,11 @@ describe('AuthenticateScreen', () => {
     await act(() => sut.stdin.write(ENTER));
 
     // Assert
-    await waitFor(() => expect(sut.lastFrame()).toContain(SIGNUP_URL));
+    await waitFor(() => expect(sut.lastFrame()).toContain('Waiting for browser sign-up...'));
     approve();
-    await waitFor(() => expect(sut.lastFrame()).toContain('Authenticated as accounts/test'));
+    await waitFor(() =>
+      expect(sut.lastFrame()).toContain('Signed up. Next, set up your workspace.'),
+    );
   });
 
   it('allows retrying after a failed login without displaying server errors', async () => {
@@ -233,10 +258,9 @@ describe('AuthenticateScreen', () => {
     await act(() => sut.stdin.write(ENTER));
 
     await waitFor(() => {
-      expect(sut.lastFrame()).toContain(SIGNUP_URL);
       expect(sut.lastFrame()).toContain('Code: DRY-RUN');
     });
-    await waitFor(() => expect(sut.lastFrame()).toContain('Authenticated as demo@example.com'));
+    await waitFor(() => expect(sut.lastFrame()).toContain('Create your workspace'));
     expect(readCredentials()).toBeNull();
   });
 });

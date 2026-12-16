@@ -1,10 +1,12 @@
-import { SIGNUP_URL, type AuthMode } from '@spotify-confidence/shared-kernel';
+import type { AuthMode } from '@spotify-confidence/shared-kernel';
 
 export type AuthCopy = {
   title: string;
   intro: string;
   spinner: string;
   waiting: string;
+  /** Shown when this step succeeds without a workspace yet. */
+  signedUp?: string;
   stepLabel: string;
   telemetryPrefix: string;
 };
@@ -23,11 +25,12 @@ export const AUTH_COPY: Record<AuthMode, AuthCopy> = {
     telemetryPrefix: 'authenticate',
   },
   signup: {
-    title: 'Set up your Confidence workspace',
-    intro: 'Create a workspace, then sign in to it.',
-    spinner: 'Waiting for device approval...',
-    waiting: `1. Create your workspace first:\n${SIGNUP_URL}\n\n2. Sign in below and select your workspace. Check the code before approving:`,
-    stepLabel: 'Create workspace and log in',
+    title: 'Create your Confidence account',
+    intro: 'Create your login, then the wizard sets up your workspace.',
+    spinner: 'Waiting for browser sign-up...',
+    waiting: 'Open this link on any device, create your login and check the code before approving:',
+    signedUp: 'Signed up. Next, set up your workspace.',
+    stepLabel: 'Create Confidence account',
     telemetryPrefix: 'authenticate.signup',
   },
 };

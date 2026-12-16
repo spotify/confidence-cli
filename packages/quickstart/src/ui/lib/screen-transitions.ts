@@ -8,7 +8,11 @@ export const SCREEN_TRANSITIONS = {
   },
   [ScreenId.SystemCheck]: { next: ScreenId.SelectGoal },
   [ScreenId.SelectGoal]: { next: ScreenId.Authenticate },
-  [ScreenId.Authenticate]: { next: ScreenId.InstallPlugins },
+  [ScreenId.Authenticate]: {
+    next: ScreenId.InstallPlugins,
+    createWorkspace: ScreenId.CreateWorkspace,
+  },
+  [ScreenId.CreateWorkspace]: { next: ScreenId.InstallPlugins },
   [ScreenId.InstallPlugins]: { next: ScreenId.ConnectTools },
   [ScreenId.ConnectTools]: { next: ScreenId.OnboardProject },
   [ScreenId.OnboardProject]: { next: ScreenId.Done, skip: ScreenId.Done },

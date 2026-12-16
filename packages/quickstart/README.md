@@ -30,7 +30,7 @@ npx @spotify-confidence/quickstart
 
 Requires Node.js 24+.
 
-Use an existing session or log in to a Confidence workspace. If you don't have a workspace, [create one first](https://app.confidence.spotify.com/signup). The workspace picker only lists existing workspaces.
+Use an existing session, log in to a Confidence workspace, or create a new one. Creating one works like `confidence signup`: approve a code to create your login, name the workspace and pick its region in the wizard, then approve a second code and pick the new workspace.
 
 Open the device approval link shown in the terminal if your browser doesn't open automatically. Sign in, select your workspace, and check that the code matches the one in the terminal before approving. The wizard continues automatically. Press Esc while waiting to cancel.
 

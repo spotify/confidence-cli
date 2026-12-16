@@ -21,6 +21,8 @@ export type WizardSession = {
   profile?: string;
   projectDir: string;
   authState: AuthState;
+  /** Sign-up token from the first device sign-in; it has no workspace, so it never goes in `authState`. */
+  signupToken: string | null;
   ide: IdeId | null;
   /** IDEs that received plugin installations during this session. */
   pluginTargets: IdeId[];
@@ -57,6 +59,7 @@ export enum ScreenId {
   SystemCheck = 'system-check',
   InstallPlugins = 'install-plugins',
   Authenticate = 'authenticate',
+  CreateWorkspace = 'create-workspace',
   ConnectTools = 'connect-tools',
   SelectGoal = 'select-goal',
   OnboardProject = 'onboard-project',
@@ -84,6 +87,7 @@ export function createSession(opts?: StoreOptions & { ide?: IdeId | null }): Wiz
     profile: opts?.profile,
     projectDir: opts?.dir ?? process.cwd(),
     authState: { status: 'idle' },
+    signupToken: null,
     ide: opts?.ide ?? null,
     pluginTargets: [],
     connectedMcps: [],
