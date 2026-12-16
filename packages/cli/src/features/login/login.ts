@@ -13,7 +13,7 @@ import {
   print,
   type FormatFlags,
 } from '@output/index.js';
-import { printDevicePrompt } from '@utils/auth.js';
+import { loginCommand, loginFailure, printDevicePrompt } from '@utils/auth.js';
 
 function printAuthResult(result: AuthResult, flags: FormatFlags): void {
   const workspace = result.workspace ?? 'unknown';
@@ -43,7 +43,7 @@ export async function deviceLogin(
 
     if (noWait) {
       const auth = await beginDeviceLogin({ profile });
-      const nextCommand = `confidence login --finish${profile ? ` --profile=${profile}` : ''}`;
+      const nextCommand = loginCommand(profile, true);
       const payload = {
         userCode: auth.userCode,
         verificationUri: auth.verificationUri,
@@ -66,17 +66,12 @@ export async function deviceLogin(
     const result = await authenticateWithDevice({
       profile,
       openBrowser: argv.browser as boolean | undefined,
-      onPrompt: (auth) =>
-        printDevicePrompt(
-          auth,
-          isJsonOutput(flags) ? error : message,
-          'Sign in there and confirm the code. Waiting for approval...',
-        ),
+      onPrompt: (auth) => printDevicePrompt(auth, isJsonOutput(flags) ? error : message),
     });
     printAuthResult(result, flags);
     return 'completed';
   } catch (err) {
-    markFailed(`Login failed: ${(err as Error).message}`);
+    markFailed(loginFailure(err, profile));
     return 'failed';
   }
 }

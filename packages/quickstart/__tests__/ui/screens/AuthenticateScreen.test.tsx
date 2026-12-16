@@ -4,7 +4,6 @@ import { http, HttpResponse } from 'msw';
 import { readCredentials, track } from '@spotify-confidence/core';
 import { server } from '@spotify-confidence/testing';
 
-import { AUTH_COPY } from '@ui/lib/auth-copy.js';
 import { ScreenId } from '@ui/lib/session.js';
 import { AuthenticateScreen } from '@ui/screens/authenticate/index.js';
 
@@ -63,9 +62,12 @@ describe('AuthenticateScreen', () => {
     vi.unstubAllEnvs();
   });
 
-  it.each(['login', 'signup'] as const)(
+  it.each([
+    ['login', 'Waiting for browser login...', 'Log in to Confidence'],
+    ['signup', 'Waiting for browser sign-up...', 'Create Confidence account'],
+  ] as const)(
     'shows the hosted %s link and user code until approval',
-    async (mode) => {
+    async (mode, spinner, stepLabel) => {
       // Arrange
       using _auth = prepareAuthTokens('none');
       using project = createProjectDir();
@@ -79,20 +81,20 @@ describe('AuthenticateScreen', () => {
 
       // Assert
       await waitFor(() => {
-        expect(sut.lastFrame()).toContain(AUTH_COPY[mode].spinner);
+        expect(sut.lastFrame()).toContain(spinner);
         expect(sut.lastFrame()).toContain(link);
         expect(sut.lastFrame()).toContain('Code: ABCD-EFGH');
         expect(sut.lastFrame()).not.toContain('private-device-code');
       });
       await waitFor(() => {
-        expect(sut.lastFrame()).toContain(AUTH_COPY[mode].done('accounts/test'));
+        expect(sut.lastFrame()).toContain('Authenticated as accounts/test');
         expect(sut.lastFrame()).not.toContain(link);
       });
       expect(readCredentials('work')?.accessToken).toBeTruthy();
       expect(readCredentials()).toBeNull();
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Select agent to set up');
-        expect(sut.lastFrame()).toContain(AUTH_COPY[mode].stepLabel);
+        expect(sut.lastFrame()).toContain(stepLabel);
       });
     },
   );

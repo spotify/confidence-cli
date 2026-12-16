@@ -56,7 +56,12 @@ describe('login (hosted /device default)', () => {
         }),
       ),
       http.post(/\/oauth\/token$/, () =>
-        HttpResponse.json({ access_token: buildTestJwt({ [JWT_CLAIMS.accountName]: 'Acme' }) }),
+        HttpResponse.json({
+          access_token: buildTestJwt({
+            [JWT_CLAIMS.region]: 'EU',
+            [JWT_CLAIMS.accountName]: 'Acme',
+          }),
+        }),
       ),
     );
 
@@ -87,6 +92,7 @@ describe('login (hosted /device default)', () => {
     await run(['login', '--finish', '--profile=work']);
 
     expect(output.stderr).toContain('No device sign-in is waiting');
+    expect(output.stderr).toContain('Run `confidence login --profile=work`.');
   });
 
   it('fails with a clear error when --finish is given without a waiting sign-in', async () => {

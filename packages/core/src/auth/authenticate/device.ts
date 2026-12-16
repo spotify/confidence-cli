@@ -1,17 +1,18 @@
-import { existsSync, unlinkSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
 import {
   AUTH_AUDIENCE,
   AUTH_DEVICE_CODE_PATH,
   AUTH_TOKEN_PATH,
   SIGNUP_URL,
 } from '@spotify-confidence/shared-kernel';
-import { ensureDir } from '../../system/config-dir.js';
 import { canOpenBrowser, openBrowser } from '../../system/browser.js';
-import { tryReadJsonFile } from '../../system/json-file.js';
 import { extractAccountName } from '../jwt.js';
-import { pendingPath } from '../credentials/paths.js';
-import { AuthCancelledError } from '../errors.js';
+import {
+  clearPendingDevice,
+  readPendingDevice,
+  writePendingDevice,
+  type PendingDevice,
+} from '../credentials/pending.js';
+import { AuthCancelledError, DeviceLoginError } from '../errors.js';
 import { CLI_CLIENT_ID, LOGIN_SCOPE } from './constants.js';
 import { postAuthForm, type TokenResponse } from './exchange.js';
 import { persistTokens, toAuthResult, type AuthResult } from './tokens.js';
@@ -27,12 +28,6 @@ export type DeviceAuthorization = {
   verificationUriComplete: string;
   expiresIn: number;
   interval: number;
-};
-
-type PendingDevice = {
-  deviceCode: string;
-  interval: number;
-  expiresAt: number;
 };
 
 type RawAuthorizeResponse = {
@@ -56,24 +51,16 @@ function seconds(value: number | string | undefined, fallback: number): number {
   return Number.isSafeInteger(n) && n > 0 ? n : fallback;
 }
 
-function clearPending(profile?: string): void {
-  const path = pendingPath(profile);
-  if (existsSync(path)) unlinkSync(path);
-}
-
-/** The waiting device sign-in, or an error telling the user to start over. */
 function readPending(profile?: string): PendingDevice {
-  const pending = tryReadJsonFile<PendingDevice>(pendingPath(profile));
+  const pending = readPendingDevice(profile);
   if (pending?.deviceCode && Date.now() < pending.expiresAt) return pending;
-  clearPending(profile);
-  throw new Error(
-    'No device sign-in is waiting, or the code has expired. Run `confidence login` again.',
-  );
+  clearPendingDevice(profile);
+  throw new DeviceLoginError('No device sign-in is waiting, or the code has expired.', 'restart');
 }
 
 /** A newer sign-in, logout or cancel replaces or removes the pending code. */
 function isCurrent(profile: string | undefined, deviceCode: string): boolean {
-  return tryReadJsonFile<PendingDevice>(pendingPath(profile))?.deviceCode === deviceCode;
+  return readPendingDevice(profile)?.deviceCode === deviceCode;
 }
 
 function waitMs(ms: number, signal?: AbortSignal): Promise<void> {
@@ -94,14 +81,9 @@ function waitMs(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-/**
- * Starts an Auth0 device-code sign-in and saves the device code locally. The user picks the
- * workspace in the browser.
- */
 export async function beginDeviceLogin(
   opts: { profile?: string; signal?: AbortSignal } = {},
 ): Promise<DeviceAuthorization> {
-  const path = pendingPath(opts.profile);
   const res = await postAuthForm(
     AUTH_DEVICE_CODE_PATH,
     { client_id: CLI_CLIENT_ID, scope: LOGIN_SCOPE, audience: AUTH_AUDIENCE },
@@ -129,16 +111,10 @@ export async function beginDeviceLogin(
   const interval = seconds(raw.interval, DEFAULT_INTERVAL_SECONDS);
 
   opts.signal?.throwIfAborted();
-  ensureDir(dirname(path));
-  const pending: PendingDevice = {
-    deviceCode,
-    interval,
-    expiresAt: Date.now() + expiresIn * 1000,
-  };
-  writeFileSync(path, JSON.stringify(pending), {
-    encoding: 'utf-8',
-    mode: 0o600,
-  });
+  writePendingDevice(
+    { deviceCode, interval, expiresAt: Date.now() + expiresIn * 1000 },
+    opts.profile,
+  );
 
   return { deviceCode, userCode, verificationUri, verificationUriComplete, expiresIn, interval };
 }
@@ -162,21 +138,21 @@ async function pollOnce(
     if (body.error === 'authorization_pending') return { status: 'pending' };
     if (body.error === 'slow_down' || res.status === 429) return { status: 'slow_down' };
     if (res.status >= 500) {
-      throw new Error('Sign-in temporarily unavailable. Retry with `confidence login --finish`.');
+      throw new DeviceLoginError('Sign-in temporarily unavailable.', 'finish');
     }
-    clearPending(opts.profile);
+    clearPendingDevice(opts.profile);
     if (body.error === 'access_denied') {
       throw new Error(body.error_description || 'Sign-in was denied in the browser.');
     }
     if (body.error === 'expired_token') {
-      throw new Error('Device code expired. Run `confidence login` again.');
+      throw new DeviceLoginError('Device code expired.', 'restart');
     }
     throw new Error(
       `Device sign-in failed (${res.status}): ${body.error_description ?? body.error ?? res.statusText}`,
     );
   }
 
-  clearPending(opts.profile);
+  clearPendingDevice(opts.profile);
   if (!body.access_token) {
     throw new Error('Device token response did not include an access token.');
   }
@@ -191,7 +167,6 @@ async function pollOnce(
   return { status: 'approved', result: toAuthResult(tokens) };
 }
 
-/** Finishes a pending device sign-in by polling until approved (or checking once when `wait: false`). */
 export async function finishDeviceLogin(
   opts: {
     profile?: string;
@@ -207,17 +182,17 @@ export async function finishDeviceLogin(
     const outcome = await pollOnce(pending, opts);
     if (outcome.status === 'approved') return outcome.result;
     if (opts.wait === false) {
-      throw new Error(
-        'Still waiting for approval in the browser. Complete sign-in at the link and run `confidence login --finish` again.',
-      );
+      throw new DeviceLoginError('Still waiting for approval in the browser.', 'finish');
     }
     if (outcome.status === 'slow_down') intervalMs += 5000;
-    if (Date.now() >= pending.expiresAt) readPending(opts.profile);
+    if (Date.now() >= pending.expiresAt) {
+      clearPendingDevice(opts.profile);
+      throw new DeviceLoginError('Device code expired.', 'restart');
+    }
     await waitMs(Math.min(intervalMs, pending.expiresAt - Date.now()), opts.signal);
   }
 }
 
-/** Starts a device sign-in, displays the prompt via `onPrompt`, opens the browser when local, and polls until approved. */
 export async function authenticateWithDevice(
   opts: {
     profile?: string;
@@ -235,7 +210,7 @@ export async function authenticateWithDevice(
     return await finishDeviceLogin(opts);
   } catch (err) {
     if (!opts.signal?.aborted) throw err;
-    if (isCurrent(opts.profile, auth.deviceCode)) clearPending(opts.profile);
+    if (isCurrent(opts.profile, auth.deviceCode)) clearPendingDevice(opts.profile);
     throw new AuthCancelledError();
   }
 }

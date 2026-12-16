@@ -12,7 +12,6 @@ export const WEB_APP_CLIENT_ID = '2fG3H4RhlAbIZm9Rfn32zTaILH7w1X4w';
 export const SESSION_EXPIRED_ERR = 'session_expired';
 export const MALFORMED_TOKEN_ERR = 'malformed_token';
 
-/** The Confidence CLI's own Auth0 client, which signs in with the device flow. */
 export const CLI_CLIENT_ID = '5byfkyEejMOxBBCXhFyJwuT95rwA03mG';
 
 /**

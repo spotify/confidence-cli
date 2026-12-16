@@ -16,11 +16,10 @@ export {
 } from './credentials/index.js';
 export {
   decodeJwtPayload,
-  extractAccountName,
   extractOrganization,
   extractRegion,
   extractWorkspace,
   isValidToken,
 } from './jwt.js';
-export { AuthCancelledError } from './errors.js';
+export { AuthCancelledError, DeviceLoginError, type DeviceLoginNextStep } from './errors.js';
 export { fetchUserEmail, fetchUserInfo, type UserInfo } from './userinfo.js';

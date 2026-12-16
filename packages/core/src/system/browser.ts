@@ -9,7 +9,6 @@ export function openBrowser(url: string): void {
   execFile(cmd, args).catch(noop);
 }
 
-/** Whether to open the hosted verification page automatically. */
 export function canOpenBrowser(): boolean {
   const env = process.env;
   // BROWSER=none is the common convention for "never open a browser" (CI, scripts, tests).

@@ -5,6 +5,7 @@ import {
   hasMalformedToken,
   authenticateWithDevice,
   isInteractive,
+  DeviceLoginError,
   type DeviceAuthorization,
   type StoredToken,
 } from '@spotify-confidence/core';
@@ -25,10 +26,20 @@ async function tryLoadAuthToken(profile?: string): Promise<StoredToken> {
   }
 }
 
+export function loginCommand(profile: string | undefined, finish = false): string {
+  return `confidence login${finish ? ' --finish' : ''}${profile ? ` --profile=${profile}` : ''}`;
+}
+
+export function loginFailure(err: unknown, profile: string | undefined): string {
+  const text = `Login failed: ${(err as Error).message}`;
+  if (!(err instanceof DeviceLoginError)) return text;
+  return `${text} Run \`${loginCommand(profile, err.nextStep === 'finish')}\`.`;
+}
+
 export function printDevicePrompt(
   auth: DeviceAuthorization,
   say: (text: string) => void,
-  nextStep: string,
+  nextStep = 'Sign in there and confirm the code. Waiting for approval...',
 ): void {
   say(`Open this link on your phone or browser:\n  ${auth.verificationUriComplete}`);
   say(`Code: ${auth.userCode}`);
@@ -72,16 +83,11 @@ export async function tryResolveAuth(
 
     const result = await authenticateWithDevice({
       profile,
-      onPrompt: (auth) =>
-        printDevicePrompt(
-          auth,
-          error,
-          'Sign in there and confirm the code. Waiting for approval...',
-        ),
+      onPrompt: (auth) => printDevicePrompt(auth, error),
     });
     return result.accessToken;
   } catch (err) {
-    markFailed(`Login failed: ${(err as Error).message}`);
+    markFailed(loginFailure(err, profile));
     return null;
   }
 }

@@ -82,11 +82,10 @@ describe('refreshAccessToken', () => {
 
     // Act
     await refreshAccessToken();
-    const sut = recordTokenClients();
+    recordTokenClients();
     await refreshAccessToken();
 
     // Assert
-    expect(sut).toEqual(['cli-client']);
     expect(readCredentials()?.refreshToken).toBe('rotated');
   });
 

@@ -3,8 +3,6 @@ import { WEB_APP_CLIENT_ID, SESSION_EXPIRED_ERR } from './constants.js';
 import { refreshTokens } from './exchange.js';
 import { persistTokens, toAuthResult, type AuthResult } from './tokens.js';
 
-export type { AuthResult };
-
 export async function refreshAccessToken(profile?: string): Promise<AuthResult> {
   const creds = readCredentials(profile);
   if (!creds?.refreshToken) {

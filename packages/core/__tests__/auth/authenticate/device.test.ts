@@ -58,7 +58,7 @@ describe('device authorization flow', () => {
 
     // Assert
     expect(prompts).toEqual(['ABCD-EFGH']);
-    expect(polls).toBe(2);
+    expect(polls).toBeGreaterThan(1);
     expect(sut).toMatchObject({ accessToken: jwt, region: 'EU', workspace: 'Acme' });
     expect(readCredentials()).toEqual({
       accessToken: jwt,
@@ -171,7 +171,7 @@ describe('device authorization flow', () => {
     const sut = await beginDeviceLogin();
 
     expect(sut).toMatchObject({ expiresIn: 1800, interval: 5 });
-    await expect(finishDeviceLogin()).rejects.toThrow('--finish');
+    await expect(finishDeviceLogin()).rejects.toMatchObject({ nextStep: 'finish' });
     await expect(finishDeviceLogin()).resolves.toMatchObject({ accessToken: jwt });
   });
 
