@@ -35,7 +35,11 @@ async function compile(target: string | undefined, outfile: string): Promise<voi
     // Precompiled bytecode roughly halves start-up. ESM keeps top-level await working (bytecode defaults to CJS).
     bytecode: true,
     format: 'esm',
-    define: { __CLI_VERSION__: JSON.stringify(version) },
+    define: {
+      __CLI_VERSION__: JSON.stringify(version),
+      // React and Ink pick their production builds from this; Bun would otherwise inline "development".
+      'process.env.NODE_ENV': JSON.stringify('production'),
+    },
     plugins: [
       {
         // Ink imports react-devtools-core statically but only uses it when DEV=true.
