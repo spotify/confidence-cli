@@ -1,3 +1,4 @@
+import { JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
 import { http, HttpResponse } from 'msw';
 
 import { readCredentials, track } from '@spotify-confidence/core';
@@ -48,7 +49,12 @@ describe('AuthenticateScreen', () => {
         }),
       ),
       http.post(token, () =>
-        HttpResponse.json({ access_token: buildTestJwt({ email: 'test@example.com' }) }),
+        HttpResponse.json({
+          access_token: buildTestJwt({
+            email: 'test@example.com',
+            [JWT_CLAIMS.accountName]: 'accounts/test',
+          }),
+        }),
       ),
     );
   });
@@ -79,7 +85,7 @@ describe('AuthenticateScreen', () => {
         expect(sut.lastFrame()).not.toContain('private-device-code');
       });
       await waitFor(() => {
-        expect(sut.lastFrame()).toContain(AUTH_COPY[mode].done('test@example.com'));
+        expect(sut.lastFrame()).toContain(AUTH_COPY[mode].done('accounts/test'));
         expect(sut.lastFrame()).not.toContain(link);
       });
       expect(readCredentials('work')?.accessToken).toBeTruthy();
@@ -141,7 +147,7 @@ describe('AuthenticateScreen', () => {
     await act(() => sut.stdin.write(ARROW_DOWN));
     await act(() => sut.stdin.write(ENTER));
 
-    await waitFor(() => expect(sut.lastFrame()).toContain('Authenticated as test@example.com'));
+    await waitFor(() => expect(sut.lastFrame()).toContain('Authenticated as accounts/test'));
   });
 
   it('allows retrying after a failed login without displaying server errors', async () => {
@@ -165,7 +171,7 @@ describe('AuthenticateScreen', () => {
     await act(() => sut.stdin.write(ENTER));
 
     // Assert
-    await waitFor(() => expect(sut.lastFrame()).toContain('Authenticated as test@example.com'));
+    await waitFor(() => expect(sut.lastFrame()).toContain('Authenticated as accounts/test'));
   });
 
   it('simulates signup in dry-run mode', async () => {

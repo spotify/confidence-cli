@@ -1,3 +1,4 @@
+import { JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
 import { prepareAuthTokens, buildTestJwt } from '@spotify-confidence/testing/auth';
 import { http, HttpResponse, server, tokenResponse, tokenError } from '@spotify-confidence/testing';
 import { captureOutput } from '../helpers/capture.js';
@@ -53,7 +54,10 @@ describe('resolveToken', () => {
     using _auth = prepareAuthTokens('none');
     using _tty = simulateTTY(true);
     using output = captureOutput();
-    const freshToken = buildTestJwt({ email: 'new@example.com' });
+    const freshToken = buildTestJwt({
+      email: 'new@example.com',
+      [JWT_CLAIMS.accountName]: 'accounts/new',
+    });
     approveDeviceLogin(freshToken);
 
     const sut = await tryResolveAuth();
@@ -69,7 +73,10 @@ describe('resolveToken', () => {
     using _tty = simulateTTY(true);
     using output = captureOutput();
     server.use(tokenError());
-    const freshToken = buildTestJwt({ email: 'reauth@example.com' });
+    const freshToken = buildTestJwt({
+      email: 'reauth@example.com',
+      [JWT_CLAIMS.accountName]: 'accounts/reauth',
+    });
     approveDeviceLogin(freshToken);
 
     const sut = await tryResolveAuth();
@@ -115,7 +122,7 @@ describe('resolveToken', () => {
     using _auth = prepareAuthTokens('none');
     using _tty = simulateTTY(false);
     using output = captureOutput();
-    const freshToken = buildTestJwt();
+    const freshToken = buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/test' });
     approveDeviceLogin(freshToken);
 
     await tryResolveAuth('staging', { loginWhenNonInteractive: true });

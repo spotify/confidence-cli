@@ -4,6 +4,7 @@ import { buildTestJwt } from '../../auth/index.js';
 import {
   AUTH_DEVICE_CODE_PATH,
   AUTH_TOKEN_PATH,
+  JWT_CLAIMS,
   MCP_SERVER_PATHS,
   TELEMETRY_PUBLISH_PATH,
 } from '@spotify-confidence/shared-kernel';
@@ -58,7 +59,7 @@ function parseJson(buffer: Buffer): unknown {
 
 export function startMockServer(): Promise<MockServer> {
   return new Promise((resolve, reject) => {
-    const testJwt = buildTestJwt();
+    const testJwt = buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/test' });
     const devices = new Map<string, boolean>();
 
     const server = createServer((req, res) => {

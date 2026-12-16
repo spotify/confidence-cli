@@ -4,10 +4,13 @@ import {
   AUTH_AUDIENCE,
   AUTH_DEVICE_CODE_PATH,
   AUTH_TOKEN_PATH,
+  JWT_CLAIMS,
+  SIGNUP_URL,
 } from '@spotify-confidence/shared-kernel';
 import { ensureDir } from '../../system/config-dir.js';
 import { canOpenBrowser, openBrowser } from '../../system/browser.js';
 import { tryReadJsonFile } from '../../system/json-file.js';
+import { decodeJwtPayload } from '../jwt.js';
 import { pendingPath } from '../credentials/paths.js';
 import { AuthCancelledError } from '../errors.js';
 import { authBaseUrl, CLI_CLIENT_ID, LOGIN_SCOPE } from './constants.js';
@@ -189,6 +192,13 @@ export async function pollDeviceLoginOnce(
 
   const tokens = body as TokenResponse;
   clearPending(opts.profile);
+  // "Continue with personal account" in Auth0's organization picker signs in without a workspace,
+  // and the API rejects tokens without one.
+  if (!decodeJwtPayload(tokens.access_token)[JWT_CLAIMS.accountName]) {
+    throw new Error(
+      `Pick a workspace in the browser to sign in to Confidence. Not in a workspace yet? Create one at ${SIGNUP_URL}`,
+    );
+  }
   persistTokens(tokens, CLI_CLIENT_ID, opts.profile);
   return { status: 'approved', result: toAuthResult(tokens) };
 }

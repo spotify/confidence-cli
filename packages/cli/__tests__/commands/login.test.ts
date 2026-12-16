@@ -55,7 +55,9 @@ describe('login (hosted /device default)', () => {
           verification_uri: 'https://auth.confidence.dev/activate',
         }),
       ),
-      http.post(/\/oauth\/token$/, () => HttpResponse.json({ access_token: buildTestJwt({}) })),
+      http.post(/\/oauth\/token$/, () =>
+        HttpResponse.json({ access_token: buildTestJwt({ [JWT_CLAIMS.accountName]: 'Acme' }) }),
+      ),
     );
 
     await run(['login', '--json', '--no-browser']);

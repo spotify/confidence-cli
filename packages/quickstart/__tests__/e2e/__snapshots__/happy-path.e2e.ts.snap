@@ -7,7 +7,7 @@ exports[`happy-path flow > navigates Welcome → SystemCheck → SelectGoal → 
 
  Log in so the wizard can create flags and set up your project.              ● Check system
                                                                              ● Select features
- ✔ Authenticated as test@example.com                                         ● Log in to Confidence
+ ✔ Authenticated as accounts/test                                            ● Log in to Confidence
                                                                              ○ Set up your agent
  Continuing...                                                               ○ Install MCPs
                                                                              ○ Onboard project"

@@ -153,7 +153,7 @@ describe('device authorization flow', () => {
 
   it('keeps the pending sign-in after a temporary Auth0 outage', async () => {
     using _auth = prepareAuthTokens('none');
-    const jwt = buildTestJwt({});
+    const jwt = buildTestJwt({ [JWT_CLAIMS.accountName]: 'Acme' });
     server.use(
       http.post(AUTHORIZE_URL, () =>
         HttpResponse.json({
@@ -173,5 +173,26 @@ describe('device authorization flow', () => {
     expect(sut).toMatchObject({ expiresIn: 1800, interval: 5 });
     await expect(finishDeviceLogin()).rejects.toThrow('--finish');
     await expect(finishDeviceLogin()).resolves.toMatchObject({ accessToken: jwt });
+  });
+
+  it('does not save a sign-in without a workspace', async () => {
+    using _auth = prepareAuthTokens('none');
+    server.use(
+      http.post(AUTHORIZE_URL, () =>
+        HttpResponse.json({
+          device_code: 'personal',
+          user_code: 'PRSN-0000',
+          verification_uri: ACTIVATE,
+          expires_in: 1800,
+          interval: 1,
+        }),
+      ),
+      http.post(TOKEN_URL, () => HttpResponse.json({ access_token: buildTestJwt({}) })),
+    );
+
+    await expect(authenticateWithDevice({ intervalMs: 1 })).rejects.toThrow(
+      'Pick a workspace in the browser',
+    );
+    expect(readCredentials()).toBeNull();
   });
 });
