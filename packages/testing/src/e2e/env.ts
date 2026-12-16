@@ -14,6 +14,7 @@ export const TELEMETRY_KEY_PATH = new URL(TELEMETRY_KEY_URL).pathname;
  */
 export const E2E_BASE_ENV: Record<string, string> = {
   CI: '0',
+  BROWSER: 'none',
   TERM: 'xterm-256color',
   FORCE_COLOR: '1',
   NODE_ENV: 'test',

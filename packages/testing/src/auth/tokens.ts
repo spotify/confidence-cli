@@ -39,13 +39,15 @@ const SCAFFOLDS: Record<TokenType, (dir: string) => void> = {
  */
 export function prepareAuthTokens(type: TokenType = 'valid') {
   const configDir = mkdtempSync(join(tmpdir(), 'confidence-auth-test-'));
+  const previous = process.env[CONFIG_DIR_ENV];
   process.env[CONFIG_DIR_ENV] = configDir;
 
   SCAFFOLDS[type](configDir);
 
   return {
     [Symbol.dispose]() {
-      delete process.env[CONFIG_DIR_ENV];
+      if (previous === undefined) delete process.env[CONFIG_DIR_ENV];
+      else process.env[CONFIG_DIR_ENV] = previous;
       try {
         rmSync(configDir, { recursive: true, force: true });
       } catch {
