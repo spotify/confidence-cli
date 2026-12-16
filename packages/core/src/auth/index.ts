@@ -10,6 +10,7 @@ export {
   beginDeviceLogin,
   finishDeviceLogin,
   type DeviceAuthorization,
+  type PromptOptions,
   type AuthResult,
 } from './authenticate/index.js';
 export {

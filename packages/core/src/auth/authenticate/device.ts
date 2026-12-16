@@ -16,7 +16,9 @@ import { saveSession, toAuthResult, type AuthResult } from './tokens.js';
 export type { DeviceAuthorization };
 
 type LoginOptions = { profile?: string; signal?: AbortSignal };
-type PromptOptions = {
+/** The only workspace the sign-in may pick; another one is refused before anything is saved. */
+type ExpectedWorkspace = { name: string; displayName: string };
+export type PromptOptions = {
   openBrowser?: boolean;
   onPrompt?: (auth: DeviceAuthorization) => void;
   signal?: AbortSignal;
@@ -98,13 +100,21 @@ function isPendingCode(profile: string | undefined, pending: PendingDevice): boo
 
 async function completeLogin(
   pending: PendingDevice,
-  opts: LoginOptions & { wait?: boolean },
+  opts: LoginOptions & { wait?: boolean; workspace?: ExpectedWorkspace },
 ): Promise<AuthResult> {
   const tokens = await waitForApproval(pending, opts.signal, opts);
+  const picked = extractAccountName(tokens.access_token);
   // Auth0's personal account option approves the device without selecting a workspace.
-  if (!extractAccountName(tokens.access_token)) {
+  if (!picked) {
     throw new DeviceLoginError(
       `Pick a workspace in the browser to sign in to Confidence. Not in a workspace yet? Create one at ${SIGNUP_URL}`,
+      'restart',
+    );
+  }
+  const expected = opts.workspace;
+  if (expected && picked !== expected.name) {
+    throw new DeviceLoginError(
+      `You signed in to ${picked}, not ${expected.displayName}. Pick ${expected.displayName}.`,
       'restart',
     );
   }
@@ -120,7 +130,7 @@ export async function finishDeviceLogin(
 }
 
 export async function authenticateWithDevice(
-  opts: LoginOptions & PromptOptions = {},
+  opts: LoginOptions & PromptOptions & { workspace?: ExpectedWorkspace } = {},
 ): Promise<AuthResult> {
   const { prompt, pending } = await startLogin(opts);
   showPrompt(prompt, opts);

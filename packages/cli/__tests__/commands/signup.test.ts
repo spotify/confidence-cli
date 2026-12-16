@@ -54,8 +54,8 @@ function workspaceFlags(overrides: Record<string, string> = {}): string[] {
   ]);
 }
 
-function approveIdentity() {
-  approveDeviceLogin(buildTestJwt(), {
+function approveIdentity(token = buildTestJwt()) {
+  approveDeviceLogin(token, {
     once: true,
     grant: { device_code: 'identity', user_code: 'IDENTITY-CODE' },
   });
@@ -300,6 +300,7 @@ describe('signup without a terminal', () => {
     // Assert
     expect(output.stderr).toContain('You signed in to accounts/other, not Acme.');
     expect(output.stderr).toContain('Workspace Acme (acme) was created.');
+    expect(readCredentials()).toBeNull();
     expect(process.exitCode).toBe(1);
   });
 
@@ -381,10 +382,7 @@ describe('signup in a terminal', () => {
     using _auth = prepareAuthTokens('none');
     using _tty = simulateTTY(true);
     using output = captureOutput();
-    approveDeviceLogin(buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/opal-palm' }), {
-      once: true,
-      grant: { device_code: 'identity', user_code: 'IDENTITY-CODE' },
-    });
+    approveIdentity(buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/opal-palm' }));
     const capture = captureAccountCreation(accountCreated('acme'));
     server.use(userinfoResponse('jane@acme.com'), capture.handler);
     answerPrompts({ "You're already in accounts/opal-palm": accept });

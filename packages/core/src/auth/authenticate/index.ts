@@ -7,5 +7,6 @@ export {
   beginDeviceLogin,
   finishDeviceLogin,
   type DeviceAuthorization,
+  type PromptOptions,
 } from './device.js';
 export { hasExpiredSession, hasMalformedToken } from './utils.js';

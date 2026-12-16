@@ -1,19 +1,12 @@
 import {
   authenticateWithDevice,
-  DeviceLoginError,
   identifyWithDevice,
   type AuthResult,
-  type DeviceAuthorization,
+  type PromptOptions,
 } from '../auth/index.js';
 import { createAccount, isCountrySupported } from './client.js';
 import { COUNTRY_NOT_SUPPORTED, describeAccountFailure } from './messages.js';
 import type { CreatedAccount, NewAccount } from './types.js';
-
-type DeviceOptions = {
-  openBrowser?: boolean;
-  onPrompt?: (auth: DeviceAuthorization) => void;
-  signal?: AbortSignal;
-};
 
 /** The workspace exists, but signing in to it failed, was cancelled, or picked another one. */
 export class SignInAfterCreateFailed extends Error {
@@ -26,7 +19,7 @@ export class SignInAfterCreateFailed extends Error {
 }
 
 /** Returns the unsaved signup token, which names no workspace unless the user already has one. */
-export async function startSignup(opts: DeviceOptions = {}): Promise<string> {
+export async function startSignup(opts: PromptOptions = {}): Promise<string> {
   if (!(await isCountrySupported(opts.signal))) throw new Error(COUNTRY_NOT_SUPPORTED);
   return (await identifyWithDevice(opts)).accessToken;
 }
@@ -41,20 +34,13 @@ export async function createWorkspace(
   return result.account;
 }
 
-/** Saves the sign-in as the profile's session; picking another workspace is refused. */
+/** Saves the sign-in as the profile's session; picking another workspace is refused unsaved. */
 export async function signInToWorkspace(
   account: CreatedAccount,
-  opts: DeviceOptions & { profile?: string } = {},
+  opts: PromptOptions & { profile?: string } = {},
 ): Promise<AuthResult> {
   try {
-    const result = await authenticateWithDevice(opts);
-    if (result.workspace !== account.name) {
-      throw new DeviceLoginError(
-        `You signed in to ${result.workspace ?? 'another workspace'}, not ${account.displayName}. Pick ${account.displayName}.`,
-        'restart',
-      );
-    }
-    return result;
+    return await authenticateWithDevice({ ...opts, workspace: account });
   } catch (err) {
     throw new SignInAfterCreateFailed(account, err);
   }
