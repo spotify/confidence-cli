@@ -1,16 +1,28 @@
 import input from '@inquirer/input';
 import select from '@inquirer/select';
-import { DISPLAY_NAME_RULES, isValidDisplayName, type NewAccount } from '@spotify-confidence/core';
+import {
+  DISPLAY_NAME_RULES,
+  isValidDisplayName,
+  suggestCompanyWebsite,
+  type NewAccount,
+} from '@spotify-confidence/core';
 import { REGION_LABELS, REGIONS, type Region } from '@spotify-confidence/shared-kernel';
-import { message } from '@output/index.js';
+import { error } from '@output/index.js';
 
 export type WorkspaceFlags = Partial<NewAccount>;
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function isValidWebsite(value: string): boolean {
+  return /^(https?:\/\/)?[^\s/]+\.[^\s/]+(\/\S*)?$/i.test(value.trim());
+}
 
 export function readWorkspaceFlags(argv: Record<string, unknown>): WorkspaceFlags {
   return {
     displayName: argv['display-name'] as string | undefined,
     region: argv.region as Region | undefined,
     adminEmail: argv['admin-email'] as string | undefined,
+    companyWebsite: argv.website as string | undefined,
   };
 }
 
@@ -18,6 +30,12 @@ export function validateWorkspaceFlags(flags: WorkspaceFlags, interactive: boole
   const problems: string[] = [];
   if (flags.displayName !== undefined && !isValidDisplayName(flags.displayName)) {
     problems.push(`--display-name: ${DISPLAY_NAME_RULES}`);
+  }
+  if (flags.companyWebsite !== undefined && !isValidWebsite(flags.companyWebsite)) {
+    problems.push('--website: use a domain or URL, for example acme.com');
+  }
+  if (flags.adminEmail !== undefined && !EMAIL_PATTERN.test(flags.adminEmail)) {
+    problems.push('--admin-email: use an email address');
   }
   if (!interactive) {
     if (flags.displayName === undefined) {
@@ -29,25 +47,56 @@ export function validateWorkspaceFlags(flags: WorkspaceFlags, interactive: boole
 }
 
 /** Fills in the details missing from `flags`, asking in the terminal. */
-export async function collectWorkspaceDetails(flags: WorkspaceFlags): Promise<NewAccount> {
-  const admin = flags.adminEmail ? { adminEmail: flags.adminEmail } : {};
-  if (flags.displayName && flags.region) {
-    return { displayName: flags.displayName, region: flags.region, ...admin };
-  }
-  message('\nSet up your workspace.');
+export async function collectWorkspaceDetails(
+  flags: WorkspaceFlags,
+  email: string | undefined,
+): Promise<NewAccount> {
+  const asking = !(flags.displayName && flags.region);
+  const suggested = suggestCompanyWebsite(flags.adminEmail ?? email);
+  const terminal = { output: process.stderr };
+  if (asking) error('\nSet up your workspace.');
   const displayName =
     flags.displayName ??
     (
-      await input({
-        message: 'Workspace name (usually your company name):',
-        validate: (value) => isValidDisplayName(value.trim()) || DISPLAY_NAME_RULES,
-      })
+      await input(
+        {
+          message: 'Workspace name (usually your company name):',
+          validate: (value) => isValidDisplayName(value.trim()) || DISPLAY_NAME_RULES,
+        },
+        terminal,
+      )
     ).trim();
+  const companyWebsite =
+    flags.companyWebsite ??
+    (asking
+      ? await input(
+          {
+            message: "Your company's website (optional, helps Confidence learn your product):",
+            default: suggested,
+            validate: (value) =>
+              !value.trim() || isValidWebsite(value) || 'Use a domain or URL, for example acme.com',
+          },
+          terminal,
+        )
+      : suggested);
   const region =
     flags.region ??
-    (await select<Region>({
-      message: "Where should your data be stored? This can't be changed later.",
-      choices: REGIONS.map((value) => ({ value, name: REGION_LABELS[value] })),
-    }));
-  return { displayName, region, ...admin };
+    (await select<Region>(
+      {
+        message: "Where should your data be stored? This can't be changed later.",
+        choices: REGIONS.map((value) => ({ value, name: REGION_LABELS[value] })),
+      },
+      terminal,
+    ));
+  return {
+    displayName,
+    region,
+    ...(flags.adminEmail && { adminEmail: flags.adminEmail }),
+    ...website(companyWebsite),
+  };
+}
+
+function website(value: string | undefined): Pick<NewAccount, 'companyWebsite'> {
+  const trimmed = value?.trim();
+  return trimmed ? { companyWebsite: trimmed } : {};
 }
