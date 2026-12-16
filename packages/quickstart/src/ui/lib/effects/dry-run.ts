@@ -17,7 +17,7 @@ import type { DevicePrompt, OnboardingRunInput, WizardEffects } from './types.js
 const DEMO_AUTH: AuthState = {
   status: 'authenticated',
   region: 'EU',
-  workspace: 'demo@example.com',
+  workspace: 'accounts/demo',
 };
 
 const CHECKS: CheckResult[] = [
@@ -84,7 +84,6 @@ function notInstalled(): McpStatusMap {
   ) as McpStatusMap;
 }
 
-/** Simulates every side effect with canned data and delays; touches nothing on disk or network. */
 async function fakeDeviceSignIn({
   signal,
   onPrompt,
@@ -112,6 +111,7 @@ async function fakeCreate(
   return { ok: true, account: createdAccountFor(account, 'demo') };
 }
 
+/** Simulates every side effect with canned data and delays; touches nothing on disk or network. */
 export const dryRunEffects: WizardEffects = {
   checkSystem: () => Promise.resolve(CHECKS),
   isProjectEmpty: () => false,

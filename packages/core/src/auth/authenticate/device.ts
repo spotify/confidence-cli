@@ -61,12 +61,16 @@ async function waitForApproval(pending: PendingDevice, store: PendingStore, sign
     if (session && !isCurrent()) throw new Error('Device sign-in was cancelled or replaced.');
   }
 
+  let polledAtExpiry = false;
   try {
     for (;;) {
       assertActive();
       const now = Date.now();
-      if (now >= pending.expiresAt) throw expired();
-      if (pending.nextPollAt && pending.nextPollAt > now) {
+      if (now >= pending.expiresAt) {
+        // One last poll, so an approval given during the final interval still counts.
+        if (polledAtExpiry) throw expired();
+        polledAtExpiry = true;
+      } else if (pending.nextPollAt && pending.nextPollAt > now) {
         if (session?.wait === false) {
           throw new DeviceLoginError('Still waiting for approval in the browser.', 'finish');
         }
@@ -75,12 +79,12 @@ async function waitForApproval(pending: PendingDevice, store: PendingStore, sign
       }
       const result = await pollDeviceGrant(pending.deviceCode, signal);
       assertActive();
-      if (typeof result !== 'string') return result;
-      if (result === 'unavailable') {
-        throw new DeviceLoginError(
-          'Sign-in temporarily unavailable.',
-          session ? 'finish' : 'restart',
-        );
+      if (typeof result !== 'string') {
+        if (session && isCurrent()) clearPendingDevice(session.profile);
+        return result;
+      }
+      if (result === 'unavailable' && session?.wait === false) {
+        throw new DeviceLoginError('Sign-in temporarily unavailable.', 'finish');
       }
       if (result === 'slow_down') pending.interval += 5;
       pending.nextPollAt = Date.now() + pending.interval * 1000;
@@ -99,11 +103,11 @@ async function completeLogin(
   opts: LoginOptions & { wait?: boolean },
 ): Promise<AuthResult> {
   const tokens = await waitForApproval(pending, { kind: 'saved', ...opts }, opts.signal);
-  clearPendingDevice(opts.profile);
   // Auth0's personal account option approves the device without selecting a workspace.
   if (!extractAccountName(tokens.access_token)) {
-    throw new Error(
+    throw new DeviceLoginError(
       `Pick a workspace in the browser to sign in to Confidence. Not in a workspace yet? Create one at ${SIGNUP_URL}`,
+      'restart',
     );
   }
   return saveSession(tokens, CLI_CLIENT_ID, opts.profile);

@@ -36,6 +36,7 @@ export function useAuthFlow() {
 
   async function startAuth(mode: AuthMode) {
     dismissExisting();
+    store.setSignupToken(null);
     store.setAuthState({ status: 'pending', mode });
     setNotice(null);
 
@@ -69,7 +70,7 @@ export function useAuthFlow() {
       store.setAuthState({ status: 'failed', error, mode });
       track(authFailed(mode));
     } finally {
-      loginRef.current = null;
+      if (loginRef.current === login) loginRef.current = null;
       if (!unmounted.aborted) setPrompt(null);
     }
   }
@@ -86,6 +87,7 @@ export function useAuthFlow() {
 
   function resetToChoose() {
     dismissExisting();
+    store.setSignupToken(null);
     setNotice(null);
     store.setAuthState({ status: 'idle' });
   }

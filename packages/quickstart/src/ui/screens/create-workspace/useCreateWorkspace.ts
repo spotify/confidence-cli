@@ -130,7 +130,7 @@ export function useCreateWorkspace(): CreateWorkspaceState {
         if (unmounted.aborted) return;
         if (result.ok) {
           setCreated(result.account);
-          return connect();
+          return connect(result.account);
         }
         track(workspaceFailed());
         ask('failed', describeAccountFailure(result));
@@ -143,7 +143,7 @@ export function useCreateWorkspace(): CreateWorkspaceState {
       });
   }
 
-  function connect() {
+  function connect(account: CreatedAccount) {
     ask('connecting');
     const cancel = new AbortController();
     connectRef.current = cancel;
@@ -158,6 +158,13 @@ export function useCreateWorkspace(): CreateWorkspaceState {
       })
       .then((state) => {
         if (unmounted.aborted) return;
+        if (state.workspace !== account.name) {
+          track(workspaceFailed());
+          return ask(
+            'failed',
+            `You signed in to ${state.workspace ?? 'another workspace'}, not ${account.displayName}. Try again and pick ${account.displayName}.`,
+          );
+        }
         store.setAuthState({ ...state, mode: 'signup' });
         store.setSignupToken(null);
         ask('ready');
@@ -187,7 +194,7 @@ export function useCreateWorkspace(): CreateWorkspaceState {
   }
 
   function retry() {
-    if (created) return connect();
+    if (created) return connect(created);
     if (displayName && region) return create(displayName, region);
     checkVerified();
   }

@@ -22,9 +22,8 @@ export function writeCredentials(creds: Credentials, profile?: string): void {
 export function clearTokens(profile?: string): void {
   const path = credentialsPath(profile);
   clearPendingDevice(profile);
-  if (!existsSync(path)) return;
-  unlinkSync(path);
-  if (!profile) return;
+  if (existsSync(path)) unlinkSync(path);
+  if (!profile || !existsSync(join(path, '..'))) return;
 
   try {
     rmdirSync(join(path, '..'));

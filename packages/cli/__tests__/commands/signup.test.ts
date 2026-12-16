@@ -8,7 +8,6 @@ import {
   http,
   HttpResponse,
   server,
-  tokenError,
   userinfoResponse,
 } from '@spotify-confidence/testing';
 import {
@@ -267,28 +266,57 @@ describe('signup without a terminal', () => {
 
     // Assert
     expect(output.stderr).toContain(
-      'Workspace acme was created. Run `confidence login --profile=work`',
+      'Workspace Acme (acme) was created. Run `confidence login --profile=work`',
     );
-    expect(output.stderr).toContain('Sign-up failed: Sign-in was denied');
+    expect(output.stderr).toContain('Signing in failed: Sign-in was denied');
     expect(readCredentials('work')).toBeNull();
+    expect(trackedActions()).toEqual(['completed']);
+    expect(process.exitCode).toBe(1);
   });
 
-  it('offers to resume only the workspace approval after a temporary failure', async () => {
+  it('prints the created workspace as JSON when signing in to it fails', async () => {
     // Arrange
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
-    server.use(tokenError(503));
+    denyDeviceLogin();
     onboardingApi(accountCreated('acme'));
 
     // Act
     await run(['signup', ...workspaceFlags(), '--profile=work', '--json']);
 
     // Assert
-    expect(output.stdout).toBe('');
-    expect(output.stderr).toContain(
-      'Workspace acme was created. Run `confidence login --finish --profile=work`',
-    );
-    expect(readCredentials('work')).toBeNull();
+    expect(JSON.parse(output.stdout).data).toEqual({
+      createdWorkspace: { displayName: 'Acme', loginId: 'acme' },
+      workspace: null,
+      nextCommand: 'confidence login --profile=work',
+    });
+  });
+
+  it('warns when the browser sign-in picks a different workspace', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
+    approveDeviceLogin(buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/other' }));
+    onboardingApi(accountCreated('acme'));
+
+    // Act
+    await run(['signup', ...workspaceFlags()]);
+
+    // Assert
+    expect(output.stderr).toContain('You signed in to accounts/other, not Acme.');
+  });
+
+  it.each([
+    ['--website', 'not a site'],
+    ['--admin-email', 'ops'],
+  ])('rejects an invalid %s before any sign-in', async (flag, value) => {
+    using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
+
+    await run(['signup', ...workspaceFlags(), flag, value]);
+
+    expect(output.stderr).toContain(`${flag}:`);
+    expect(output.stderr).not.toContain('Open this link');
   });
 
   it('refuses to replace saved credentials unless --force is set', async () => {

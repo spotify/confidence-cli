@@ -178,9 +178,24 @@ describe('CreateWorkspaceScreen', () => {
     });
   });
 
+  it('asks the user to try again when the browser sign-in picks another workspace', async () => {
+    // Arrange
+    onboardingApi(accountCreated('acme'));
+    using sut = renderWorkspaceScreen();
+
+    // Act
+    await fillDetails(sut);
+
+    // Assert
+    await waitFor(() => {
+      expect(sut.lastFrame()).toContain('You signed in to accounts/acme-x1, not Acme.');
+      expect(sut.lastFrame()).toContain('Try again');
+    });
+  });
+
   it('lets the user cancel signing in and try again without re-creating', async () => {
     // Arrange
-    const capture = onboardingApi(accountCreated('acme'));
+    const capture = onboardingApi(accountCreated('acme-x1'));
     const { authenticateWithDevice, AuthCancelledError } = await import('@spotify-confidence/core');
     vi.mocked(authenticateWithDevice).mockImplementationOnce(
       (opts) =>

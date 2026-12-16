@@ -11,7 +11,11 @@ export function authCommand(
   command: 'login' | 'login --finish' | 'signup',
   profile?: string,
 ): string {
-  return `confidence ${command}${profile ? ` --profile=${profile}` : ''}`;
+  return `confidence ${command}${profile ? ` --profile=${shellQuote(profile)}` : ''}`;
+}
+
+function shellQuote(value: string): string {
+  return /^[\w.@-]+$/.test(value) ? value : `'${value.replace(/'/g, `'\\''`)}'`;
 }
 
 export function retryLogin(err: unknown, profile?: string): string {
@@ -62,7 +66,7 @@ export function printAuthResult(
   flags: FormatFlags,
   created?: CreatedAccount,
 ): void {
-  const workspace = result.workspace ?? 'unknown';
+  const workspace = result.workspace ?? null;
   if (isJsonOutput(flags)) {
     const createdWorkspace = created && {
       displayName: created.displayName,
@@ -72,6 +76,6 @@ export function printAuthResult(
     return;
   }
   if (created) message(`Created workspace ${created.displayName} (${created.loginId}).`);
-  message(`Authenticated as ${workspace} (${result.region})`);
+  message(`Authenticated as ${workspace ?? 'unknown'} (${result.region})`);
   if (created) message(`Open Confidence at ${CONFIDENCE_SITE_URL}`);
 }

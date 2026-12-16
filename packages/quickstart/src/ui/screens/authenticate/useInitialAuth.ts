@@ -10,6 +10,7 @@ export function useInitialAuth(profile?: string) {
   useEffect(function resetPreviousAttempt() {
     // On back navigation the previous session still needs confirmation.
     store.setAuthState({ status: 'idle' });
+    store.setSignupToken(null);
   }, []);
 
   return { existing, dismissExisting: () => setExisting(null) };

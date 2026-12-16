@@ -1,5 +1,6 @@
 import confirm from '@inquirer/confirm';
 import {
+  AuthCancelledError,
   authenticateWithDevice,
   COUNTRY_NOT_SUPPORTED,
   createAccount,
@@ -16,9 +17,17 @@ import {
 } from '@spotify-confidence/core';
 import { ENV_VARS } from '@spotify-confidence/shared-kernel';
 import { authCommand, printAuthResult, printDevicePrompt, retryLogin } from '@output/auth.js';
-import { error, extractFlags, markFailed, warn, type FormatFlags } from '@output/index.js';
+import {
+  error,
+  extractFlags,
+  isJsonOutput,
+  markFailed,
+  print,
+  warn,
+  type FormatFlags,
+} from '@output/index.js';
 import { dryRunGuard } from '@utils/dry-run.js';
-import { SignupAborted } from './errors.js';
+import { SignInAfterCreateFailed, SignupAborted } from './errors.js';
 import {
   collectWorkspaceDetails,
   readWorkspaceFlags,
@@ -51,9 +60,16 @@ export async function runSignup(argv: Record<string, unknown>): Promise<void> {
       interactive,
       interrupt: interrupt.signal,
       force: Boolean(argv.force),
+      openBrowser: argv.browser as boolean | undefined,
       format: extractFlags(argv),
     });
   } catch (err) {
+    if (err instanceof SignInAfterCreateFailed) {
+      getTelemetry().track(signupCompleted());
+      printUnfinishedSignIn(err, profile, extractFlags(argv));
+      process.exitCode = interrupt.signal.aborted ? 130 : 1;
+      return;
+    }
     if (err instanceof SignupAborted || interrupt.signal.aborted || isPromptExit(err)) {
       getTelemetry().track(signupAborted());
       error('Sign-up cancelled.');
@@ -73,6 +89,7 @@ async function signup(opts: {
   interactive: boolean;
   interrupt: AbortSignal;
   force: boolean;
+  openBrowser: boolean | undefined;
   format: FormatFlags;
 }): Promise<void> {
   const { profile, interactive, interrupt } = opts;
@@ -81,6 +98,7 @@ async function signup(opts: {
   if (!(await isCountrySupported(interrupt))) throw new Error(COUNTRY_NOT_SUPPORTED);
 
   const signupAuth = await identifyWithDevice({
+    openBrowser: opts.openBrowser,
     signal: interrupt,
     onPrompt: (auth) =>
       printDevicePrompt(auth, error, 'Create your Confidence login there and confirm the code.'),
@@ -92,21 +110,26 @@ async function signup(opts: {
   error('\nCreating your workspace...');
   const created = await createAccount(token, details, interrupt);
   if (!created.ok) throw new Error(describeAccountFailure(created));
-  const { loginId, displayName } = created.account;
+  const { displayName } = created.account;
 
   error(`\nSign in to ${displayName} to finish.`);
   const result = await authenticateWithDevice({
     profile,
+    openBrowser: opts.openBrowser,
     signal: interrupt,
     onPrompt: (auth) => printDevicePrompt(auth, error, `Pick ${displayName} and confirm the code.`),
   }).catch((err: unknown) => {
-    warn(`Workspace ${loginId} was created. Run \`${retryLogin(err, profile)}\` to log in to it.`);
-    throw err;
+    throw new SignInAfterCreateFailed(created.account, err);
   });
 
   getTelemetry().updateRegion(result.region);
   getTelemetry().track(signupCompleted());
   printAuthResult(result, opts.format, created.account);
+  if (result.workspace !== created.account.name) {
+    warn(
+      `You signed in to ${result.workspace ?? 'another workspace'}, not ${displayName}. Run \`${authCommand('login', profile)}\` and pick ${displayName} to use it.`,
+    );
+  }
   if (env(ENV_VARS.token)) {
     warn(
       'CONFIDENCE_TOKEN is set and overrides saved credentials. Unset it to use the saved session.',
@@ -157,6 +180,25 @@ async function confirmReplacingCredentials(
     { output: process.stderr },
   );
   if (!confirmed) throw new SignupAborted();
+}
+
+function printUnfinishedSignIn(
+  err: SignInAfterCreateFailed,
+  profile: string | undefined,
+  flags: FormatFlags,
+): void {
+  const { displayName, loginId } = err.account;
+  const nextCommand = retryLogin(err.cause, profile);
+  if (!(err.cause instanceof AuthCancelledError)) error(`Signing in failed: ${err.message}`);
+  warn(
+    `Workspace ${displayName} (${loginId}) was created. Run \`${nextCommand}\` to log in to it.`,
+  );
+  if (isJsonOutput(flags)) {
+    print({
+      data: { createdWorkspace: { displayName, loginId }, workspace: null, nextCommand },
+      flags,
+    });
+  }
 }
 
 function isPromptExit(err: unknown): boolean {

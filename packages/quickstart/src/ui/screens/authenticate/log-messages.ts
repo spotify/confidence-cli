@@ -6,6 +6,7 @@ export function authCompleted(
   region: string | null | undefined,
   mode?: AuthMode,
 ): LogMessage {
+  if (mode === 'signup') return { input: 'Browser sign-up', output: 'Signed up' };
   return {
     input: mode ? 'Browser login' : 'Use existing account',
     output: `Authenticated${workspace ? ` as ${workspace}` : ''}${region ? ` (${region})` : ''}`,

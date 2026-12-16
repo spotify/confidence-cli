@@ -31,6 +31,13 @@ function seconds(value: number | string | undefined, fallback: number): number {
   return Number.isSafeInteger(n) && n > 0 ? n : fallback;
 }
 
+const REQUEST_TIMEOUT_MS = 15000;
+
+function withTimeout(signal?: AbortSignal): AbortSignal {
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  return signal ? AbortSignal.any([signal, timeout]) : timeout;
+}
+
 export async function requestDeviceGrant(signal?: AbortSignal): Promise<{
   prompt: DeviceAuthorization;
   pending: PendingDevice;
@@ -38,7 +45,7 @@ export async function requestDeviceGrant(signal?: AbortSignal): Promise<{
   const res = await postAuthForm(
     AUTH_DEVICE_CODE_PATH,
     { client_id: CLI_CLIENT_ID, scope: LOGIN_SCOPE, audience: AUTH_AUDIENCE },
-    signal,
+    withTimeout(signal),
   );
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as OAuthError;
@@ -81,9 +88,9 @@ export async function pollDeviceGrant(
       device_code: deviceCode,
       client_id: CLI_CLIENT_ID,
     },
-    signal,
+    withTimeout(signal),
   ).catch((err: unknown) => {
-    if (isNetworkFailure(err)) return null;
+    if (isNetworkFailure(err) || (isTimeout(err) && !signal?.aborted)) return null;
     throw err;
   });
   if (!res) return 'unavailable';
@@ -106,7 +113,11 @@ export async function pollDeviceGrant(
   return { access_token: body.access_token, refresh_token: body.refresh_token };
 }
 
-/** fetch rejects with a `fetch failed` TypeError when Auth0 can't be reached; a refused redirect has the same shape. */
+function isTimeout(err: unknown): boolean {
+  return err instanceof DOMException && err.name === 'TimeoutError';
+}
+
+/** Auth0 couldn't be reached. A refused redirect is also a `fetch failed` TypeError, so its cause tells them apart. */
 function isNetworkFailure(err: unknown): boolean {
   if (!(err instanceof TypeError) || !/^(fetch failed|failed to fetch)$/i.test(err.message))
     return false;

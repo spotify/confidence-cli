@@ -25,7 +25,8 @@ export const loginCommand = {
       });
   },
   async handler(argv: Record<string, unknown>) {
-    if (dryRunGuard(argv, { action: 'login', mode: 'device', profile: argv.profile ?? null }))
+    const step = argv.finish ? 'finish' : argv.wait === false ? 'begin' : 'wait';
+    if (dryRunGuard(argv, { action: 'login', mode: 'device', step, profile: argv.profile ?? null }))
       return;
     await deviceLogin(argv);
   },

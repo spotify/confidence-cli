@@ -136,16 +136,24 @@ describe('device authorization flow', () => {
 
       await beginDeviceLogin();
 
-      await expect(finishDeviceLogin()).rejects.toMatchObject({ nextStep: 'finish' });
+      await expect(finishDeviceLogin({ wait: false })).rejects.toMatchObject({
+        nextStep: 'finish',
+      });
       await expect(finishDeviceLogin()).resolves.toMatchObject({ accessToken: workspaceToken });
     },
   );
 
-  it('does not offer to resume a temporary signup identity after an outage', async () => {
+  it.each([
+    ['sign-in', () => authenticateWithDevice()],
+    ['signup identity', () => identifyWithDevice()],
+  ])('keeps waiting through a temporary outage during a %s', async (_name, signIn) => {
     using _auth = prepareAuthTokens('none');
-    server.use(http.post(TOKEN_URL, () => new HttpResponse(null, { status: 503 })));
+    server.use(
+      http.post(TOKEN_URL, () => new HttpResponse(null, { status: 503 }), { once: true }),
+      http.post(TOKEN_URL, () => HttpResponse.json({ access_token: workspaceToken })),
+    );
 
-    await expect(identifyWithDevice()).rejects.toMatchObject({ nextStep: 'restart' });
+    await expect(signIn()).resolves.toMatchObject({ accessToken: workspaceToken });
   });
 
   it('honors slow_down across non-blocking checks', async () => {
@@ -171,7 +179,7 @@ describe('device authorization flow', () => {
     await expect(check()).resolves.toMatchObject({ workspace: 'Acme' });
   });
 
-  it('does not poll again when the code expires during backoff', async () => {
+  it('polls once more at expiry, then gives up', async () => {
     // Arrange
     using _auth = prepareAuthTokens('none');
     let polls = 0;
@@ -188,7 +196,20 @@ describe('device authorization flow', () => {
 
     // Assert
     await expect(sut).rejects.toMatchObject({ nextStep: 'restart' });
-    expect(polls).toBe(1);
+    expect(polls).toBe(2);
+  });
+
+  it('accepts an approval given during the final interval', async () => {
+    using _auth = prepareAuthTokens('none');
+    server.use(
+      http.post(AUTHORIZE_URL, () => HttpResponse.json(deviceAuthorization({ expires_in: 1 }))),
+      http.post(TOKEN_URL, () => HttpResponse.json({ error: 'slow_down' }, { status: 429 }), {
+        once: true,
+      }),
+      http.post(TOKEN_URL, () => HttpResponse.json({ access_token: workspaceToken })),
+    );
+
+    await expect(authenticateWithDevice()).resolves.toMatchObject({ accessToken: workspaceToken });
   });
 
   it('does not save a sign-in without a workspace', async () => {

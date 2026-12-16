@@ -11,6 +11,12 @@ import { error } from '@output/index.js';
 
 export type WorkspaceFlags = Partial<NewAccount>;
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function isValidWebsite(value: string): boolean {
+  return /^(https?:\/\/)?[^\s/]+\.[^\s/]+(\/\S*)?$/i.test(value.trim());
+}
+
 export function readWorkspaceFlags(argv: Record<string, unknown>): WorkspaceFlags {
   return {
     displayName: argv['display-name'] as string | undefined,
@@ -24,6 +30,12 @@ export function validateWorkspaceFlags(flags: WorkspaceFlags, interactive: boole
   const problems: string[] = [];
   if (flags.displayName !== undefined && !isValidDisplayName(flags.displayName)) {
     problems.push(`--display-name: ${DISPLAY_NAME_RULES}`);
+  }
+  if (flags.companyWebsite !== undefined && !isValidWebsite(flags.companyWebsite)) {
+    problems.push('--website: use a domain or URL, for example acme.com');
+  }
+  if (flags.adminEmail !== undefined && !EMAIL_PATTERN.test(flags.adminEmail)) {
+    problems.push('--admin-email: use an email address');
   }
   if (!interactive) {
     if (flags.displayName === undefined) {
@@ -40,7 +52,7 @@ export async function collectWorkspaceDetails(
   email: string | undefined,
 ): Promise<NewAccount> {
   const admin = flags.adminEmail ? { adminEmail: flags.adminEmail } : {};
-  const suggested = flags.companyWebsite ?? suggestCompanyWebsite(email);
+  const suggested = flags.companyWebsite ?? suggestCompanyWebsite(flags.adminEmail ?? email);
   if (flags.displayName && flags.region) {
     return {
       displayName: flags.displayName,
@@ -67,6 +79,8 @@ export async function collectWorkspaceDetails(
       {
         message: "Your company's website (optional, helps Confidence learn your product):",
         default: suggested,
+        validate: (value) =>
+          !value.trim() || isValidWebsite(value) || 'Use a domain or URL, for example acme.com',
       },
       { output: process.stderr },
     ));

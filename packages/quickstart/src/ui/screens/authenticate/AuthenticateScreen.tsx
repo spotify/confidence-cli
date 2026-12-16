@@ -41,7 +41,7 @@ export function AuthenticateScreen() {
     event: mode === 'signup' ? 'createWorkspace' : 'next',
     onAdvance() {
       log(authCompleted(workspace, region, authMode));
-      track(te.authCompleted(mode));
+      track(mode === 'signup' ? te.authIdentified() : te.authCompleted(mode));
     },
   });
 

@@ -64,7 +64,8 @@ function parseJson(buffer: Buffer): unknown {
  */
 export function startMockServer(): Promise<MockServer> {
   return new Promise((resolve, reject) => {
-    const testJwt = buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/test' });
+    // After sign-up creates `e2e`, the next approved sign-in picks it, as a user would.
+    let justCreated = false;
     const devices = new Map<string, boolean>();
 
     const server = createServer((req, res) => {
@@ -120,6 +121,7 @@ export function startMockServer(): Promise<MockServer> {
             account?: { displayName?: string };
           } | null;
           const displayName = body?.account?.displayName ?? '';
+          justCreated = true;
           res.end(JSON.stringify({ name: 'accounts/e2e', loginId: 'e2e', displayName }));
           return;
         }
@@ -142,9 +144,11 @@ export function startMockServer(): Promise<MockServer> {
             res.end(JSON.stringify({ error: 'authorization_pending' }));
           } else {
             devices.delete(code);
+            const workspace = justCreated ? 'accounts/e2e' : 'accounts/test';
+            justCreated = false;
             res.end(
               JSON.stringify({
-                access_token: testJwt,
+                access_token: buildTestJwt({ [JWT_CLAIMS.accountName]: workspace }),
                 refresh_token: 'test-refresh',
                 token_type: 'Bearer',
                 expires_in: 86400,
