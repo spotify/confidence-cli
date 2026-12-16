@@ -39,7 +39,6 @@ export type CreateWorkspaceState = {
   /** A workspace the signup sign-in picked that the user is already in. */
   existing: string | undefined;
   signInToExisting: () => void;
-  createNew: () => void;
   /** Suggested from the sign-up email, as the web app does. */
   suggestedWebsite: string | undefined;
   checkVerified: () => void;
@@ -69,7 +68,9 @@ async function firstPhase(
 export function useCreateWorkspace(): CreateWorkspaceState {
   const effects = useWizardEffects();
   const unmounted = useUnmountSignal();
-  const [phase, setPhase] = useState<WorkspacePhase>('loading');
+  const [token] = useState(() => $session.get().signupToken);
+  const [existing] = useState(() => (token ? effects.signup.existingWorkspace(token) : undefined));
+  const [phase, setPhase] = useState<WorkspacePhase>(existing ? 'existing' : 'loading');
   const [displayName, setDisplayName] = useState<string>();
   const [region, setRegion] = useState<Region>();
   const [suggestedWebsite, setSuggestedWebsite] = useState<string>();
@@ -78,9 +79,6 @@ export function useCreateWorkspace(): CreateWorkspaceState {
   const [problem, setProblem] = useState<string | null>(null);
   const [prompt, setPrompt] = useState<DevicePrompt | null>(null);
   const connectRef = useRef<AbortController | null>(null);
-  const [token] = useState(() => $session.get().signupToken);
-  const [existing] = useState(() => (token ? effects.signup.existingWorkspace(token) : undefined));
-  const [createAnyway, setCreateAnyway] = useState(false);
 
   function ask(next: WorkspacePhase, message: string | null = null) {
     setProblem(message);
@@ -88,10 +86,11 @@ export function useCreateWorkspace(): CreateWorkspaceState {
   }
 
   function check() {
+    if (existing) return;
     firstPhase(effects, token, unmounted).then(([next, message, address]) => {
       if (unmounted.aborted) return;
       setSuggestedWebsite(suggestCompanyWebsite(address));
-      ask(next === 'display-name' && existing && !createAnyway ? 'existing' : next, message);
+      ask(next, message);
     });
   }
 
@@ -111,11 +110,6 @@ export function useCreateWorkspace(): CreateWorkspaceState {
     });
     store.setSignupToken(null);
     ask('ready');
-  }
-
-  function createNew() {
-    setCreateAnyway(true);
-    ask('display-name');
   }
 
   function submitDisplayName(value: string) {
@@ -208,7 +202,6 @@ export function useCreateWorkspace(): CreateWorkspaceState {
     problem,
     existing,
     signInToExisting,
-    createNew,
     suggestedWebsite,
     checkVerified,
     submitDisplayName,

@@ -14,7 +14,6 @@ import {
   act,
   renderApp,
   createProjectDir,
-  ARROW_DOWN,
   ENTER,
   ESCAPE,
   waitFor,
@@ -117,26 +116,6 @@ describe('CreateWorkspaceScreen', () => {
       expect(sut.lastFrame()).toContain('Select agent to set up');
     });
     expect(capture.requests).toHaveLength(0);
-  });
-
-  it('creates a new workspace when the user declines the one the sign-in picked', async () => {
-    // Arrange
-    const capture = onboardingApi(accountCreated('acme-x1'));
-    using sut = renderWorkspaceScreen(
-      buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/opal-palm' }),
-    );
-    await waitFor(() => expect(sut.lastFrame()).toContain("You're already in accounts/opal-palm"));
-    await act(() => sut.stdin.write(ARROW_DOWN));
-    await act(() => sut.stdin.write(ENTER));
-
-    // Act
-    await fillDetails(sut);
-
-    // Assert
-    await waitFor(() => {
-      expect(sut.lastFrame()).toContain('Select agent to set up');
-    });
-    expect(capture.requests).toHaveLength(1);
   });
 
   it('signs in to the new workspace and continues the wizard', async () => {

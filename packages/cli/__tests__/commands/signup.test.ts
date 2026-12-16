@@ -136,7 +136,7 @@ describe('signup without a terminal', () => {
   ])('%s', async (_name, extra, website) => {
     using _auth = prepareAuthTokens('none');
     using _output = captureOutput();
-    approveDeviceLogin();
+    approveIdentity();
     const capture = captureAccountCreation(accountCreated('acme'));
     server.use(
       userinfoResponse(website === undefined ? 'jane@gmail.com' : 'jane@acme.com'),
@@ -375,7 +375,7 @@ describe('signup without a terminal', () => {
 describe('signup in a terminal', () => {
   it.each([
     [true, 'signs in to it'],
-    [false, 'creates a new one when declined'],
+    [false, 'stops when declined'],
   ])('offers the workspace the browser sign-in picked and %s', async (accept) => {
     // Arrange
     using _auth = prepareAuthTokens('none');
@@ -387,21 +387,21 @@ describe('signup in a terminal', () => {
     });
     const capture = captureAccountCreation(accountCreated('acme'));
     server.use(userinfoResponse('jane@acme.com'), capture.handler);
-    answerPrompts({
-      "You're already in accounts/opal-palm": accept,
-      'Workspace name': 'Acme',
-      'Where should your data be stored': 'EU',
-    });
+    answerPrompts({ "You're already in accounts/opal-palm": accept });
 
     // Act
     await run(['signup', '--profile=work']);
 
     // Assert
-    expect(capture.requests).toHaveLength(accept ? 0 : 1);
-    expect(output.stdout).toContain(
-      accept ? 'Authenticated as accounts/opal-palm' : 'Created workspace Acme',
-    );
-    expect(readCredentials('work')?.accessToken).toBeTruthy();
+    expect(capture.requests).toHaveLength(0);
+    if (accept) {
+      expect(output.stdout).toContain('Authenticated as accounts/opal-palm');
+      expect(readCredentials('work')?.accessToken).toBeTruthy();
+    } else {
+      expect(output.stderr).toContain('You already have a Confidence account');
+      expect(readCredentials('work')).toBeNull();
+      expect(process.exitCode).toBe(1);
+    }
   });
 
   it('asks for the workspace name and region', async () => {

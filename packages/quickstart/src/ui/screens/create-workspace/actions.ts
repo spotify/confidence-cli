@@ -13,11 +13,11 @@ export const VERIFY_OPTIONS: PromptOption<VerifyAction>[] = [
   { label: 'Quit', value: 'quit' },
 ];
 
-export type ExistingAction = 'sign-in' | 'create';
+export type ExistingAction = 'sign-in' | 'quit';
 
 export const EXISTING_OPTIONS: PromptOption<ExistingAction>[] = [
   { label: 'Sign in to it', value: 'sign-in' },
-  { label: 'Create a new workspace', value: 'create' },
+  { label: 'Quit', value: 'quit' },
 ];
 
 export type FailAction = 'retry' | 'quit';

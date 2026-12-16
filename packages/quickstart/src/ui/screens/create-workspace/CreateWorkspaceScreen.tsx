@@ -137,9 +137,9 @@ export function CreateWorkspaceScreen() {
           <PromptPanel
             key={phase}
             mode="select"
-            status={`You're already in ${flow.existing}. Sign in to it instead of creating a new workspace?`}
+            status={`You're already in ${flow.existing}, and a login can only have one workspace. Sign in to it?`}
             options={EXISTING_OPTIONS}
-            onSelect={(value) => (value === 'sign-in' ? flow.signInToExisting() : flow.createNew())}
+            onSelect={(value) => (value === 'sign-in' ? flow.signInToExisting() : onQuit())}
           />
         );
       case 'verify-email':

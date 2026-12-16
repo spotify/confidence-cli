@@ -71,8 +71,11 @@ export type SignupSteps = {
   /** Resolves to check again; throws to stop. */
   onEmailNotVerified: () => Promise<void>;
   collectDetails: (email: string | undefined) => Promise<NewAccount>;
-  /** The browser sign-in picked a workspace the user is already in. Resolve `true` to sign in to it. */
-  offerExistingWorkspace?: (workspace: string) => Promise<boolean>;
+  /**
+   * The browser sign-in picked a workspace the user is already in. A login can only have one
+   * workspace, so resolve `true` to sign in to it; otherwise signup stops.
+   */
+  offerExistingWorkspace: (workspace: string) => Promise<boolean>;
 };
 
 /**
@@ -89,7 +92,10 @@ export async function runSignup(
     onPrompt: (auth) => steps.onPrompt(auth, 'identify'),
   });
   const existing = extractAccountName(token);
-  if (existing && (await steps.offerExistingWorkspace?.(existing))) {
+  if (existing) {
+    if (!(await steps.offerExistingWorkspace(existing))) {
+      throw new Error(describeAccountFailure({ reason: 'already-has-account', message: '' }));
+    }
     return { auth: keepDeviceSession(token, profile) };
   }
   let user = await fetchUserInfo(token, signal);

@@ -140,7 +140,7 @@ async function signup(opts: {
       interactive && !isJsonOutput(opts.format)
         ? confirm(
             {
-              message: `You're already in ${workspace}. Sign in to it instead of creating a new workspace?`,
+              message: `You're already in ${workspace}, and a login can only have one workspace. Sign in to it?`,
               default: true,
             },
             { output: process.stderr },

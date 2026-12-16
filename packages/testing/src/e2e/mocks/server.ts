@@ -71,6 +71,7 @@ export function startMockServer(): Promise<MockServer> {
   return new Promise((resolve, reject) => {
     // After sign-up creates `e2e`, the next approved sign-in picks it, as a user would.
     let justCreated = false;
+    let signingUp = false;
     const devices = new Map<string, boolean>();
 
     const server = createServer((req, res) => {
@@ -117,6 +118,7 @@ export function startMockServer(): Promise<MockServer> {
         }
 
         if (req.method === 'GET' && url.pathname === COUNTRY_VALIDATE_PATH) {
+          signingUp = true;
           res.end(JSON.stringify({ allowed: true }));
           return;
         }
@@ -149,11 +151,16 @@ export function startMockServer(): Promise<MockServer> {
             res.end(JSON.stringify({ error: 'authorization_pending' }));
           } else {
             devices.delete(code);
-            const workspace = justCreated ? 'accounts/e2e' : 'accounts/test';
+            // Signup's first sign-in is a personal account with no workspace yet.
+            const workspace = signingUp
+              ? undefined
+              : justCreated
+                ? 'accounts/e2e'
+                : 'accounts/test';
+            signingUp = false;
             justCreated = false;
-            res.end(
-              JSON.stringify(tokenBody(buildTestJwt({ [JWT_CLAIMS.accountName]: workspace }))),
-            );
+            const claims = workspace ? { [JWT_CLAIMS.accountName]: workspace } : {};
+            res.end(JSON.stringify(tokenBody(buildTestJwt(claims))));
           }
           return;
         }
