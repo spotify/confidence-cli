@@ -26,6 +26,7 @@ type PromptPanelInputProps = PromptPanelBase & {
   mode: 'input';
   status: string;
   placeholder?: string;
+  defaultValue?: string;
   onSubmit: (value: string) => void;
 };
 
@@ -96,7 +97,11 @@ export function PromptPanel<T extends string = string>(props: PromptPanelProps<T
             />
           )}
           {props.mode === 'input' && (
-            <TextInput placeholder={props.placeholder} onSubmit={props.onSubmit} />
+            <TextInput
+              placeholder={props.placeholder}
+              defaultValue={props.defaultValue}
+              onSubmit={props.onSubmit}
+            />
           )}
         </Box>
       )}

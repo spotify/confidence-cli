@@ -22,6 +22,8 @@ describe('signup flow', () => {
     await session.waitForText('Workspace name');
     await session.write('Acme');
     await session.press('Enter');
+    await session.waitForText("Your company's website");
+    await session.press('Enter');
     await session.waitForText('Where should your data be stored?');
     await session.press('Enter');
     await session.waitForText('Logging in to your new workspace');

@@ -109,6 +109,17 @@ export function CreateWorkspaceScreen() {
             onSubmit={flow.submitDisplayName}
           />
         );
+      case 'website':
+        return (
+          <PromptPanel
+            key={phase}
+            mode="input"
+            status="Your company's website (optional, helps Confidence learn your product):"
+            placeholder="example.com"
+            defaultValue={flow.suggestedWebsite}
+            onSubmit={flow.submitWebsite}
+          />
+        );
       case 'region':
         return (
           <PromptPanel

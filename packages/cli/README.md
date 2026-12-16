@@ -55,12 +55,13 @@ Your agent needs shell access, network access to Confidence, and a configuration
 
 With `signup --json`, `data.createdWorkspace` describes the workspace created by Confidence. `data.workspace` and `data.region` describe the session you selected in the browser.
 
-| Option           | Description                                                 |
-| ---------------- | ----------------------------------------------------------- |
-| `--display-name` | Workspace name, usually your company name                   |
-| `--region`       | Where data is stored (`EU` or `US`); can't be changed later |
-| `--admin-email`  | First admin (work email); defaults to the sign-up email     |
-| `--force`        | Replace existing credentials without asking                 |
+| Option           | Description                                                  |
+| ---------------- | ------------------------------------------------------------ |
+| `--display-name` | Workspace name, usually your company name                    |
+| `--region`       | Where data is stored (`EU` or `US`); can't be changed later  |
+| `--admin-email`  | First admin (work email); defaults to the sign-up email      |
+| `--website`      | Your company's website; defaults to your work email's domain |
+| `--force`        | Replace existing credentials without asking                  |
 
 ### Feature Flags
 

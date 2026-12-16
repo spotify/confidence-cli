@@ -86,9 +86,9 @@ async function signup(opts: {
       printDevicePrompt(auth, error, 'Create your Confidence login there and confirm the code.'),
   });
   const token = signupAuth.accessToken;
-  await waitForVerifiedEmail(token, opts);
+  const email = await waitForVerifiedEmail(token, opts);
 
-  const details = await collectWorkspaceDetails(opts.flags);
+  const details = await collectWorkspaceDetails(opts.flags, email);
   error('\nCreating your workspace...');
   const created = await createAccount(token, details, interrupt);
   if (!created.ok) throw new Error(describeAccountFailure(created));
@@ -121,8 +121,10 @@ async function waitForVerifiedEmail(
     interrupt,
     profile,
   }: { interactive: boolean; interrupt: AbortSignal; profile?: string },
-): Promise<void> {
-  while ((await fetchUserInfo(token, interrupt)).emailVerified === false) {
+): Promise<string | undefined> {
+  for (;;) {
+    const user = await fetchUserInfo(token, interrupt);
+    if (user.emailVerified !== false) return user.email;
     if (!interactive)
       throw new Error(
         `${EMAIL_NOT_VERIFIED} Then run \`${authCommand('signup', profile)}\` again with the same workspace options.`,

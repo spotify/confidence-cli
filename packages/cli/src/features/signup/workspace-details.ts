@@ -1,6 +1,11 @@
 import input from '@inquirer/input';
 import select from '@inquirer/select';
-import { DISPLAY_NAME_RULES, isValidDisplayName, type NewAccount } from '@spotify-confidence/core';
+import {
+  DISPLAY_NAME_RULES,
+  isValidDisplayName,
+  suggestCompanyWebsite,
+  type NewAccount,
+} from '@spotify-confidence/core';
 import { REGION_LABELS, REGIONS, type Region } from '@spotify-confidence/shared-kernel';
 import { error } from '@output/index.js';
 
@@ -11,6 +16,7 @@ export function readWorkspaceFlags(argv: Record<string, unknown>): WorkspaceFlag
     displayName: argv['display-name'] as string | undefined,
     region: argv.region as Region | undefined,
     adminEmail: argv['admin-email'] as string | undefined,
+    companyWebsite: argv.website as string | undefined,
   };
 }
 
@@ -29,10 +35,19 @@ export function validateWorkspaceFlags(flags: WorkspaceFlags, interactive: boole
 }
 
 /** Fills in the details missing from `flags`, asking in the terminal. */
-export async function collectWorkspaceDetails(flags: WorkspaceFlags): Promise<NewAccount> {
+export async function collectWorkspaceDetails(
+  flags: WorkspaceFlags,
+  email: string | undefined,
+): Promise<NewAccount> {
   const admin = flags.adminEmail ? { adminEmail: flags.adminEmail } : {};
+  const suggested = flags.companyWebsite ?? suggestCompanyWebsite(email);
   if (flags.displayName && flags.region) {
-    return { displayName: flags.displayName, region: flags.region, ...admin };
+    return {
+      displayName: flags.displayName,
+      region: flags.region,
+      ...admin,
+      ...website(suggested),
+    };
   }
   error('\nSet up your workspace.');
   const displayName =
@@ -46,6 +61,15 @@ export async function collectWorkspaceDetails(flags: WorkspaceFlags): Promise<Ne
         { output: process.stderr },
       )
     ).trim();
+  const companyWebsite =
+    flags.companyWebsite ??
+    (await input(
+      {
+        message: "Your company's website (optional, helps Confidence learn your product):",
+        default: suggested,
+      },
+      { output: process.stderr },
+    ));
   const region =
     flags.region ??
     (await select<Region>(
@@ -55,5 +79,10 @@ export async function collectWorkspaceDetails(flags: WorkspaceFlags): Promise<Ne
       },
       { output: process.stderr },
     ));
-  return { displayName, region, ...admin };
+  return { displayName, region, ...admin, ...website(companyWebsite) };
+}
+
+function website(value: string | undefined): Pick<NewAccount, 'companyWebsite'> {
+  const trimmed = value?.trim();
+  return trimmed ? { companyWebsite: trimmed } : {};
 }

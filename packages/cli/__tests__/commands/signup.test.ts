@@ -125,6 +125,7 @@ describe('signup without a terminal', () => {
           displayName: 'Acme',
           region: 'REGION_EU',
           adminEmail: 'ops@acme.com',
+          companyWebsite: 'acme.com',
           authConnections: [{ googleAuthConnection: {} }, { passwordAuthConnection: {} }],
         },
       },
@@ -133,6 +134,26 @@ describe('signup without a terminal', () => {
     expect(output.stdout).toContain('Authenticated as Other (US)');
     expect(output.stdout).not.toContain('jane@acme.com');
     expect(trackedActions()).toEqual(['completed']);
+  });
+
+  it.each([
+    ['uses --website instead of the email domain', ['--website', 'acme.io'], 'acme.io'],
+    ['sends no website for a free email address', [], undefined],
+  ])('%s', async (_name, extra, website) => {
+    using _auth = prepareAuthTokens('none');
+    using _output = captureOutput();
+    approveDeviceLogin(buildTestJwt({ [JWT_CLAIMS.accountName]: 'Acme' }));
+    const capture = captureAccountCreation(accountCreated('acme'));
+    server.use(
+      userinfoResponse(website === undefined ? 'jane@gmail.com' : 'jane@acme.com'),
+      capture.handler,
+    );
+
+    await run(['signup', ...workspaceFlags(), ...extra]);
+
+    expect(
+      (capture.requests[0] as { account: { companyWebsite?: string } }).account.companyWebsite,
+    ).toBe(website);
   });
 
   it('prints one JSON result and saves only the selected profile after both approvals', async () => {

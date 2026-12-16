@@ -6,6 +6,8 @@ export type NewAccount = {
   region: Region;
   /** Defaults to the signed-up user on the backend. */
   adminEmail?: string;
+  /** The company's website, e.g. "acme.com". Helps Confidence learn the product. */
+  companyWebsite?: string;
 };
 
 export type CreatedAccount = {

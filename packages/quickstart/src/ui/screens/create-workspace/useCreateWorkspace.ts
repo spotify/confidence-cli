@@ -6,6 +6,7 @@ import {
   describeAccountFailure,
   EMAIL_NOT_VERIFIED,
   isValidDisplayName,
+  suggestCompanyWebsite,
   track,
 } from '@spotify-confidence/core';
 import type { Region } from '@spotify-confidence/shared-kernel';
@@ -19,6 +20,7 @@ export type WorkspacePhase =
   | 'loading'
   | 'verify-email'
   | 'display-name'
+  | 'website'
   | 'region'
   | 'creating'
   | 'connecting'
@@ -32,8 +34,11 @@ export type CreateWorkspaceState = {
   /** The device code to approve while connecting to the new workspace. */
   prompt: DevicePrompt | null;
   problem: string | null;
+  /** Suggested from the sign-up email, as the web app does. */
+  suggestedWebsite: string | undefined;
   checkVerified: () => void;
   submitDisplayName: (value: string) => void;
+  submitWebsite: (value: string) => void;
   submitRegion: (value: Region) => void;
   retry: () => void;
   cancelConnect: () => void;
@@ -43,12 +48,16 @@ async function firstPhase(
   effects: WizardEffects,
   token: string | null,
   signal: AbortSignal,
-): Promise<[WorkspacePhase, string | null]> {
-  if (!token) return ['failed', describeAccountFailure({ reason: 'unauthorized', message: '' })];
-  const { emailVerified } = await effects.auth
+): Promise<[WorkspacePhase, string | null, string | undefined]> {
+  if (!token) {
+    return ['failed', describeAccountFailure({ reason: 'unauthorized', message: '' }), undefined];
+  }
+  const { emailVerified, email } = await effects.auth
     .userInfo(token, signal)
-    .catch(() => ({ emailVerified: undefined }));
-  return emailVerified === false ? ['verify-email', EMAIL_NOT_VERIFIED] : ['display-name', null];
+    .catch(() => ({ emailVerified: undefined, email: undefined }));
+  return emailVerified === false
+    ? ['verify-email', EMAIL_NOT_VERIFIED, email]
+    : ['display-name', null, email];
 }
 
 export function useCreateWorkspace(): CreateWorkspaceState {
@@ -57,6 +66,8 @@ export function useCreateWorkspace(): CreateWorkspaceState {
   const [phase, setPhase] = useState<WorkspacePhase>('loading');
   const [displayName, setDisplayName] = useState<string>();
   const [region, setRegion] = useState<Region>();
+  const [email, setEmail] = useState<string>();
+  const [website, setWebsite] = useState<string>();
   const [created, setCreated] = useState<CreatedAccount | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [prompt, setPrompt] = useState<DevicePrompt | null>(null);
@@ -70,8 +81,9 @@ export function useCreateWorkspace(): CreateWorkspaceState {
 
   useEffect(
     function checkOnMount() {
-      firstPhase(effects, token, unmounted).then(([next, message]) => {
+      firstPhase(effects, token, unmounted).then(([next, message, address]) => {
         if (unmounted.aborted) return;
+        setEmail(address);
         setProblem(message);
         setPhase(next);
       });
@@ -81,8 +93,10 @@ export function useCreateWorkspace(): CreateWorkspaceState {
 
   function checkVerified() {
     ask('loading');
-    firstPhase(effects, token, unmounted).then(([next, message]) => {
-      if (!unmounted.aborted) ask(next, message);
+    firstPhase(effects, token, unmounted).then(([next, message, address]) => {
+      if (unmounted.aborted) return;
+      setEmail(address);
+      ask(next, message);
     });
   }
 
@@ -90,6 +104,11 @@ export function useCreateWorkspace(): CreateWorkspaceState {
     const name = value.trim();
     if (!isValidDisplayName(name)) return ask('display-name', DISPLAY_NAME_RULES);
     setDisplayName(name);
+    ask('website');
+  }
+
+  function submitWebsite(value: string) {
+    setWebsite(value.trim() || undefined);
     ask('region');
   }
 
@@ -102,7 +121,11 @@ export function useCreateWorkspace(): CreateWorkspaceState {
     if (!token) return;
     ask('creating');
     effects.accounts
-      .create(token, { displayName: name, region: where }, unmounted)
+      .create(
+        token,
+        { displayName: name, region: where, ...(website && { companyWebsite: website }) },
+        unmounted,
+      )
       .then((result) => {
         if (unmounted.aborted) return;
         if (result.ok) {
@@ -174,8 +197,10 @@ export function useCreateWorkspace(): CreateWorkspaceState {
     created,
     prompt,
     problem,
+    suggestedWebsite: suggestCompanyWebsite(email),
     checkVerified,
     submitDisplayName,
+    submitWebsite,
     submitRegion,
     retry,
     cancelConnect,

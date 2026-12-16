@@ -73,6 +73,7 @@ async function answer(sut: ReturnType<typeof renderWorkspaceScreen>, prompt: str
 
 async function fillDetails(sut: ReturnType<typeof renderWorkspaceScreen>) {
   await answer(sut, 'Workspace name', 'Acme');
+  await answer(sut, "Your company's website", '');
   await answer(sut, 'Where should your data be stored?', '');
 }
 
@@ -88,7 +89,13 @@ describe('CreateWorkspaceScreen', () => {
     // Assert
     await waitFor(() => {
       expect(capture.requests).toEqual([
-        { account: expect.objectContaining({ displayName: 'Acme', region: 'REGION_EU' }) },
+        {
+          account: expect.objectContaining({
+            displayName: 'Acme',
+            region: 'REGION_EU',
+            companyWebsite: 'acme.com',
+          }),
+        },
       ]);
     });
   });
