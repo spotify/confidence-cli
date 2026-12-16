@@ -36,10 +36,10 @@ export async function launchSkillChat(
     return;
   }
 
-  const token = await tryResolveAuth(argv.profile as string | undefined, {
+  const loggedIn = await tryResolveAuth(argv.profile as string | undefined, {
     loginWhenNonInteractive: true,
   });
-  if (!token) return;
+  if (!loggedIn) return;
 
-  integration.launchChat({ userPrompt, cwd: projectDir, token });
+  integration.launchChat({ userPrompt, cwd: projectDir });
 }

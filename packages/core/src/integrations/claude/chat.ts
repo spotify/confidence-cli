@@ -1,7 +1,6 @@
 import { spawnChat } from '../chat.js';
 import type { ChatOpts } from '../types.js';
 
-/** Ignores `token`: Claude reads MCP auth from the Authorization header in its own MCP config. */
 export function launchChat({ userPrompt, systemPrompt, cwd }: ChatOpts): void {
   const args: string[] = [];
 

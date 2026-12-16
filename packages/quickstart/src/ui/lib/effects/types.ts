@@ -29,7 +29,6 @@ export type OnboardingRunInput = {
   ide: IdeId;
   isEmptyProject: boolean;
   goals: OnboardingGoal[];
-  token?: string;
 };
 
 export type OnboardingRunCallbacks = {

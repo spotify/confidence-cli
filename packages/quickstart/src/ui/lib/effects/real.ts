@@ -96,7 +96,7 @@ export const realEffects: WizardEffects = {
       );
 
       const child = getIntegration(input.ide).runOnboarding(
-        { prompt: input.prompt, projectDir: input.projectDir, token: input.token },
+        { prompt: input.prompt, projectDir: input.projectDir },
         {
           onStatus: callbacks.onStatus,
           onStdout: callbacks.onStdout,

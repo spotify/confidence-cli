@@ -26,14 +26,12 @@ export type OnboardingCallbacks = {
 export type OnboardingOpts = {
   prompt: string;
   projectDir: string;
-  token?: string;
 };
 
 export type ChatOpts = {
   userPrompt?: string;
   systemPrompt?: string;
   cwd: string;
-  token?: string;
 };
 
 export type IdeIntegration = {
