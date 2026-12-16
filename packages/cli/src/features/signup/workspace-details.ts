@@ -11,6 +11,7 @@ import { error } from '@output/index.js';
 
 export type WorkspaceFlags = Partial<NewAccount>;
 
+const WEBSITE_FORMAT = 'a domain or URL, for example acme.com';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function isValidWebsite(value: string): boolean {
@@ -32,7 +33,7 @@ export function validateWorkspaceFlags(flags: WorkspaceFlags, interactive: boole
     problems.push(`--display-name: ${DISPLAY_NAME_RULES}`);
   }
   if (flags.companyWebsite !== undefined && !isValidWebsite(flags.companyWebsite)) {
-    problems.push('--website: use a domain or URL, for example acme.com');
+    problems.push(`--website: use ${WEBSITE_FORMAT}`);
   }
   if (flags.adminEmail !== undefined && !EMAIL_PATTERN.test(flags.adminEmail)) {
     problems.push('--admin-email: use an email address');
@@ -46,7 +47,6 @@ export function validateWorkspaceFlags(flags: WorkspaceFlags, interactive: boole
   return problems;
 }
 
-/** Fills in the details missing from `flags`, asking in the terminal. */
 export async function collectWorkspaceDetails(
   flags: WorkspaceFlags,
   email: string | undefined,
@@ -73,8 +73,7 @@ export async function collectWorkspaceDetails(
           {
             message: "Your company's website (optional, helps Confidence learn your product):",
             default: suggested,
-            validate: (value) =>
-              !value.trim() || isValidWebsite(value) || 'Use a domain or URL, for example acme.com',
+            validate: (value) => !value.trim() || isValidWebsite(value) || `Use ${WEBSITE_FORMAT}`,
           },
           terminal,
         )

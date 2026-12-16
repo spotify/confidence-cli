@@ -19,7 +19,6 @@ const FREE_EMAIL_DOMAINS = new Set([
   'proton.me',
 ]);
 
-/** The email's domain, unless it is a free email provider's. */
 export function suggestCompanyWebsite(email: string | undefined): string | undefined {
   const domain = email?.includes('@') ? email.split('@').at(-1)?.trim().toLowerCase() : undefined;
   return domain && !FREE_EMAIL_DOMAINS.has(domain) ? domain : undefined;

@@ -1,9 +1,6 @@
 import {
   authenticateWithDevice,
   DeviceLoginError,
-  extractAccountName,
-  keepDeviceSession,
-  fetchUserInfo,
   identifyWithDevice,
   type AuthResult,
   type DeviceAuthorization,
@@ -22,13 +19,13 @@ type DeviceOptions = {
 export class SignInAfterCreateFailed extends Error {
   constructor(
     readonly account: CreatedAccount,
-    readonly cause: unknown,
+    cause: unknown,
   ) {
-    super(cause instanceof Error ? cause.message : String(cause));
+    super(cause instanceof Error ? cause.message : String(cause), { cause });
   }
 }
 
-/** Checks the country, then signs in without a workspace. Returns the unsaved signup token. */
+/** Returns the unsaved signup token, which names no workspace unless the user already has one. */
 export async function startSignup(opts: DeviceOptions = {}): Promise<string> {
   if (!(await isCountrySupported(opts.signal))) throw new Error(COUNTRY_NOT_SUPPORTED);
   return (await identifyWithDevice(opts)).accessToken;
@@ -44,7 +41,7 @@ export async function createWorkspace(
   return result.account;
 }
 
-/** Signs in to the new workspace and saves it as the profile's session. */
+/** Saves the sign-in as the profile's session; picking another workspace is refused. */
 export async function signInToWorkspace(
   account: CreatedAccount,
   opts: DeviceOptions & { profile?: string } = {},
@@ -61,54 +58,4 @@ export async function signInToWorkspace(
   } catch (err) {
     throw new SignInAfterCreateFailed(account, err);
   }
-}
-
-export type SignupSteps = {
-  profile?: string;
-  openBrowser?: boolean;
-  signal?: AbortSignal;
-  onPrompt: (auth: DeviceAuthorization, step: 'identify' | 'workspace') => void;
-  /** Resolves to check again; throws to stop. */
-  onEmailNotVerified: () => Promise<void>;
-  collectDetails: (email: string | undefined) => Promise<NewAccount>;
-  /**
-   * The browser sign-in picked a workspace the user is already in. A login can only have one
-   * workspace, so resolve `true` to sign in to it; otherwise signup stops.
-   */
-  offerExistingWorkspace: (workspace: string) => Promise<boolean>;
-};
-
-/**
- * Signup end to end: identify, verified email, workspace details, create, sign in to it. Without
- * `account`, the user signed in to a workspace they were already in.
- */
-export async function runSignup(
-  steps: SignupSteps,
-): Promise<{ account?: CreatedAccount; auth: AuthResult }> {
-  const { profile, openBrowser, signal } = steps;
-  const token = await startSignup({
-    openBrowser,
-    signal,
-    onPrompt: (auth) => steps.onPrompt(auth, 'identify'),
-  });
-  const existing = extractAccountName(token);
-  if (existing) {
-    if (!(await steps.offerExistingWorkspace(existing))) {
-      throw new Error(describeAccountFailure({ reason: 'already-has-account', message: '' }));
-    }
-    return { auth: keepDeviceSession(token, profile) };
-  }
-  let user = await fetchUserInfo(token, signal);
-  while (user.emailVerified === false) {
-    await steps.onEmailNotVerified();
-    user = await fetchUserInfo(token, signal);
-  }
-  const account = await createWorkspace(token, await steps.collectDetails(user.email), signal);
-  const auth = await signInToWorkspace(account, {
-    profile,
-    openBrowser,
-    signal,
-    onPrompt: (prompt) => steps.onPrompt(prompt, 'workspace'),
-  });
-  return { account, auth };
 }

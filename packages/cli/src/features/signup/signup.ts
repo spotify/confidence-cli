@@ -1,13 +1,21 @@
 import confirm from '@inquirer/confirm';
 import {
+  ALREADY_HAS_ACCOUNT,
   AuthCancelledError,
+  createWorkspace,
   EMAIL_NOT_VERIFIED,
   env,
+  extractAccountName,
   extractWorkspace,
+  fetchUserInfo,
   getTelemetry,
+  keepDeviceSession,
   readCredentials,
-  runSignup as runSignupSteps,
   SignInAfterCreateFailed,
+  signInToWorkspace,
+  startSignup,
+  type AuthResult,
+  type CreatedAccount,
   type TelemetryEvent,
 } from '@spotify-confidence/core';
 import { ENV_VARS } from '@spotify-confidence/shared-kernel';
@@ -77,7 +85,6 @@ export async function runSignup(argv: Record<string, unknown>): Promise<void> {
       });
     } catch (err) {
       if (err instanceof SignInAfterCreateFailed) {
-        getTelemetry().track(SIGNUP_COMPLETED);
         printUnfinishedSignIn(err, profile, format);
         process.exitCode = signal.aborted ? 130 : 1;
         return;
@@ -106,62 +113,75 @@ async function signup(opts: {
   const { profile, interactive } = opts;
   if (!opts.force) await confirmReplacingCredentials(profile, interactive);
 
-  let workspaceName = '';
-  const { account, auth } = await runSignupSteps({
-    profile,
-    openBrowser: opts.openBrowser,
-    signal: opts.signal,
-    onPrompt: (prompt, step) => {
-      if (step === 'identify') {
-        printDevicePrompt(
-          prompt,
-          error,
-          'Create your Confidence login there and confirm the code.',
-        );
-        return;
-      }
-      error(`\nSign in to ${workspaceName} to finish.`);
-      printDevicePrompt(prompt, error, `Pick ${workspaceName} and confirm the code.`);
-    },
-    onEmailNotVerified: async () => {
-      if (!interactive) {
-        throw new Error(
-          `${EMAIL_NOT_VERIFIED} Then run \`${authCommand('signup', profile)}\` again with the same workspace options.`,
-        );
-      }
-      error(EMAIL_NOT_VERIFIED);
-      const verified = await confirm(
-        { message: 'Have you verified your email?', default: true },
-        { output: process.stderr },
-      );
-      if (!verified) throw new SignupAborted();
-    },
-    offerExistingWorkspace: (workspace) =>
-      interactive && !isJsonOutput(opts.format)
-        ? confirm(
-            {
-              message: `You're already in ${workspace}, and a login can only have one workspace. Sign in to it?`,
-              default: true,
-            },
-            { output: process.stderr },
-          )
-        : Promise.resolve(false),
-    collectDetails: async (email) => {
-      const details = await collectWorkspaceDetails(opts.flags, email);
-      workspaceName = details.displayName;
-      error('\nCreating your workspace...');
-      return details;
-    },
+  const { signal, openBrowser } = opts;
+  const token = await startSignup({
+    openBrowser,
+    signal,
+    onPrompt: (prompt) =>
+      printDevicePrompt(prompt, error, 'Create your Confidence login there and confirm the code.'),
   });
 
+  const existing = extractAccountName(token);
+  if (existing) {
+    if (!(interactive && !isJsonOutput(opts.format) && (await confirmExisting(existing)))) {
+      throw new Error(ALREADY_HAS_ACCOUNT);
+    }
+    return finish(keepDeviceSession(token, profile), opts.format);
+  }
+
+  let user = await fetchUserInfo(token, signal);
+  while (user.emailVerified === false) {
+    await waitForVerifiedEmail(profile, interactive);
+    user = await fetchUserInfo(token, signal);
+  }
+  const details = await collectWorkspaceDetails(opts.flags, user.email);
+  error('\nCreating your workspace...');
+  const account = await createWorkspace(token, details, signal);
+  getTelemetry().track(SIGNUP_COMPLETED);
+
+  error(`\nSign in to ${account.displayName} to finish.`);
+  const auth = await signInToWorkspace(account, {
+    profile,
+    openBrowser,
+    signal,
+    onPrompt: (prompt) =>
+      printDevicePrompt(prompt, error, `Pick ${account.displayName} and confirm the code.`),
+  });
+  finish(auth, opts.format, account);
+}
+
+function finish(auth: AuthResult, format: FormatFlags, account?: CreatedAccount): void {
   getTelemetry().updateRegion(auth.region);
-  if (account) getTelemetry().track(SIGNUP_COMPLETED);
-  printAuthResult(auth, opts.format, account);
+  printAuthResult(auth, format, account);
   if (env(ENV_VARS.token)) {
     warn(
       'CONFIDENCE_TOKEN is set and overrides saved credentials. Unset it to use the saved session.',
     );
   }
+}
+
+function confirmExisting(workspace: string): Promise<boolean> {
+  return confirm(
+    {
+      message: `You're already in ${workspace}, and a login can only have one workspace. Sign in to it?`,
+      default: true,
+    },
+    { output: process.stderr },
+  );
+}
+
+async function waitForVerifiedEmail(profile: string | undefined, interactive: boolean) {
+  if (!interactive) {
+    throw new Error(
+      `${EMAIL_NOT_VERIFIED} Then run \`${authCommand('signup', profile)}\` again with the same workspace options.`,
+    );
+  }
+  error(EMAIL_NOT_VERIFIED);
+  const verified = await confirm(
+    { message: 'Have you verified your email?', default: true },
+    { output: process.stderr },
+  );
+  if (!verified) throw new SignupAborted();
 }
 
 async function confirmReplacingCredentials(
