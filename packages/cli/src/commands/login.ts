@@ -85,7 +85,8 @@ export function withDeviceOptions(yargs: Argv) {
   return yargs
     .option('workspace', {
       type: 'string',
-      describe: 'The workspace to sign in to, when you belong to more than one',
+      describe:
+        "The workspace to sign in to if you continue with your personal account in the browser's workspace picker",
     })
     .option('browser', {
       type: 'boolean',
