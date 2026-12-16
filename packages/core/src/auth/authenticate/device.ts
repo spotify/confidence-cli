@@ -44,11 +44,14 @@ function showPrompt(prompt: DeviceAuthorization, opts: PromptOptions): void {
   }
 }
 
-async function waitForApproval(
-  pending: PendingDevice,
-  signal?: AbortSignal,
-  session?: { profile?: string; wait?: boolean },
-) {
+/**
+ * A `saved` sign-in keeps its pending code in the profile, so `login --finish` can resume it and a
+ * newer sign-in or logout replaces it. Signup's sign-in lives only in memory.
+ */
+type PendingStore = { kind: 'saved'; profile?: string; wait?: boolean } | { kind: 'memory' };
+
+async function waitForApproval(pending: PendingDevice, store: PendingStore, signal?: AbortSignal) {
+  const session = store.kind === 'saved' ? store : undefined;
   function isCurrent() {
     return session && readPendingDevice(session.profile)?.deviceCode === pending.deviceCode;
   }
@@ -95,7 +98,7 @@ async function completeLogin(
   pending: PendingDevice,
   opts: LoginOptions & { wait?: boolean },
 ): Promise<AuthResult> {
-  const tokens = await waitForApproval(pending, opts.signal, opts);
+  const tokens = await waitForApproval(pending, { kind: 'saved', ...opts }, opts.signal);
   clearPendingDevice(opts.profile);
   // Auth0's personal account option approves the device without selecting a workspace.
   if (!extractAccountName(tokens.access_token)) {
@@ -126,5 +129,5 @@ export async function authenticateWithDevice(
 export async function identifyWithDevice(opts: PromptOptions = {}): Promise<AuthResult> {
   const { prompt, pending } = await requestDeviceGrant(opts.signal);
   showPrompt(prompt, opts);
-  return toAuthResult(await waitForApproval(pending, opts.signal));
+  return toAuthResult(await waitForApproval(pending, { kind: 'memory' }, opts.signal));
 }

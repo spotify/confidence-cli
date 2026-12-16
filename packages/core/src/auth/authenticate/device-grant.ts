@@ -82,7 +82,10 @@ export async function pollDeviceGrant(
       client_id: CLI_CLIENT_ID,
     },
     signal,
-  ).catch(() => null);
+  ).catch((err: unknown) => {
+    if (isNetworkFailure(err)) return null;
+    throw err;
+  });
   if (!res) return 'unavailable';
   const body = (await res.json().catch(() => ({}))) as Partial<TokenResponse> & OAuthError;
   if (!res.ok || body.error) {
@@ -101,4 +104,12 @@ export async function pollDeviceGrant(
     throw new Error('Device token response did not include an access token.');
   }
   return { access_token: body.access_token, refresh_token: body.refresh_token };
+}
+
+/** fetch rejects with a `fetch failed` TypeError when Auth0 can't be reached; a refused redirect has the same shape. */
+function isNetworkFailure(err: unknown): boolean {
+  if (!(err instanceof TypeError) || !/^(fetch failed|failed to fetch)$/i.test(err.message))
+    return false;
+  const cause = (err as { cause?: { message?: string } }).cause;
+  return !/redirect/i.test(cause?.message ?? '');
 }
