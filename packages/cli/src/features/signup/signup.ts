@@ -1,7 +1,6 @@
 import confirm from '@inquirer/confirm';
 import {
   authenticateWithDevice,
-  CONFIDENCE_SITE_URL,
   COUNTRY_NOT_SUPPORTED,
   createAccount,
   describeAccountFailure,
@@ -14,11 +13,10 @@ import {
   isCountrySupported,
   readCredentials,
   type TelemetryEvent,
-  type UserInfo,
 } from '@spotify-confidence/core';
 import { ENV_VARS } from '@spotify-confidence/shared-kernel';
-import { markFailed, message, warn } from '@output/index.js';
-import { printDevicePrompt } from '@utils/auth.js';
+import { authCommand, printAuthResult, printDevicePrompt, retryLogin } from '@output/auth.js';
+import { error, extractFlags, markFailed, warn, type FormatFlags } from '@output/index.js';
 import { dryRunGuard } from '@utils/dry-run.js';
 import { SignupAborted } from './errors.js';
 import {
@@ -53,11 +51,12 @@ export async function runSignup(argv: Record<string, unknown>): Promise<void> {
       interactive,
       interrupt: interrupt.signal,
       force: Boolean(argv.force),
+      format: extractFlags(argv),
     });
   } catch (err) {
     if (err instanceof SignupAborted || interrupt.signal.aborted || isPromptExit(err)) {
       getTelemetry().track(signupAborted());
-      message('Sign-up cancelled.');
+      error('Sign-up cancelled.');
       if (!(err instanceof SignupAborted)) process.exitCode = 130;
       return;
     }
@@ -74,6 +73,7 @@ async function signup(opts: {
   interactive: boolean;
   interrupt: AbortSignal;
   force: boolean;
+  format: FormatFlags;
 }): Promise<void> {
   const { profile, interactive, interrupt } = opts;
   if (!opts.force) await confirmReplacingCredentials(profile, interactive);
@@ -83,61 +83,57 @@ async function signup(opts: {
   const signupAuth = await identifyWithDevice({
     signal: interrupt,
     onPrompt: (auth) =>
-      printDevicePrompt(auth, message, 'Create your Confidence login there and confirm the code.'),
+      printDevicePrompt(auth, error, 'Create your Confidence login there and confirm the code.'),
   });
   const token = signupAuth.accessToken;
-  const user = await waitForVerifiedEmail(token, interactive, interrupt);
+  await waitForVerifiedEmail(token, opts);
 
   const details = await collectWorkspaceDetails(opts.flags);
-  message('\nCreating your workspace...');
+  error('\nCreating your workspace...');
   const created = await createAccount(token, details, interrupt);
   if (!created.ok) throw new Error(describeAccountFailure(created));
   const { loginId, displayName } = created.account;
 
-  message(`\nSign in to ${displayName} to finish.`);
+  error(`\nSign in to ${displayName} to finish.`);
   const result = await authenticateWithDevice({
     profile,
     signal: interrupt,
-    onPrompt: (auth) =>
-      printDevicePrompt(auth, message, `Pick ${displayName} and confirm the code.`),
+    onPrompt: (auth) => printDevicePrompt(auth, error, `Pick ${displayName} and confirm the code.`),
   }).catch((err: unknown) => {
-    warn(`Workspace ${loginId} was created. Run \`confidence login\` to log in to it.`);
+    warn(`Workspace ${loginId} was created. Run \`${retryLogin(err, profile)}\` to log in to it.`);
     throw err;
   });
 
   getTelemetry().updateRegion(result.region);
   getTelemetry().track(signupCompleted());
-  message(
-    [
-      '',
-      `Workspace ${displayName} (${loginId}) is ready.`,
-      `Region: ${result.region}`,
-      `Logged in as ${user.email ?? 'unknown'}`,
-      `Open it at ${CONFIDENCE_SITE_URL}`,
-    ].join('\n'),
-  );
+  printAuthResult(result, opts.format, created.account);
   if (env(ENV_VARS.token)) {
     warn(
-      'CONFIDENCE_TOKEN is set and overrides saved credentials. Unset it to use the new account.',
+      'CONFIDENCE_TOKEN is set and overrides saved credentials. Unset it to use the saved session.',
     );
   }
 }
 
 async function waitForVerifiedEmail(
   token: string,
-  interactive: boolean,
-  signal: AbortSignal,
-): Promise<UserInfo> {
-  let user = await fetchUserInfo(token, signal);
-  while (user.emailVerified === false) {
+  {
+    interactive,
+    interrupt,
+    profile,
+  }: { interactive: boolean; interrupt: AbortSignal; profile?: string },
+): Promise<void> {
+  while ((await fetchUserInfo(token, interrupt)).emailVerified === false) {
     if (!interactive)
-      throw new Error(`${EMAIL_NOT_VERIFIED} Then run \`confidence signup\` again.`);
-    message(EMAIL_NOT_VERIFIED);
-    const verified = await confirm({ message: 'Have you verified your email?', default: true });
+      throw new Error(
+        `${EMAIL_NOT_VERIFIED} Then run \`${authCommand('signup', profile)}\` again with the same workspace options.`,
+      );
+    error(EMAIL_NOT_VERIFIED);
+    const verified = await confirm(
+      { message: 'Have you verified your email?', default: true },
+      { output: process.stderr },
+    );
     if (!verified) throw new SignupAborted();
-    user = await fetchUserInfo(token, signal);
   }
-  return user;
 }
 
 async function confirmReplacingCredentials(
@@ -151,10 +147,13 @@ async function confirmReplacingCredentials(
   if (!interactive) {
     throw new Error(`Already logged in as ${who}. Use --force to replace these credentials.`);
   }
-  const confirmed = await confirm({
-    message: `Already logged in as ${who}. Create a new account and replace these credentials?`,
-    default: false,
-  });
+  const confirmed = await confirm(
+    {
+      message: `Already logged in as ${who}. Create a new account and replace these credentials?`,
+      default: false,
+    },
+    { output: process.stderr },
+  );
   if (!confirmed) throw new SignupAborted();
 }
 

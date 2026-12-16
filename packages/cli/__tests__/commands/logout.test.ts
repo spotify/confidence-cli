@@ -1,20 +1,20 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
-import { CREDENTIALS_FILE } from '@spotify-confidence/shared-kernel';
-import { getConfigDir } from '@spotify-confidence/core';
+import { readCredentials } from '@spotify-confidence/core';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { captureOutput } from '../helpers/capture.js';
+import { approveDeviceLogin } from '../helpers/device.js';
 import { runCli as run } from '../helpers/run-command.js';
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe('logout', () => {
   it('removes stored credentials and confirms', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
 
-    await run(['logout']);
+    await run(['logout', '--output=plain']);
 
-    expect(existsSync(join(getConfigDir(), CREDENTIALS_FILE))).toBe(false);
-    expect(output.stderr + output.stdout).toContain('Logged out.');
+    expect(readCredentials()).toBeNull();
+    expect(output.stdout.trim()).toBe('Logged out.');
   });
 
   it('confirms even when already logged out', async () => {
@@ -26,15 +26,40 @@ describe('logout', () => {
     expect(output.stderr + output.stdout).toContain('Logged out.');
   });
 
-  it('confirms local logout with JSON output', async () => {
-    using _auth = prepareAuthTokens('valid');
+  it('previews the selected profile without cancelling its pending sign-in', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    const token = approveDeviceLogin();
     using output = captureOutput();
+    await run(['login', '--no-wait', '--profile=work', '--output=plain']);
 
     // Act
-    await run(['logout', '--json']);
+    await run(['logout', '--profile=work', '--dry-run']);
+    await run(['login', '--finish', '--profile=work']);
 
     // Assert
-    expect(existsSync(join(getConfigDir(), CREDENTIALS_FILE))).toBe(false);
-    expect(JSON.parse(output.stdout).data).toEqual({ message: 'Logged out.' });
+    expect(output.stdout).toContain('"profile": "work"');
+    expect(readCredentials('work')?.accessToken).toBe(token);
+  });
+
+  it('clears only the named profile and confirms with one JSON result', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    const previous = readCredentials();
+    const token = approveDeviceLogin();
+    {
+      using _output = captureOutput();
+      await run(['login', '--profile=work']);
+    }
+    expect(readCredentials('work')?.accessToken).toBe(token);
+
+    // Act
+    using output = captureOutput();
+    await run(['logout', '--profile=work', '--json']);
+
+    // Assert
+    expect(readCredentials('work')).toBeNull();
+    expect(readCredentials()).toEqual(previous);
+    expect(JSON.parse(output.stdout)).toEqual({ data: { message: 'Logged out.' } });
   });
 });

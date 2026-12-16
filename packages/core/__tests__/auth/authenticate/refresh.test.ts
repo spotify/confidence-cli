@@ -7,7 +7,6 @@ import { writeCredentials } from '@auth/credentials/store.js';
 
 const WEB_APP_CLIENT = '2fG3H4RhlAbIZm9Rfn32zTaILH7w1X4w';
 
-/** Answers every token request and records the client_id each one was sent with. */
 function recordTokenClients(): string[] {
   const clients: string[] = [];
   server.use(

@@ -20,18 +20,15 @@ import type { AuthState } from '@spotify-confidence/shared-kernel';
 
 import type { WizardEffects } from './types.js';
 
-function authState(token: string): AuthState {
+function loadExistingAuth(profile?: string): AuthState | null {
+  const { token } = loadValidToken(profile);
+  if (!token) return null;
   return {
     status: 'authenticated',
     token,
     region: extractRegion(token),
     workspace: extractWorkspace(token),
   };
-}
-
-function loadExistingAuth(profile?: string): AuthState | null {
-  const { token } = loadValidToken(profile);
-  return token ? authState(token) : null;
 }
 
 export const realEffects: WizardEffects = {
@@ -41,7 +38,11 @@ export const realEffects: WizardEffects = {
 
   auth: {
     loadExisting: loadExistingAuth,
-    login: (opts) => authenticateWithDevice(opts).then((result) => authState(result.accessToken)),
+    isCurrent: (token, profile) => loadValidToken(profile).token === token,
+    async login(opts) {
+      const { accessToken, region, workspace } = await authenticateWithDevice(opts);
+      return { status: 'authenticated', token: accessToken, region, workspace };
+    },
   },
 
   plugins: {

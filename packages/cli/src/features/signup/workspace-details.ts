@@ -2,7 +2,7 @@ import input from '@inquirer/input';
 import select from '@inquirer/select';
 import { DISPLAY_NAME_RULES, isValidDisplayName, type NewAccount } from '@spotify-confidence/core';
 import { REGION_LABELS, REGIONS, type Region } from '@spotify-confidence/shared-kernel';
-import { message } from '@output/index.js';
+import { error } from '@output/index.js';
 
 export type WorkspaceFlags = Partial<NewAccount>;
 
@@ -34,20 +34,26 @@ export async function collectWorkspaceDetails(flags: WorkspaceFlags): Promise<Ne
   if (flags.displayName && flags.region) {
     return { displayName: flags.displayName, region: flags.region, ...admin };
   }
-  message('\nSet up your workspace.');
+  error('\nSet up your workspace.');
   const displayName =
     flags.displayName ??
     (
-      await input({
-        message: 'Workspace name (usually your company name):',
-        validate: (value) => isValidDisplayName(value.trim()) || DISPLAY_NAME_RULES,
-      })
+      await input(
+        {
+          message: 'Workspace name (usually your company name):',
+          validate: (value) => isValidDisplayName(value.trim()) || DISPLAY_NAME_RULES,
+        },
+        { output: process.stderr },
+      )
     ).trim();
   const region =
     flags.region ??
-    (await select<Region>({
-      message: "Where should your data be stored? This can't be changed later.",
-      choices: REGIONS.map((value) => ({ value, name: REGION_LABELS[value] })),
-    }));
+    (await select<Region>(
+      {
+        message: "Where should your data be stored? This can't be changed later.",
+        choices: REGIONS.map((value) => ({ value, name: REGION_LABELS[value] })),
+      },
+      { output: process.stderr },
+    ));
   return { displayName, region, ...admin };
 }

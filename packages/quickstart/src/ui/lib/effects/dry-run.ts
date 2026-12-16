@@ -88,6 +88,7 @@ export const dryRunEffects: WizardEffects = {
 
   auth: {
     loadExisting: () => null,
+    isCurrent: () => false,
     async login({ signal, onPrompt }) {
       onPrompt({
         verificationUriComplete: 'https://example.invalid/device?code=DRY-RUN',

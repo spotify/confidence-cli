@@ -6,14 +6,14 @@ version: '0.5'
 
 # Authentication
 
-Use `packages/core/src/auth/authenticate/` for all sign-in and refresh operations. The CLI never listens for a browser callback. The hosted page owns Auth0, email verification, workspace selection, and account creation.
+Use `packages/core/src/auth/authenticate/` for all sign-in and refresh operations. The CLI never listens for a browser callback. Auth0 handles device approval and workspace selection. CLI signup checks email verification and creates the workspace via the onboarding API.
 
 ## Interactive sign-in and signup
 
 - `confidence login`, `confidence signup`, implicit command prompts, and Quickstart use `authenticateWithDevice`. Signup first runs `identifyWithDevice`, which returns an unsaved token without a workspace for creating one. Show `verificationUriComplete` and `userCode`. Never display or log the private `deviceCode`, credentials, or JWT claims.
-- `beginDeviceLogin` posts to `/v1/device:authorize` and saves pending state in the selected profile. `--no-wait --json` returns the verification details and the profile-aware continuation command. `--no-browser` suppresses automatic browser launch.
-- `finishDeviceLogin` polls `/v1/device:token` until approved, denied, cancelled, or expired. `--finish --no-wait` checks once. Respect the server's polling interval and slowdown responses. A temporary server failure leaves the session resumable.
-- The browser user chooses whether to sign in or create a workspace. Approval confirms access, not necessarily account creation. Quickstart's `AuthMode` controls copy and telemetry, not a separate authorization protocol. Keep dry runs offline.
+- `beginDeviceLogin` posts to `/oauth/device/code` and saves pending state in the selected profile. `--no-wait --json` returns the verification details and the profile-aware continuation command. `--no-browser` suppresses automatic browser launch.
+- `finishDeviceLogin` polls `/oauth/token` until approved, denied, cancelled, or expired. `--finish --no-wait` checks once. Respect the server's polling interval and slowdown responses. A temporary server failure leaves the session resumable.
+- A saved session requires a workspace. Quickstart directs new users to create one before approving sign-in. Quickstart's `AuthMode` controls copy and telemetry, not a separate authorization protocol. Keep dry runs offline.
 - Write prompts to stderr when stdout carries JSON. Commands that require existing credentials must not start an interactive login silently.
 
 ## Credentials and renewal

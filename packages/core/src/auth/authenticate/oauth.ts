@@ -1,7 +1,7 @@
 import { readCredentials } from '../credentials/index.js';
 import { WEB_APP_CLIENT_ID, SESSION_EXPIRED_ERR } from './constants.js';
 import { refreshTokens } from './exchange.js';
-import { persistTokens, toAuthResult, type AuthResult } from './tokens.js';
+import { saveSession, type AuthResult } from './tokens.js';
 
 export async function refreshAccessToken(profile?: string): Promise<AuthResult> {
   const creds = readCredentials(profile);
@@ -15,6 +15,5 @@ export async function refreshAccessToken(profile?: string): Promise<AuthResult> 
     refreshToken: creds.refreshToken,
   });
   data.refresh_token ??= creds.refreshToken;
-  persistTokens(data, clientId, profile);
-  return toAuthResult(data);
+  return saveSession(data, clientId, profile);
 }

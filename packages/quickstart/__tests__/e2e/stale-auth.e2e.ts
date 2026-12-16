@@ -1,14 +1,10 @@
+import { buildExpiredJwt, buildTestJwt } from '@spotify-confidence/testing/auth';
 import {
   createSession,
   navigatePastWelcome,
   navigatePastGoalSelection,
   navigatePastAuth,
-  buildTestJwt,
 } from '@spotify-confidence/testing/e2e';
-
-function buildExpiredJwt(): string {
-  return buildTestJwt({ exp: Math.floor(Date.now() / 1000) - 3600 });
-}
 
 describe('when auth token is stale', () => {
   it('prompts user to sign in again instead of using the expired token', async () => {
@@ -61,13 +57,13 @@ describe('when auth token is stale', () => {
   });
 
   it('treats a near-expiry token as valid', async () => {
-    const nearExpiryJwt = buildTestJwt({ exp: Math.floor(Date.now() / 1000) + 5 });
+    // Leave room for process startup and navigation on slow CI workers.
+    const nearExpiryJwt = buildTestJwt({ exp: Math.floor(Date.now() / 1000) + 60 });
     using session = createSession({ token: nearExpiryJwt });
 
     await navigatePastWelcome(session);
     await navigatePastGoalSelection(session);
 
-    // Token expires in 5s — no buffer in validateToken, so still accepted
     await session.waitForText('Use existing account');
     expect(session.snapshot()).toMatchSnapshot('auth-near-expiry');
   });

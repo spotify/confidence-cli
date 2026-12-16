@@ -9,8 +9,7 @@ export type AuthResult = {
   workspace?: string;
 };
 
-/** Saves login tokens with the client that issued them: a refresh token only works with it. */
-export function persistTokens(data: TokenResponse, clientId: string, profile?: string): void {
+export function saveSession(data: TokenResponse, clientId: string, profile?: string): AuthResult {
   const accessToken = data.access_token;
   writeCredentials(
     {
@@ -21,9 +20,10 @@ export function persistTokens(data: TokenResponse, clientId: string, profile?: s
     },
     profile,
   );
+  return toAuthResult(data);
 }
 
-export function toAuthResult(data: Pick<TokenResponse, 'access_token'>): AuthResult {
+export function toAuthResult(data: TokenResponse): AuthResult {
   return {
     accessToken: data.access_token,
     region: extractRegion(data.access_token),

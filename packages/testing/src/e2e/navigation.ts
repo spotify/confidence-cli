@@ -38,8 +38,9 @@ export async function navigatePastAuth(session: TerminalSession): Promise<void> 
   await session.waitForText('Log in to Confidence');
   await session.waitForText('Log in to a Confidence account');
   await session.press('Enter');
+  await session.waitForText('https://auth.confidence.dev/activate?user_code=TEST-CODE');
   await session.waitForText('Code: TEST-CODE');
-  await session.waitForText('Authenticated');
+  await session.waitForText('Authenticated as accounts/test');
 }
 
 /**

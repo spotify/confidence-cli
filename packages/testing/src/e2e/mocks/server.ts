@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
-import { buildTestJwt } from '../../auth/index.js';
+import { buildTestJwt, deviceAuthorization } from '../../auth/index.js';
 import {
   AUTH_DEVICE_CODE_PATH,
   AUTH_TOKEN_PATH,
@@ -27,6 +27,14 @@ export type MockServer = {
   [Symbol.dispose](): void;
 };
 
+function parseJson(buffer: Buffer): unknown {
+  try {
+    return JSON.parse(buffer.toString('utf-8'));
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Starts a mock HTTP server on a random available port that stubs
  * the Confidence backend endpoints used during e2e tests.
@@ -49,14 +57,6 @@ export type MockServer = {
  * server[Symbol.dispose]();
  * ```
  */
-function parseJson(buffer: Buffer): unknown {
-  try {
-    return JSON.parse(buffer.toString('utf-8'));
-  } catch {
-    return null;
-  }
-}
-
 export function startMockServer(): Promise<MockServer> {
   return new Promise((resolve, reject) => {
     const testJwt = buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/test' });
@@ -103,15 +103,7 @@ export function startMockServer(): Promise<MockServer> {
         if (req.method === 'POST' && url.pathname === AUTH_DEVICE_CODE_PATH) {
           const deviceCode = randomUUID();
           devices.set(deviceCode, false);
-          res.end(
-            JSON.stringify({
-              device_code: deviceCode,
-              user_code: 'TEST-CODE',
-              verification_uri: 'https://example.test/activate',
-              verification_uri_complete: 'https://example.test/activate?user_code=TEST-CODE',
-              interval: 1,
-            }),
-          );
+          res.end(JSON.stringify(deviceAuthorization({ device_code: deviceCode })));
           return;
         }
 

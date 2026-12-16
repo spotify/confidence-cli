@@ -85,7 +85,7 @@ export function buildCli(args: string[]): Argv {
     .command(clientsCommand)
     .example('$0 login', 'Sign in to Confidence')
     .example('$0 signup', 'Create a new Confidence account')
-    .example('$0 signup --no-wait --json', 'Get an approval link for an agent or remote shell')
+    .example('$0 login --no-wait --json', 'Get an approval link for an agent or remote shell')
     .example('$0 login --finish --json', 'Finish sign-in in the same environment after approval')
     .example('$0 flags setup', 'Set up feature flags in your project')
     .example('$0 docs search "feature flags"', 'Search the documentation')

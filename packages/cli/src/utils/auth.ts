@@ -5,10 +5,9 @@ import {
   hasMalformedToken,
   authenticateWithDevice,
   isInteractive,
-  DeviceLoginError,
-  type DeviceAuthorization,
   type StoredToken,
 } from '@spotify-confidence/core';
+import { authCommand, loginFailure, printDevicePrompt } from '@output/auth.js';
 import { markFailed, error } from '@output/index.js';
 
 /** Loads the stored token, refreshing it when it has expired. */
@@ -26,31 +25,12 @@ async function tryLoadAuthToken(profile?: string): Promise<StoredToken> {
   }
 }
 
-export function loginCommand(profile: string | undefined, finish = false): string {
-  return `confidence login${finish ? ' --finish' : ''}${profile ? ` --profile=${profile}` : ''}`;
-}
-
-export function loginFailure(err: unknown, profile: string | undefined): string {
-  const text = `Login failed: ${(err as Error).message}`;
-  if (!(err instanceof DeviceLoginError)) return text;
-  return `${text} Run \`${loginCommand(profile, err.nextStep === 'finish')}\`.`;
-}
-
-export function printDevicePrompt(
-  auth: DeviceAuthorization,
-  say: (text: string) => void,
-  nextStep = 'Sign in there and confirm the code. Waiting for approval...',
-): void {
-  say(`Open this link on your phone or browser:\n  ${auth.verificationUriComplete}`);
-  say(`Code: ${auth.userCode}`);
-  say(nextStep);
-}
-
-function failNotAuthenticated(expired: boolean): null {
+function failNotAuthenticated(expired: boolean, profile?: string): null {
+  const login = authCommand('login', profile);
   markFailed(
     expired
-      ? 'Token expired. Run "confidence login" to re-authenticate.'
-      : 'Not logged in. Run "confidence login" first.',
+      ? `Token expired. Run "${login}" to re-authenticate.`
+      : `Not logged in. Run "${login}" first.`,
   );
   return null;
 }
@@ -58,7 +38,7 @@ function failNotAuthenticated(expired: boolean): null {
 /** Loads a stored token without ever opening a browser; fails when none is usable. */
 export async function requireAuth(profile?: string): Promise<string | null> {
   const { token, expired } = await tryLoadAuthToken(profile);
-  return token ?? failNotAuthenticated(expired);
+  return token ?? failNotAuthenticated(expired, profile);
 }
 
 /**
@@ -76,7 +56,7 @@ export async function tryResolveAuth(
       const loaded = await tryLoadAuthToken(profile);
       if (loaded.token) return loaded.token;
       if (!isInteractive() && !opts?.loginWhenNonInteractive) {
-        return failNotAuthenticated(loaded.expired);
+        return failNotAuthenticated(loaded.expired, profile);
       }
       if (loaded.expired) error('Session expired.');
     }

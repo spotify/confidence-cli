@@ -4,8 +4,6 @@ import { authBaseUrl, SESSION_EXPIRED_ERR } from './constants.js';
 export type TokenResponse = {
   access_token: string;
   refresh_token?: string;
-  token_type: string;
-  expires_in: number;
 };
 
 export function postAuthForm(

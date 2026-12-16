@@ -40,7 +40,7 @@ exports[`when auth token is stale > prompts user to sign in again instead of usi
  You can use any browser. How do you want to continue?
 
  ❯ Log in to a Confidence account
-   Create a new Confidence account
+   Create a new workspace
 
  ↑↓ navigate   enter confirm                                                                 vX.Y.Z"
 `;
@@ -63,7 +63,7 @@ exports[`when auth token is stale > shows "Use existing account" when the token 
 
  ❯ Use existing account
    Log in to a different account
-   Create a new account
+   Create a new workspace
 
  ↑↓ navigate   enter confirm                                                                 vX.Y.Z"
 `;
@@ -85,7 +85,7 @@ exports[`when auth token is stale > treats a malformed token as invalid and prom
  You can use any browser. How do you want to continue?
 
  ❯ Log in to a Confidence account
-   Create a new Confidence account
+   Create a new workspace
 
  ↑↓ navigate   enter confirm                                                                 vX.Y.Z"
 `;
@@ -108,7 +108,7 @@ exports[`when auth token is stale > treats a near-expiry token as valid > auth-n
 
  ❯ Use existing account
    Log in to a different account
-   Create a new account
+   Create a new workspace
 
  ↑↓ navigate   enter confirm                                                                 vX.Y.Z"
 `;

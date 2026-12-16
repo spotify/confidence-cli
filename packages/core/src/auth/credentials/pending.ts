@@ -8,6 +8,7 @@ import { credentialsPath } from './paths.js';
 export type PendingDevice = {
   deviceCode: string;
   interval: number;
+  nextPollAt?: number;
   expiresAt: number;
 };
 

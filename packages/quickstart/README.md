@@ -30,7 +30,9 @@ npx @spotify-confidence/quickstart
 
 Requires Node.js 24+.
 
-Use an existing session, log in, or create a Confidence account. For login and signup, open the link shown in the terminal if your browser doesn't open automatically. Check that the code matches the one in the terminal before approving. Complete any email verification and workspace setup in the browser. The wizard continues automatically. Press Esc while waiting to cancel.
+Use an existing session or log in to a Confidence workspace. If you don't have a workspace, [create one first](https://app.confidence.spotify.com/signup). The workspace picker only lists existing workspaces.
+
+Open the device approval link shown in the terminal if your browser doesn't open automatically. Sign in, select your workspace, and check that the code matches the one in the terminal before approving. The wizard continues automatically. Press Esc while waiting to cancel.
 
 ## Usage
 
@@ -48,12 +50,13 @@ confidence-quickstart [command] [options]
 
 ### Options
 
-| Option           | Description                                       |
-| ---------------- | ------------------------------------------------- |
-| `--dir <path>`   | Project directory to run the wizard in            |
-| `--dry-run`      | Run without making real API calls                 |
-| `--debug`        | Enable debug output and preserve terminal history |
-| `--no-telemetry` | Disable anonymous usage telemetry                 |
+| Option             | Description                                       |
+| ------------------ | ------------------------------------------------- |
+| `--profile <name>` | Use a named authentication profile                |
+| `--dir <path>`     | Project directory to run the wizard in            |
+| `--dry-run`        | Run without making real API calls                 |
+| `--debug`          | Enable debug output and preserve terminal history |
+| `--no-telemetry`   | Disable anonymous usage telemetry                 |
 
 ## Security Note
 

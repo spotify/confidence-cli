@@ -1,8 +1,7 @@
 import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
-import { isWindows } from '@spotify-confidence/shared-kernel';
-import { CONFIG_DIR_ENV, ENV_VARS } from '@spotify-confidence/shared-kernel';
+import { CONFIG_DIR_ENV, ENV_VARS, isWindows } from '@spotify-confidence/shared-kernel';
 import { TEST_REFRESH_TOKEN, writeConfig, writeCredentials } from '../internal/config-files.js';
 import { TerminalSession } from './terminal/index.js';
 import { createProjectDir, type ProjectType } from '../scaffold/index.js';
@@ -71,20 +70,15 @@ export function createSession({
     ? createMockBinDir(ownBinDir, ideCommands)
     : process.env.E2E_MOCK_BIN_DIR!;
 
+  const configDir = token || config ? mkdtempSync(join(tmpdir(), 'e2e-config-')) : undefined;
+  if (configDir) seedConfigDir(configDir, { token, refreshToken, config });
   const sessionEnv: Record<string, string> = {
     PATH: `${mockBinDir}${delimiter}${systemPath}`,
+    ...(configDir && { [CONFIG_DIR_ENV]: configDir }),
+    // An inherited token would override the credentials under test.
+    [ENV_VARS.token]: '',
     ...env,
   };
-
-  if (token || config) {
-    const configDir = mkdtempSync(join(tmpdir(), 'e2e-config-'));
-    seedConfigDir(configDir, { token, refreshToken, config });
-    sessionEnv[CONFIG_DIR_ENV] = configDir;
-  }
-
-  if (token) {
-    sessionEnv[ENV_VARS.token] ??= token;
-  }
 
   const session = new TerminalSession({
     cliPath: process.env.E2E_CLI_PATH!,
@@ -94,6 +88,7 @@ export function createSession({
   });
 
   session.addTempDir(projectDir);
+  if (configDir) session.addTempDir(configDir);
   if (ownBinDir) session.addTempDir(ownBinDir);
   return session;
 }

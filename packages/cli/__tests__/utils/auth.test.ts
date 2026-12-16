@@ -1,28 +1,15 @@
+import { readCredentials } from '@spotify-confidence/core';
 import { JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
-import { prepareAuthTokens, buildTestJwt } from '@spotify-confidence/testing/auth';
+import {
+  prepareAuthTokens,
+  buildTestJwt,
+  deviceAuthorization,
+} from '@spotify-confidence/testing/auth';
 import { http, HttpResponse, server, tokenResponse, tokenError } from '@spotify-confidence/testing';
+import { tryResolveAuth } from '@utils/auth.js';
+import { approveDeviceLogin } from '../helpers/device.js';
 import { captureOutput } from '../helpers/capture.js';
 import { simulateTTY } from '../helpers/simulate-tty.js';
-
-import { readCredentials } from '@spotify-confidence/core';
-import { tryResolveAuth } from '@utils/auth.js';
-
-function approveDeviceLogin(accessToken: string) {
-  server.use(
-    http.post(/\/oauth\/device\/code$/, () =>
-      HttpResponse.json({
-        device_code: 'private-code',
-        user_code: 'TEST-CODE',
-        verification_uri: 'https://auth.confidence.dev/activate',
-      }),
-    ),
-    http.post(/\/oauth\/token$/, async ({ request }) => {
-      const grant = new URLSearchParams(await request.clone().text()).get('grant_type');
-      if (!grant?.endsWith(':device_code')) return undefined;
-      return HttpResponse.json({ access_token: accessToken });
-    }),
-  );
-}
 
 beforeEach(() => vi.stubEnv('BROWSER', 'none'));
 afterEach(() => vi.unstubAllEnvs());
@@ -65,7 +52,7 @@ describe('resolveToken', () => {
     expect(sut).toBe(freshToken);
     expect(output.stdout).toBe('');
     expect(output.stderr).toContain('https://auth.confidence.dev/activate?user_code=TEST-CODE');
-    expect(output.stderr).not.toContain('private-code');
+    expect(output.stderr).not.toContain(deviceAuthorization().device_code);
   });
 
   it('triggers login after refresh failure in interactive mode', async () => {
@@ -90,10 +77,10 @@ describe('resolveToken', () => {
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
 
-    const sut = await tryResolveAuth();
+    const sut = await tryResolveAuth('staging');
 
     expect(sut).toBeNull();
-    expect(output.stderr).toContain('Not logged in');
+    expect(output.stderr).toContain('Not logged in. Run "confidence login --profile=staging"');
   });
 
   it('fails with error in non-interactive mode when token is expired', async () => {

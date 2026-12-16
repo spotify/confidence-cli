@@ -1,98 +1,109 @@
+import { readCredentials } from '@spotify-confidence/core';
 import { JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
-import { http, HttpResponse, server } from '@spotify-confidence/testing';
-import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
+import { http, HttpResponse, server, tokenError } from '@spotify-confidence/testing';
+import {
+  buildTestJwt,
+  deviceAuthorization,
+  prepareAuthTokens,
+} from '@spotify-confidence/testing/auth';
 import { captureOutput } from '../helpers/capture.js';
+import { approveDeviceLogin, deviceUrl } from '../helpers/device.js';
 import { runCli as run } from '../helpers/run-command.js';
+import { simulateTTY } from '../helpers/simulate-tty.js';
 
-describe('login (hosted /device default)', () => {
-  it('prints verification URI and code with --no-wait --json, then completes with --finish', async () => {
+afterEach(() => vi.unstubAllEnvs());
+
+async function runLogin(...args: string[]) {
+  using output = captureOutput();
+  await run(['login', ...args]);
+  return { stdout: output.stdout, stderr: output.stderr, exitCode: process.exitCode };
+}
+
+describe('login', () => {
+  it('returns only public verification details and a runnable continuation for the selected profile', async () => {
     // Arrange
-    using _auth = prepareAuthTokens('none');
-    const jwt = buildTestJwt({
-      region: 'EU',
-      [JWT_CLAIMS.organization]: 'acme-device',
-      [JWT_CLAIMS.accountName]: 'Acme',
-    });
-    server.use(
-      http.post(/\/oauth\/device\/code$/, () =>
-        HttpResponse.json({
-          device_code: 'dev-cli-1',
-          user_code: 'COUCH-42',
-          verification_uri: 'https://auth.confidence.dev/activate',
-          verification_uri_complete: 'https://auth.confidence.dev/activate?user_code=COUCH-42',
-          expires_in: 1800,
-          interval: 1,
-        }),
-      ),
-      http.post(/\/oauth\/token$/, () => HttpResponse.json({ access_token: jwt })),
-    );
-    using startOut = captureOutput();
+    using _auth = prepareAuthTokens('valid');
+    const previous = readCredentials();
+    const token = approveDeviceLogin();
 
     // Act
-    await run(['login', '--no-wait', '--json']);
-    using finishOut = captureOutput();
-    await run(['login', '--finish', '--no-wait', '--json']);
+    const start = await runLogin('--no-wait', '--profile=work', '--json');
+    const { data } = JSON.parse(start.stdout);
 
     // Assert
-    const startParsed = JSON.parse(startOut.stdout);
-    expect(startParsed.data).toMatchObject({
-      userCode: 'COUCH-42',
-      verificationUriComplete: 'https://auth.confidence.dev/activate?user_code=COUCH-42',
-      nextCommand: 'confidence login --finish',
+    expect(data).toEqual({
+      userCode: 'TEST-CODE',
+      verificationUri: 'https://auth.confidence.dev/activate',
+      verificationUriComplete: 'https://auth.confidence.dev/activate?user_code=TEST-CODE',
+      expiresIn: 1800,
+      nextCommand: 'confidence login --finish --profile=work',
     });
-    const finishParsed = JSON.parse(finishOut.stdout);
-    expect(finishParsed.data).toEqual({ workspace: 'Acme', region: 'EU' });
+    expect(readCredentials('work')).toBeNull();
+    const finish = await runLogin(...data.nextCommand.split(' ').slice(2), '--json');
+    expect(JSON.parse(finish.stdout)).toEqual({ data: { workspace: 'Acme', region: 'EU' } });
+    expect(readCredentials('work')?.accessToken).toBe(token);
+    expect(readCredentials()).toEqual(previous);
   });
 
-  it('keeps blocking JSON output parseable and shows the prompt on stderr', async () => {
+  it('keeps blocking JSON parseable and shows the public prompt only on stderr', async () => {
     using _auth = prepareAuthTokens('none');
+    using _tty = simulateTTY(true);
     using output = captureOutput();
-    server.use(
-      http.post(/\/oauth\/device\/code$/, () =>
-        HttpResponse.json({
-          device_code: 'test',
-          user_code: 'BCDF-GHJK',
-          verification_uri: 'https://auth.confidence.dev/activate',
-        }),
-      ),
-      http.post(/\/oauth\/token$/, () =>
-        HttpResponse.json({
-          access_token: buildTestJwt({
-            [JWT_CLAIMS.region]: 'EU',
-            [JWT_CLAIMS.accountName]: 'Acme',
-          }),
-        }),
-      ),
+    approveDeviceLogin(
+      buildTestJwt({ [JWT_CLAIMS.region]: 'US', [JWT_CLAIMS.accountName]: 'Acme' }),
     );
 
     await run(['login', '--json', '--no-browser']);
 
-    expect(JSON.parse(output.stdout).data.region).toBe('EU');
-    expect(output.stderr).toContain('BCDF-GHJK');
+    expect(JSON.parse(output.stdout)).toEqual({ data: { workspace: 'Acme', region: 'US' } });
+    expect(output.stderr).toContain('https://auth.confidence.dev/activate?user_code=TEST-CODE');
+    expect(output.stderr).not.toContain(deviceAuthorization().device_code);
   });
 
-  it('preserves the profile in the next command and cancels pending sign-in on logout', async () => {
+  it('cancels only the selected pending login on logout', async () => {
+    // Arrange
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
+    const token = approveDeviceLogin();
+    await run(['login', '--no-wait']);
     server.use(
-      http.post(/\/oauth\/device\/code$/, () =>
-        HttpResponse.json({
-          device_code: 'test',
-          user_code: 'BCDF-GHJK',
-          verification_uri: 'https://auth.confidence.dev/activate',
-        }),
+      http.post(deviceUrl, () =>
+        HttpResponse.json(deviceAuthorization({ device_code: 'work-device' })),
       ),
     );
+    await run(['login', '--no-wait', '--profile=work']);
 
-    await run(['login', '--no-wait', '--profile=work', '--json']);
-    expect(JSON.parse(output.stdout).data.nextCommand).toBe(
-      'confidence login --finish --profile=work',
-    );
+    // Act
     await run(['logout', '--profile=work']);
     await run(['login', '--finish', '--profile=work']);
+    await run(['login', '--finish']);
 
+    // Assert
     expect(output.stderr).toContain('No device sign-in is waiting');
     expect(output.stderr).toContain('Run `confidence login --profile=work`.');
+    expect(readCredentials('work')).toBeNull();
+    expect(readCredentials()?.accessToken).toBe(token);
+  });
+
+  it('keeps a pending single check resumable and prints the profile-aware retry on stderr', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    approveDeviceLogin();
+    server.use(tokenError(400, { error: 'authorization_pending' }));
+    const start = await runLogin('--no-wait', '--profile=work', '--output=plain');
+
+    // Act
+    const pending = await runLogin('--finish', '--no-wait', '--profile=work', '--json');
+    const token = approveDeviceLogin();
+    await runLogin('--finish', '--profile=work');
+
+    // Assert
+    expect(start.stdout).toContain('confidence login --finish --profile=work');
+    expect(pending.exitCode).toBe(1);
+    expect(pending.stdout).toBe('');
+    expect(pending.stderr).toContain('Still waiting for approval');
+    expect(pending.stderr).toContain('Run `confidence login --finish --profile=work`.');
+    expect(readCredentials('work')?.accessToken).toBe(token);
   });
 
   it('fails with a clear error when --finish is given without a waiting sign-in', async () => {

@@ -4,10 +4,10 @@ import { dryRunGuard, safely } from '@utils/index.js';
 
 export const logoutCommand = {
   command: 'logout',
-  describe: 'Clear stored credentials',
+  describe: 'Clear saved credentials and cancel pending sign-in for the selected profile',
   handler: safely(async (argv) => {
-    if (dryRunGuard(argv, { command: 'logout' })) return;
     const profile = argv.profile as string | undefined;
+    if (dryRunGuard(argv, { command: 'logout', profile: profile ?? null })) return;
     clearTokens(profile);
     const flags = extractFlags(argv);
     if (isJsonOutput(flags)) {

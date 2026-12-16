@@ -51,8 +51,10 @@ export type WizardEffects = {
   detectProviders: (projectDir: string) => DetectedProvider[];
   auth: {
     loadExisting: (profile?: string) => AuthState | null;
+    isCurrent: (token: string, profile?: string) => boolean;
     login: (opts: {
       profile?: string;
+      openBrowser?: boolean;
       onPrompt: (auth: DevicePrompt) => void;
       signal: AbortSignal;
     }) => Promise<AuthState>;
