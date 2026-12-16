@@ -128,6 +128,11 @@ export async function authenticateWithDevice(
   return completeLogin(pending, opts);
 }
 
+/** Saves a device sign-in that already names a workspace, such as signup's identity, as the session. */
+export function keepDeviceSession(accessToken: string, profile?: string): AuthResult {
+  return saveSession({ access_token: accessToken }, CLI_CLIENT_ID, profile);
+}
+
 /** Signup only needs proof of identity. It must not replace a pending workspace login. */
 export async function identifyWithDevice(opts: PromptOptions = {}): Promise<AuthResult> {
   const { prompt, pending } = await requestDeviceGrant(opts.signal);

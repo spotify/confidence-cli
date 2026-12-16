@@ -4,6 +4,7 @@ export {
   hasMalformedToken,
   authenticateWithDevice,
   identifyWithDevice,
+  keepDeviceSession,
   beginDeviceLogin,
   finishDeviceLogin,
   type DeviceAuthorization,
@@ -17,6 +18,7 @@ export {
 } from './credentials/index.js';
 export {
   decodeJwtPayload,
+  extractAccountName,
   extractOrganization,
   extractRegion,
   extractWorkspace,

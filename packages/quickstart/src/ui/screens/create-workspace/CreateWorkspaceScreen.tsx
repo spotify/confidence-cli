@@ -10,7 +10,7 @@ import { useLogger } from '../../hooks/useLog.js';
 import { useQuit } from '../../hooks/useQuit.js';
 import { useWizardTasks } from '../../hooks/useWizardTasks.js';
 import { ScreenId } from '../../lib/session.js';
-import { FAIL_OPTIONS, REGION_OPTIONS, VERIFY_OPTIONS } from './actions.js';
+import { EXISTING_OPTIONS, FAIL_OPTIONS, REGION_OPTIONS, VERIFY_OPTIONS } from './actions.js';
 import { workspaceCreated } from './log-messages.js';
 import * as te from './telemetry-events.js';
 import { useCreateWorkspace } from './useCreateWorkspace.js';
@@ -83,7 +83,9 @@ export function CreateWorkspaceScreen() {
           <Box gap={1}>
             <Text color={Colors.success}>{Icons.check}</Text>
             <Text>
-              Workspace {created?.displayName} ({created?.loginId}) is ready
+              {created
+                ? `Workspace ${created.displayName} (${created.loginId}) is ready`
+                : `Signed in to ${flow.existing}`}
             </Text>
           </Box>
           <Box marginTop={1}>
@@ -128,6 +130,16 @@ export function CreateWorkspaceScreen() {
             status="Where should your data be stored? This can't be changed later."
             options={REGION_OPTIONS}
             onSelect={flow.submitRegion}
+          />
+        );
+      case 'existing':
+        return (
+          <PromptPanel
+            key={phase}
+            mode="select"
+            status={`You're already in ${flow.existing}. Sign in to it instead of creating a new workspace?`}
+            options={EXISTING_OPTIONS}
+            onSelect={(value) => (value === 'sign-in' ? flow.signInToExisting() : flow.createNew())}
           />
         );
       case 'verify-email':

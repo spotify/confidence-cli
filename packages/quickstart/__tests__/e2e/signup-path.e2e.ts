@@ -19,6 +19,9 @@ describe('signup flow', () => {
     await session.waitForText('Code: TEST-CODE');
     await session.waitForText('Signed up');
 
+    await session.waitForText("You're already in accounts/test");
+    await session.press('ArrowDown');
+    await session.press('Enter');
     await session.waitForText('Workspace name');
     await session.write('Acme');
     await session.press('Enter');

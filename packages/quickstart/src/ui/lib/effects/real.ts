@@ -7,6 +7,8 @@ import {
   extractWorkspace,
   fetchUserInfo,
   getIntegration,
+  extractAccountName,
+  keepDeviceSession,
   createWorkspace,
   signInToWorkspace,
   startSignup,
@@ -52,6 +54,11 @@ export const realEffects: WizardEffects = {
   signup: {
     start: startSignup,
     userInfo: fetchUserInfo,
+    existingWorkspace: extractAccountName,
+    signInToExisting(token, profile) {
+      const { accessToken, region, workspace } = keepDeviceSession(token, profile);
+      return { status: 'authenticated', token: accessToken, region, workspace };
+    },
     create: createWorkspace,
     async signIn(account, opts) {
       const { accessToken, region, workspace } = await signInToWorkspace(account, opts);

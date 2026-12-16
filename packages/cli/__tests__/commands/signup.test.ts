@@ -373,6 +373,37 @@ describe('signup without a terminal', () => {
 });
 
 describe('signup in a terminal', () => {
+  it.each([
+    [true, 'signs in to it'],
+    [false, 'creates a new one when declined'],
+  ])('offers the workspace the browser sign-in picked and %s', async (accept) => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    using _tty = simulateTTY(true);
+    using output = captureOutput();
+    approveDeviceLogin(buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/opal-palm' }), {
+      once: true,
+      grant: { device_code: 'identity', user_code: 'IDENTITY-CODE' },
+    });
+    const capture = captureAccountCreation(accountCreated('acme'));
+    server.use(userinfoResponse('jane@acme.com'), capture.handler);
+    answerPrompts({
+      "You're already in accounts/opal-palm": accept,
+      'Workspace name': 'Acme',
+      'Where should your data be stored': 'EU',
+    });
+
+    // Act
+    await run(['signup', '--profile=work']);
+
+    // Assert
+    expect(capture.requests).toHaveLength(accept ? 0 : 1);
+    expect(output.stdout).toContain(
+      accept ? 'Authenticated as accounts/opal-palm' : 'Created workspace Acme',
+    );
+    expect(readCredentials('work')?.accessToken).toBeTruthy();
+  });
+
   it('asks for the workspace name and region', async () => {
     // Arrange
     using _auth = prepareAuthTokens('none');

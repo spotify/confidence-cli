@@ -19,6 +19,7 @@ import { workspaceFailed } from './telemetry-events.js';
 
 export type WorkspacePhase =
   | 'loading'
+  | 'existing'
   | 'verify-email'
   | 'display-name'
   | 'website'
@@ -35,6 +36,10 @@ export type CreateWorkspaceState = {
   /** The device code to approve while connecting to the new workspace. */
   prompt: DevicePrompt | null;
   problem: string | null;
+  /** A workspace the signup sign-in picked that the user is already in. */
+  existing: string | undefined;
+  signInToExisting: () => void;
+  createNew: () => void;
   /** Suggested from the sign-up email, as the web app does. */
   suggestedWebsite: string | undefined;
   checkVerified: () => void;
@@ -74,6 +79,8 @@ export function useCreateWorkspace(): CreateWorkspaceState {
   const [prompt, setPrompt] = useState<DevicePrompt | null>(null);
   const connectRef = useRef<AbortController | null>(null);
   const [token] = useState(() => $session.get().signupToken);
+  const [existing] = useState(() => (token ? effects.signup.existingWorkspace(token) : undefined));
+  const [createAnyway, setCreateAnyway] = useState(false);
 
   function ask(next: WorkspacePhase, message: string | null = null) {
     setProblem(message);
@@ -84,7 +91,7 @@ export function useCreateWorkspace(): CreateWorkspaceState {
     firstPhase(effects, token, unmounted).then(([next, message, address]) => {
       if (unmounted.aborted) return;
       setSuggestedWebsite(suggestCompanyWebsite(address));
-      ask(next, message);
+      ask(next === 'display-name' && existing && !createAnyway ? 'existing' : next, message);
     });
   }
 
@@ -95,6 +102,21 @@ export function useCreateWorkspace(): CreateWorkspaceState {
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(check, []);
+
+  function signInToExisting() {
+    if (!token) return;
+    store.setAuthState({
+      ...effects.signup.signInToExisting(token, $session.get().profile),
+      mode: 'signup',
+    });
+    store.setSignupToken(null);
+    ask('ready');
+  }
+
+  function createNew() {
+    setCreateAnyway(true);
+    ask('display-name');
+  }
 
   function submitDisplayName(value: string) {
     const name = value.trim();
@@ -184,6 +206,9 @@ export function useCreateWorkspace(): CreateWorkspaceState {
     created,
     prompt,
     problem,
+    existing,
+    signInToExisting,
+    createNew,
     suggestedWebsite,
     checkVerified,
     submitDisplayName,

@@ -1,6 +1,8 @@
 import {
   authenticateWithDevice,
   DeviceLoginError,
+  extractAccountName,
+  keepDeviceSession,
   fetchUserInfo,
   identifyWithDevice,
   type AuthResult,
@@ -69,18 +71,27 @@ export type SignupSteps = {
   /** Resolves to check again; throws to stop. */
   onEmailNotVerified: () => Promise<void>;
   collectDetails: (email: string | undefined) => Promise<NewAccount>;
+  /** The browser sign-in picked a workspace the user is already in. Resolve `true` to sign in to it. */
+  offerExistingWorkspace?: (workspace: string) => Promise<boolean>;
 };
 
-/** Signup end to end: identify, verified email, workspace details, create, sign in to it. */
+/**
+ * Signup end to end: identify, verified email, workspace details, create, sign in to it. Without
+ * `account`, the user signed in to a workspace they were already in.
+ */
 export async function runSignup(
   steps: SignupSteps,
-): Promise<{ account: CreatedAccount; auth: AuthResult }> {
+): Promise<{ account?: CreatedAccount; auth: AuthResult }> {
   const { profile, openBrowser, signal } = steps;
   const token = await startSignup({
     openBrowser,
     signal,
     onPrompt: (auth) => steps.onPrompt(auth, 'identify'),
   });
+  const existing = extractAccountName(token);
+  if (existing && (await steps.offerExistingWorkspace?.(existing))) {
+    return { auth: keepDeviceSession(token, profile) };
+  }
   let user = await fetchUserInfo(token, signal);
   while (user.emailVerified === false) {
     await steps.onEmailNotVerified();

@@ -4,6 +4,7 @@ export { hasExpiredSession, hasMalformedToken } from './utils.js';
 export {
   authenticateWithDevice,
   identifyWithDevice,
+  keepDeviceSession,
   beginDeviceLogin,
   finishDeviceLogin,
   type DeviceAuthorization,

@@ -132,6 +132,8 @@ export const dryRunEffects: WizardEffects = {
       return 'dry-run-signup-token';
     },
     userInfo: () => Promise.resolve({ email: 'demo@example.com', emailVerified: true }),
+    existingWorkspace: () => undefined,
+    signInToExisting: () => DEMO_AUTH,
     create: fakeCreate,
     async signIn(_account, opts) {
       await fakeDeviceSignIn(opts);

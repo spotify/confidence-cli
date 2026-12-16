@@ -69,6 +69,10 @@ export type WizardEffects = {
       signal: AbortSignal;
     }) => Promise<string>;
     userInfo: (token: string, signal: AbortSignal) => Promise<UserInfo>;
+    /** The workspace the signup sign-in picked, if the user is already in one. */
+    existingWorkspace: (token: string) => string | undefined;
+    /** Signs in to that workspace with the signup token instead of creating one. */
+    signInToExisting: (token: string, profile?: string) => AuthState;
     create: (token: string, account: NewAccount, signal: AbortSignal) => Promise<CreatedAccount>;
     /** Throws `SignInAfterCreateFailed`, also when another workspace is picked. */
     signIn: (

@@ -136,6 +136,16 @@ async function signup(opts: {
       );
       if (!verified) throw new SignupAborted();
     },
+    offerExistingWorkspace: (workspace) =>
+      interactive && !isJsonOutput(opts.format)
+        ? confirm(
+            {
+              message: `You're already in ${workspace}. Sign in to it instead of creating a new workspace?`,
+              default: true,
+            },
+            { output: process.stderr },
+          )
+        : Promise.resolve(false),
     collectDetails: async (email) => {
       const details = await collectWorkspaceDetails(opts.flags, email);
       workspaceName = details.displayName;
@@ -145,7 +155,7 @@ async function signup(opts: {
   });
 
   getTelemetry().updateRegion(auth.region);
-  getTelemetry().track(SIGNUP_COMPLETED);
+  if (account) getTelemetry().track(SIGNUP_COMPLETED);
   printAuthResult(auth, opts.format, account);
   if (env(ENV_VARS.token)) {
     warn(
