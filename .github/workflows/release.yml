@@ -50,7 +50,6 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
-      - run: pnpm build
       - name: Compile binaries
         working-directory: packages/cli
         run: bun scripts/compile.ts --all

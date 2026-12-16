@@ -41,7 +41,7 @@ import { buildTestJwt } from '@spotify-confidence/testing/auth';
 
 | Package    | Aliases                                                                                  |
 | ---------- | ---------------------------------------------------------------------------------------- |
-| quickstart | `@commands/*`, `@features/*`, `@ui/*`                                                    |
+| quickstart | `#commands/*`, `#features/*`, `#ui/*` (subpath imports in `package.json`)                |
 | cli        | `@commands/*`, `@features/*`, `@input/*`, `@output/*`, `@network/*`, `@utils/*`, `@meta` |
 | core       | Relative imports in `src/`; tsconfig aliases in `__tests__/` only                        |
 

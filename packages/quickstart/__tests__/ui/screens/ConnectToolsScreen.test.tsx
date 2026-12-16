@@ -9,9 +9,9 @@ import {
   ARROW_DOWN,
   waitFor,
 } from '../testing-framework/index.js';
-import { ConnectToolsScreen } from '@ui/screens/connect-tools/index.js';
+import { ConnectToolsScreen } from '#ui/screens/connect-tools/index.js';
 import { mcpUnreachable, server } from '@spotify-confidence/testing';
-import { ScreenId } from '@ui/lib/session.js';
+import { ScreenId } from '#ui/lib/session.js';
 
 vi.mock('node:child_process', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:child_process')>();

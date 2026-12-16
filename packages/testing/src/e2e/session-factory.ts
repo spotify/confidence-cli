@@ -83,7 +83,8 @@ export function createSession({
 
   const session = new TerminalSession({
     cliPath: process.env.E2E_CLI_PATH!,
-    args: ['--debug', '--dir', projectDir, ...extraArgs],
+    // The wizard as people reach it: `confidence quickstart`, in the compiled binary.
+    args: ['quickstart', '--debug', '--dir', projectDir, ...extraArgs],
     env: sessionEnv,
     cwd: projectDir,
   });

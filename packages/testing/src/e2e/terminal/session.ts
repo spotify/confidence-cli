@@ -19,7 +19,7 @@ const DEFAULT_ROWS = 40;
  * @see {@link TerminalSession}
  */
 type SessionOptions = {
-  /** Absolute path to the CLI entry point (e.g. `dist/bin/cli.js`). */
+  /** Absolute path to the CLI executable (e.g. the compiled `dist/native/confidence`). */
   cliPath: string;
   /** CLI arguments appended after the binary path. @defaultValue `['--debug']` */
   args?: string[];
@@ -43,7 +43,7 @@ type SessionOptions = {
  *
  * @example
  * ```ts
- * using session = new TerminalSession({ cliPath: 'dist/bin/cli.js', args: ['--debug'] });
+ * using session = new TerminalSession({ cliPath: 'dist/native/confidence', args: ['quickstart', '--debug'] });
  * await session.waitForText('Welcome');
  * await session.press('Enter');
  * expect(session.snapshot()).toMatchSnapshot('welcome');
@@ -93,7 +93,7 @@ export class TerminalSession {
         : {}),
     };
 
-    this.pty = ptySpawn(process.execPath, [cliPath, ...args], {
+    this.pty = ptySpawn(cliPath, args, {
       name: 'xterm-256color',
       cols,
       rows,

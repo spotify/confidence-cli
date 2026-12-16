@@ -1,5 +1,5 @@
 import { SKILL_NAMES } from '@spotify-confidence/core';
-import { buildChatPrompt, type ChatPromptInput } from '@ui/screens/done/chat-prompt.js';
+import { buildChatPrompt, type ChatPromptInput } from '#ui/screens/done/chat-prompt.js';
 
 function input(overrides: Partial<ChatPromptInput> = {}): ChatPromptInput {
   return {

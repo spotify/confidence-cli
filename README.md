@@ -69,15 +69,15 @@ git clone -c core.symlinks=true https://github.com/spotify/confidence-cli.git
 If the repo is already cloned, run `git checkout -- CLAUDE.md` after `git config core.symlinks true`.
 
 ```bash
-pnpm install                                          # Install all workspace deps
-pnpm build && pnpm --filter @spotify-confidence/cli compile   # Native binary for this machine (needs Bun) → packages/cli/dist/native/
-pnpm --filter @spotify-confidence/quickstart try      # Run the wizard locally via tsx
-pnpm --filter @spotify-confidence/cli try             # Run the CLI locally via tsx
+pnpm install                                          # Install all workspace deps (also needs Bun: brew install oven-sh/bun/bun)
+pnpm --filter @spotify-confidence/quickstart try      # Run the wizard from source with Bun
+pnpm --filter @spotify-confidence/cli try             # Run the CLI from source with Bun
 pnpm test                                             # Run all tests
+pnpm test:e2e                                         # Compile the binary + run the e2e tests against it
 pnpm lint                                             # ESLint + Prettier check
 pnpm typecheck                                        # TypeScript type checking
 pnpm qa                                               # Run all checks (typecheck + lint + test)
-pnpm build                                            # Build all packages
+pnpm build                                            # Native binary for this machine → packages/cli/dist/native/confidence
 ```
 
 ### Troubleshooting

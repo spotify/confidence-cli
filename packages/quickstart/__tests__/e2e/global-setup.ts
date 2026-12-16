@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import {
@@ -18,7 +18,13 @@ export async function setup() {
 
   Object.assign(process.env, mockServer.envVars);
   process.env.E2E_MOCK_BIN_DIR = mockBinDir;
-  process.env.E2E_CLI_PATH = resolve(import.meta.dirname, '../../dist/bin/cli.js');
+  // The compiled binary `pnpm test:e2e` builds; CI passes one it built once for every shard.
+  process.env.E2E_CLI_PATH ??= resolve(import.meta.dirname, '../../../cli/dist/native/confidence');
+  if (!existsSync(process.env.E2E_CLI_PATH)) {
+    throw new Error(
+      `No CLI binary at ${process.env.E2E_CLI_PATH}: run \`pnpm --filter @spotify-confidence/cli build\` first.`,
+    );
+  }
 }
 
 export async function teardown() {

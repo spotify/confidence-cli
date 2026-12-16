@@ -10,13 +10,8 @@ describe('when opting out of telemetry from the CLI', () => {
     ['help', '--no-telemetry'],
     ['--no-telemetry', 'help'],
   ])('accepts %j %j without an argument error', async (...args) => {
-    const sut = await run(
-      process.execPath,
-      ['--import', 'tsx', '--import', './scripts/markdown-loader.mjs', 'bin/cli.ts', ...args],
-      {
-        cwd: projectRoot,
-      },
-    );
+    // Bun runs the TypeScript entry point directly, as `pnpm try` does.
+    const sut = await run('bun', ['bin/cli.ts', ...args], { cwd: projectRoot });
 
     expect(sut.stdout).toContain('Usage:');
     expect(sut.stderr).not.toContain('Unknown argument');

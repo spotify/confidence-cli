@@ -1,13 +1,13 @@
 import type { ReactElement } from 'react';
 import { render } from 'ink-testing-library';
-import { store, type StoreOptions } from '@ui/store.js';
-import { WizardRouter } from '@ui/router.js';
-import { SCREEN_TRANSITIONS } from '@ui/lib/screen-transitions.js';
-import { RouterContext } from '@ui/hooks/useRouter.js';
-import { App } from '@ui/App.js';
+import { store, type StoreOptions } from '#ui/store.js';
+import { WizardRouter } from '#ui/router.js';
+import { SCREEN_TRANSITIONS } from '#ui/lib/screen-transitions.js';
+import { RouterContext } from '#ui/hooks/useRouter.js';
+import { App } from '#ui/App.js';
 import type { IdeId, OnboardingGoal } from '@spotify-confidence/shared-kernel';
 import type { AuthState } from '@spotify-confidence/shared-kernel';
-import type { ScreenId } from '@ui/lib/session.js';
+import type { ScreenId } from '#ui/lib/session.js';
 
 // ink-testing-library's Stdout provides columns (100) but not rows,
 // so useTerminalSize defaults to 24 — below SHORT_THRESHOLD (28).

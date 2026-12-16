@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { buildOnboardingPrompt, REPORT_FILENAME } from '@features/onboarding/index.js';
+import { buildOnboardingPrompt, REPORT_FILENAME } from '#features/onboarding/index.js';
 import { ProcessExitError, track } from '@spotify-confidence/core';
 import { useLogger } from '../../hooks/useLog.js';
 import { useUnmountSignal } from '../../hooks/useUnmountSignal.js';

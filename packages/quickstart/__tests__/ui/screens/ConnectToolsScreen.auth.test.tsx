@@ -10,7 +10,7 @@ import {
   buildAuthState,
   ENTER,
 } from '../testing-framework/index.js';
-import { ConnectToolsScreen } from '@ui/screens/connect-tools/index.js';
+import { ConnectToolsScreen } from '#ui/screens/connect-tools/index.js';
 import { persistMcpPreference, clearMcpPreference } from '@spotify-confidence/core';
 import type { IdeId } from '@spotify-confidence/shared-kernel';
 import { mcpServerUrl, mcpUnreachable, server } from '@spotify-confidence/testing';
@@ -19,7 +19,7 @@ import {
   writeCursorMcpConfig,
   writeCodexConfig,
 } from '@spotify-confidence/testing/scaffold';
-import { ScreenId } from '@ui/lib/session.js';
+import { ScreenId } from '#ui/lib/session.js';
 
 vi.mock('node:child_process', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:child_process')>();

@@ -11,7 +11,7 @@ import {
   act,
   delay,
 } from '../testing-framework/index.js';
-import { WelcomeScreen } from '@ui/screens/welcome/index.js';
+import { WelcomeScreen } from '#ui/screens/welcome/index.js';
 
 vi.mock('@spotify-confidence/core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@spotify-confidence/core')>();

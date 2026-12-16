@@ -10,7 +10,7 @@ import {
   type McpStatusMap,
 } from '@spotify-confidence/core';
 import { type AuthState, type OnboardingGoal, noop } from '@spotify-confidence/shared-kernel';
-import { REPORT_FILENAME } from '@features/onboarding/index.js';
+import { REPORT_FILENAME } from '#features/onboarding/index.js';
 
 import type { OnboardingRunInput, WizardEffects } from './types.js';
 

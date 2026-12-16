@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 const isCI = !!process.env.CI;
@@ -15,13 +14,6 @@ export default defineConfig({
       },
     },
   ],
-  resolve: {
-    alias: {
-      '@commands': fileURLToPath(new URL('./src/commands', import.meta.url)),
-      '@features': fileURLToPath(new URL('./src/features', import.meta.url)),
-      '@ui': fileURLToPath(new URL('./src/ui', import.meta.url)),
-    },
-  },
   test: {
     globals: true,
     environment: 'node',

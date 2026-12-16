@@ -69,17 +69,18 @@ shared-kernel (shared leaf)
 
 ## Development
 
+Development needs Node.js 24+, pnpm and [Bun](https://bun.com) (`brew install oven-sh/bun/bun`). There is no JS build step: Bun runs the TypeScript source directly and compiles the release binary.
+
 ```bash
 pnpm install                                          # Install all workspace deps
-pnpm --filter @spotify-confidence/quickstart try      # Run the wizard locally via tsx
-pnpm --filter @spotify-confidence/cli try             # Run the CLI locally via tsx
-pnpm test                                             # Run all tests (core + quickstart + cli)
-pnpm test:e2e                                         # Build + run quickstart e2e tests
+pnpm --filter @spotify-confidence/quickstart try      # Run the wizard from source with Bun
+pnpm --filter @spotify-confidence/cli try             # Run the CLI from source with Bun
+pnpm test                                             # Run all unit tests (vitest, on Node)
+pnpm test:e2e                                         # Compile the binary + run the e2e tests against it
 pnpm lint                                             # ESLint + Prettier check across all packages
 pnpm typecheck                                        # TypeScript type checking across all packages
 pnpm qa                                               # Run all checks: typecheck + lint + test
-pnpm build                                            # Build all packages
-pnpm --filter @spotify-confidence/cli compile         # Native binary with Bun (after pnpm build) → packages/cli/dist/native/
+pnpm build                                            # Compile the native binary for this machine → packages/cli/dist/native/confidence
 ```
 
 ### Distribution
@@ -94,8 +95,8 @@ Per-package commands:
 pnpm --filter @spotify-confidence/core test           # Core unit tests only
 pnpm --filter @spotify-confidence/quickstart test     # Quickstart unit tests only
 pnpm --filter @spotify-confidence/cli test            # CLI unit tests only
-pnpm --filter @spotify-confidence/quickstart build    # Build quickstart for distribution
-pnpm --filter @spotify-confidence/cli build           # Build CLI for distribution
+pnpm --filter @spotify-confidence/cli build           # Native binary for this machine
+bun packages/cli/scripts/compile.ts --all             # Every release platform → packages/cli/dist/native/<platform>/
 ```
 
 ## Tech Stack
@@ -106,7 +107,7 @@ pnpm --filter @spotify-confidence/cli build           # Build CLI for distributi
 - nanostores (reactive state)
 - yargs (CLI parsing)
 - vitest (testing)
-- tsdown (bundling)
+- Bun (runs the source in development; compiles the native release binary)
 - pnpm workspaces (monorepo)
 
 ## Confidence MCP Tools
@@ -131,7 +132,7 @@ The stable `node-pty` release (v1.1.0) doesn't ship prebuilt binaries for Node.j
 ## Conventions
 
 - **Cross-package imports** use npm package names: `import { authenticate } from '@spotify-confidence/core'`, `import type { IdeId } from '@spotify-confidence/shared-kernel'`.
-- **Within quickstart**, use path aliases (`@commands/*`, `@features/*`, `@ui/*`) for cross-domain imports. Keep relative imports within the same domain.
+- **Within quickstart**, use subpath imports (`#commands/*`, `#features/*`, `#ui/*`, declared in its `package.json` `imports`) for cross-domain imports. Keep relative imports within the same domain. They resolve per package, so the CLI can bundle and typecheck quickstart's source without sharing its aliases.
 - **Within cli**, use path aliases (`@commands/*`, `@features/*`, `@input/*`, `@output/*`, `@network/*`, `@utils/*`, `@meta`) for cross-domain imports. Keep relative imports within the same domain.
 - **Within core source** (`packages/core/src/`), use relative imports. Core's `__tests__/` may use tsconfig path aliases (`@auth/*`, `@integrations/*`, etc.).
 - **Test imports** from `@spotify-confidence/testing` use sub-path exports: `@spotify-confidence/testing/auth`, `@spotify-confidence/testing/scaffold`, `@spotify-confidence/testing/terminal`, `@spotify-confidence/testing/async`, `@spotify-confidence/testing/e2e`. The root `@spotify-confidence/testing` export holds only the MSW server and handler helpers.

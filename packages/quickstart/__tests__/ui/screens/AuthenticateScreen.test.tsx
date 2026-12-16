@@ -11,9 +11,9 @@ import {
   ESCAPE,
   waitFor,
 } from '../testing-framework/index.js';
-import { AuthenticateScreen } from '@ui/screens/authenticate/index.js';
-import { AUTH_COPY } from '@ui/lib/auth-copy.js';
-import { ScreenId } from '@ui/lib/session.js';
+import { AuthenticateScreen } from '#ui/screens/authenticate/index.js';
+import { AUTH_COPY } from '#ui/lib/auth-copy.js';
+import { ScreenId } from '#ui/lib/session.js';
 
 // Mocking `authenticate` because it opens
 // a real browser and starts a local HTTP server.

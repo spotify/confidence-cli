@@ -16,7 +16,7 @@ import {
   waitFor,
 } from '../testing-framework/index.js';
 import { ONBOARDING_ACCOUNTS_PATH, ONBOARDING_BASE_URL } from '@spotify-confidence/shared-kernel';
-import { ScreenId } from '@ui/lib/session.js';
+import { ScreenId } from '#ui/lib/session.js';
 
 // Mocking `authenticate` because it opens
 // a real browser and starts a local HTTP server.

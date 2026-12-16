@@ -5,15 +5,10 @@
   "license": "Apache-2.0",
   "type": "module",
   "bin": {
-    "confidence": "dist/bin/cli.js"
+    "confidence": "bin/cli.ts"
   },
-  "files": [
-    "dist"
-  ],
   "scripts": {
-    "build": "tsdown",
-    "dev": "tsdown --watch",
-    "try": "NODE_ENV=development node --import tsx bin/cli.ts",
+    "try": "NODE_ENV=development bun bin/cli.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint . && prettier --check .",
@@ -22,7 +17,8 @@
     "qa": "pnpm typecheck && pnpm lint && pnpm test",
     "compile": "bun scripts/compile.ts",
     "pack:npm": "node scripts/pack-npm.ts",
-    "prepublishOnly": "node -e \"console.error('Publish the packages in dist/npm/ (scripts/pack-npm.ts), not the workspace package.'); process.exit(1)\""
+    "prepublishOnly": "node -e \"console.error('Publish the packages in dist/npm/ (scripts/pack-npm.ts), not the workspace package.'); process.exit(1)\"",
+    "build": "bun scripts/compile.ts"
   },
   "dependencies": {
     "@inquirer/checkbox": "^5.3.2",
@@ -43,8 +39,6 @@
     "@types/yargs": "^17.0.35",
     "eslint": "^10.15.0",
     "prettier": "^3.10.1",
-    "tsdown": "^0.22.14",
-    "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.73.0",
     "vitest": "^4.1.12"
