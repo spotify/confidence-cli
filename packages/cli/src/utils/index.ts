@@ -6,3 +6,4 @@ export * from './dry-run.js';
 export * from './safely.js';
 export * from './telemetry.js';
 export * from './validation.js';
+export * from './interrupt.js';

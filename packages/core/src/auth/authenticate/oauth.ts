@@ -53,11 +53,19 @@ export async function refreshAccessToken(profile?: string): Promise<AuthResult> 
     throw new Error('No refresh token available', { cause: SESSION_EXPIRED_ERR });
   }
 
-  const data = await refreshTokens({
-    clientId: AUTH_CLIENT_ID_LOGIN,
-    refreshToken: creds.refreshToken,
-  });
-  persistTokens(data.access_token, data.refresh_token, profile);
+  // Credentials saved without a `clientId` came from the web app's client.
+  const clientId = creds.clientId ?? AUTH_CLIENT_ID_LOGIN;
+  const data = await refreshTokens({ clientId, refreshToken: creds.refreshToken });
+  data.refresh_token ??= creds.refreshToken;
+  writeCredentials(
+    {
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token,
+      organization: extractOrganization(data.access_token),
+      clientId,
+    },
+    profile,
+  );
   return toAuthResult(data);
 }
 

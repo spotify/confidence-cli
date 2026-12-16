@@ -34,13 +34,13 @@ describe('whoami', () => {
     expect(process.exitCode).toBe(1);
   });
 
-  it('fails with not-logged-in message when no credentials exist', async () => {
-    using _auth = prepareAuthTokens('none');
+  it('suggests login for the missing profile even when the default is signed in', async () => {
+    using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
 
-    await run(['whoami']);
+    await run(['whoami', '--profile=work']);
 
-    expect(output.stderr).toContain('Not logged in');
+    expect(output.stderr).toContain('Not logged in. Run "confidence login --profile=work"');
     expect(process.exitCode).toBe(1);
   });
 

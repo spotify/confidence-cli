@@ -1,8 +1,12 @@
+import { approveDeviceLogin } from '@spotify-confidence/testing';
 import { resolve } from 'node:path';
-import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
+import { readCredentials } from '@spotify-confidence/core';
+import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { captureOutput } from '../helpers/capture.js';
 import { createMockIntegration } from '../helpers/mock-integration.js';
 import { runCli as run } from '../helpers/run-command.js';
+
+afterEach(() => vi.unstubAllEnvs());
 
 const mockIntegration = createMockIntegration({
   detectMcpStatuses: vi.fn().mockResolvedValue({
@@ -11,18 +15,12 @@ const mockIntegration = createMockIntegration({
   }),
 });
 
-const mockAuthenticate = vi.fn().mockResolvedValue({
-  accessToken: buildTestJwt({ email: 'test@example.com' }),
-  region: 'EU',
-});
-
 vi.mock('@spotify-confidence/core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
   return {
     ...actual,
     getIntegration: () => mockIntegration,
     getIntegrations: () => [mockIntegration],
-    authenticate: (...args: unknown[]) => mockAuthenticate(...args),
   };
 });
 
@@ -125,10 +123,14 @@ describe('mcp auth', () => {
   it('re-authenticates and reconnects all servers', async () => {
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
+    const token = approveDeviceLogin();
 
     await run(['mcp', 'auth', '--ide', 'claude']);
 
-    expect(mockAuthenticate).toHaveBeenCalled();
+    expect(readCredentials()?.accessToken).toBe(token);
+    expect(mockIntegration.connectMcpServer).toHaveBeenCalledWith(
+      expect.objectContaining({ accessToken: token }),
+    );
     expect(mockIntegration.connectMcpServer).toHaveBeenCalledTimes(2);
   });
 });
@@ -165,32 +167,26 @@ describe('--dry-run', () => {
 
     const parsed = JSON.parse(output.stdout);
     expect(parsed.action).toBe('auth');
-    expect(mockAuthenticate).not.toHaveBeenCalled();
+    expect(output.stderr).not.toContain('Open this link');
     expect(mockIntegration.connectMcpServer).not.toHaveBeenCalled();
   });
 });
 
 describe('--profile', () => {
-  it('forwards profile to authenticate during install', async () => {
-    using _auth = prepareAuthTokens('none');
-    using _output = captureOutput();
+  it.each(['install', 'auth'])(
+    'saves the approved %s session only in the requested profile',
+    async (action) => {
+      using _auth = prepareAuthTokens('valid');
+      using _output = captureOutput();
+      const previous = readCredentials();
+      const token = approveDeviceLogin();
 
-    await run(['mcp', 'install', '--ide', 'claude', '--profile', 'staging']);
+      await run(['mcp', action, '--ide', 'claude', '--profile', 'staging']);
 
-    expect(mockAuthenticate).toHaveBeenCalledWith(
-      expect.objectContaining({ mode: 'login', profile: 'staging' }),
-    );
-  });
-
-  it('forwards profile to authenticate during auth refresh', async () => {
-    using _output = captureOutput();
-
-    await run(['mcp', 'auth', '--ide', 'claude', '--profile', 'staging']);
-
-    expect(mockAuthenticate).toHaveBeenCalledWith(
-      expect.objectContaining({ mode: 'login', profile: 'staging' }),
-    );
-  });
+      expect(readCredentials('staging')?.accessToken).toBe(token);
+      expect(readCredentials()).toEqual(previous);
+    },
+  );
 });
 
 describe('--dir', () => {
@@ -229,6 +225,7 @@ describe('--dir', () => {
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
 
+    approveDeviceLogin();
     await run(['mcp', 'auth', '--ide', 'claude', '--dir', '/tmp/my-project']);
 
     expect(mockIntegration.connectMcpServer).toHaveBeenCalledWith(

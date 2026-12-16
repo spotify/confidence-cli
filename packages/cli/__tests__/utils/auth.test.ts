@@ -1,18 +1,24 @@
-import { prepareAuthTokens, buildTestJwt } from '@spotify-confidence/testing/auth';
-import { server, tokenResponse, tokenError } from '@spotify-confidence/testing';
+import { readCredentials } from '@spotify-confidence/core';
+import { JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
+import {
+  prepareAuthTokens,
+  buildTestJwt,
+  deviceAuthorization,
+} from '@spotify-confidence/testing/auth';
+import {
+  approveDeviceLogin,
+  http,
+  HttpResponse,
+  server,
+  tokenError,
+  tokenResponse,
+} from '@spotify-confidence/testing';
+import { tryResolveAuth } from '@utils/auth.js';
 import { captureOutput } from '../helpers/capture.js';
 import { simulateTTY } from '../helpers/simulate-tty.js';
 
-import type { AuthResult } from '@spotify-confidence/core';
-
-const mockAuthenticate = vi.fn<() => Promise<AuthResult>>();
-
-vi.mock('@spotify-confidence/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@spotify-confidence/core')>()),
-  authenticate: (...args: unknown[]) => mockAuthenticate(...(args as [])),
-}));
-
-const { tryResolveAuth } = await import('@utils/auth.js');
+beforeEach(() => vi.stubEnv('BROWSER', 'none'));
+afterEach(() => vi.unstubAllEnvs());
 
 describe('resolveToken', () => {
   it('returns a valid persisted token without triggering login', async () => {
@@ -22,7 +28,6 @@ describe('resolveToken', () => {
     const sut = await tryResolveAuth();
 
     expect(sut).toBeTruthy();
-    expect(mockAuthenticate).not.toHaveBeenCalled();
     expect(output.stdout).toBe('');
   });
 
@@ -35,7 +40,6 @@ describe('resolveToken', () => {
     const sut = await tryResolveAuth();
 
     expect(sut).toBe(freshToken);
-    expect(mockAuthenticate).not.toHaveBeenCalled();
     expect(output.stdout).toBe('');
   });
 
@@ -43,20 +47,18 @@ describe('resolveToken', () => {
     using _auth = prepareAuthTokens('none');
     using _tty = simulateTTY(true);
     using output = captureOutput();
-    const freshToken = buildTestJwt({ email: 'new@example.com' });
-    mockAuthenticate.mockResolvedValue({
-      accessToken: freshToken,
-      region: 'EU',
-      workspace: 'test-ws',
+    const freshToken = buildTestJwt({
+      email: 'new@example.com',
+      [JWT_CLAIMS.accountName]: 'accounts/new',
     });
+    approveDeviceLogin(freshToken);
 
     const sut = await tryResolveAuth();
 
     expect(sut).toBe(freshToken);
-    expect(mockAuthenticate).toHaveBeenCalled();
-    expect(output.stdout).toContain('Not logged in to Confidence');
-    expect(output.stdout).toContain('Opening browser');
-    expect(output.stdout).toContain('Authenticated as test-ws (EU)');
+    expect(output.stdout).toBe('');
+    expect(output.stderr).toContain('https://auth.confidence.dev/activate?user_code=TEST-CODE');
+    expect(output.stderr).not.toContain(deviceAuthorization().device_code);
   });
 
   it('triggers login after refresh failure in interactive mode', async () => {
@@ -64,30 +66,27 @@ describe('resolveToken', () => {
     using _tty = simulateTTY(true);
     using output = captureOutput();
     server.use(tokenError());
-    const freshToken = buildTestJwt({ email: 'reauth@example.com' });
-    mockAuthenticate.mockResolvedValue({
-      accessToken: freshToken,
-      region: 'US',
-      workspace: 'ws-2',
+    const freshToken = buildTestJwt({
+      email: 'reauth@example.com',
+      [JWT_CLAIMS.accountName]: 'accounts/reauth',
     });
+    approveDeviceLogin(freshToken);
 
     const sut = await tryResolveAuth();
 
     expect(sut).toBe(freshToken);
-    expect(mockAuthenticate).toHaveBeenCalled();
-    expect(output.stdout).toContain('Session expired');
-    expect(output.stdout).toContain('Opening browser to re-authenticate');
+    expect(output.stderr).toContain('Session expired');
+    expect(output.stderr).toContain('TEST-CODE');
   });
 
   it('fails with error in non-interactive mode when not logged in', async () => {
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
 
-    const sut = await tryResolveAuth();
+    const sut = await tryResolveAuth('staging');
 
     expect(sut).toBeNull();
-    expect(output.stderr).toContain('Not logged in');
-    expect(mockAuthenticate).not.toHaveBeenCalled();
+    expect(output.stderr).toContain('Not logged in. Run "confidence login --profile=staging"');
   });
 
   it('fails with error in non-interactive mode when token is expired', async () => {
@@ -98,14 +97,13 @@ describe('resolveToken', () => {
 
     expect(sut).toBeNull();
     expect(output.stderr).toContain('Token expired');
-    expect(mockAuthenticate).not.toHaveBeenCalled();
   });
 
   it('reports login failure when authentication throws', async () => {
     using _auth = prepareAuthTokens('none');
     using _tty = simulateTTY(true);
     using output = captureOutput();
-    mockAuthenticate.mockRejectedValue(new Error('Port 8084 in use'));
+    server.use(http.post(/\/oauth\/device\/code$/, () => new HttpResponse(null, { status: 503 })));
 
     const sut = await tryResolveAuth();
 
@@ -113,19 +111,17 @@ describe('resolveToken', () => {
     expect(output.stderr).toContain('Login failed');
   });
 
-  it('passes profile through to authenticate', async () => {
+  it('saves headless setup approval only to the requested profile', async () => {
     using _auth = prepareAuthTokens('none');
-    using _tty = simulateTTY(true);
-    using _output = captureOutput();
-    const freshToken = buildTestJwt();
-    mockAuthenticate.mockResolvedValue({
-      accessToken: freshToken,
-      region: 'EU',
-      workspace: 'ws',
-    });
+    using _tty = simulateTTY(false);
+    using output = captureOutput();
+    const freshToken = buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/test' });
+    approveDeviceLogin(freshToken);
 
-    await tryResolveAuth('staging');
+    await tryResolveAuth('staging', { loginWhenNonInteractive: true });
 
-    expect(mockAuthenticate).toHaveBeenCalledWith(expect.objectContaining({ profile: 'staging' }));
+    expect(output.stderr).toContain('TEST-CODE');
+    expect(readCredentials('staging')?.accessToken).toBe(freshToken);
+    expect(readCredentials()).toBeNull();
   });
 });
