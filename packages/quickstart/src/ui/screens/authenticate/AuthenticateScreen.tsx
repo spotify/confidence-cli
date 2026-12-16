@@ -1,6 +1,6 @@
 import { Box, Text } from 'ink';
-import { Spinner } from '@inkjs/ui';
 import { Colors, Icons } from '../../styles.js';
+import { DevicePromptPanel } from '../../components/DevicePromptPanel.js';
 import { MainLayout } from '../../components/MainLayout.js';
 import { TaskList } from '../../components/TaskList.js';
 import { track } from '@spotify-confidence/core';
@@ -68,16 +68,7 @@ export function AuthenticateScreen() {
       )}
 
       {phase === 'waiting-browser' && (
-        <Box flexDirection="column">
-          <Spinner label={copy.spinner} />
-          {prompt && (
-            <Box marginTop={1} flexDirection="column">
-              <Text>{copy.waiting}</Text>
-              <Text color={Colors.primary}>{prompt.verificationUriComplete}</Text>
-              <Text bold>Code: {prompt.userCode}</Text>
-            </Box>
-          )}
-        </Box>
+        <DevicePromptPanel spinner={copy.spinner} instructions={copy.waiting} prompt={prompt} />
       )}
 
       {phase === 'authenticated' && (

@@ -1,4 +1,4 @@
-export { refreshAccessToken } from './oauth.js';
+export { refreshAccessToken } from './refresh.js';
 export type { AuthResult } from './tokens.js';
 export { hasExpiredSession, hasMalformedToken } from './utils.js';
 export {

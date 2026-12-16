@@ -2,6 +2,7 @@ import { Box, Text } from 'ink';
 import { Spinner } from '@inkjs/ui';
 import { track } from '@spotify-confidence/core';
 import { Colors, Icons } from '../../styles.js';
+import { DevicePromptPanel } from '../../components/DevicePromptPanel.js';
 import { MainLayout } from '../../components/MainLayout.js';
 import { PromptPanel } from '../../components/PromptPanel.js';
 import { TaskList } from '../../components/TaskList.js';
@@ -63,19 +64,11 @@ export function CreateWorkspaceScreen() {
       {phase === 'loading' && <Spinner label="Checking your sign-up..." />}
       {phase === 'creating' && <Spinner label="Creating your workspace..." />}
       {phase === 'connecting' && (
-        <Box flexDirection="column">
-          <Spinner label="Logging in to your new workspace..." />
-          {prompt && (
-            <Box marginTop={1} flexDirection="column">
-              <Text>
-                Open this link, pick {created?.displayName ?? 'your new workspace'} and check the
-                code before approving:
-              </Text>
-              <Text color={Colors.primary}>{prompt.verificationUriComplete}</Text>
-              <Text bold>Code: {prompt.userCode}</Text>
-            </Box>
-          )}
-        </Box>
+        <DevicePromptPanel
+          spinner="Logging in to your new workspace..."
+          instructions={`Open this link, pick ${created?.displayName ?? 'your new workspace'} and check the code before approving:`}
+          prompt={prompt}
+        />
       )}
 
       {phase === 'ready' && (

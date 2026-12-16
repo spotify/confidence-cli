@@ -21,20 +21,24 @@ import {
   setConfigValue,
   updatePlugin,
   verifyMcpServer,
+  type AuthResult,
 } from '@spotify-confidence/core';
 import type { AuthState } from '@spotify-confidence/shared-kernel';
 
 import type { WizardEffects } from './types.js';
 
+function toAuthState({ accessToken, region, workspace }: AuthResult): AuthState {
+  return { status: 'authenticated', token: accessToken, region, workspace };
+}
+
 function loadExistingAuth(profile?: string): AuthState | null {
   const { token } = loadValidToken(profile);
   if (!token) return null;
-  return {
-    status: 'authenticated',
-    token,
+  return toAuthState({
+    accessToken: token,
     region: extractRegion(token),
     workspace: extractWorkspace(token),
-  };
+  });
 }
 
 export const realEffects: WizardEffects = {
@@ -45,25 +49,16 @@ export const realEffects: WizardEffects = {
   auth: {
     loadExisting: loadExistingAuth,
     isCurrent: (token, profile) => loadValidToken(profile).token === token,
-    async login(opts) {
-      const { accessToken, region, workspace } = await authenticateWithDevice(opts);
-      return { status: 'authenticated', token: accessToken, region, workspace };
-    },
+    login: async (opts) => toAuthState(await authenticateWithDevice(opts)),
   },
 
   signup: {
     start: startSignup,
     userInfo: fetchUserInfo,
     existingWorkspace: extractAccountName,
-    signInToExisting(token, profile) {
-      const { accessToken, region, workspace } = keepDeviceSession(token, profile);
-      return { status: 'authenticated', token: accessToken, region, workspace };
-    },
+    signInToExisting: (token, profile) => toAuthState(keepDeviceSession(token, profile)),
     create: createWorkspace,
-    async signIn(account, opts) {
-      const { accessToken, region, workspace } = await signInToWorkspace(account, opts);
-      return { status: 'authenticated', token: accessToken, region, workspace };
-    },
+    signIn: async (account, opts) => toAuthState(await signInToWorkspace(account, opts)),
   },
 
   plugins: {

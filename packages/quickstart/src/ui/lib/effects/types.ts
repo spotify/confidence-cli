@@ -56,7 +56,6 @@ export type WizardEffects = {
     isCurrent: (token: string, profile?: string) => boolean;
     login: (opts: {
       profile?: string;
-      openBrowser?: boolean;
       onPrompt: (auth: DevicePrompt) => void;
       signal: AbortSignal;
     }) => Promise<AuthState>;
