@@ -1,7 +1,7 @@
 import { capturePublished, server } from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { resetTelemetry } from '@spotify-confidence/core';
-import { flushTelemetry } from '@utils/telemetry.js';
+import { withCommandTelemetry } from '@utils/telemetry.js';
 import { captureOutput } from '../helpers/capture.js';
 import { runCli as run } from '../helpers/run-command.js';
 
@@ -20,8 +20,7 @@ describe('--dry-run', () => {
     server.use(published.handler);
 
     // Act
-    await run(['flags', 'create', 'dark-mode', '--dry-run']);
-    await flushTelemetry();
+    await withCommandTelemetry(() => run(['flags', 'create', 'dark-mode', '--dry-run']));
 
     // Assert
     expect(published.bodies).toEqual([]);
@@ -36,8 +35,7 @@ describe('--dry-run', () => {
     server.use(published.handler);
 
     // Act
-    await run(['flags', 'list']);
-    await flushTelemetry();
+    await withCommandTelemetry(() => run(['flags', 'list']));
 
     // Assert
     expect(published.bodies).not.toEqual([]);

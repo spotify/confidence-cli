@@ -8,7 +8,7 @@ import {
 } from '@spotify-confidence/shared-kernel';
 import { confidenceHeaders } from '../api/headers.js';
 import { env } from '../system/env.js';
-import { isTelemetryEnabled, optOutOfTelemetry, resetTelemetryConsent } from './consent.js';
+import { optOutOfTelemetry, resetTelemetryConsent, telemetryMode } from './consent.js';
 
 const TELEMETRY_EVENT_DEFINITION = 'eventDefinitions/agent-telemetry';
 const TELEMETRY_TIMEOUT_MS = 3000;
@@ -28,6 +28,8 @@ export type TelemetryEvent = {
   completion?: TelemetryCompletion;
 };
 
+export type TelemetryPayload = Record<string, string | number | boolean>;
+
 export type TelemetryOptions = {
   source: string;
   sessionId?: string;
@@ -39,8 +41,12 @@ export type TelemetryOptions = {
 export type TelemetryClient = {
   updateRegion: (region: Region) => void;
   track: (event: TelemetryEvent) => void;
+  /** Sends `payload` as an event of `definition`, with this run's `session_id` added. */
+  trackEvent: (definition: string, payload: TelemetryPayload) => void;
   flush: () => Promise<void>;
 };
+
+type Deliver = (definition: string, payload: TelemetryPayload) => Promise<void>;
 
 function eventsUrl(region: Region): string {
   const override = env(ENV_VARS.telemetryEventsUrl);
@@ -50,14 +56,15 @@ function eventsUrl(region: Region): string {
   return `${regionalUrl('events', region)}${TELEMETRY_PUBLISH_PATH}`;
 }
 
-function createTelemetryClient(opts: TelemetryOptions): TelemetryClient {
-  const sessionId = opts.sessionId ?? randomUUID();
-  const pending = new Set<Promise<void>>();
-  const source = opts.source;
+function logToStderr(definition: string, payload: TelemetryPayload): Promise<void> {
+  process.stderr.write(
+    `[telemetry] ${JSON.stringify({ event_definition: definition, payload })}\n`,
+  );
+  return Promise.resolve();
+}
 
-  let region = opts.region ?? 'EU';
+function createSender(sessionId: string, region: () => Region): Deliver {
   let secret: string | null = null;
-  let acquire: Promise<void> | null = null;
   let failed = false;
 
   async function acquireKey(): Promise<void> {
@@ -68,51 +75,31 @@ function createTelemetryClient(opts: TelemetryOptions): TelemetryClient {
         body: JSON.stringify({ session_id: sessionId }),
         signal: AbortSignal.timeout(TELEMETRY_TIMEOUT_MS),
       });
-
       if (!res.ok) {
         failed = true;
         return;
       }
-
       const data = (await res.json()) as TelemetryKeyResponse;
       secret = data.clientSecret ?? data.client_secret ?? null;
-
-      if (!secret) {
-        failed = true;
-      }
+      if (!secret) failed = true;
     } catch {
       failed = true;
     }
   }
 
-  async function ensureKey(): Promise<boolean> {
-    if (secret) return true;
-    await (acquire ??= acquireKey());
-    return !!secret;
-  }
+  const acquire = acquireKey();
 
-  async function publish(event: TelemetryEvent): Promise<void> {
+  return async function send(definition, payload) {
+    await acquire;
+    if (failed) return;
     const now = new Date().toISOString();
     try {
-      await fetch(eventsUrl(region), {
+      await fetch(eventsUrl(region()), {
         method: 'POST',
         headers: confidenceHeaders(),
         body: JSON.stringify({
           client_secret: secret,
-          events: [
-            {
-              event_definition: TELEMETRY_EVENT_DEFINITION,
-              payload: {
-                session_id: sessionId,
-                skill: source,
-                step: event.step,
-                action: event.action,
-                sentiment: event.sentiment ?? 'neutral',
-                completion: event.completion ?? 'in_progress',
-              },
-              event_time: now,
-            },
-          ],
+          events: [{ event_definition: definition, payload, event_time: now }],
           send_time: now,
         }),
         signal: AbortSignal.timeout(TELEMETRY_TIMEOUT_MS),
@@ -120,24 +107,36 @@ function createTelemetryClient(opts: TelemetryOptions): TelemetryClient {
     } catch {
       // fire-and-forget
     }
-  }
+  };
+}
 
-  async function doTrack(event: TelemetryEvent): Promise<void> {
-    if (failed) return;
-    if (!(await ensureKey())) return;
-    await publish(event);
-  }
+function createTelemetryClient(opts: TelemetryOptions, mode: 'send' | 'log'): TelemetryClient {
+  const sessionId = opts.sessionId ?? randomUUID();
+  const pending = new Set<Promise<void>>();
+  let region = opts.region ?? 'EU';
+  const deliver = mode === 'log' ? logToStderr : createSender(sessionId, () => region);
 
-  void ensureKey();
+  function trackEvent(definition: string, payload: TelemetryPayload): void {
+    const p = deliver(definition, { session_id: sessionId, ...payload }).finally(() =>
+      pending.delete(p),
+    );
+    pending.add(p);
+  }
 
   return {
     updateRegion(updated: Region): void {
       region = updated;
     },
     track(event: TelemetryEvent): void {
-      const p = doTrack(event).finally(() => pending.delete(p));
-      pending.add(p);
+      trackEvent(TELEMETRY_EVENT_DEFINITION, {
+        skill: opts.source,
+        step: event.step,
+        action: event.action,
+        sentiment: event.sentiment ?? 'neutral',
+        completion: event.completion ?? 'in_progress',
+      });
     },
+    trackEvent,
     async flush(): Promise<void> {
       const timeout = new Promise((r) => setTimeout(r, TELEMETRY_TIMEOUT_MS).unref());
       await Promise.race([Promise.allSettled([...pending]), timeout]);
@@ -148,6 +147,7 @@ function createTelemetryClient(opts: TelemetryOptions): TelemetryClient {
 function createNoopClient(): TelemetryClient {
   return {
     track() {},
+    trackEvent() {},
     async flush() {},
     updateRegion() {},
   };
@@ -159,9 +159,10 @@ let replaced: TelemetryClient[] = [];
 
 export function initTelemetry(opts: TelemetryOptions): void {
   if (opts.enabled === false) optOutOfTelemetry();
-  if (!isTelemetryEnabled()) return;
+  const mode = telemetryMode();
+  if (mode === 'off') return;
   replaced.push(client);
-  client = createTelemetryClient(opts);
+  client = createTelemetryClient(opts, mode);
 }
 
 export function getTelemetry(): TelemetryClient {

@@ -1,6 +1,7 @@
 import { ENV_VARS } from '@spotify-confidence/shared-kernel';
 
-type EnvKey = 'NODE_ENV' | 'CI' | 'DEBUG' | (typeof ENV_VARS)[keyof typeof ENV_VARS];
+type EnvKey =
+  'NODE_ENV' | 'CI' | 'DEBUG' | 'DO_NOT_TRACK' | (typeof ENV_VARS)[keyof typeof ENV_VARS];
 
 export function env(key: EnvKey): string | undefined;
 export function env(key: EnvKey, defaultValue: string): string;

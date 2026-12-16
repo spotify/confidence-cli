@@ -17,6 +17,7 @@ export {
   extractOrganization,
   extractRegion,
   extractWorkspace,
+  extractLoginIdentity,
   isValidToken,
 } from './jwt.js';
 export { AuthCancelledError } from './errors.js';
