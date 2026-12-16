@@ -18,9 +18,10 @@ export type WizardSession = {
   /** When true, all side effects (auth, installs, onboarding) are simulated. */
   dryRun: boolean;
   debug: boolean;
+  profile?: string;
   projectDir: string;
   authState: AuthState;
-  /** Sign-up token from the browser step; it has no workspace, so it never goes in `authState`. */
+  /** Sign-up token from the first device sign-in; it has no workspace, so it never goes in `authState`. */
   signupToken: string | null;
   ide: IdeId | null;
   /** IDEs that received plugin installations during this session. */
@@ -65,13 +66,15 @@ export enum ScreenId {
   Done = 'done',
 }
 
-export function createSession(opts?: {
+export type StoreOptions = {
   dryRun?: boolean;
   debug?: boolean;
+  profile?: string;
   dir?: string;
   goals?: OnboardingGoal[];
-  ide?: IdeId | null;
-}): WizardSession {
+};
+
+export function createSession(opts?: StoreOptions & { ide?: IdeId | null }): WizardSession {
   return {
     sessionId: randomUUID(),
     currentScreen: ScreenId.Welcome,
@@ -81,6 +84,7 @@ export function createSession(opts?: {
     debugLog: [],
     dryRun: opts?.dryRun ?? false,
     debug: opts?.debug ?? false,
+    profile: opts?.profile,
     projectDir: opts?.dir ?? process.cwd(),
     authState: { status: 'idle' },
     signupToken: null,

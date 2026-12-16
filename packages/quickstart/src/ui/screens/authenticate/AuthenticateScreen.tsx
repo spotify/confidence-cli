@@ -8,12 +8,11 @@ import { useAutoAdvance } from '../../hooks/useAutoAdvance.js';
 import { useLogger } from '../../hooks/useLog.js';
 import { useQuit } from '../../hooks/useQuit.js';
 import { useWizardTasks } from '../../hooks/useWizardTasks.js';
-import { $session } from '../../store.js';
 import { useAuthFlow } from './useAuthFlow.js';
 import { authCompleted } from './log-messages.js';
 import * as te from './telemetry-events.js';
 import { BottomPrompt } from './components/index.js';
-import { AUTH_COPY } from '../../lib/auth-copy.js';
+import { AUTH_COPY, authenticatedAs } from '../../lib/auth-copy.js';
 import { ScreenId } from '../../lib/session.js';
 
 export function AuthenticateScreen() {
@@ -21,15 +20,18 @@ export function AuthenticateScreen() {
   const quit = useQuit();
   const {
     phase,
-    error,
+    prompt,
     notice,
+    error,
     workspace,
-    mode,
+    region,
+    mode: authMode,
     startAuth,
     cancelAuth,
     confirmExisting,
     resetToChoose,
   } = useAuthFlow();
+  const mode = authMode ?? 'login';
   const copy = AUTH_COPY[mode];
 
   useAutoAdvance({
@@ -38,9 +40,8 @@ export function AuthenticateScreen() {
     delay: 2000,
     event: mode === 'signup' ? 'createWorkspace' : 'next',
     onAdvance() {
-      const auth = $session.get().authState;
-      log(authCompleted(workspace, auth.region));
-      track(te.authCompleted(mode));
+      log(authCompleted(workspace, region, authMode));
+      track(mode === 'signup' ? te.authIdentified() : te.authCompleted(mode));
     },
   });
 
@@ -66,14 +67,16 @@ export function AuthenticateScreen() {
         </Box>
       )}
 
-      {phase === 'checking' && <Spinner label="Verifying selected account..." />}
-
       {phase === 'waiting-browser' && (
         <Box flexDirection="column">
           <Spinner label={copy.spinner} />
-          <Box marginTop={1}>
-            <Text color={Colors.muted}>{copy.waiting}</Text>
-          </Box>
+          {prompt && (
+            <Box marginTop={1} flexDirection="column">
+              <Text>{copy.waiting}</Text>
+              <Text color={Colors.primary}>{prompt.verificationUriComplete}</Text>
+              <Text bold>Code: {prompt.userCode}</Text>
+            </Box>
+          )}
         </Box>
       )}
 
@@ -81,7 +84,7 @@ export function AuthenticateScreen() {
         <Box flexDirection="column">
           <Box gap={1}>
             <Text color={Colors.success}>{Icons.check}</Text>
-            <Text>{copy.done(workspace)}</Text>
+            <Text>{mode === 'signup' ? copy.signedUp : authenticatedAs(workspace)}</Text>
           </Box>
           <Box marginTop={1}>
             <Text color={Colors.success}>Continuing...</Text>
@@ -91,7 +94,7 @@ export function AuthenticateScreen() {
 
       {phase === 'failed' && (
         <Box flexDirection="column">
-          <Text color={Colors.error}>Authentication failed: {error}</Text>
+          <Text color={Colors.error}>{error ?? 'Authentication failed.'} Please try again.</Text>
         </Box>
       )}
     </Box>
@@ -111,7 +114,7 @@ export function AuthenticateScreen() {
           }}
           onStart={(nextMode) => {
             track(te.authBrowserStarted(nextMode));
-            startAuth(nextMode);
+            void startAuth(nextMode);
           }}
           onRetry={() => {
             track(te.authRetried());

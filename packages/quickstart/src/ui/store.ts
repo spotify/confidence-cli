@@ -9,6 +9,7 @@ import type {
 import { readSavedIde } from '@spotify-confidence/core';
 import {
   type WizardSession,
+  type StoreOptions,
   type DebugEntry,
   type FrameworkSource,
   type OnboardingOutcome,
@@ -16,12 +17,7 @@ import {
   createSession,
 } from './lib/session.js';
 
-export type StoreOptions = {
-  dryRun?: boolean;
-  debug?: boolean;
-  dir?: string;
-  goals?: OnboardingGoal[];
-};
+export type { StoreOptions };
 
 export const $session = atom<WizardSession>(createSession());
 
@@ -33,10 +29,7 @@ export const store = {
   init: (opts?: StoreOptions): void =>
     $session.set(
       createSession({
-        dryRun: opts?.dryRun,
-        debug: opts?.debug,
-        dir: opts?.dir,
-        goals: opts?.goals,
+        ...opts,
         ide: opts?.dryRun ? null : readSavedIde(),
       }),
     ),

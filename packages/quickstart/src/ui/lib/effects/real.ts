@@ -1,7 +1,5 @@
 import {
-  type AuthResult,
-  authenticate,
-  createAccount,
+  authenticateWithDevice,
   detectInstalledPlugins,
   detectProviders,
   extractCodeChanges,
@@ -9,13 +7,16 @@ import {
   extractWorkspace,
   fetchUserInfo,
   getIntegration,
+  extractAccountName,
+  keepDeviceSession,
+  createWorkspace,
+  signInToWorkspace,
+  startSignup,
   installPlugin,
   isDirectoryEmpty,
-  isCountrySupported,
   loadMcpPreference,
   loadValidToken,
   persistMcpPreference,
-  refreshAccessToken,
   runAllChecks,
   setConfigValue,
   updatePlugin,
@@ -25,18 +26,8 @@ import type { AuthState } from '@spotify-confidence/shared-kernel';
 
 import type { WizardEffects } from './types.js';
 
-function toAuthState(result: AuthResult): AuthState {
-  return {
-    status: 'authenticated',
-    token: result.accessToken,
-    refreshToken: result.refreshToken,
-    region: result.region,
-    workspace: result.workspace,
-  };
-}
-
-function loadExistingAuth(): AuthState | null {
-  const { token } = loadValidToken();
+function loadExistingAuth(profile?: string): AuthState | null {
+  const { token } = loadValidToken(profile);
   if (!token) return null;
   return {
     status: 'authenticated',
@@ -53,14 +44,26 @@ export const realEffects: WizardEffects = {
 
   auth: {
     loadExisting: loadExistingAuth,
-    login: (opts) => authenticate(opts).then(toAuthState),
-    refresh: () => refreshAccessToken().then(toAuthState),
-    userInfo: fetchUserInfo,
+    isCurrent: (token, profile) => loadValidToken(profile).token === token,
+    async login(opts) {
+      const { accessToken, region, workspace } = await authenticateWithDevice(opts);
+      return { status: 'authenticated', token: accessToken, region, workspace };
+    },
   },
 
-  accounts: {
-    isCountrySupported,
-    create: createAccount,
+  signup: {
+    start: startSignup,
+    userInfo: fetchUserInfo,
+    existingWorkspace: extractAccountName,
+    signInToExisting(token, profile) {
+      const { accessToken, region, workspace } = keepDeviceSession(token, profile);
+      return { status: 'authenticated', token: accessToken, region, workspace };
+    },
+    create: createWorkspace,
+    async signIn(account, opts) {
+      const { accessToken, region, workspace } = await signInToWorkspace(account, opts);
+      return { status: 'authenticated', token: accessToken, region, workspace };
+    },
   },
 
   plugins: {
