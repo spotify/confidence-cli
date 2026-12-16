@@ -16,12 +16,7 @@ export const MALFORMED_TOKEN_ERR = 'malformed_token';
 export const CLI_CLIENT_ID = '5byfkyEejMOxBBCXhFyJwuT95rwA03mG';
 
 /**
- * Auth0's device flow has no Organizations support, so the workspace is requested as a
- * `workspace:<name>` scope that the tenant's "Add workspace to device token" Action reads.
- * No `offline_access`: a device sign-in lasts as long as its access token (24 hours).
+ * The workspace is picked in Auth0's organization picker in the browser. No `offline_access`: a
+ * device sign-in lasts as long as its access token (24 hours).
  */
-export function loginScope(workspace?: string): string {
-  const scopes = ['openid', 'profile', 'email'];
-  if (workspace) scopes.push(`workspace:${workspace}`);
-  return scopes.join(' ');
-}
+export const LOGIN_SCOPE = 'openid profile email';

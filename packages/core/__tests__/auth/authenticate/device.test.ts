@@ -89,12 +89,12 @@ describe('device authorization flow', () => {
       http.post(TOKEN_URL, () => HttpResponse.json({ access_token: jwt })),
     );
 
-    const started = await beginDeviceLogin({ workspace: 'acme-us' });
+    const started = await beginDeviceLogin();
     const sut = await finishDeviceLogin({ wait: false });
 
     expect(authorizeBody).toMatchObject({
       audience: 'https://confidence.dev/',
-      scope: 'openid profile email workspace:acme-us',
+      scope: 'openid profile email',
     });
     expect(started.verificationUriComplete).toBe(`${ACTIVATE}?user_code=WXYZ-1234`);
     expect(sut).toMatchObject({ accessToken: jwt, region: 'US', workspace: 'Acme US' });
@@ -137,14 +137,17 @@ describe('device authorization flow', () => {
       ),
       http.post(TOKEN_URL, () =>
         HttpResponse.json(
-          { error: 'access_denied', error_description: 'You are a member of several workspaces' },
+          {
+            error: 'access_denied',
+            error_description: 'Pick a workspace in the browser to sign in to Confidence.',
+          },
           { status: 403 },
         ),
       ),
     );
 
     await expect(authenticateWithDevice({ intervalMs: 1 })).rejects.toThrow(
-      'You are a member of several workspaces',
+      'Pick a workspace in the browser to sign in to Confidence.',
     );
   });
 

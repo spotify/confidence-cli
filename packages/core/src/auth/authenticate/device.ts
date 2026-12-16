@@ -10,7 +10,7 @@ import { canOpenBrowser, openBrowser } from '../../system/browser.js';
 import { tryReadJsonFile } from '../../system/json-file.js';
 import { pendingPath } from '../credentials/paths.js';
 import { AuthCancelledError } from '../errors.js';
-import { authBaseUrl, CLI_CLIENT_ID, loginScope } from './constants.js';
+import { authBaseUrl, CLI_CLIENT_ID, LOGIN_SCOPE } from './constants.js';
 import type { TokenResponse } from './exchange.js';
 import { persistTokens, toAuthResult, type AuthResult } from './tokens.js';
 
@@ -89,17 +89,16 @@ function waitMs(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 /**
- * Starts an Auth0 device-code sign-in and saves the device code locally. `workspace` picks one of
- * the user's workspaces; without it, a user with exactly one workspace gets that one.
+ * Starts an Auth0 device-code sign-in and saves the device code locally. The user picks the
+ * workspace in the browser.
  */
 export async function beginDeviceLogin(
-  opts: { profile?: string; workspace?: string; signal?: AbortSignal } = {},
+  opts: { profile?: string; signal?: AbortSignal } = {},
 ): Promise<DeviceAuthorization> {
   const path = pendingPath(opts.profile);
-  const scope = loginScope(opts.workspace);
   const res = await postForm(
     AUTH_DEVICE_CODE_PATH,
-    { client_id: CLI_CLIENT_ID, scope, audience: AUTH_AUDIENCE },
+    { client_id: CLI_CLIENT_ID, scope: LOGIN_SCOPE, audience: AUTH_AUDIENCE },
     opts.signal,
   );
 
@@ -233,7 +232,6 @@ export async function finishDeviceLogin(
 export async function authenticateWithDevice(
   opts: {
     profile?: string;
-    workspace?: string;
     openBrowser?: boolean;
     onPrompt?: (auth: DeviceAuthorization) => void;
     intervalMs?: number;
@@ -242,7 +240,6 @@ export async function authenticateWithDevice(
 ): Promise<AuthResult> {
   const auth = await beginDeviceLogin({
     profile: opts.profile,
-    workspace: opts.workspace,
     signal: opts.signal,
   });
   try {

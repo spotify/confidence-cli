@@ -34,7 +34,6 @@ export async function deviceLogin(
   const flags = extractFlags(argv);
   const noWait = argv.wait === false;
   const finish = Boolean(argv.finish);
-  const workspace = argv.workspace as string | undefined;
 
   try {
     if (finish) {
@@ -43,7 +42,7 @@ export async function deviceLogin(
     }
 
     if (noWait) {
-      const auth = await beginDeviceLogin({ profile, workspace });
+      const auth = await beginDeviceLogin({ profile });
       const nextCommand = `confidence login --finish${profile ? ` --profile=${profile}` : ''}`;
       const payload = {
         userCode: auth.userCode,
@@ -64,7 +63,6 @@ export async function deviceLogin(
 
     const result = await authenticateWithDevice({
       profile,
-      workspace,
       openBrowser: argv.browser as boolean | undefined,
       onPrompt: (auth) => {
         const prompt = isJsonOutput(flags) ? error : message;
@@ -83,11 +81,6 @@ export async function deviceLogin(
 
 export function withDeviceOptions(yargs: Argv) {
   return yargs
-    .option('workspace', {
-      type: 'string',
-      describe:
-        "The workspace to sign in to if you continue with your personal account in the browser's workspace picker",
-    })
     .option('browser', {
       type: 'boolean',
       describe:
