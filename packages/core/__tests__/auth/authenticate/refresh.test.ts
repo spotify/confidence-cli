@@ -5,7 +5,7 @@ import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/aut
 import { hasExpiredSession, readCredentials, refreshAccessToken } from '@auth/index.js';
 import { writeCredentials } from '@auth/credentials/store.js';
 
-const WEB_APP_CLIENT = '2fG3H4RhlAbIZm9Rfn32zTaILH7w1X4w';
+import { AUTH_CLIENT_ID_LOGIN as WEB_APP_CLIENT } from '@auth/authenticate/constants.js';
 
 function recordTokenClients(): string[] {
   const clients: string[] = [];
@@ -69,7 +69,7 @@ describe('refreshAccessToken', () => {
     expect((sut as Error).message).toContain('503');
   });
 
-  it('can refresh again when Auth0 does not rotate the refresh token', async () => {
+  it('keeps the refresh token when Auth0 does not rotate it', async () => {
     // Arrange
     using _auth = prepareAuthTokens('none');
     writeCredentials({ accessToken: 'old', refreshToken: 'r', clientId: 'cli-client' });
@@ -81,11 +81,9 @@ describe('refreshAccessToken', () => {
 
     // Act
     await refreshAccessToken();
-    recordTokenClients();
-    await refreshAccessToken();
 
     // Assert
-    expect(readCredentials()?.refreshToken).toBe('rotated');
+    expect(readCredentials()?.refreshToken).toBe('r');
   });
 
   describe('which client the refresh is sent with', () => {

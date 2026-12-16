@@ -1,5 +1,6 @@
 import type { Argv } from 'yargs';
-import { deviceLogin } from '@features/login/index.js';
+import { deviceLogin, type LoginStep } from '@features/login/index.js';
+import { extractFlags } from '@output/index.js';
 import { dryRunGuard } from '@utils/dry-run.js';
 
 export const loginCommand = {
@@ -25,9 +26,16 @@ export const loginCommand = {
       });
   },
   async handler(argv: Record<string, unknown>) {
-    const step = argv.finish ? 'finish' : argv.wait === false ? 'begin' : 'wait';
-    if (dryRunGuard(argv, { action: 'login', mode: 'device', step, profile: argv.profile ?? null }))
+    const step: LoginStep = argv.finish ? 'finish' : argv.wait === false ? 'begin' : 'wait';
+    const profile = argv.profile as string | undefined;
+    if (dryRunGuard(argv, { action: 'login', mode: 'device', step, profile: profile ?? null }))
       return;
-    await deviceLogin(argv);
+    await deviceLogin({
+      step,
+      wait: argv.wait !== false,
+      profile,
+      flags: extractFlags(argv),
+      openBrowser: argv.browser as boolean | undefined,
+    });
   },
 };

@@ -16,6 +16,7 @@ import {
   AUTH_TIMEOUT_MS,
   SESSION_EXPIRED_ERR,
 } from './constants.js';
+import { saveSession } from './tokens.js';
 import { generatePKCE } from './pkce.js';
 import { openBrowser } from '../../system/browser.js';
 import { exchangeCode, refreshTokens, buildAuthUrl, type TokenResponse } from './exchange.js';
@@ -57,16 +58,7 @@ export async function refreshAccessToken(profile?: string): Promise<AuthResult> 
   const clientId = creds.clientId ?? AUTH_CLIENT_ID_LOGIN;
   const data = await refreshTokens({ clientId, refreshToken: creds.refreshToken });
   data.refresh_token ??= creds.refreshToken;
-  writeCredentials(
-    {
-      accessToken: data.access_token,
-      refreshToken: data.refresh_token,
-      organization: extractOrganization(data.access_token),
-      clientId,
-    },
-    profile,
-  );
-  return toAuthResult(data);
+  return { ...saveSession(data, clientId, profile), refreshToken: data.refresh_token };
 }
 
 /** Runs the browser OAuth flow. Only login tokens are persisted. */

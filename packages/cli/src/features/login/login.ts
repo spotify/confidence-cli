@@ -10,32 +10,38 @@ import {
   printDevicePrompt,
   printPendingLogin,
 } from '@output/auth.js';
-import { error, extractFlags, isJsonOutput, markFailed, message } from '@output/index.js';
+import { error, isJsonOutput, markFailed, message, type FormatFlags } from '@output/index.js';
 import { withInterrupt } from '@utils/interrupt.js';
 
-export async function deviceLogin(argv: Record<string, unknown>): Promise<void> {
-  const profile = argv.profile as string | undefined;
-  const flags = extractFlags(argv);
-  const wait = argv.wait !== false;
+/** `begin` prints a code and exits (`--no-wait`), `finish` completes it, `wait` does both. */
+export type LoginStep = 'begin' | 'finish' | 'wait';
 
-  // Ctrl+C clears the pending code, so a later --finish can't complete a cancelled sign-in.
+export async function deviceLogin(opts: {
+  step: LoginStep;
+  /** `--finish --no-wait` checks once instead of waiting for approval. */
+  wait: boolean;
+  profile?: string;
+  flags: FormatFlags;
+  openBrowser?: boolean;
+}): Promise<void> {
+  const { step, profile, flags } = opts;
   await withInterrupt(async (signal) => {
     try {
-      if (argv.finish) {
-        printAuthResult(await finishDeviceLogin({ profile, wait, signal }), flags);
-      } else if (!wait) {
+      if (step === 'finish') {
+        printAuthResult(await finishDeviceLogin({ profile, wait: opts.wait, signal }), flags);
+      } else if (step === 'begin') {
         printPendingLogin(await beginDeviceLogin({ profile, signal }), flags, profile);
       } else {
         const result = await authenticateWithDevice({
           profile,
-          openBrowser: argv.browser as boolean | undefined,
+          openBrowser: opts.openBrowser,
           signal,
           onPrompt: (auth) => printDevicePrompt(auth, isJsonOutput(flags) ? error : message),
         });
         printAuthResult(result, flags);
       }
     } catch (err) {
-      if (err instanceof AuthCancelledError || signal.aborted) {
+      if (err instanceof AuthCancelledError) {
         error('Login cancelled.');
         process.exitCode = 130;
         return;

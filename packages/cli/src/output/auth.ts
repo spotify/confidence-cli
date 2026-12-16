@@ -26,7 +26,7 @@ export function retryLogin(err: unknown, profile?: string): string {
 }
 
 export function loginFailure(err: unknown, profile?: string): string {
-  const text = `Login failed: ${(err as Error).message}`;
+  const text = `Login failed: ${err instanceof Error ? err.message : String(err)}`;
   return err instanceof DeviceLoginError ? `${text} Run \`${retryLogin(err, profile)}\`.` : text;
 }
 
