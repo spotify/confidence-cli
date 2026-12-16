@@ -7,7 +7,11 @@ import { message, markFailed } from '@output/index.js';
 import { dryRunGuard } from '@utils/index.js';
 import { detectPackageManager, type PackageManager } from './detect-pm.js';
 
-const UPDATE_COMMANDS: Record<Exclude<PackageManager, 'npx'>, [string, string[]]> = {
+const INSTALL_SCRIPT_URL =
+  'https://raw.githubusercontent.com/spotify/confidence-cli/main/install.sh';
+const RELEASES_URL = 'https://github.com/spotify/confidence-cli/releases';
+
+const UPDATE_COMMANDS: Record<Exclude<PackageManager, 'npx' | 'binary'>, [string, string[]]> = {
   npm: ['npm', ['install', '-g', `${CLI_PACKAGE_NAME}@latest`]],
   pnpm: ['pnpm', ['add', '-g', `${CLI_PACKAGE_NAME}@latest`]],
   yarn: ['yarn', ['global', 'add', `${CLI_PACKAGE_NAME}@latest`]],
@@ -49,6 +53,16 @@ export async function runUpdate(argv: Record<string, unknown> = {}): Promise<voi
     message(
       `A newer version is available: v${CLI_VERSION} → v${latest}\n` +
         `You're running via npx. Run \`npx ${CLI_PACKAGE_NAME}@latest\` to use the latest version.`,
+    );
+    return;
+  }
+
+  if (pm === 'binary') {
+    message(
+      `A newer version is available: v${CLI_VERSION} → v${latest}\n` +
+        `Install it the way you installed this one:\n` +
+        `  curl -fsSL ${INSTALL_SCRIPT_URL} | sh\n` +
+        `Or download it from ${RELEASES_URL}`,
     );
     return;
   }

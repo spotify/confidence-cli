@@ -4,6 +4,17 @@ import { defineConfig } from 'vitest/config';
 const isCI = !!process.env.CI;
 
 export default defineConfig({
+  plugins: [
+    {
+      // Onboarding steps are imported as text (`with { type: 'text' }`), as tsdown and Bun do.
+      name: 'markdown-as-text',
+      transform(code, id) {
+        return id.endsWith('.md')
+          ? { code: `export default ${JSON.stringify(code)};`, map: null }
+          : undefined;
+      },
+    },
+  ],
   resolve: {
     alias: {
       '@commands': fileURLToPath(new URL('./src/commands', import.meta.url)),

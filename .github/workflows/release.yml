@@ -20,20 +20,22 @@ jobs:
     outputs:
       quickstart_released: ${{ steps.release.outputs['packages/quickstart--release_created'] }}
       cli_released: ${{ steps.release.outputs['packages/cli--release_created'] }}
+      cli_tag: ${{ steps.release.outputs['packages/cli--tag_name'] }}
     steps:
       - uses: googleapis/release-please-action@d1a8f221d7723166f48a584aebba00ef3f6febec # v4.1.4
         id: release
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
-  publish-quickstart:
-    name: Publish quickstart to npm
+  # One macOS runner cross-compiles every platform: Bun code-signs the macOS binaries
+  # (ad hoc) when it builds on macOS, which unsigned arm64 binaries need in order to run.
+  build-binaries:
+    name: Build native binaries
     needs: release-please
-    if: ${{ needs.release-please.outputs.quickstart_released }}
-    runs-on: ubuntu-latest
+    if: ${{ needs.release-please.outputs.cli_released }}
+    runs-on: macos-latest
     permissions:
       contents: read # checkout code
-      id-token: write # OIDC token for npm trusted publishing
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -42,21 +44,98 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: '24'
-          registry-url: https://registry.npmjs.org
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
-      - run: pnpm --filter @spotify-confidence/quickstart build
-      - run: pnpm --filter @spotify-confidence/quickstart publish --no-git-checks --provenance
+      - run: pnpm build
+      - name: Compile binaries
+        working-directory: packages/cli
+        run: bun scripts/compile.ts --all
+      - name: Smoke test
+        working-directory: packages/cli/dist/native
+        run: |
+          ./darwin-arm64/confidence --version
+          ./darwin-arm64/confidence --help > /dev/null
+          codesign --verify darwin-arm64/confidence darwin-x64/confidence
+      - name: Pack npm packages
+        working-directory: packages/cli
+        run: node scripts/pack-npm.ts
+      - name: Archive release downloads
+        working-directory: packages/cli/dist/native
+        run: |
+          mkdir ../release
+          for dir in */; do
+            platform="${dir%/}"
+            if [ -f "$platform/confidence.exe" ]; then
+              (cd "$platform" && zip -q "../../release/confidence-$platform.zip" confidence.exe)
+            else
+              tar -czf "../release/confidence-$platform.tar.gz" -C "$platform" confidence
+            fi
+          done
+          cd ../release && shasum -a 256 * > SHA256SUMS
+      # A tar keeps the binaries executable; artifacts drop file modes.
+      - name: Bundle for the publish jobs
+        run: tar -cf release.tar -C packages/cli/dist npm release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release.tar
+          if-no-files-found: error
+          retention-days: 7
 
   publish-cli:
     name: Publish CLI to npm
-    needs: [release-please, publish-quickstart]
+    needs: [release-please, build-binaries]
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # OIDC token for npm trusted publishing
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+      - run: tar -xf release.tar
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+      # The platform packages go first, so the CLI's optionalDependencies resolve as soon as it is published.
+      - name: Publish platform packages
+        run: |
+          for dir in npm/cli-*/; do
+            npm publish "$dir" --provenance
+          done
+      - name: Publish @spotify-confidence/cli
+        run: npm publish npm/cli --provenance
+
+  upload-binaries:
+    name: Attach binaries to the GitHub release
+    needs: [release-please, build-binaries]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # upload release assets
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+      - run: tar -xf release.tar
+      - name: Upload
+        run: gh release upload "${CLI_TAG}" release/* --repo "${GITHUB_REPOSITORY}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CLI_TAG: ${{ needs.release-please.outputs.cli_tag }}
+
+  # @spotify-confidence/quickstart is a thin alias that depends on the CLI, so it goes after it.
+  publish-quickstart:
+    name: Publish quickstart to npm
+    needs: [release-please, publish-cli]
     if: >-
       always()
       && needs.release-please.result == 'success'
-      && needs.release-please.outputs.cli_released
-      && needs.publish-quickstart.result != 'failure'
+      && needs.release-please.outputs.quickstart_released
+      && needs.publish-cli.result != 'failure'
     runs-on: ubuntu-latest
     permissions:
       contents: read # checkout code
@@ -65,13 +144,12 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@a15d269cd4658e1107c09f1fabf4cbd7bd1f308a # v4.4.0
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: '24'
           registry-url: https://registry.npmjs.org
-
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test
-      - run: pnpm --filter @spotify-confidence/cli build
-      - run: pnpm --filter @spotify-confidence/cli publish --no-git-checks --provenance
+      - name: Pack
+        working-directory: packages/cli
+        run: node scripts/pack-npm.ts --quickstart
+      - name: Publish
+        run: npm publish packages/cli/dist/npm/quickstart --provenance

@@ -17,7 +17,7 @@
   "scripts": {
     "build": "tsdown",
     "dev": "tsdown --watch",
-    "try": "NODE_ENV=development node --import tsx bin/cli.ts",
+    "try": "NODE_ENV=development node --import tsx --import ./scripts/markdown-loader.mjs bin/cli.ts",
     "test": "vitest run",
     "test:e2e": "pnpm build && vitest run --config vitest.config.e2e.ts",
     "test:e2e:update": "pnpm test:e2e -- --update",
@@ -25,7 +25,8 @@
     "lint": "eslint . && prettier --check .",
     "lint:fix": "eslint --fix . && prettier --write .",
     "typecheck": "tsc --noEmit",
-    "qa": "pnpm typecheck && pnpm lint && pnpm test"
+    "qa": "pnpm typecheck && pnpm lint && pnpm test",
+    "prepublishOnly": "node -e \"console.error('Publish packages/cli/dist/npm/quickstart (packages/cli/scripts/pack-npm.ts --quickstart), not the workspace package.'); process.exit(1)\""
   },
   "dependencies": {
     "@inkjs/ui": "^2.0.0",

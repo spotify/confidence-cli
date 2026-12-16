@@ -14,6 +14,20 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+/** Makes the process look like the Bun-compiled binary at `path` until disposed. */
+function runningAsBinaryAt(path: string): Disposable {
+  const savedExecPath = process.execPath;
+  Object.defineProperty(process.versions, 'bun', { value: '1.4.5', configurable: true });
+  process.execPath = path;
+  process.argv = [path, '/$bunfs/root/confidence'];
+  return {
+    [Symbol.dispose]() {
+      Reflect.deleteProperty(process.versions, 'bun');
+      process.execPath = savedExecPath;
+    },
+  };
+}
+
 describe('detectPackageManager', () => {
   describe('ephemeral runners', () => {
     it('detects legacy npx via user agent', () => {
@@ -87,6 +101,36 @@ describe('detectPackageManager', () => {
       process.argv = [process.argv[0], '/usr/local/lib/node_modules/npm/bin/confidence'];
 
       expect(detectPackageManager()).toBe('npm');
+    });
+  });
+
+  describe('compiled binary', () => {
+    it('detects a downloaded binary outside node_modules', () => {
+      using _ = runningAsBinaryAt('/home/user/.local/bin/confidence');
+
+      expect(detectPackageManager()).toBe('binary');
+    });
+
+    it('detects npm when the binary was installed from npm', () => {
+      using _ = runningAsBinaryAt(
+        '/usr/local/lib/node_modules/@spotify-confidence/cli/bin/confidence.exe',
+      );
+
+      expect(detectPackageManager()).toBe('npm');
+    });
+
+    it('detects pnpm when the binary was installed with pnpm', () => {
+      using _ = runningAsBinaryAt(
+        '/home/user/.local/share/pnpm/global/5/node_modules/@spotify-confidence/cli/bin/confidence.exe',
+      );
+
+      expect(detectPackageManager()).toBe('pnpm');
+    });
+
+    it('detects a downloaded binary from a Windows path', () => {
+      using _ = runningAsBinaryAt('C:\\Users\\user\\.confidence\\bin\\confidence.exe');
+
+      expect(detectPackageManager()).toBe('binary');
     });
   });
 

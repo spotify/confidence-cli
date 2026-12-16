@@ -29,6 +29,36 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
 
+  # Compiles the release binary for Linux and runs it, so a change that breaks the
+  # Bun build (a runtime file read, an unbundleable dependency) fails here, not at release.
+  binary:
+    name: Native binary
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@a15d269cd4658e1107c09f1fabf4cbd7bd1f308a # v4.4.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+          cache: pnpm
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Compile
+        working-directory: packages/cli
+        run: bun scripts/compile.ts --outfile=dist/native/confidence
+      - name: Smoke test
+        working-directory: packages/cli
+        run: |
+          ./dist/native/confidence --version
+          ./dist/native/confidence --help > /dev/null
+          ./dist/native/confidence flags list --dry-run > /dev/null
+
   e2e:
     name: E2E tests (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest

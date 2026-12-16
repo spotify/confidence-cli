@@ -33,12 +33,13 @@ npx @spotify-confidence/quickstart
 **Or install the CLI** for ongoing management:
 
 ```bash
-npm install -g @spotify-confidence/cli
+curl -fsSL https://raw.githubusercontent.com/spotify/confidence-cli/main/install.sh | sh
+# or: npm install -g @spotify-confidence/cli
 confidence signup   # or `confidence login` if you have an account
 confidence flags setup
 ```
 
-Requires Node.js 24+.
+The CLI is a single native binary (macOS, Linux and Windows, x64 and arm64) and doesn't need Node.js to run. The npm packages install the same binary; `npx` needs Node.js only to download it. On Windows, download the zip from [Releases](https://github.com/spotify/confidence-cli/releases) or use npm.
 
 ## Confidence AI Plugins
 
@@ -69,6 +70,7 @@ If the repo is already cloned, run `git checkout -- CLAUDE.md` after `git config
 
 ```bash
 pnpm install                                          # Install all workspace deps
+pnpm build && pnpm --filter @spotify-confidence/cli compile   # Native binary for this machine (needs Bun) → packages/cli/dist/native/
 pnpm --filter @spotify-confidence/quickstart try      # Run the wizard locally via tsx
 pnpm --filter @spotify-confidence/cli try             # Run the CLI locally via tsx
 pnpm test                                             # Run all tests

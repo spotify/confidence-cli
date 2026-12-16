@@ -10,3 +10,9 @@ declare module 'ink-testing-library' {
     rerender: (element: ReactElement) => void;
   };
 }
+
+/** Markdown imported with `with { type: 'text' }`: the file's contents. */
+declare module '*.md' {
+  const text: string;
+  export default text;
+}

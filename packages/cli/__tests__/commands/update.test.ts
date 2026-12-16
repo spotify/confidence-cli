@@ -47,6 +47,19 @@ function runViaNpx() {
   vi.stubEnv('npm_command', 'exec');
 }
 
+/** Makes the process look like the Bun-compiled binary installed by install.sh, until disposed. */
+function runningAsDownloadedBinary(): Disposable {
+  const savedExecPath = process.execPath;
+  Object.defineProperty(process.versions, 'bun', { value: '1.4.5', configurable: true });
+  process.execPath = '/home/user/.local/bin/confidence';
+  return {
+    [Symbol.dispose]() {
+      Reflect.deleteProperty(process.versions, 'bun');
+      process.execPath = savedExecPath;
+    },
+  };
+}
+
 function registryReturns(version: string) {
   server.use(registryReturnsHandler(version));
 }
@@ -103,6 +116,17 @@ describe('update', () => {
 
     expect(output.stdout).toContain('npx');
     expect(output.stdout).toContain('@latest');
+    expect(mockExecFile).not.toHaveBeenCalled();
+  });
+
+  it('points downloaded-binary users to the install script', async () => {
+    using output = captureOutput();
+    registryReturns('2.0.0');
+    using _ = runningAsDownloadedBinary();
+
+    await run(['update']);
+
+    expect(output.stdout).toContain('install.sh');
     expect(mockExecFile).not.toHaveBeenCalled();
   });
 

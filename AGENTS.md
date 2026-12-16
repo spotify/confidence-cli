@@ -79,7 +79,14 @@ pnpm lint                                             # ESLint + Prettier check 
 pnpm typecheck                                        # TypeScript type checking across all packages
 pnpm qa                                               # Run all checks: typecheck + lint + test
 pnpm build                                            # Build all packages
+pnpm --filter @spotify-confidence/cli compile         # Native binary with Bun (after pnpm build) → packages/cli/dist/native/
 ```
+
+### Distribution
+
+The CLI ships as a Bun-compiled native binary, quickstart wizard included (`packages/cli/scripts/compile.ts`). Like Claude Code on npm, `@spotify-confidence/cli` holds only a stub bin, a postinstall (`packages/cli/npm/install.cjs`) and a Node fallback wrapper; the binary comes from one optional `@spotify-confidence/cli-<platform>` package per platform. `@spotify-confidence/quickstart` is a thin alias for `confidence quickstart`. `scripts/pack-npm.ts` lays these packages out in `dist/npm/`; never publish the workspace packages themselves. Releases also attach the binaries to the GitHub release for `install.sh`.
+
+Code that runs in the binary must not read its own files at runtime: import them (`with { type: 'text' }` / `'json'`) so they are bundled.
 
 Per-package commands:
 
