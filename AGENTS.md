@@ -4,7 +4,7 @@ CLI tools for setting up and integrating [Confidence](https://confidence.spotify
 
 ## Monorepo Structure
 
-pnpm workspace with six packages under `packages/`:
+Bun workspace with six packages under `packages/`:
 
 | Package                   | Published                              | Purpose                                                                                                                                                                                                                                                        |
 | ------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -69,18 +69,20 @@ shared-kernel (shared leaf)
 
 ## Development
 
-Development needs Node.js 24+, pnpm and [Bun](https://bun.com) (`brew install oven-sh/bun/bun`). There is no JS build step: Bun runs the TypeScript source directly and compiles the release binary.
+Development needs Node.js 24+ (unit tests run on it) and [Bun](https://bun.com), which installs dependencies (`brew install oven-sh/bun/bun`). There is no JS build step: Bun runs the TypeScript source directly and compiles the release binary.
+
+Run package scripts with `bun run <script>`. Note that `bun test` is Bun's own test runner, not the `test` script: use `bun run test`.
 
 ```bash
-pnpm install                                          # Install all workspace deps
-pnpm --filter @spotify-confidence/quickstart try      # Run the wizard from source with Bun
-pnpm --filter @spotify-confidence/cli try             # Run the CLI from source with Bun
-pnpm test                                             # Run all unit tests (vitest, on Node)
-pnpm test:e2e                                         # Compile the binary + run the e2e tests against it
-pnpm lint                                             # ESLint + Prettier check across all packages
-pnpm typecheck                                        # TypeScript type checking across all packages
-pnpm qa                                               # Run all checks: typecheck + lint + test
-pnpm build                                            # Compile the native binary for this machine → packages/cli/dist/native/confidence
+bun install                                           # Install all workspace deps
+bun run --filter @spotify-confidence/quickstart try  # Run the wizard from source with Bun
+bun run --filter @spotify-confidence/cli try         # Run the CLI from source with Bun
+bun run test                                         # Run all unit tests (vitest, on Node)
+bun run test:e2e                                     # Compile the binary + run the e2e tests against it
+bun run lint                                         # ESLint + Prettier check across all packages
+bun run typecheck                                    # TypeScript type checking across all packages
+bun run qa                                           # Run all checks: typecheck + lint + test
+bun run build                                        # Compile the native binary for this machine → packages/cli/dist/native/confidence
 ```
 
 ### Distribution
@@ -92,10 +94,10 @@ Code that runs in the binary must not read its own files at runtime: import them
 Per-package commands:
 
 ```bash
-pnpm --filter @spotify-confidence/core test           # Core unit tests only
-pnpm --filter @spotify-confidence/quickstart test     # Quickstart unit tests only
-pnpm --filter @spotify-confidence/cli test            # CLI unit tests only
-pnpm --filter @spotify-confidence/cli build           # Native binary for this machine
+bun run --filter @spotify-confidence/core test       # Core unit tests only
+bun run --filter @spotify-confidence/quickstart test # Quickstart unit tests only
+bun run --filter @spotify-confidence/cli test        # CLI unit tests only
+bun run --filter @spotify-confidence/cli build       # Native binary for this machine
 bun packages/cli/scripts/compile.ts --all             # Every release platform → packages/cli/dist/native/<platform>/
 ```
 
@@ -108,7 +110,7 @@ bun packages/cli/scripts/compile.ts --all             # Every release platform �
 - yargs (CLI parsing)
 - vitest (testing)
 - Bun (runs the source in development; compiles the native release binary)
-- pnpm workspaces (monorepo)
+- Bun workspaces (monorepo; `bun install`)
 
 ## Confidence MCP Tools
 
@@ -123,7 +125,7 @@ These are accessed via the Claude Code Skill, not directly from the TUI.
 
 ### E2E tests fail to install or build
 
-E2E tests use `node-pty` to drive the TUI in a real terminal. This native module requires platform-specific build tools. If `pnpm install` fails on `node-pty`, install the prerequisites listed at https://github.com/microsoft/node-pty#dependencies.
+E2E tests use `node-pty` to drive the TUI in a real terminal. This native module requires platform-specific build tools. If `bun install` fails on `node-pty`, install the prerequisites listed at https://github.com/microsoft/node-pty#dependencies.
 
 ### E2E tests fail with `posix_spawnp failed`
 
@@ -144,7 +146,7 @@ The stable `node-pty` release (v1.1.0) doesn't ship prebuilt binaries for Node.j
 - Enums for screen IDs, not string literals.
 - Prefer `AbortController` for removing event listeners instead of manual `removeEventListener`.
 - All commits must follow Conventional Commits. The `commit-msg` hook enforces this via commitlint.
-- Run `pnpm qa` before pushing to ensure CI will pass.
+- Run `bun run qa` before pushing to ensure CI will pass.
 - When writing or modifying code, always use the `architecture` and `coding-conventions` skills first.
 - When writing, modifying, or adding any test file (unit, integration, or e2e), always use the `testing` skill first. For e2e tests, also load `testing-e2e`.
 - When working on the `packages/cli/` package, load the `cli` skill.
@@ -164,5 +166,5 @@ Before making any changes, agents MUST load the relevant skill(s) from `.claude/
 | `integrations`        | IDE integration changes     | Strategy pattern, self-contained IDE subdirs, adding new IDEs, MCP/chat/plugin flows                                                            |
 | `testing`             | Any test change or addition | Observable behavior only, AAA pattern, `sut` naming, `using` for disposables, `waitFor` over `delay`, MSW for HTTP mocks                        |
 | `testing-e2e`         | E2E test changes            | node-pty framework, `createSession()`, `press('Enter')`, `waitForText`, `checkpoint`, navigation helpers                                        |
-| `development-harness` | Commits, CI, releases       | Conventional Commits, `pnpm qa` before push, pre-commit hooks, release-please                                                                   |
+| `development-harness` | Commits, CI, releases       | Conventional Commits, `bun run qa` before push, pre-commit hooks, release-please                                                                |
 | `workflows`           | Workflow changes            | Hash-pinned actions with version comments, minimal permissions, per-secret references                                                           |

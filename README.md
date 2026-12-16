@@ -69,22 +69,22 @@ git clone -c core.symlinks=true https://github.com/spotify/confidence-cli.git
 If the repo is already cloned, run `git checkout -- CLAUDE.md` after `git config core.symlinks true`.
 
 ```bash
-pnpm install                                          # Install all workspace deps (also needs Bun: brew install oven-sh/bun/bun)
-pnpm --filter @spotify-confidence/quickstart try      # Run the wizard from source with Bun
-pnpm --filter @spotify-confidence/cli try             # Run the CLI from source with Bun
-pnpm test                                             # Run all tests
-pnpm test:e2e                                         # Compile the binary + run the e2e tests against it
-pnpm lint                                             # ESLint + Prettier check
-pnpm typecheck                                        # TypeScript type checking
-pnpm qa                                               # Run all checks (typecheck + lint + test)
-pnpm build                                            # Native binary for this machine → packages/cli/dist/native/confidence
+bun install                                           # Install all workspace deps (needs Bun: brew install oven-sh/bun/bun)
+bun run --filter @spotify-confidence/quickstart try  # Run the wizard from source with Bun
+bun run --filter @spotify-confidence/cli try         # Run the CLI from source with Bun
+bun run test                                         # Run all tests
+bun run test:e2e                                     # Compile the binary + run the e2e tests against it
+bun run lint                                         # ESLint + Prettier check
+bun run typecheck                                    # TypeScript type checking
+bun run qa                                           # Run all checks (typecheck + lint + test)
+bun run build                                        # Native binary for this machine → packages/cli/dist/native/confidence
 ```
 
 ### Troubleshooting
 
 #### E2E tests fail to install or build
 
-E2E tests use `node-pty` to drive the TUI in a real terminal. This native module requires platform-specific build tools. If `pnpm install` fails on `node-pty`, install the prerequisites listed at https://github.com/microsoft/node-pty#dependencies.
+E2E tests use `node-pty` to drive the TUI in a real terminal. This native module requires platform-specific build tools. If `bun install` fails on `node-pty`, install the prerequisites listed at https://github.com/microsoft/node-pty#dependencies.
 
 #### E2E tests fail with `posix_spawnp failed`
 

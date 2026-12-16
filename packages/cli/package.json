@@ -14,7 +14,7 @@
     "lint": "eslint . && prettier --check .",
     "lint:fix": "eslint --fix . && prettier --write .",
     "typecheck": "tsc --noEmit && tsc -p scripts",
-    "qa": "pnpm typecheck && pnpm lint && pnpm test",
+    "qa": "bun run typecheck && bun run lint && bun run test",
     "compile": "bun scripts/compile.ts",
     "pack:npm": "node scripts/pack-npm.ts",
     "prepublishOnly": "node -e \"console.error('Publish the packages in dist/npm/ (scripts/pack-npm.ts), not the workspace package.'); process.exit(1)\"",

@@ -14,13 +14,13 @@
   "scripts": {
     "try": "NODE_ENV=development bun bin/cli.ts",
     "test": "vitest run",
-    "test:e2e": "pnpm --filter @spotify-confidence/cli build && pnpm test:e2e:run",
-    "test:e2e:update": "pnpm test:e2e -- --update",
+    "test:e2e": "bun run --filter @spotify-confidence/cli build && bun run test:e2e:run",
+    "test:e2e:update": "bun run --filter @spotify-confidence/cli build && bun run test:e2e:run --update",
     "test:watch": "vitest",
     "lint": "eslint . && prettier --check .",
     "lint:fix": "eslint --fix . && prettier --write .",
     "typecheck": "tsc --noEmit",
-    "qa": "pnpm typecheck && pnpm lint && pnpm test",
+    "qa": "bun run typecheck && bun run lint && bun run test",
     "prepublishOnly": "node -e \"console.error('Publish packages/cli/dist/npm/quickstart (packages/cli/scripts/pack-npm.ts --quickstart), not the workspace package.'); process.exit(1)\"",
     "test:e2e:run": "vitest run --config vitest.config.e2e.ts"
   },

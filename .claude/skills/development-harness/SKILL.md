@@ -10,7 +10,7 @@ Quality gates, commit conventions, and CI/CD for the monorepo.
 
 ## Quality Harness
 
-Run `pnpm qa` before committing and pushing — it runs typecheck + lint + test. Use `pnpm lint:fix` in `packages/cli` or `packages/quickstart` to auto-fix formatting.
+Run `bun run qa` before committing and pushing — it runs typecheck + lint + test. Use `bun run lint:fix` in `packages/cli` or `packages/quickstart` to auto-fix formatting.
 
 Pre-commit hooks (Husky + lint-staged) auto-format staged files on every commit.
 

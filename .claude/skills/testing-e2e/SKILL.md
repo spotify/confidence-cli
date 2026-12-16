@@ -14,8 +14,8 @@ Load the `testing` skill first for general philosophy — this skill adds the e2
 E2E tests spawn the **compiled native binary** (`packages/cli/dist/native/confidence`, opened as `confidence quickstart`) in a real pseudo-terminal via `node-pty`, send keystrokes, and assert on terminal output. They exercise real code paths — not dry-run stubs.
 
 ```bash
-pnpm test:e2e       # Compile the binary + run all e2e tests (not included in pnpm test / pnpm qa)
-pnpm --filter @spotify-confidence/quickstart test:e2e:run   # Rerun without recompiling; E2E_CLI_PATH picks another binary
+bun run test:e2e   # Compile the binary + run all e2e tests (not included in `bun run test` / `bun run qa`)
+bun run --filter @spotify-confidence/quickstart test:e2e:run # Rerun without recompiling; E2E_CLI_PATH picks another binary
 ```
 
 ## Layout

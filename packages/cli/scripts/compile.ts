@@ -1,5 +1,5 @@
 // Compiles the CLI, quickstart wizard included, into a standalone executable with the Bun runtime inside.
-// Run `pnpm build` first: the CLI imports quickstart's built output.
+// Builds from source: core, shared-kernel and quickstart are bundled in.
 //
 //   bun scripts/compile.ts                                  # this machine
 //   bun scripts/compile.ts --target=bun-linux-x64 --outfile=dist/native/linux-x64/confidence
