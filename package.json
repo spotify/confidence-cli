@@ -10,7 +10,7 @@
     "qa": "pnpm typecheck && pnpm lint && pnpm test",
     "prepare": "husky",
     "clear": "./scripts/clean-dev-env.sh",
-    "sync:module-profiles": "curl -fsSL https://raw.githubusercontent.com/spotify/confidence-resolver/main/module-profiles.json -o packages/core/src/sdk/module-profiles.json"
+    "sync:module-profiles": "node scripts/sync-module-profiles.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",

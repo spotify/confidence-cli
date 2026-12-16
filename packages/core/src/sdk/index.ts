@@ -3,8 +3,15 @@ export {
   BUNDLED_MODULE_PROFILES,
   latest,
   parseModuleProfiles,
-  resolveSdkProfile,
+  createProfileResolver,
   type ModuleProfiles,
+  type ProfileResolver,
   type SdkProfile,
+  type UnverifiedReason,
 } from './module-profiles.js';
-export { isModulePublished, moduleUrl, registerModuleProfile } from './module-registration.js';
+export {
+  moduleState,
+  moduleUrl,
+  registerModuleProfile,
+  type ModuleState,
+} from './module-registration.js';

@@ -13,14 +13,21 @@ export type ModuleProfiles = {
 };
 
 /**
- * Which profile an SDK version uses. `tag` means it was read from the manifest at that
- * release; `bundled` means the CLI's own copy was used because no tagged manifest was
- * available. `unsupported` means the release's manifest doesn't list the SDK.
+ * Which profile an SDK version uses. `resolved` was read from the manifest at that release
+ * tag. `unverified` is the bundled copy's guess, used when the release couldn't be checked
+ * (GitHub unreachable, version not among the tags, or a tag from before the manifest), so
+ * an older version may really use another profile or none. `unsupported` means the
+ * release's manifest doesn't list the SDK.
  */
 export type SdkProfile =
-  | { status: 'resolved'; profile: string; version?: string; source: 'tag' | 'bundled' }
+  | { status: 'resolved'; profile: string; version: string }
+  | { status: 'unverified'; profile: string; version?: string; reason: UnverifiedReason }
   | { status: 'unsupported'; version: string }
   | { status: 'unknown' };
+
+export type UnverifiedReason = 'github_unavailable' | 'unknown_version' | 'no_manifest';
+
+export type ProfileResolver = (sdkId: string, version?: string) => Promise<SdkProfile>;
 
 /** Returns the manifest when it has a shape this CLI understands, otherwise undefined. */
 export function parseModuleProfiles(value: unknown): ModuleProfiles | undefined {
@@ -45,30 +52,44 @@ export function parseModuleProfiles(value: unknown): ModuleProfiles | undefined 
 export const BUNDLED_MODULE_PROFILES = parseModuleProfiles(bundled) as ModuleProfiles;
 
 /**
- * Finds the profile an SDK uses at `version`, or at its latest release (release candidates
- * included) when no version is given. Reads the manifest at that release tag, so unreleased
- * changes on the default branch never affect the answer.
+ * Creates a resolver that finds the profile an SDK uses at `version`, or at its latest
+ * release (release candidates included) when no version is given. It reads the manifest at
+ * that release tag, so unreleased changes on the default branch never affect the answer.
+ * Each SDK's tag list is fetched once per resolver; create one per command run.
  */
-export async function resolveSdkProfile(sdkId: string, version?: string): Promise<SdkProfile> {
-  const entry = BUNDLED_MODULE_PROFILES.sdks[sdkId];
-  if (!entry?.tagPrefix) return { status: 'unknown' };
-  const fallback: SdkProfile = {
-    status: 'resolved',
-    profile: entry.profile,
-    version,
-    source: 'bundled',
+export function createProfileResolver(): ProfileResolver {
+  const tags = new Map<string, Promise<string[] | undefined>>();
+  const versionsOf = (prefix: string) => {
+    let cached = tags.get(prefix);
+    if (!cached) {
+      cached = releasedVersions(prefix);
+      tags.set(prefix, cached);
+    }
+    return cached;
   };
 
-  const versions = await releasedVersions(entry.tagPrefix);
-  const target = version ?? latest(versions ?? []);
-  if (!target || !versions?.includes(target)) return fallback;
+  return async (sdkId, version) => {
+    const entry = BUNDLED_MODULE_PROFILES.sdks[sdkId];
+    if (!entry?.tagPrefix) return { status: 'unknown' };
+    const guess = (reason: UnverifiedReason, at = version): SdkProfile => ({
+      status: 'unverified',
+      profile: entry.profile,
+      reason,
+      ...(at ? { version: at } : {}),
+    });
 
-  const manifest = await manifestAt(`${entry.tagPrefix}${target}`);
-  if (!manifest) return { ...fallback, version: target };
-  const tagged = manifest.sdks[sdkId];
-  return tagged
-    ? { status: 'resolved', profile: tagged.profile, version: target, source: 'tag' }
-    : { status: 'unsupported', version: target };
+    const versions = await versionsOf(entry.tagPrefix);
+    if (!versions) return guess('github_unavailable');
+    const target = version ?? latest(versions);
+    if (!target || !versions.includes(target)) return guess('unknown_version');
+
+    const manifest = await manifestAt(`${entry.tagPrefix}${target}`);
+    if (!manifest) return guess('no_manifest', target);
+    const tagged = manifest.sdks[sdkId];
+    return tagged
+      ? { status: 'resolved', profile: tagged.profile, version: target }
+      : { status: 'unsupported', version: target };
+  };
 }
 
 /** Versions released under `prefix`, or undefined when GitHub can't be reached. */

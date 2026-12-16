@@ -40,16 +40,23 @@ export async function registerModuleProfile(
   }
 }
 
-/** True once the CDN serves the credential's module for `profile`. */
-export async function isModulePublished(clientSecret: string, profile: string): Promise<boolean> {
+/**
+ * Whether the CDN serves the credential's module for `profile`, and a validator (ETag, else
+ * Last-Modified) that changes when a new build is published.
+ */
+export type ModuleState = { published: boolean; validator?: string };
+
+export async function moduleState(clientSecret: string, profile: string): Promise<ModuleState> {
   try {
     const res = await fetch(moduleUrl(clientSecret, profile), {
       method: 'HEAD',
       redirect: 'error',
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
-    return res.ok;
+    if (!res.ok) return { published: false };
+    const validator = res.headers.get('etag') ?? res.headers.get('last-modified') ?? undefined;
+    return validator ? { published: true, validator } : { published: true };
   } catch {
-    return false;
+    return { published: false };
   }
 }

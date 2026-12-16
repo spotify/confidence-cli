@@ -1,5 +1,10 @@
-import { latest, resolveSdkProfile as sut } from '@spotify-confidence/core';
-import { manifestAtTag, resolverTags } from '@spotify-confidence/testing';
+import { createProfileResolver, latest } from '@spotify-confidence/core';
+import {
+  manifestAtTag,
+  resolverTagRequests,
+  resolverTags,
+  resolverTagsFail,
+} from '@spotify-confidence/testing';
 
 const JAVA = 'SDK_ID_JAVA_LOCAL_PROVIDER';
 const PREFIX = 'openfeature-provider-java-v';
@@ -12,8 +17,9 @@ function manifest(profile: string) {
   };
 }
 
-describe('resolveSdkProfile', () => {
+describe('createProfileResolver', () => {
   it('reads the profile from the manifest at the given release', async () => {
+    const sut = createProfileResolver();
     resolverTags(PREFIX, ['1.0.0', '1.1.0']);
     manifestAtTag(`${PREFIX}1.0.0`, manifest('OPENFEATURE_ST_9'));
 
@@ -21,11 +27,11 @@ describe('resolveSdkProfile', () => {
       status: 'resolved',
       profile: 'OPENFEATURE_ST_9',
       version: '1.0.0',
-      source: 'tag',
     });
   });
 
   it('uses the latest release, release candidates included, when no version is given', async () => {
+    const sut = createProfileResolver();
     resolverTags(PREFIX, ['1.0.0', '1.1.0-rc2', '1.1.0-rc10']);
     manifestAtTag(`${PREFIX}1.1.0-rc10`, manifest('OPENFEATURE_MT_2'));
 
@@ -35,18 +41,41 @@ describe('resolveSdkProfile', () => {
     });
   });
 
-  it('falls back to the bundled mapping for a release that predates the manifest', async () => {
-    resolverTags(PREFIX, ['0.9.0']);
+  it.each([
+    ['its release has no manifest', ['0.9.0'], 'no_manifest'],
+    ['no release has that version', ['1.0.0'], 'unknown_version'],
+  ])('marks the bundled guess as unverified when %s', async (_, tags, reason) => {
+    const sut = createProfileResolver();
+    resolverTags(PREFIX, tags);
 
-    await expect(sut(JAVA, '0.9.0')).resolves.toEqual({
-      status: 'resolved',
+    await expect(sut(JAVA, '0.9.0')).resolves.toMatchObject({
+      status: 'unverified',
       profile: 'OPENFEATURE_MT_1',
-      version: '0.9.0',
-      source: 'bundled',
+      reason,
     });
   });
 
+  it('marks the bundled guess as unverified when GitHub cannot be reached', async () => {
+    const sut = createProfileResolver();
+    resolverTagsFail();
+
+    await expect(sut(JAVA, '1.0.0')).resolves.toMatchObject({
+      status: 'unverified',
+      reason: 'github_unavailable',
+    });
+  });
+
+  it('lists an SDK’s tags once per resolver', async () => {
+    const sut = createProfileResolver();
+    resolverTags(PREFIX, ['1.0.0', '2.0.0']);
+
+    await Promise.all([sut(JAVA, '1.0.0'), sut(JAVA, '2.0.0'), sut(JAVA)]);
+
+    expect(resolverTagRequests()).toHaveLength(1);
+  });
+
   it('reports a release whose manifest does not list the SDK as unsupported', async () => {
+    const sut = createProfileResolver();
     resolverTags(PREFIX, ['2.0.0']);
     manifestAtTag(`${PREFIX}2.0.0`, { ...manifest('OPENFEATURE_MT_1'), sdks: {} });
 
@@ -54,6 +83,8 @@ describe('resolveSdkProfile', () => {
   });
 
   it('reports an SDK the CLI does not know', async () => {
+    const sut = createProfileResolver();
+
     await expect(sut('SDK_ID_COBOL_PROVIDER')).resolves.toEqual({ status: 'unknown' });
   });
 });

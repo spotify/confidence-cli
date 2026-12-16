@@ -43,7 +43,8 @@ export const clientsCommand = {
                 .option('module-profile', {
                   type: 'string',
                   array: true,
-                  describe: 'Module profile to warm, e.g. OPENFEATURE_MT_1 (repeatable)',
+                  describe:
+                    'Resolver module profile to warm, e.g. OPENFEATURE_MT_1 (repeatable). Not the auth --profile',
                 })
                 .option('sdk', {
                   type: 'string',

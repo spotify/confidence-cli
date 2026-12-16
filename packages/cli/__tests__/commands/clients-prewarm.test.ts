@@ -1,8 +1,10 @@
+import { BUNDLED_MODULE_PROFILES } from '@spotify-confidence/core';
 import {
   manifestAtTag,
-  modulesPublished,
+  moduleCdnReplies,
   profileRegisterFails,
   profileRegistrations,
+  resolverTagRequests,
   resolverTags,
   restReturns,
 } from '@spotify-confidence/testing';
@@ -51,6 +53,18 @@ function telemetryShows(rates: Record<string, number>, client = 'clients/web'): 
   });
 }
 
+/** Publishes `version` of every SDK with a manifest that matches the bundled mapping. */
+function releasedAt(version = '1.0.0'): void {
+  for (const { tagPrefix } of Object.values(BUNDLED_MODULE_PROFILES.sdks)) {
+    resolverTags(String(tagPrefix), [version]);
+    manifestAtTag(`${tagPrefix}${version}`, BUNDLED_MODULE_PROFILES);
+  }
+}
+
+function prewarmArgs(...extra: string[]): string[] {
+  return ['clients', 'credentials', 'prewarm', CREDENTIAL, ...extra];
+}
+
 describe('clients credentials prewarm', () => {
   it('registers the profiles of the given SDKs with the client secret', async () => {
     using _auth = prepareAuthTokens('valid');
@@ -80,6 +94,7 @@ describe('clients credentials prewarm', () => {
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
     credentialExists(2);
+    releasedAt();
     telemetryShows({ SDK_ID_JAVA_LOCAL_PROVIDER: 3, SDK_ID_GO_LOCAL_PROVIDER: 1 });
 
     await sut(['clients', 'credentials', 'prewarm', CREDENTIAL, '--json']);
@@ -92,6 +107,7 @@ describe('clients credentials prewarm', () => {
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
     credentialExists(2);
+    releasedAt();
     restReturns('graphql', 'POST /graphql', {
       body: {
         data: {
@@ -165,6 +181,7 @@ describe('clients credentials prewarm', () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     credentialExists();
+    releasedAt();
     telemetryShows({ 'SDK_ID_JAVA_LOCAL_PROVIDER@3.0.0': 1, 'SDK_ID_GO_LOCAL_PROVIDER@1.0.0': 1 });
     resolverTags('openfeature-provider-java-v', ['3.0.0']);
     manifestAtTag('openfeature-provider-java-v3.0.0', { version: 1, profiles: {}, sdks: {} });
@@ -182,6 +199,7 @@ describe('clients credentials prewarm', () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     credentialExists(2);
+    releasedAt();
     telemetryShows({ SDK_ID_JAVA_LOCAL_PROVIDER: 3, SDK_ID_JS_LOCAL_SERVER_PROVIDER: 1 });
 
     // Act
@@ -238,17 +256,111 @@ describe('clients credentials prewarm', () => {
     expect(process.exitCode).toBe(1);
   });
 
-  it('reports the modules as published with --wait', async () => {
+  it('reports a module as published with --wait once a new build replaces the old one', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
     credentialExists();
-    modulesPublished();
+    moduleCdnReplies([
+      { published: true, etag: '"old"' },
+      { published: true, etag: '"new"' },
+    ]);
 
-    await sut(['clients', 'credentials', 'prewarm', CREDENTIAL, '--sdk', 'go', '--wait', '--json']);
+    await sut(prewarmArgs('--module-profile', 'OPENFEATURE_MT_1', '--wait', '--json'));
 
     expect(JSON.parse(output.stdout).data.results).toEqual([
       { profile: 'OPENFEATURE_MT_1', status: 'published' },
     ]);
+  });
+
+  it('reports a module as existing when the CDN cannot tell a new build apart', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    credentialExists();
+    moduleCdnReplies([{ published: true }]);
+
+    await sut(prewarmArgs('--module-profile', 'OPENFEATURE_MT_1', '--wait', '--json'));
+
+    expect(JSON.parse(output.stdout).data.results).toMatchObject([
+      { profile: 'OPENFEATURE_MT_1', status: 'exists' },
+    ]);
+    expect(process.exitCode).not.toBe(1);
+  });
+
+  it('asks before using a bundled guess for an SDK version it cannot check', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    credentialExists();
+    telemetryShows({ 'SDK_ID_JAVA_LOCAL_PROVIDER@0.9.0': 1 });
+
+    // Act
+    await sut(prewarmArgs('--json'));
+
+    // Assert
+    expect(JSON.parse(output.stdout).data).toMatchObject({
+      status: 'needs_input',
+      reason: 'unverified_sdk',
+      unverified: [{ sdk: 'java', version: '0.9.0', reason: 'unknown_version' }],
+    });
+    expect(process.exitCode).toBe(2);
+    expect(profileRegistrations()).toEqual([]);
+  });
+
+  it('warns when --sdk falls back to the bundled profile', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    credentialExists();
+
+    await sut(prewarmArgs('--sdk', 'java', '--json'));
+
+    expect(output.stderr).toContain('Using the bundled profile for java');
+    expect(profileRegistrations().map((r) => r.profile)).toEqual(['OPENFEATURE_MT_1']);
+  });
+
+  it('ignores an unknown SDK when the known SDKs settle the choice', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    credentialExists();
+    releasedAt();
+    telemetryShows({ SDK_ID_GO_LOCAL_PROVIDER: 5, SDK_ID_COBOL_PROVIDER: 1 });
+
+    await sut(prewarmArgs('--json'));
+
+    expect(output.stderr).toContain("Ignoring SDKs this CLI doesn't know: SDK_ID_COBOL_PROVIDER");
+    expect(profileRegistrations().map((r) => r.profile)).toEqual(['OPENFEATURE_MT_1']);
+  });
+
+  it('ignores SDKs that resolved nothing in the window', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using _output = captureOutput();
+    credentialExists(2);
+    releasedAt();
+    telemetryShows({ SDK_ID_JAVA_LOCAL_PROVIDER: 4, SDK_ID_JS_LOCAL_SERVER_PROVIDER: 0 });
+
+    await sut(prewarmArgs('--json'));
+
+    expect(profileRegistrations().map((r) => r.profile)).toEqual(['OPENFEATURE_MT_1']);
+  });
+
+  it('reports a credential without a secret as an error', async () => {
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    restReturns('iam', `GET /v1/${CREDENTIAL}`, { body: { name: CREDENTIAL } });
+
+    await sut(prewarmArgs('--sdk', 'java', '--json'));
+
+    expect(output.stderr).toContain(`Credential ${CREDENTIAL} has no client secret.`);
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('checks the login before looking up SDK releases', async () => {
+    using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
+
+    await sut(prewarmArgs('--sdk', 'java'));
+
+    expect(output.stderr).toContain('Not logged in');
+    expect(resolverTagRequests()).toEqual([]);
   });
 
   it('registers nothing with --dry-run', async () => {

@@ -19,8 +19,10 @@ export {
 } from './msw/handlers/rest.js';
 export {
   manifestAtTag,
+  moduleCdnReplies,
+  resolverTagRequests,
   resolverTags,
-  modulesPublished,
+  resolverTagsFail,
   profileRegisterFails,
   profileRegistrations,
   type ProfileRegistration,

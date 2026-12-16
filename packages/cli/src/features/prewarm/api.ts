@@ -26,7 +26,7 @@ export async function getCredential(token: string, name: string): Promise<ApiRes
   if (!result.ok) return result;
   const clientSecret = result.data.clientSecret;
   if (!isRecord(clientSecret) || typeof clientSecret.secret !== 'string') {
-    throw new Error(`Credential ${name} has no client secret.`);
+    return apiFailure(`Credential ${name} has no client secret.`);
   }
   return { ok: true, data: { name, client, secret: clientSecret.secret } };
 }
@@ -121,5 +121,6 @@ function readUsage(data: Record<string, unknown>, clientId: string): SdkUsage[] 
     }
     usage.set(key, seen);
   }
-  return [...usage.values()];
+  // A series that resolved nothing in the window says nothing about what the client runs.
+  return [...usage.values()].filter((row) => row.rate > 0);
 }
