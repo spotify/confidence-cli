@@ -13,7 +13,7 @@ const IDE_CASES = [
     expectedArgs: ['--print', '--output-format', 'stream-json', '--verbose'],
     expectedPromptSnippets: [
       'Confidence SDK',
-      '.config/confidence/skills/analyze-project/SKILL.md',
+      'skills/analyze-project/SKILL.md',
       'existing codebase',
       'mcp__confidence-flags__',
     ],
@@ -27,7 +27,7 @@ const IDE_CASES = [
     expectedArgs: ['--print', '--output-format', 'stream-json', '--approve-mcps', '--auto-review'],
     expectedPromptSnippets: [
       'Confidence SDK',
-      '.config/confidence/skills/analyze-project/SKILL.md',
+      'skills/analyze-project/SKILL.md',
       'existing codebase',
       'mcp__confidence-flags__',
     ],
@@ -48,7 +48,7 @@ const IDE_CASES = [
     ],
     expectedPromptSnippets: [
       'Confidence SDK',
-      '.config/confidence/skills/analyze-project/SKILL.md',
+      'skills/analyze-project/SKILL.md',
       'existing codebase',
       'confidence-flags:',
     ],
@@ -61,7 +61,7 @@ const IDE_CASES = [
     expectedArgs: ['-p', '--output-format', 'stream-json', '--permission-mode', 'dontAsk'],
     expectedPromptSnippets: [
       'Confidence SDK',
-      '.config/confidence/skills/analyze-project/SKILL.md',
+      'skills/analyze-project/SKILL.md',
       'existing codebase',
       'confidence-flags__',
     ],
