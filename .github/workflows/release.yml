@@ -70,7 +70,7 @@ jobs:
               tar -czf "../release/confidence-$platform.tar.gz" -C "$platform" confidence
             fi
           done
-          cd ../release && shasum -a 256 * > SHA256SUMS
+          cd ../release && shasum -a 256 -- * > SHA256SUMS
       # A tar keeps the binaries executable; artifacts drop file modes.
       - name: Bundle for the publish jobs
         run: tar -cf release.tar -C packages/cli/dist npm release

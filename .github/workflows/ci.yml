@@ -87,7 +87,7 @@ jobs:
       - run: mkdir -p "${RUNNER_TEMP}/bin" && tar -xf confidence.tar -C "${RUNNER_TEMP}/bin"
 
       - run: bun install --frozen-lockfile
-      - run: bun run test:e2e:run --shard=${SHARD}/4
+      - run: bun run test:e2e:run "--shard=${SHARD}/4"
         working-directory: packages/quickstart
         env:
           SHARD: ${{ matrix.shard }}
