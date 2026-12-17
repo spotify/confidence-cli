@@ -1,5 +1,15 @@
-import crossSpawn from 'cross-spawn';
-import {
+import { describe, it, expect, afterEach, mock, spyOn } from 'bun:test';
+import { createConfigDir } from '@spotify-confidence/testing/scaffold';
+import { mocked } from '@spotify-confidence/testing/mocks';
+
+const realCrossSpawn = { ...(await import('cross-spawn')) };
+mock.module('cross-spawn', () => {
+  const actual = realCrossSpawn;
+  return { ...actual, default: mock() };
+});
+
+const { default: crossSpawn } = await import('cross-spawn');
+const {
   act,
   renderApp,
   renderScreen,
@@ -10,19 +20,13 @@ import {
   ARROW_DOWN,
   ESCAPE,
   waitFor,
-} from '../testing-framework/index.js';
-import { createConfigDir } from '@spotify-confidence/testing/scaffold';
-import { OnboardProjectScreen } from '#ui/screens/onboard-project/index.js';
-import { ScreenId } from '#ui/lib/session.js';
-
-vi.mock('cross-spawn', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('cross-spawn')>();
-  return { ...actual, default: vi.fn() };
-});
+} = await import('../testing-framework/index.js');
+const { OnboardProjectScreen } = await import('#ui/screens/onboard-project/index.js');
+const { ScreenId } = await import('#ui/lib/session.js');
 
 describe('Onboarding flow', () => {
   afterEach(() => {
-    vi.mocked(crossSpawn).mockReset();
+    mocked(crossSpawn).mockReset();
   });
 
   describe('confirmation prompt', () => {
@@ -291,7 +295,7 @@ describe('Onboarding flow', () => {
       using project = createProjectDir();
       const child = createFakeChild({ hang: true });
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      vi.mocked(crossSpawn).mockImplementationOnce((() => child) as any);
+      mocked(crossSpawn).mockImplementationOnce((() => child) as any);
       const sut = renderApp({ screen: ScreenId.OnboardProject, dir: project.path });
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Start onboarding?');
@@ -310,7 +314,7 @@ describe('Onboarding flow', () => {
 
     it('stops the simulated run in dry-run mode', async () => {
       // Arrange
-      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+      using intervals = trackIntervals();
       using project = createProjectDir();
       const sut = renderApp({ screen: ScreenId.OnboardProject, dir: project.path, dryRun: true });
       await waitFor(() => {
@@ -325,8 +329,7 @@ describe('Onboarding flow', () => {
       sut.unmount();
 
       // Assert
-      expect(vi.getTimerCount()).toBe(0);
-      vi.useRealTimers();
+      expect(intervals.running()).toBe(0);
     });
   });
 
@@ -439,3 +442,30 @@ describe('Onboarding flow', () => {
     });
   });
 });
+
+/** Counts the intervals started and not yet cleared while it is in scope. */
+function trackIntervals() {
+  const running = new Set<unknown>();
+  const realSet = globalThis.setInterval;
+  const realClear = globalThis.clearInterval;
+  const setSpy = spyOn(globalThis, 'setInterval').mockImplementation(((
+    ...args: Parameters<typeof setInterval>
+  ) => {
+    const id = realSet(...args);
+    running.add(id);
+    return id;
+  }) as typeof setInterval);
+  const clearSpy = spyOn(globalThis, 'clearInterval').mockImplementation(((
+    id?: Parameters<typeof clearInterval>[0],
+  ) => {
+    running.delete(id);
+    realClear(id);
+  }) as typeof clearInterval);
+  return {
+    running: () => running.size,
+    [Symbol.dispose]() {
+      setSpy.mockRestore();
+      clearSpy.mockRestore();
+    },
+  };
+}

@@ -1,16 +1,19 @@
+import { describe, it, expect, mock } from 'bun:test';
 import { prepareAuthTokens, buildTestJwt } from '@spotify-confidence/testing/auth';
 import { server, tokenResponse, tokenError } from '@spotify-confidence/testing';
-import { captureOutput } from '../helpers/capture.js';
-import { simulateTTY } from '../helpers/simulate-tty.js';
 
 import type { AuthResult } from '@spotify-confidence/core';
 
-const mockAuthenticate = vi.fn<() => Promise<AuthResult>>();
+const mockAuthenticate = mock<() => Promise<AuthResult>>();
 
-vi.mock('@spotify-confidence/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@spotify-confidence/core')>()),
+const realCore = { ...(await import('@spotify-confidence/core')) };
+mock.module('@spotify-confidence/core', () => ({
+  ...realCore,
   authenticate: (...args: unknown[]) => mockAuthenticate(...(args as [])),
 }));
+
+const { captureOutput } = await import('../helpers/capture.js');
+const { simulateTTY } = await import('../helpers/simulate-tty.js');
 
 const { tryResolveAuth } = await import('@utils/auth.js');
 

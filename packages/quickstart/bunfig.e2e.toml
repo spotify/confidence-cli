@@ -1,0 +1,3 @@
+# bun --config=bunfig.e2e.toml test: drives the compiled binary in a pseudo-terminal.
+[test]
+preload = ["./__tests__/e2e/preload.ts"]

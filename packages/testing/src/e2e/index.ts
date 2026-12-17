@@ -1,4 +1,4 @@
-export { createSession } from './session-factory.js';
+export { createSession, nodeDir } from './session-factory.js';
 export {
   startMockServer,
   type MockServer,

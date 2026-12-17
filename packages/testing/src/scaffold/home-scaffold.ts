@@ -1,9 +1,9 @@
-import { vi } from 'vitest';
+import { restoreEnv, stubEnv } from '../mocks/index.js';
 
 /**
  * Stubs `HOME` and `USERPROFILE` environment variables to `dir`, isolating the test
  * from real user config files (`~/.cursor/`, `~/.claude.json`, etc.) across platforms.
- * Supports `Symbol.dispose` for automatic cleanup via `vi.unstubAllEnvs`.
+ * Supports `Symbol.dispose` for automatic cleanup (restores the variables).
  *
  * @example
  * ```ts
@@ -12,12 +12,12 @@ import { vi } from 'vitest';
  * ```
  */
 export function isolateHome(dir: string) {
-  vi.stubEnv('HOME', dir);
-  vi.stubEnv('USERPROFILE', dir);
+  stubEnv('HOME', dir);
+  stubEnv('USERPROFILE', dir);
 
   return {
     [Symbol.dispose]() {
-      vi.unstubAllEnvs();
+      restoreEnv();
     },
   };
 }

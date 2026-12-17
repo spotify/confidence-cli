@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'bun:test';
 import { existsSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isWindows } from '@spotify-confidence/shared-kernel';

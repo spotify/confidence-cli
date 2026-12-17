@@ -1,3 +1,4 @@
+import { mock } from 'bun:test';
 import type { IdeIntegration } from '@integrations/types.js';
 
 export function createMockIntegration(overrides?: Partial<IdeIntegration>): IdeIntegration {
@@ -6,22 +7,22 @@ export function createMockIntegration(overrides?: Partial<IdeIntegration>): IdeI
     name: 'Claude Code',
     label: 'Claude Code',
     cliCommand: 'claude',
-    isCliInstalled: vi.fn().mockReturnValue(true),
+    isCliInstalled: mock().mockReturnValue(true),
     cliInstallHint: 'install claude',
     onboardingNeedsFullFsAccess: false,
     mcpToolName: (server, tool) => `mcp__${server}__${tool}`,
     skillInvocation: (skill) => `/confidence:${skill}`,
     supportsPluginCli: true,
-    launchChat: vi.fn(),
-    runOnboarding: vi.fn().mockReturnValue(null),
-    prepare: vi.fn().mockResolvedValue(undefined),
-    detectPlugin: vi.fn().mockResolvedValue(false),
-    installPlugin: vi.fn().mockResolvedValue(undefined),
-    updatePlugin: vi.fn().mockResolvedValue(undefined),
-    uninstallPlugin: vi.fn().mockResolvedValue(undefined),
-    detectMcpStatuses: vi.fn().mockResolvedValue({}),
-    connectMcpServer: vi.fn().mockResolvedValue(undefined),
-    disconnectMcpServer: vi.fn().mockResolvedValue(undefined),
+    launchChat: mock(),
+    runOnboarding: mock().mockReturnValue(null),
+    prepare: mock().mockResolvedValue(undefined),
+    detectPlugin: mock().mockResolvedValue(false),
+    installPlugin: mock().mockResolvedValue(undefined),
+    updatePlugin: mock().mockResolvedValue(undefined),
+    uninstallPlugin: mock().mockResolvedValue(undefined),
+    detectMcpStatuses: mock().mockResolvedValue({}),
+    connectMcpServer: mock().mockResolvedValue(undefined),
+    disconnectMcpServer: mock().mockResolvedValue(undefined),
     ...overrides,
   };
 }

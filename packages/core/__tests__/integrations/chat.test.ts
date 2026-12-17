@@ -1,3 +1,4 @@
+import { describe, it, expect, afterEach, spyOn } from 'bun:test';
 import { spawnChat } from '@integrations/chat.js';
 import { getIntegrations } from '@integrations/registry.js';
 import { stubPathCommands } from '@spotify-confidence/testing/scaffold';
@@ -9,7 +10,7 @@ describe('spawnChat', () => {
   });
 
   it('reports a missing CLI instead of crashing', async () => {
-    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    const stderr = spyOn(process.stderr, 'write').mockReturnValue(true);
 
     spawnChat('confidence-test-missing-cli', [], { cwd: process.cwd() });
 
@@ -41,7 +42,7 @@ describe.each(getIntegrations().map((i) => [i.name, i] as const))('%s', (_name, 
 
   it('reports a missing CLI when launching chat instead of crashing', async () => {
     using _path = stubPathCommands();
-    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    const stderr = spyOn(process.stderr, 'write').mockReturnValue(true);
 
     integration.launchChat({ userPrompt: 'hi', cwd: process.cwd() });
 

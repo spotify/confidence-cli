@@ -1,0 +1,3 @@
+# bun test: the MSW server, isolated config dir, BROWSER=none and per-test resets.
+[test]
+preload = ["../testing/src/msw/setup.ts"]

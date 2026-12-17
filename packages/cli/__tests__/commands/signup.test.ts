@@ -1,3 +1,4 @@
+import { describe, it, expect, afterEach, mock } from 'bun:test';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -10,32 +11,37 @@ import {
   userinfoResponse,
 } from '@spotify-confidence/testing';
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { ONBOARDING_ACCOUNTS_PATH, ONBOARDING_BASE_URL } from '@spotify-confidence/shared-kernel';
-import { AuthCancelledError, getConfigDir, type AuthResult } from '@spotify-confidence/core';
-import { captureOutput } from '../helpers/capture.js';
-import { runCli as run } from '../helpers/run-command.js';
-import { simulateTTY } from '../helpers/simulate-tty.js';
+import type { AuthResult } from '@spotify-confidence/core';
+import { stubEnv } from '@spotify-confidence/testing/mocks';
 
 type AuthOpts = { mode: string; profile?: string; organization?: string; signal?: AbortSignal };
 type PromptConfig = { message: string; default?: string; validate?: (v: string) => unknown };
 
-const mockAuthenticate = vi.fn<(opts: AuthOpts) => Promise<AuthResult>>();
-const mockConfirm = vi.fn<(config: PromptConfig) => Promise<boolean>>();
-const mockInput = vi.fn<(config: PromptConfig) => Promise<string>>();
-const mockSelect = vi.fn<(config: PromptConfig) => Promise<string>>();
-const mockTrack = vi.fn();
+const mockAuthenticate = mock<(opts: AuthOpts) => Promise<AuthResult>>();
+const mockConfirm = mock<(config: PromptConfig) => Promise<boolean>>();
+const mockInput = mock<(config: PromptConfig) => Promise<string>>();
+const mockSelect = mock<(config: PromptConfig) => Promise<string>>();
+const mockTrack = mock();
 
-vi.mock('@inquirer/confirm', () => ({ default: (c: PromptConfig) => mockConfirm(c) }));
-vi.mock('@inquirer/input', () => ({ default: (c: PromptConfig) => mockInput(c) }));
-vi.mock('@inquirer/select', () => ({ default: (c: PromptConfig) => mockSelect(c) }));
-vi.mock('@spotify-confidence/core', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
+mock.module('@inquirer/confirm', () => ({ default: (c: PromptConfig) => mockConfirm(c) }));
+mock.module('@inquirer/input', () => ({ default: (c: PromptConfig) => mockInput(c) }));
+mock.module('@inquirer/select', () => ({ default: (c: PromptConfig) => mockSelect(c) }));
+const realCore = { ...(await import('@spotify-confidence/core')) };
+mock.module('@spotify-confidence/core', () => {
+  const actual = realCore;
   return {
     ...actual,
     authenticate: (opts: AuthOpts) => mockAuthenticate(opts),
-    getTelemetry: () => ({ track: mockTrack, updateRegion: vi.fn(), flush: vi.fn() }),
+    getTelemetry: () => ({ track: mockTrack, updateRegion: mock(), flush: mock() }),
   };
 });
+
+const { ONBOARDING_ACCOUNTS_PATH, ONBOARDING_BASE_URL } =
+  await import('@spotify-confidence/shared-kernel');
+const { AuthCancelledError, getConfigDir } = await import('@spotify-confidence/core');
+const { captureOutput } = await import('../helpers/capture.js');
+const { runCli: run } = await import('../helpers/run-command.js');
+const { simulateTTY } = await import('../helpers/simulate-tty.js');
 
 const SIGNUP_AUTH: AuthResult = { accessToken: buildTestJwt({}), region: 'EU' };
 const LOGIN_AUTH: AuthResult = {
@@ -89,7 +95,6 @@ afterEach(() => {
   mockSelect.mockReset();
   mockTrack.mockReset();
   process.exitCode = undefined;
-  vi.unstubAllEnvs();
 });
 
 describe('signup without a terminal', () => {
@@ -253,7 +258,7 @@ describe('signup without a terminal', () => {
   it('warns that CONFIDENCE_TOKEN still overrides the new credentials', async () => {
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
-    vi.stubEnv('CONFIDENCE_TOKEN', 'env-token');
+    stubEnv('CONFIDENCE_TOKEN', 'env-token');
     onboardingApi(accountCreated('acme'));
     browserSucceeds();
 

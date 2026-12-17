@@ -40,9 +40,6 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: '24'
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.5
@@ -60,7 +57,7 @@ jobs:
           codesign --verify darwin-arm64/confidence darwin-x64/confidence
       - name: Pack npm packages
         working-directory: packages/cli
-        run: node scripts/pack-npm.ts
+        run: bun scripts/pack-npm.ts
       - name: Archive release downloads
         working-directory: packages/cli/dist/native
         run: |
@@ -99,6 +96,7 @@ jobs:
         with:
           node-version: '24'
           registry-url: https://registry.npmjs.org
+      # npm, not bun publish: bun publish can't attach provenance (bun.com/docs/pm/cli/publish).
       # The platform packages go first, so the CLI's optionalDependencies resolve as soon as it is published.
       - name: Publish platform packages
         run: |
@@ -142,12 +140,16 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      # npm, not bun publish: bun publish can't attach provenance (bun.com/docs/pm/cli/publish).
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: '24'
           registry-url: https://registry.npmjs.org
       - name: Pack
         working-directory: packages/cli
-        run: node scripts/pack-npm.ts --quickstart
+        run: bun scripts/pack-npm.ts --quickstart
       - name: Publish
         run: npm publish packages/cli/dist/npm/quickstart --provenance

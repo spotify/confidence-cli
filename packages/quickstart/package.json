@@ -13,16 +13,16 @@
   },
   "scripts": {
     "try": "NODE_ENV=development bun bin/cli.ts",
-    "test": "vitest run",
+    "test": "bun test --parallel",
     "test:e2e": "bun run --filter @spotify-confidence/cli build && bun run test:e2e:run",
-    "test:e2e:update": "bun run --filter @spotify-confidence/cli build && bun run test:e2e:run --update",
-    "test:watch": "vitest",
+    "test:e2e:update": "bun run --filter @spotify-confidence/cli build && bun run test:e2e:run --update-snapshots",
+    "test:watch": "bun test --watch",
     "lint": "eslint . && prettier --check .",
     "lint:fix": "eslint --fix . && prettier --write .",
     "typecheck": "tsc --noEmit",
     "qa": "bun run typecheck && bun run lint && bun run test",
     "prepublishOnly": "node -e \"console.error('Publish packages/cli/dist/npm/quickstart (packages/cli/scripts/pack-npm.ts --quickstart), not the workspace package.'); process.exit(1)\"",
-    "test:e2e:run": "vitest run --config vitest.config.e2e.ts"
+    "test:e2e:run": "bun --config=bunfig.e2e.toml test --timeout 60000 --retry 2 ./__tests__/e2e/*.e2e.ts"
   },
   "dependencies": {
     "@inkjs/ui": "^2.0.0",
@@ -37,22 +37,18 @@
     "@spotify-confidence/eslint-config": "workspace:*",
     "@spotify-confidence/shared-kernel": "workspace:*",
     "@spotify-confidence/testing": "workspace:*",
-    "@testing-library/react": "^16.3.3",
     "@types/cross-spawn": "^6.0.6",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/yargs": "^17.0.35",
+    "bun-types": "^1.4.5",
     "cross-spawn": "^7.1.1",
     "eslint": "^10.15.0",
     "ink-testing-library": "^4.0.0",
     "msw": "^2.15.0",
     "prettier": "^3.10.1",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.73.0",
-    "vitest": "^4.1.12"
-  },
-  "engines": {
-    "node": ">=24.0.0"
+    "typescript-eslint": "^8.73.0"
   },
   "publishConfig": {
     "access": "public"

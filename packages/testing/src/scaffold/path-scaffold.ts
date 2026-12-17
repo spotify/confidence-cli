@@ -1,7 +1,7 @@
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { vi } from 'vitest';
+import { restoreEnv, stubEnv } from '../mocks/index.js';
 
 /**
  * Sets `PATH` to a temp dir holding no-op executables named `commands`, so code that
@@ -14,11 +14,11 @@ export function stubPathCommands(...commands: string[]) {
     writeFileSync(file, '#!/bin/sh\n');
     chmodSync(file, 0o755);
   }
-  vi.stubEnv('PATH', dir);
+  stubEnv('PATH', dir);
 
   return {
     [Symbol.dispose]() {
-      vi.unstubAllEnvs();
+      restoreEnv();
       rmSync(dir, { recursive: true, force: true });
     },
   };

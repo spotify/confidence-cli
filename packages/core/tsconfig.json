@@ -18,5 +18,5 @@
       "@config/*": ["./src/config/*"]
     }
   },
-  "include": ["src", "__tests__", "types", "vitest.config.ts"]
+  "include": ["src", "__tests__", "types"]
 }

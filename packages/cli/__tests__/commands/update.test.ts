@@ -1,23 +1,29 @@
+import { describe, it, expect, beforeEach, afterEach, mock } from 'bun:test';
 import {
   server,
   registryReturns as registryReturnsHandler,
   registryFails as registryFailsHandler,
 } from '@spotify-confidence/testing';
 
-import { captureOutput } from '../helpers/capture.js';
-import { runCli as run } from '../helpers/run-command.js';
+import { stubEnv } from '@spotify-confidence/testing/mocks';
 
-const mockExecFile = vi.fn<(...args: unknown[]) => Promise<{ stdout: string; stderr: string }>>();
+const mockExecFile = mock<(...args: unknown[]) => Promise<{ stdout: string; stderr: string }>>();
 
-vi.mock('@spotify-confidence/core', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
-  return { ...actual, execFile: (...args: unknown[]) => mockExecFile(...args) };
-});
+let standalone = false;
+const realCore = { ...(await import('@spotify-confidence/core')) };
+mock.module('@spotify-confidence/core', () => ({
+  ...realCore,
+  execFile: (...args: unknown[]) => mockExecFile(...args),
+  isStandaloneBinary: () => standalone,
+}));
 
-vi.mock('@meta', () => ({
+mock.module('@meta', () => ({
   APP_NAME: 'confidence',
   CLI_VERSION: '1.0.0',
 }));
+
+const { captureOutput } = await import('../helpers/capture.js');
+const { runCli: run } = await import('../helpers/run-command.js');
 
 const INSTALL_PATHS = {
   npm: '/usr/local/lib/node_modules/@spotify-confidence/cli/bin/cli.js',
@@ -28,15 +34,14 @@ let savedArgv: string[];
 
 beforeEach(() => {
   savedArgv = process.argv;
-  vi.stubEnv('npm_config_user_agent', '');
-  vi.stubEnv('npm_command', '');
-  vi.stubEnv('npm_execpath', '');
+  stubEnv('npm_config_user_agent', '');
+  stubEnv('npm_command', '');
+  stubEnv('npm_execpath', '');
   installedWith('npm');
 });
 
 afterEach(() => {
   process.argv = savedArgv;
-  vi.unstubAllEnvs();
 });
 
 function installedWith(pm: keyof typeof INSTALL_PATHS) {
@@ -44,17 +49,17 @@ function installedWith(pm: keyof typeof INSTALL_PATHS) {
 }
 
 function runViaNpx() {
-  vi.stubEnv('npm_command', 'exec');
+  stubEnv('npm_command', 'exec');
 }
 
 /** Makes the process look like the Bun-compiled binary installed by install.sh, until disposed. */
 function runningAsDownloadedBinary(): Disposable {
   const savedExecPath = process.execPath;
-  Object.defineProperty(process.versions, 'bun', { value: '1.4.5', configurable: true });
+  standalone = true;
   process.execPath = '/home/user/.local/bin/confidence';
   return {
     [Symbol.dispose]() {
-      Reflect.deleteProperty(process.versions, 'bun');
+      standalone = false;
       process.execPath = savedExecPath;
     },
   };

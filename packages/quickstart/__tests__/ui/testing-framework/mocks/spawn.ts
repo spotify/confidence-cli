@@ -1,6 +1,8 @@
+import { mock } from 'bun:test';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import crossSpawn from 'cross-spawn';
+import { mocked } from '@spotify-confidence/testing/mocks';
 
 function toStreamJsonLine(text: string): string {
   const event = { type: 'assistant', message: { content: [{ type: 'text', text }] } };
@@ -25,7 +27,7 @@ export function createFakeChild(
     stderr,
     stdin: null,
     pid: 1234,
-    kill: vi.fn() as (...args: unknown[]) => boolean,
+    kill: mock() as (...args: unknown[]) => boolean,
   });
 
   setTimeout(() => {
@@ -53,5 +55,5 @@ export function createFakeChild(
 
 export function mockNextSpawn(opts?: Parameters<typeof createFakeChild>[0]) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  vi.mocked(crossSpawn).mockImplementationOnce((() => createFakeChild(opts)) as any);
+  mocked(crossSpawn).mockImplementationOnce((() => createFakeChild(opts)) as any);
 }

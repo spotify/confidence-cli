@@ -25,24 +25,22 @@ export async function pollUntil<T>(
   return undefined;
 }
 
-/** Re-runs the assertion `fn` until it stops throwing an `AssertionError`, or `timeout` elapses. */
-export async function waitFor(
-  fn: () => void,
+/**
+ * Re-runs `fn` until it stops throwing (or its promise stops rejecting), or `timeout` elapses;
+ * then runs it once more so the last failure surfaces. Resolves `fn`'s result.
+ * Retries any error: `bun test`'s `expect` throws a plain `Error`, not an `AssertionError`.
+ */
+export async function waitFor<T>(
+  fn: () => T | Promise<T>,
   { timeout = 5000, interval = 10 } = {},
-): Promise<void> {
+): Promise<T> {
   const deadline = Date.now() + timeout;
   while (Date.now() < deadline) {
     try {
-      fn();
-      return;
-    } catch (error) {
-      if (!isAssertionError(error)) throw error;
+      return await fn();
+    } catch {
       await delay(interval);
     }
   }
-  fn();
-}
-
-function isAssertionError(e: unknown) {
-  return e instanceof Error && e.name === 'AssertionError';
+  return fn();
 }

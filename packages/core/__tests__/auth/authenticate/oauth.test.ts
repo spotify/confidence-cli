@@ -1,15 +1,12 @@
-import { execFile } from 'node:child_process';
+import { describe, it, expect, beforeEach } from 'bun:test';
 import { http, passthrough } from 'msw';
 import { server, tokenResponse } from '@spotify-confidence/testing';
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { AUTH_CALLBACK_PORT, type AuthMode, JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
 import { authenticate } from '@auth/authenticate/index.js';
 import { readCredentials } from '@auth/credentials/index.js';
-
-vi.mock('node:child_process', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('node:child_process')>();
-  return { ...actual, execFile: vi.fn() };
-});
+import { stubEnv } from '@spotify-confidence/testing/mocks';
+import { waitFor } from '@spotify-confidence/testing/async';
 
 const CALLBACK_URL = `http://localhost:${AUTH_CALLBACK_PORT}/callback`;
 
@@ -17,30 +14,25 @@ beforeEach(() => {
   server.use(http.get(CALLBACK_URL, () => passthrough()));
 });
 
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
-
 function useTokenHandler(claims: Record<string, unknown>) {
   server.use(tokenResponse(buildTestJwt(claims)));
 }
 
-async function waitForOpenedUrl(): Promise<string> {
-  const openedBrowsers = vi.mocked(execFile).mock.calls.length;
-  await vi.waitFor(() =>
-    expect(vi.mocked(execFile).mock.calls.length).toBeGreaterThan(openedBrowsers),
-  );
-  const [, args] = vi.mocked(execFile).mock.calls.at(-1) as unknown as [string, string[]];
-  return args.find((arg) => arg.startsWith('http'))!;
+/** Starts sign-in and resolves the authorize URL it would open (the preload sets BROWSER=none). */
+function startAuth(opts: Parameters<typeof authenticate>[0]) {
+  let resolveUrl: (url: string) => void = () => {};
+  const authUrl = new Promise<string>((resolve) => (resolveUrl = resolve));
+  const result = authenticate({ ...opts, onUrl: resolveUrl });
+  return { result, authUrl };
 }
 
 async function hitCallback(query: string, init?: RequestInit): Promise<Response> {
-  return vi.waitFor(() => fetch(`${CALLBACK_URL}${query}`, init));
+  return waitFor(() => fetch(`${CALLBACK_URL}${query}`, init));
 }
 
 async function completeAuth(mode: AuthMode): Promise<string> {
-  const result = authenticate({ mode });
-  const authUrl = await waitForOpenedUrl();
+  const { result, authUrl: opened } = startAuth({ mode });
+  const authUrl = await opened;
   await hitCallback('?code=test-code');
   await result;
   return authUrl;
@@ -88,7 +80,7 @@ describe('authenticate', () => {
       const sut = completeAuth;
 
       await sut('login');
-      vi.stubEnv('CONFIDENCE_ORGANIZATION', 'org_override');
+      stubEnv('CONFIDENCE_ORGANIZATION', 'org_override');
       const authUrl = await sut('login');
 
       expect(authUrl).toContain('organization=org_override');
@@ -115,8 +107,8 @@ describe('authenticate', () => {
       await sut('login');
 
       // Act
-      const result = authenticate({ mode: 'login' });
-      const authUrl = await waitForOpenedUrl();
+      const { result, authUrl: opened } = startAuth({ mode: 'login' });
+      const authUrl = await opened;
       const response = await hitCallback('?error=invalid_request', { redirect: 'manual' });
       const retryUrl = response.headers.get('location')!;
       await hitCallback('?code=test-code');
@@ -159,8 +151,8 @@ describe('login into a given workspace', () => {
     useTokenHandler({ org_id: 'org_new' });
 
     // Act
-    const result = authenticate({ mode: 'login', organization: 'new-workspace' });
-    const authUrl = new URL(await waitForOpenedUrl());
+    const { result, authUrl: opened } = startAuth({ mode: 'login', organization: 'new-workspace' });
+    const authUrl = new URL(await opened);
     await hitCallback('?code=test-code');
     await result;
 

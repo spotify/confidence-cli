@@ -1,7 +1,7 @@
 import { CHAT_PROMPT_FILE, ONBOARDING_INVOCATION_FILE } from './files.js';
 import { streamEventsSnippet } from './streaming.js';
 
-export const CURSOR_SCRIPT = `#!/usr/bin/env node
+export const CURSOR_SCRIPT = `#!/usr/bin/env bun
 const fs = require('fs');
 const path = require('path');
 const args = process.argv.slice(2);

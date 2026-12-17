@@ -1,14 +1,18 @@
-import { act, renderScreen, renderApp, ENTER, waitFor } from '../testing-framework/index.js';
-import { SystemCheckScreen } from '#ui/screens/system-check/index.js';
-import { ScreenId } from '#ui/lib/session.js';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 
-const mockRunAllChecks = vi.fn();
+const mockRunAllChecks = mock();
 
-vi.mock('@spotify-confidence/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@spotify-confidence/core')>()),
+const realCore = { ...(await import('@spotify-confidence/core')) };
+mock.module('@spotify-confidence/core', () => ({
+  ...realCore,
   runAllChecks: (...args: unknown[]) => mockRunAllChecks(...args),
-  detectInstalledPlugins: vi.fn().mockResolvedValue([]),
+  detectInstalledPlugins: mock().mockResolvedValue([]),
 }));
+
+const { act, renderScreen, renderApp, ENTER, waitFor } =
+  await import('../testing-framework/index.js');
+const { SystemCheckScreen } = await import('#ui/screens/system-check/index.js');
+const { ScreenId } = await import('#ui/lib/session.js');
 
 describe('SystemCheckScreen', () => {
   beforeEach(() => {

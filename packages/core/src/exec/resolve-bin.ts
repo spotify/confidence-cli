@@ -1,13 +1,16 @@
 import { existsSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
+import { isStandaloneBinary } from '../system/runtime.js';
 
 type ResolveBinOptions = {
   /** Override `process.platform` (tests). @defaultValue `process.platform` */
   platform?: NodeJS.Platform;
   /** PATH to search for a `.js` shim. @defaultValue `process.env.PATH` */
   pathEnv?: string;
-  /** Node executable used to run a `.js` shim. @defaultValue `process.execPath` */
+  /** Executable that runs a `.js` shim. @defaultValue `process.execPath` */
   execPath?: string;
+  /** Whether `execPath` is the compiled CLI rather than `bun`. @defaultValue {@link isStandaloneBinary} */
+  standalone?: boolean;
   /** Override filesystem lookup (tests). @defaultValue `existsSync` */
   exists?: (path: string) => boolean;
 };
@@ -15,14 +18,18 @@ type ResolveBinOptions = {
 export type ResolvedBin = {
   command: string;
   args: string[];
+  /** Extra environment variables the command needs. */
+  env?: Record<string, string>;
 };
 
 /**
  * Resolves a command so `execFile`/`spawn` can run it without a shell.
  *
  * On Windows, `CreateProcess` cannot execute `.cmd` shims. If `{command}.js`
- * exists on PATH (the e2e mock layout), run it with Node instead so flags
- * like `--version` are passed to the script rather than to Node itself.
+ * exists on PATH (the e2e mock layout), run it with Bun instead so flags
+ * like `--version` are passed to the script rather than to Bun itself. In the
+ * compiled CLI, `process.execPath` is the CLI: `BUN_BE_BUN=1` makes it act as
+ * the `bun` CLI (bun.com/docs/compiler/executables).
  * For `.cmd` wrappers installed by npm, `cross-spawn` handles resolution.
  */
 export function resolveBin(
@@ -44,7 +51,12 @@ export function resolveBin(
     const jsPath = join(dir, `${command}.js`);
 
     if (exists(jsPath)) {
-      return { command: execPath, args: [jsPath, ...args] };
+      const standalone = options.standalone ?? isStandaloneBinary();
+      return {
+        command: execPath,
+        args: [jsPath, ...args],
+        ...(standalone ? { env: { BUN_BE_BUN: '1' } } : {}),
+      };
     }
   }
 

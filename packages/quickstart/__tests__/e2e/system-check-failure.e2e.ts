@@ -1,11 +1,11 @@
-import { dirname } from 'node:path';
+import { describe, it, expect } from 'bun:test';
 import { isWindows } from '@spotify-confidence/shared-kernel';
-import { createSession } from '@spotify-confidence/testing/e2e';
+import { createSession, nodeDir } from '@spotify-confidence/testing/e2e';
 
 describe('when system check fails', () => {
   it('warns but lets the user continue when git is missing', async () => {
     // PATH with node but no git
-    using session = createSession({ systemPath: dirname(process.execPath) });
+    using session = createSession({ systemPath: nodeDir() });
 
     // Welcome
     await session.waitForText('Start setup');
@@ -40,7 +40,7 @@ describe('when system check fails', () => {
   });
 
   it('exits with code 1 when user selects Quit', async () => {
-    using session = createSession({ systemPath: dirname(process.execPath) });
+    using session = createSession({ systemPath: nodeDir() });
 
     await session.waitForText('Start setup');
     await session.press('Enter');

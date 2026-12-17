@@ -69,7 +69,7 @@ shared-kernel (shared leaf)
 
 ## Development
 
-Development needs Node.js 24+ (unit tests run on it) and [Bun](https://bun.com), which installs dependencies (`brew install oven-sh/bun/bun`). There is no JS build step: Bun runs the TypeScript source directly and compiles the release binary.
+Development needs only [Bun](https://bun.com) (`brew install oven-sh/bun/bun`): it installs dependencies, runs the TypeScript source and the tests (`bun test`), and compiles the release binary. There is no JS build step. Node.js is only needed for the e2e tests, because the wizard's system check looks for it, and by npm users at install time.
 
 Run package scripts with `bun run <script>`. Note that `bun test` is Bun's own test runner, not the `test` script: use `bun run test`.
 
@@ -77,7 +77,7 @@ Run package scripts with `bun run <script>`. Note that `bun test` is Bun's own t
 bun install                                           # Install all workspace deps
 bun run --filter @spotify-confidence/quickstart try  # Run the wizard from source with Bun
 bun run --filter @spotify-confidence/cli try         # Run the CLI from source with Bun
-bun run test                                         # Run all unit tests (vitest, on Node)
+bun run test                                         # Run all unit tests (bun test, one process per file)
 bun run test:e2e                                     # Compile the binary + run the e2e tests against it
 bun run lint                                         # ESLint + Prettier check across all packages
 bun run typecheck                                    # TypeScript type checking across all packages
@@ -108,7 +108,7 @@ bun packages/cli/scripts/compile.ts --all             # Every release platform â
 - @inkjs/ui (Select, TextInput, Spinner, etc.)
 - nanostores (reactive state)
 - yargs (CLI parsing)
-- vitest (testing)
+- bun test (unit tests; e2e tests drive the binary through `Bun.Terminal`)
 - Bun (runs the source in development; compiles the native release binary)
 - Bun workspaces (monorepo; `bun install`)
 
@@ -121,23 +121,13 @@ The CLI works alongside Confidence MCP servers:
 
 These are accessed via the Claude Code Skill, not directly from the TUI.
 
-## Troubleshooting
-
-### E2E tests fail to install or build
-
-E2E tests use `node-pty` to drive the TUI in a real terminal. This native module requires platform-specific build tools. If `bun install` fails on `node-pty`, install the prerequisites listed at https://github.com/microsoft/node-pty#dependencies.
-
-### E2E tests fail with `posix_spawnp failed`
-
-The stable `node-pty` release (v1.1.0) doesn't ship prebuilt binaries for Node.js v26+. The project uses `node-pty@1.2.0-beta.14` which includes updated Node-API bindings for newer Node versions. If you hit this error on a newer Node version, ensure the beta is installed. On CI with Node 24, the stable release works fine.
-
 ## Conventions
 
 - **Cross-package imports** use npm package names: `import { authenticate } from '@spotify-confidence/core'`, `import type { IdeId } from '@spotify-confidence/shared-kernel'`.
 - **Within quickstart**, use subpath imports (`#commands/*`, `#features/*`, `#ui/*`, declared in its `package.json` `imports`) for cross-domain imports. Keep relative imports within the same domain. They resolve per package, so the CLI can bundle and typecheck quickstart's source without sharing its aliases.
 - **Within cli**, use path aliases (`@commands/*`, `@features/*`, `@input/*`, `@output/*`, `@network/*`, `@utils/*`, `@meta`) for cross-domain imports. Keep relative imports within the same domain.
 - **Within core source** (`packages/core/src/`), use relative imports. Core's `__tests__/` may use tsconfig path aliases (`@auth/*`, `@integrations/*`, etc.).
-- **Test imports** from `@spotify-confidence/testing` use sub-path exports: `@spotify-confidence/testing/auth`, `@spotify-confidence/testing/scaffold`, `@spotify-confidence/testing/terminal`, `@spotify-confidence/testing/async`, `@spotify-confidence/testing/e2e`. The root `@spotify-confidence/testing` export holds only the MSW server and handler helpers.
+- **Test imports** from `@spotify-confidence/testing` use sub-path exports: `@spotify-confidence/testing/auth`, `@spotify-confidence/testing/scaffold`, `@spotify-confidence/testing/terminal`, `@spotify-confidence/testing/async`, `@spotify-confidence/testing/mocks`, `@spotify-confidence/testing/e2e`. The root `@spotify-confidence/testing` export holds only the MSW server and handler helpers.
 - Use `@inkjs/ui` components over standalone `ink-*` packages.
 - Screens go in `packages/quickstart/src/ui/screens/` (as slices), reusable components in `components/`.
 - Shared modules (`hooks/`, `lib/`, `components/`) must never import from screen slices. If a type is needed by both, put it in `ui/lib/`.
@@ -165,6 +155,6 @@ Before making any changes, agents MUST load the relevant skill(s) from `.claude/
 | `ink-tui`             | Any TUI/screen change       | Ink rendering model, `@inkjs/ui` over standalone packages, `Colors`/`Icons`/`HAlign`/`VAlign` from `styles.ts`, named functions in `useEffect`  |
 | `integrations`        | IDE integration changes     | Strategy pattern, self-contained IDE subdirs, adding new IDEs, MCP/chat/plugin flows                                                            |
 | `testing`             | Any test change or addition | Observable behavior only, AAA pattern, `sut` naming, `using` for disposables, `waitFor` over `delay`, MSW for HTTP mocks                        |
-| `testing-e2e`         | E2E test changes            | node-pty framework, `createSession()`, `press('Enter')`, `waitForText`, `checkpoint`, navigation helpers                                        |
+| `testing-e2e`         | E2E test changes            | `Bun.Terminal` framework, `createSession()`, `press('Enter')`, `waitForText`, `checkpoint`, navigation helpers                                  |
 | `development-harness` | Commits, CI, releases       | Conventional Commits, `bun run qa` before push, pre-commit hooks, release-please                                                                |
 | `workflows`           | Workflow changes            | Hash-pinned actions with version comments, minimal permissions, per-secret references                                                           |

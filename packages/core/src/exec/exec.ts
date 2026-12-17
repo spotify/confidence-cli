@@ -19,7 +19,7 @@ export function spawn(
   options?: SpawnOptions,
 ): ChildProcess {
   const resolved = resolveBin(command, args, { pathEnv: pathFromEnv(options?.env) });
-  return crossSpawn(resolved.command, resolved.args, options ?? {});
+  return crossSpawn(resolved.command, resolved.args, withEnv(options ?? {}, resolved.env));
 }
 
 export async function execFile(
@@ -29,8 +29,15 @@ export async function execFile(
 ): Promise<{ stdout: string; stderr: string }> {
   const resolved = resolveBin(command, args, { pathEnv: pathFromEnv(options?.env) });
   const { stdout, stderr } = await promisifiedExecFile(resolved.command, resolved.args, {
-    ...options,
+    ...withEnv(options ?? {}, resolved.env),
     encoding: 'utf8',
   });
   return { stdout, stderr };
+}
+
+function withEnv<T extends { env?: NodeJS.ProcessEnv }>(
+  options: T,
+  extra?: Record<string, string>,
+): T {
+  return extra ? { ...options, env: { ...(options.env ?? process.env), ...extra } } : options;
 }

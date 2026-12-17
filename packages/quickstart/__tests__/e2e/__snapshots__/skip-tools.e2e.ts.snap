@@ -1,6 +1,6 @@
-// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
-exports[`when the user skips connecting tools > shows skip message and proceeds to onboarding > done-tools-skipped 1`] = `
+exports[`when the user skips connecting tools shows skip message and proceeds to onboarding: done-tools-skipped 1`] = `
 " Confidence by Spotify                                              https://confidence.spotify.com/
 
 

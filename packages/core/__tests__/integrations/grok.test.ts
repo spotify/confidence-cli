@@ -1,26 +1,28 @@
+import { describe, it, expect, afterEach, mock } from 'bun:test';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createProjectDir } from '@spotify-confidence/testing/scaffold';
 import { stubPathCommands } from '@spotify-confidence/testing/scaffold';
-import { prepare } from '@integrations/grok/prepare.js';
-import { updatePlugin } from '@integrations/grok/plugins.js';
-import { runOnboarding } from '@integrations/grok/onboarding.js';
-import { streamJsonTextLines } from '@integrations/stream-json.js';
+import { stubEnv } from '@spotify-confidence/testing/mocks';
 
-const execFile = vi.fn().mockResolvedValue({ stdout: '' });
-const spawn = vi.fn((_cmd: string, _args: string[]) =>
+const execFile = mock().mockResolvedValue({ stdout: '' });
+const spawn = mock((_cmd: string, _args: string[]) =>
   Object.assign(new EventEmitter(), { stdout: new PassThrough(), stderr: new PassThrough() }),
 );
 
-vi.mock('@exec/exec.js', () => ({
+mock.module('@exec/exec.js', () => ({
   execFile: (cmd: string, args: string[]) => execFile(cmd, args) as Promise<{ stdout: string }>,
   spawn: (cmd: string, args: string[]) => spawn(cmd, args),
 }));
 
+const { prepare } = await import('@integrations/grok/prepare.js');
+const { updatePlugin } = await import('@integrations/grok/plugins.js');
+const { runOnboarding } = await import('@integrations/grok/onboarding.js');
+const { streamJsonTextLines } = await import('@integrations/stream-json.js');
+
 afterEach(() => {
-  vi.unstubAllEnvs();
   execFile.mockClear();
   spawn.mockClear();
 });
@@ -29,8 +31,8 @@ describe('grok prepare', () => {
   it('finds the login in a GROK_HOME that moved the config directory', async () => {
     using _path = stubPathCommands('grok');
     using home = createProjectDir('empty');
-    vi.stubEnv('GROK_HOME', home.path);
-    vi.stubEnv('XAI_API_KEY', '');
+    stubEnv('GROK_HOME', home.path);
+    stubEnv('XAI_API_KEY', '');
     writeFileSync(join(home.path, 'auth.json'), '{}');
 
     await expect(prepare()).resolves.toBeUndefined();
@@ -39,8 +41,8 @@ describe('grok prepare', () => {
   it('asks the user to log in when there is no login', async () => {
     using _path = stubPathCommands('grok');
     using home = createProjectDir('empty');
-    vi.stubEnv('GROK_HOME', home.path);
-    vi.stubEnv('XAI_API_KEY', '');
+    stubEnv('GROK_HOME', home.path);
+    stubEnv('XAI_API_KEY', '');
 
     await expect(prepare()).rejects.toThrow('grok login');
   });
@@ -73,11 +75,11 @@ describe('grok runOnboarding', () => {
     runOnboarding(
       { prompt: 'p', projectDir: '/p' },
       {
-        onStatus: vi.fn(),
-        onStdout: vi.fn(),
-        onStderr: vi.fn(),
-        onComplete: vi.fn(),
-        onError: vi.fn(),
+        onStatus: mock(),
+        onStdout: mock(),
+        onStderr: mock(),
+        onComplete: mock(),
+        onError: mock(),
       },
     );
 

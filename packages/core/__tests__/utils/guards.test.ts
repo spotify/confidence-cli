@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'bun:test';
 import { isRecord, requireRecord, requireString } from '../../src/utils/guards.js';
 
 describe('response guards', () => {

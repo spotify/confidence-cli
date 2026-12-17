@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { CREDENTIALS_FILE } from '@spotify-confidence/shared-kernel';

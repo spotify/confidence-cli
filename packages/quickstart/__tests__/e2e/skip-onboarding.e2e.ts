@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'bun:test';
 import { createSession, navigateToOnboarding } from '@spotify-confidence/testing/e2e';
 
 describe('when the user skips onboarding', () => {

@@ -1,3 +1,4 @@
+import { describe, it, expect, mock } from 'bun:test';
 import {
   accountCreated,
   accountRefused,
@@ -7,25 +8,17 @@ import {
   server,
   userinfoResponse,
 } from '@spotify-confidence/testing';
-import {
-  act,
-  renderApp,
-  createProjectDir,
-  ENTER,
-  ESCAPE,
-  waitFor,
-} from '../testing-framework/index.js';
-import { ONBOARDING_ACCOUNTS_PATH, ONBOARDING_BASE_URL } from '@spotify-confidence/shared-kernel';
-import { ScreenId } from '#ui/lib/session.js';
+import { mocked } from '@spotify-confidence/testing/mocks';
 
 // Mocking `authenticate` because it opens
 // a real browser and starts a local HTTP server.
-vi.mock('@spotify-confidence/core', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
+const realCore = { ...(await import('@spotify-confidence/core')) };
+mock.module('@spotify-confidence/core', () => {
+  const actual = realCore;
   return {
     ...actual,
-    track: vi.fn(),
-    authenticate: vi.fn().mockResolvedValue({
+    track: mock(),
+    authenticate: mock().mockResolvedValue({
       accessToken: 'workspace-token',
       refreshToken: 'workspace-refresh',
       region: 'EU' as const,
@@ -33,6 +26,12 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => {
     }),
   };
 });
+
+const { act, renderApp, createProjectDir, ENTER, ESCAPE, waitFor } =
+  await import('../testing-framework/index.js');
+const { ONBOARDING_ACCOUNTS_PATH, ONBOARDING_BASE_URL } =
+  await import('@spotify-confidence/shared-kernel');
+const { ScreenId } = await import('#ui/lib/session.js');
 
 const SIGNED_UP = { status: 'pending', mode: 'signup' } as const;
 
@@ -98,7 +97,7 @@ describe('CreateWorkspaceScreen', () => {
     // Arrange
     onboardingApi(accountCreated('acme-x1'));
     const { authenticate } = await import('@spotify-confidence/core');
-    vi.mocked(authenticate).mockClear();
+    mocked(authenticate).mockClear();
     using sut = renderWorkspaceScreen();
 
     // Act
@@ -108,7 +107,7 @@ describe('CreateWorkspaceScreen', () => {
     await waitFor(() => {
       expect(sut.lastFrame()).toContain('Select agent to set up');
     });
-    expect(vi.mocked(authenticate)).toHaveBeenCalledWith(
+    expect(mocked(authenticate)).toHaveBeenCalledWith(
       expect.objectContaining({ mode: 'login', organization: 'acme-x1' }),
     );
   });
@@ -178,8 +177,8 @@ describe('CreateWorkspaceScreen', () => {
     // Arrange
     const capture = onboardingApi(accountCreated('acme'));
     const { authenticate, AuthCancelledError } = await import('@spotify-confidence/core');
-    vi.mocked(authenticate).mockImplementationOnce(
-      ({ signal }) =>
+    mocked(authenticate).mockImplementationOnce(
+      ({ signal }: { signal?: AbortSignal }) =>
         new Promise((_, reject) =>
           signal?.addEventListener('abort', () => reject(new AuthCancelledError())),
         ),

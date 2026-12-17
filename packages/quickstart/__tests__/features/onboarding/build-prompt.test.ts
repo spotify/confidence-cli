@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'bun:test';
 import { buildOnboardingPrompt } from '#features/onboarding/index.js';
 
 describe('buildOnboardingPrompt', () => {

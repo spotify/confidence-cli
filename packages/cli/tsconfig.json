@@ -14,5 +14,5 @@
       "@meta": ["./src/meta.ts"]
     }
   },
-  "include": ["src", "bin", "__tests__", "types", "vitest.config.ts", "eslint.config.js"]
+  "include": ["src", "bin", "__tests__", "types", "eslint.config.js"]
 }

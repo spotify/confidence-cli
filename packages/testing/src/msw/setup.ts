@@ -1,3 +1,4 @@
+import { afterAll, afterEach, beforeAll, mock } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -6,6 +7,7 @@ import { server } from './server.js';
 import { resetMcpTools } from './handlers/mcp.js';
 import { resetRest } from './handlers/rest.js';
 import { resetResolver } from './handlers/resolver.js';
+import { restoreEnv } from '../mocks/index.js';
 
 const ALLOWED_HOSTS: string[] = [];
 
@@ -30,6 +32,12 @@ beforeAll(() =>
 );
 
 afterEach(() => {
+  // What vitest's clearMocks and unstubAllEnvs did: no mock calls or env stubs leak into the next test.
+  mock.clearAllMocks();
+  restoreEnv();
+  // Tests share one global per file (bun.com/docs/test/runtime-behavior): a failure exit code set by
+  // one test must not leak into the next one's assertions, or into bun test's own exit status.
+  process.exitCode = 0;
   server.resetHandlers();
   resetMcpTools();
   resetRest();

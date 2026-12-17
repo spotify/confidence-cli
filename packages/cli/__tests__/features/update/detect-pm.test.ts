@@ -1,28 +1,37 @@
-import { detectPackageManager } from '@features/update/detect-pm.js';
+import { describe, it, expect, beforeEach, afterEach, mock } from 'bun:test';
+import { stubEnv } from '@spotify-confidence/testing/mocks';
+
+let standalone = false;
+const realCore = { ...(await import('@spotify-confidence/core')) };
+mock.module('@spotify-confidence/core', () => ({
+  ...realCore,
+  isStandaloneBinary: () => standalone,
+}));
+
+const { detectPackageManager } = await import('@features/update/detect-pm.js');
 
 let savedArgv: string[];
 
 beforeEach(() => {
   savedArgv = process.argv;
-  vi.stubEnv('npm_config_user_agent', undefined);
-  vi.stubEnv('npm_command', undefined);
-  vi.stubEnv('npm_execpath', undefined);
+  stubEnv('npm_config_user_agent', undefined);
+  stubEnv('npm_command', undefined);
+  stubEnv('npm_execpath', undefined);
 });
 
 afterEach(() => {
   process.argv = savedArgv;
-  vi.unstubAllEnvs();
 });
 
-/** Makes the process look like the Bun-compiled binary at `path` until disposed. */
+/** Makes the process look like the compiled binary at `path` until disposed. */
 function runningAsBinaryAt(path: string): Disposable {
   const savedExecPath = process.execPath;
-  Object.defineProperty(process.versions, 'bun', { value: '1.4.5', configurable: true });
+  standalone = true;
   process.execPath = path;
   process.argv = [path, '/$bunfs/root/confidence'];
   return {
     [Symbol.dispose]() {
-      Reflect.deleteProperty(process.versions, 'bun');
+      standalone = false;
       process.execPath = savedExecPath;
     },
   };
@@ -31,34 +40,34 @@ function runningAsBinaryAt(path: string): Disposable {
 describe('detectPackageManager', () => {
   describe('ephemeral runners', () => {
     it('detects legacy npx via user agent', () => {
-      vi.stubEnv('npm_config_user_agent', 'npx/10.8.2 npm/10.8.2 node/v22.7.0');
+      stubEnv('npm_config_user_agent', 'npx/10.8.2 npm/10.8.2 node/v22.7.0');
 
       expect(detectPackageManager()).toBe('npx');
     });
 
     it('detects modern npx via npm_command=exec', () => {
-      vi.stubEnv('npm_config_user_agent', 'npm/10.8.2 node/v22.7.0 darwin arm64');
-      vi.stubEnv('npm_command', 'exec');
+      stubEnv('npm_config_user_agent', 'npm/10.8.2 node/v22.7.0 darwin arm64');
+      stubEnv('npm_command', 'exec');
 
       expect(detectPackageManager()).toBe('npx');
     });
 
     it('detects pnpm dlx via npm_execpath', () => {
-      vi.stubEnv('npm_execpath', '/home/user/.local/share/pnpm/dlx/confidence');
+      stubEnv('npm_execpath', '/home/user/.local/share/pnpm/dlx/confidence');
       process.argv = [process.argv[0], '/home/user/.local/share/pnpm/store/confidence'];
 
       expect(detectPackageManager()).toBe('npx');
     });
 
     it('detects yarn dlx via npm_execpath', () => {
-      vi.stubEnv('npm_execpath', '/home/user/.config/yarn/dlx/confidence');
+      stubEnv('npm_execpath', '/home/user/.config/yarn/dlx/confidence');
       process.argv = [process.argv[0], '/home/user/.config/yarn/global/confidence'];
 
       expect(detectPackageManager()).toBe('npx');
     });
 
     it('prioritises npx over install-path detection', () => {
-      vi.stubEnv('npm_command', 'exec');
+      stubEnv('npm_command', 'exec');
       process.argv = [process.argv[0], '/home/user/.local/share/pnpm/store/confidence'];
 
       expect(detectPackageManager()).toBe('npx');
@@ -97,7 +106,7 @@ describe('detectPackageManager', () => {
     });
 
     it('ignores user agent when install path is available', () => {
-      vi.stubEnv('npm_config_user_agent', 'pnpm/9.1.0 npm/? node/v22.7.0');
+      stubEnv('npm_config_user_agent', 'pnpm/9.1.0 npm/? node/v22.7.0');
       process.argv = [process.argv[0], '/usr/local/lib/node_modules/npm/bin/confidence'];
 
       expect(detectPackageManager()).toBe('npm');

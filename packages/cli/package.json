@@ -9,14 +9,14 @@
   },
   "scripts": {
     "try": "NODE_ENV=development bun bin/cli.ts",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "test": "bun test --parallel",
+    "test:watch": "bun test --watch",
     "lint": "eslint . && prettier --check .",
     "lint:fix": "eslint --fix . && prettier --write .",
     "typecheck": "tsc --noEmit && tsc -p scripts",
     "qa": "bun run typecheck && bun run lint && bun run test",
     "compile": "bun scripts/compile.ts",
-    "pack:npm": "node scripts/pack-npm.ts",
+    "pack:npm": "bun scripts/pack-npm.ts",
     "prepublishOnly": "node -e \"console.error('Publish the packages in dist/npm/ (scripts/pack-npm.ts), not the workspace package.'); process.exit(1)\"",
     "build": "bun scripts/compile.ts"
   },
@@ -34,17 +34,13 @@
     "@spotify-confidence/eslint-config": "workspace:*",
     "@spotify-confidence/shared-kernel": "workspace:*",
     "@spotify-confidence/testing": "workspace:*",
-    "@types/bun": "^1.4.5",
     "@types/node": "^26.6.6",
     "@types/yargs": "^17.0.35",
+    "bun-types": "^1.4.5",
     "eslint": "^10.15.0",
     "prettier": "^3.10.1",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.73.0",
-    "vitest": "^4.1.12"
-  },
-  "engines": {
-    "node": ">=24.0.0"
+    "typescript-eslint": "^8.73.0"
   },
   "publishConfig": {
     "access": "public"

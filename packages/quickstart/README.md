@@ -28,7 +28,7 @@
 npx @spotify-confidence/quickstart
 ```
 
-Requires Node.js 24+.
+`npx` needs Node.js to download the CLI; the CLI itself is a native binary that doesn't.
 
 ## Usage
 

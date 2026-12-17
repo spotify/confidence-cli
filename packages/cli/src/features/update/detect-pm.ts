@@ -1,3 +1,5 @@
+import { isStandaloneBinary } from '@spotify-confidence/core';
+
 /** How this copy of the CLI was installed: a package manager, an ephemeral runner, or a downloaded binary. */
 export type PackageManager = 'npm' | 'pnpm' | 'yarn' | 'bun' | 'npx' | 'binary';
 
@@ -18,13 +20,8 @@ function isEphemeralRunner(): boolean {
   return false;
 }
 
-/** The compiled binary runs on Bun; its own path is where it was installed. */
-function isCompiledBinary(): boolean {
-  return process.versions.bun !== undefined;
-}
-
 function installPath(): string {
-  return isCompiledBinary() ? process.execPath : (process.argv[1] ?? '');
+  return isStandaloneBinary() ? process.execPath : (process.argv[1] ?? '');
 }
 
 export function detectPackageManager(): PackageManager {
@@ -32,6 +29,6 @@ export function detectPackageManager(): PackageManager {
 
   const path = installPath();
   // npm installs put the binary under node_modules; anything else was downloaded (install.sh, a release).
-  if (isCompiledBinary() && !/[\\/]node_modules[\\/]/.test(path)) return 'binary';
+  if (isStandaloneBinary() && !/[\\/]node_modules[\\/]/.test(path)) return 'binary';
   return fromInstallPath(path) ?? 'npm';
 }

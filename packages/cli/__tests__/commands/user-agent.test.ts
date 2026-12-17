@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'bun:test';
 import { restRequests, restReturns } from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { CLI_VERSION } from '@meta';

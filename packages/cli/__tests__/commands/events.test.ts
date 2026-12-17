@@ -1,14 +1,16 @@
+import { describe, it, expect, mock } from 'bun:test';
 import { restFails, restRequests, restReturns } from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { createProjectDir, writeJsonFile } from '@spotify-confidence/testing/scaffold';
-import { captureOutput } from '../helpers/capture.js';
-import { itRequiresLogin } from '../helpers/requires-login.js';
-import { runCli as sut } from '../helpers/run-command.js';
-import { simulateTTY } from '../helpers/simulate-tty.js';
 
-const mockConfirm = vi.fn<() => Promise<boolean>>();
+const mockConfirm = mock<() => Promise<boolean>>();
 
-vi.mock('@inquirer/confirm', () => ({ default: () => mockConfirm() }));
+mock.module('@inquirer/confirm', () => ({ default: () => mockConfirm() }));
+
+const { captureOutput } = await import('../helpers/capture.js');
+const { itRequiresLogin } = await import('../helpers/requires-login.js');
+const { runCli: sut } = await import('../helpers/run-command.js');
+const { simulateTTY } = await import('../helpers/simulate-tty.js');
 
 const PURCHASE = 'eventDefinitions/purchase';
 

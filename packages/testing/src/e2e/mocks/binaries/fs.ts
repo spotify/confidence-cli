@@ -15,7 +15,7 @@ function writeWindowsBinary(dir: string, name: string, script: string): void {
   writeFileSync(jsPath, script.replace(/^#!.*\n/, ''), 'utf-8');
   // `.cmd` is for cmd.exe; CreateProcess cannot run it. The CLI resolves
   // `{name}.js` on PATH and runs it with Node instead (`resolveBin`).
-  writeFileSync(join(dir, `${name}.cmd`), `@node "%~dp0${name}.js" %*\r\n`, 'utf-8');
+  writeFileSync(join(dir, `${name}.cmd`), `@bun "%~dp0${name}.js" %*\r\n`, 'utf-8');
 }
 
 export const writeMockOpenStub = isWindows

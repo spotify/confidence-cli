@@ -1,6 +1,6 @@
 import { interpolate } from '@spotify-confidence/core';
 
-// Imported as text so every build (tsdown, vitest and the compiled binary) embeds the steps.
+// Imported as text so every build (Bun, at run time and in the compiled binary) embeds the steps.
 import generateReport from './generate-report.md' with { type: 'text' };
 import instrumentEvents from './instrument-events.md' with { type: 'text' };
 import integrateFeatureFlags from './integrate-feature-flags.md' with { type: 'text' };

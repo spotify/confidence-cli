@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync } from 'node:fs';
+import { existsSync, realpathSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { CONFIG_DIR_ENV, ENV_VARS, isWindows } from '@spotify-confidence/shared-kernel';
@@ -117,11 +117,21 @@ function seedConfigDir(
  * Only what the wizard's system check needs, so real IDE CLIs on the machine running the
  * tests never change what the wizard offers. Windows keeps the full `PATH`.
  */
+/**
+ * The real directory of the `node` on PATH, which the wizard's system check looks for.
+ * Not `process.execPath`: tests run on Bun, whose directory may hold other tools (e.g. git).
+ */
+export function nodeDir(): string {
+  const node = Bun.which('node');
+  if (!node) throw new Error('e2e tests need Node.js on PATH: the wizard checks for it.');
+  return dirname(realpathSync(node));
+}
+
 function defaultSystemPath(): string {
   const path = process.env.PATH ?? '';
   if (isWindows) return path;
 
   const gitDir = path.split(delimiter).find((dir) => dir && existsSync(join(dir, 'git')));
-  const dirs = [dirname(process.execPath), gitDir, '/usr/bin', '/bin'];
+  const dirs = [nodeDir(), gitDir, '/usr/bin', '/bin'];
   return [...new Set(dirs.filter(Boolean))].join(delimiter);
 }

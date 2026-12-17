@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'bun:test';
 import { ensureJsonString, validateJsonString } from '../../src/utils/json.js';
 
 describe('ensureJsonString', () => {

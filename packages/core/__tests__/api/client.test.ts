@@ -1,7 +1,9 @@
+import { describe, it, expect, beforeEach } from 'bun:test';
 import { http, HttpResponse, server } from '@spotify-confidence/testing';
 import { resolveBaseUrl, apiRequest } from '@api/client.js';
 import type { ApiRequestOptions } from '@api/types.js';
 import { setClientInfo } from '@system/client-info.js';
+import { stubEnv } from '@spotify-confidence/testing/mocks';
 
 const TEST_BASE = 'https://test-svc.eu.confidence.dev';
 const requestOptions: ApiRequestOptions = {
@@ -36,10 +38,6 @@ beforeEach(() => {
   );
 });
 
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
-
 describe('resolveBaseUrl', () => {
   it('returns an EU regional URL', () => {
     const sut = resolveBaseUrl;
@@ -54,7 +52,7 @@ describe('resolveBaseUrl', () => {
   });
 
   it('respects CONFIDENCE_API_BASE_URL override', () => {
-    vi.stubEnv('CONFIDENCE_API_BASE_URL', 'http://localhost:9999');
+    stubEnv('CONFIDENCE_API_BASE_URL', 'http://localhost:9999');
 
     const sut = resolveBaseUrl;
 
@@ -324,13 +322,13 @@ describe('apiRequest', () => {
 
 describe('apiRequest User-Agent', () => {
   beforeEach(() => {
-    vi.stubEnv('CI', 'false');
-    vi.stubEnv('CONFIDENCE_TELEMETRY', 'true');
-    vi.stubEnv('CLAUDECODE', '');
-    vi.stubEnv('CURSOR_AGENT', '');
-    vi.stubEnv('GEMINI_CLI', '');
-    vi.stubEnv('CODEX_SANDBOX', '');
-    vi.stubEnv('CODEX_SANDBOX_NETWORK_DISABLED', '');
+    stubEnv('CI', 'false');
+    stubEnv('CONFIDENCE_TELEMETRY', 'true');
+    stubEnv('CLAUDECODE', '');
+    stubEnv('CURSOR_AGENT', '');
+    stubEnv('GEMINI_CLI', '');
+    stubEnv('CODEX_SANDBOX', '');
+    stubEnv('CODEX_SANDBOX_NETWORK_DISABLED', '');
     setClientInfo({ name: 'confidence-cli', version: '9.9.9' });
     server.use(
       http.get(`${TEST_BASE}/v1/items`, (info) =>
@@ -352,7 +350,7 @@ describe('apiRequest User-Agent', () => {
   });
 
   it('says when it runs in CI', async () => {
-    vi.stubEnv('CI', 'true');
+    stubEnv('CI', 'true');
 
     const sut = await sentUserAgent();
 
@@ -366,7 +364,7 @@ describe('apiRequest User-Agent', () => {
     ['CODEX_SANDBOX', 'seatbelt', 'codex'],
     ['CODEX_SANDBOX_NETWORK_DISABLED', '1', 'codex'],
   ])('names the coding agent when %s=%s', async (key, value, agent) => {
-    vi.stubEnv(key, value);
+    stubEnv(key, value);
 
     const sut = await sentUserAgent();
 
@@ -374,7 +372,7 @@ describe('apiRequest User-Agent', () => {
   });
 
   it.each(['0', 'false', ''])('does not name Codex when CODEX_SANDBOX=%s', async (value) => {
-    vi.stubEnv('CODEX_SANDBOX', value);
+    stubEnv('CODEX_SANDBOX', value);
 
     const sut = await sentUserAgent();
 
@@ -382,8 +380,8 @@ describe('apiRequest User-Agent', () => {
   });
 
   it('leaves out CI and agent when telemetry is off', async () => {
-    vi.stubEnv('CONFIDENCE_TELEMETRY', 'false');
-    vi.stubEnv('CLAUDECODE', '1');
+    stubEnv('CONFIDENCE_TELEMETRY', 'false');
+    stubEnv('CLAUDECODE', '1');
 
     const sut = await sentUserAgent();
 

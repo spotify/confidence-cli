@@ -1,4 +1,3 @@
-import { spawn as ptySpawn, type IPty } from 'node-pty';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -36,7 +35,7 @@ type SessionOptions = {
 /**
  * Drives a CLI process inside a pseudo-terminal for end-to-end testing.
  *
- * Wraps `node-pty` to spawn a CLI binary in an isolated environment,
+ * Spawns the CLI in a Bun pseudo-terminal (`Bun.spawn` with `terminal`) in an isolated environment,
  * then exposes high-level methods for sending input, waiting for output,
  * and capturing snapshots. Supports the TC39 Explicit Resource Management
  * protocol (`using`) for automatic cleanup.
@@ -50,7 +49,9 @@ type SessionOptions = {
  * ```
  */
 export class TerminalSession {
-  private pty: IPty;
+  private proc: Bun.Subprocess;
+  private terminal: Bun.Terminal;
+  private decoder = new TextDecoder();
   private rawOutput = '';
   private cachedScreen = '';
   private cachedRawLength = 0;
@@ -93,23 +94,23 @@ export class TerminalSession {
         : {}),
     };
 
-    this.pty = ptySpawn(cliPath, args, {
-      name: 'xterm-256color',
+    this.terminal = new Bun.Terminal({
       cols,
       rows,
+      name: 'xterm-256color',
+      data: (_terminal, data) => {
+        this.rawOutput += this.decoder.decode(data, { stream: true });
+      },
+    });
+    this.proc = Bun.spawn([cliPath, ...args], {
       cwd: this.cwd,
       env: overlayEnv(process.env, E2E_BASE_ENV, isolationDefaults, env),
+      terminal: this.terminal,
     });
 
-    this.pty.onData((data) => {
-      this.rawOutput += data;
-    });
-
-    this.exitPromise = new Promise<number>((resolve) => {
-      this.pty.onExit(({ exitCode }) => {
-        this.exitCode = exitCode;
-        resolve(exitCode);
-      });
+    this.exitPromise = this.proc.exited.then((exitCode) => {
+      this.exitCode = exitCode;
+      return exitCode;
     });
   }
 
@@ -193,15 +194,18 @@ export class TerminalSession {
   }
 
   /**
-   * Writes raw bytes to the PTY with no delay or key resolution.
+   * Writes raw text to the PTY, with no key resolution, then waits for it to settle
+   * like {@link press}, so the next key isn't read in the same chunk as the text.
    *
-   * Prefer {@link press} for keyboard input. Use this only when you
-   * need to send an exact byte sequence that `press` cannot produce.
+   * Prefer {@link press} for keyboard input. Use this to type text or send an exact
+   * byte sequence that `press` cannot produce.
    *
    * @param data - Raw string to write to the PTY.
+   * @param settleMs - Settle delay in ms. @defaultValue `100`
    */
-  write(data: string): void {
-    this.pty.write(data);
+  async write(data: string, settleMs = 100): Promise<void> {
+    this.terminal.write(data);
+    await delay(settleMs);
   }
 
   /**
@@ -243,7 +247,7 @@ export class TerminalSession {
       settle = settleMs;
     }
 
-    this.pty.write(resolveKey(key, modifiers));
+    this.terminal.write(resolveKey(key, modifiers));
     await delay(settle);
   }
 
@@ -349,7 +353,7 @@ export class TerminalSession {
    */
   async waitForExit(timeout = DEFAULT_TIMEOUT): Promise<number> {
     const timer = setTimeout(() => {
-      this.pty.kill();
+      this.proc.kill('SIGKILL');
     }, timeout);
 
     const code = await this.exitPromise;
@@ -365,7 +369,7 @@ export class TerminalSession {
    */
   kill(): void {
     if (this.exitCode === null) {
-      this.pty.kill();
+      this.proc.kill();
     }
   }
 
@@ -383,6 +387,7 @@ export class TerminalSession {
    */
   [Symbol.dispose](): void {
     this.kill();
+    this.terminal.close();
     this.cleanup();
   }
 

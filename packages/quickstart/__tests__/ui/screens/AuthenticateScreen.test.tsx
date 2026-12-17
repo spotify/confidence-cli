@@ -1,5 +1,25 @@
+import { describe, it, expect, mock } from 'bun:test';
 import { countryCheck, server, tokenError, tokenResponse } from '@spotify-confidence/testing';
-import {
+import { mocked } from '@spotify-confidence/testing/mocks';
+
+// Mocking `authenticate` because it opens
+// a real browser and starts a local HTTP server.
+const realCore = { ...(await import('@spotify-confidence/core')) };
+mock.module('@spotify-confidence/core', () => {
+  const actual = realCore;
+  return {
+    ...actual,
+    track: mock(),
+    authenticate: mock().mockResolvedValue({
+      accessToken: 'test-token',
+      refreshToken: 'test-refresh',
+      region: 'EU' as const,
+      workspace: 'test@example.com',
+    }),
+  };
+});
+
+const {
   act,
   renderScreen,
   renderApp,
@@ -10,26 +30,10 @@ import {
   ARROW_DOWN,
   ESCAPE,
   waitFor,
-} from '../testing-framework/index.js';
-import { AuthenticateScreen } from '#ui/screens/authenticate/index.js';
-import { AUTH_COPY } from '#ui/lib/auth-copy.js';
-import { ScreenId } from '#ui/lib/session.js';
-
-// Mocking `authenticate` because it opens
-// a real browser and starts a local HTTP server.
-vi.mock('@spotify-confidence/core', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
-  return {
-    ...actual,
-    track: vi.fn(),
-    authenticate: vi.fn().mockResolvedValue({
-      accessToken: 'test-token',
-      refreshToken: 'test-refresh',
-      region: 'EU' as const,
-      workspace: 'test@example.com',
-    }),
-  };
-});
+} = await import('../testing-framework/index.js');
+const { AuthenticateScreen } = await import('#ui/screens/authenticate/index.js');
+const { AUTH_COPY } = await import('#ui/lib/auth-copy.js');
+const { ScreenId } = await import('#ui/lib/session.js');
 
 const testOpts = { screen: ScreenId.Authenticate };
 
@@ -100,8 +104,8 @@ describe('AuthenticateScreen', () => {
       // Arrange
       using _auth = prepareAuthTokens('none');
       const { authenticate } = await import('@spotify-confidence/core');
-      vi.mocked(authenticate).mockClear();
-      vi.mocked(authenticate).mockReturnValueOnce(new Promise(() => {}));
+      mocked(authenticate).mockClear();
+      mocked(authenticate).mockReturnValueOnce(new Promise(() => {}));
       using sut = renderScreen(<AuthenticateScreen />, testOpts);
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Create a new Confidence account');
@@ -113,7 +117,7 @@ describe('AuthenticateScreen', () => {
 
       // Assert
       await waitFor(() => {
-        expect(vi.mocked(authenticate)).toHaveBeenCalledWith(
+        expect(mocked(authenticate)).toHaveBeenCalledWith(
           expect.objectContaining({ mode: 'signup' }),
         );
         expect(sut.lastFrame()).toContain(AUTH_COPY.signup.title);
@@ -152,8 +156,8 @@ describe('AuthenticateScreen', () => {
       // Arrange
       using _auth = prepareAuthTokens('none');
       const { authenticate, AuthCancelledError } = await import('@spotify-confidence/core');
-      vi.mocked(authenticate).mockImplementationOnce(
-        ({ signal }) =>
+      mocked(authenticate).mockImplementationOnce(
+        ({ signal }: { signal?: AbortSignal }) =>
           new Promise((_, reject) =>
             signal?.addEventListener('abort', () => reject(new AuthCancelledError())),
           ),
@@ -169,7 +173,7 @@ describe('AuthenticateScreen', () => {
       });
 
       const { track } = await import('@spotify-confidence/core');
-      vi.mocked(track).mockClear();
+      mocked(track).mockClear();
 
       // Act
       sut.stdin.write(ESCAPE);
@@ -179,7 +183,7 @@ describe('AuthenticateScreen', () => {
         expect(sut.lastFrame()).toContain(AUTH_COPY.login.title);
         expect(sut.lastFrame()).not.toContain(AUTH_COPY.signup.stepLabel);
       });
-      expect(vi.mocked(track)).toHaveBeenCalledWith({
+      expect(mocked(track)).toHaveBeenCalledWith({
         step: 'authenticate.signup.result',
         action: 'aborted',
       });
@@ -190,7 +194,7 @@ describe('AuthenticateScreen', () => {
       using _auth = prepareAuthTokens('none');
       server.use(countryCheck(false));
       const { authenticate } = await import('@spotify-confidence/core');
-      vi.mocked(authenticate).mockClear();
+      mocked(authenticate).mockClear();
       using sut = renderScreen(<AuthenticateScreen />, testOpts);
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Create a new Confidence account');
@@ -204,7 +208,7 @@ describe('AuthenticateScreen', () => {
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Try again');
       });
-      expect(vi.mocked(authenticate)).not.toHaveBeenCalled();
+      expect(mocked(authenticate)).not.toHaveBeenCalled();
     });
 
     it('shows the signed-up state after sign-up', async () => {
@@ -226,7 +230,7 @@ describe('AuthenticateScreen', () => {
       // Arrange
       using _auth = prepareAuthTokens();
       const { authenticate } = await import('@spotify-confidence/core');
-      vi.mocked(authenticate).mockClear();
+      mocked(authenticate).mockClear();
       using sut = renderScreen(<AuthenticateScreen />, testOpts);
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Create a new account');
@@ -239,7 +243,7 @@ describe('AuthenticateScreen', () => {
 
       // Assert
       await waitFor(() => {
-        expect(vi.mocked(authenticate)).toHaveBeenCalledWith(
+        expect(mocked(authenticate)).toHaveBeenCalledWith(
           expect.objectContaining({ mode: 'signup' }),
         );
       });
@@ -306,7 +310,7 @@ describe('AuthenticateScreen', () => {
     it('shows failure message with retry option', async () => {
       using _auth = prepareAuthTokens('none');
       const { authenticate } = await import('@spotify-confidence/core');
-      vi.mocked(authenticate).mockRejectedValueOnce(new Error('Network error'));
+      mocked(authenticate).mockRejectedValueOnce(new Error('Network error'));
 
       using sut = renderScreen(<AuthenticateScreen />, testOpts);
 
@@ -322,7 +326,7 @@ describe('AuthenticateScreen', () => {
       // Arrange
       using _auth = prepareAuthTokens('none');
       const { authenticate } = await import('@spotify-confidence/core');
-      vi.mocked(authenticate)
+      mocked(authenticate)
         .mockRejectedValueOnce(new Error('Network error'))
         .mockResolvedValueOnce({
           accessToken: 'retry-token',
