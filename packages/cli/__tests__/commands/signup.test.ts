@@ -3,23 +3,33 @@ import { join } from 'node:path';
 import {
   accountCreated,
   accountRefused,
+  approveDeviceLogin,
+  AUTH_URL,
   captureAccountCreation,
   countryCheck,
+  denyDeviceLogin,
   http,
+  HttpResponse,
   server,
   userinfoResponse,
 } from '@spotify-confidence/testing';
-import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { ONBOARDING_ACCOUNTS_PATH, ONBOARDING_BASE_URL } from '@spotify-confidence/shared-kernel';
-import { AuthCancelledError, getConfigDir, type AuthResult } from '@spotify-confidence/core';
+import {
+  buildTestJwt,
+  deviceAuthorization,
+  prepareAuthTokens,
+} from '@spotify-confidence/testing/auth';
+import {
+  JWT_CLAIMS,
+  ONBOARDING_ACCOUNTS_PATH,
+  ONBOARDING_BASE_URL,
+} from '@spotify-confidence/shared-kernel';
+import { getConfigDir, readCredentials } from '@spotify-confidence/core';
 import { captureOutput } from '../helpers/capture.js';
 import { runCli as run } from '../helpers/run-command.js';
 import { simulateTTY } from '../helpers/simulate-tty.js';
 
-type AuthOpts = { mode: string; profile?: string; organization?: string; signal?: AbortSignal };
 type PromptConfig = { message: string; default?: string; validate?: (v: string) => unknown };
 
-const mockAuthenticate = vi.fn<(opts: AuthOpts) => Promise<AuthResult>>();
 const mockConfirm = vi.fn<(config: PromptConfig) => Promise<boolean>>();
 const mockInput = vi.fn<(config: PromptConfig) => Promise<string>>();
 const mockSelect = vi.fn<(config: PromptConfig) => Promise<string>>();
@@ -32,17 +42,9 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
   return {
     ...actual,
-    authenticate: (opts: AuthOpts) => mockAuthenticate(opts),
     getTelemetry: () => ({ track: mockTrack, updateRegion: vi.fn(), flush: vi.fn() }),
   };
 });
-
-const SIGNUP_AUTH: AuthResult = { accessToken: buildTestJwt({}), region: 'EU' };
-const LOGIN_AUTH: AuthResult = {
-  accessToken: buildTestJwt({ org_id: 'org_acme' }),
-  region: 'EU',
-  workspace: 'acme',
-};
 
 function workspaceFlags(overrides: Record<string, string> = {}): string[] {
   const values = { 'display-name': 'Acme', region: 'EU' };
@@ -52,13 +54,19 @@ function workspaceFlags(overrides: Record<string, string> = {}): string[] {
   ]);
 }
 
-function browserSucceeds() {
-  mockAuthenticate.mockImplementation(async ({ mode }) =>
-    mode === 'signup' ? SIGNUP_AUTH : LOGIN_AUTH,
-  );
+function approveIdentity(token = buildTestJwt()) {
+  approveDeviceLogin(token, {
+    once: true,
+    grant: { device_code: 'identity', user_code: 'IDENTITY-CODE' },
+  });
 }
 
+beforeEach(() => {
+  approveDeviceLogin();
+});
+
 function onboardingApi(...responses: Parameters<typeof captureAccountCreation>) {
+  approveIdentity();
   const capture = captureAccountCreation(...responses);
   server.use(userinfoResponse('jane@acme.com'), capture.handler);
   return capture;
@@ -83,7 +91,6 @@ function answerPrompts(answers: Record<string, string | boolean>) {
 }
 
 afterEach(() => {
-  mockAuthenticate.mockReset();
   mockConfirm.mockReset();
   mockInput.mockReset();
   mockSelect.mockReset();
@@ -93,15 +100,17 @@ afterEach(() => {
 });
 
 describe('signup without a terminal', () => {
-  it('creates the workspace and logs in to the name the backend chose', async () => {
+  it('reports the created workspace separately from the browser selection', async () => {
     // Arrange
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
+    approveDeviceLogin(
+      buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/acme-x1', [JWT_CLAIMS.region]: 'US' }),
+    );
     const capture = onboardingApi(accountCreated('acme-x1'));
-    browserSucceeds();
 
     // Act
-    await run(['signup', ...workspaceFlags(), '--admin-email', 'ops@acme.com']);
+    await run(['signup', ...workspaceFlags(), '--admin-email', 'ops@acme.com', '--output=plain']);
 
     // Assert
     expect(capture.requests).toEqual([
@@ -110,30 +119,60 @@ describe('signup without a terminal', () => {
           displayName: 'Acme',
           region: 'REGION_EU',
           adminEmail: 'ops@acme.com',
+          companyWebsite: 'acme.com',
           authConnections: [{ googleAuthConnection: {} }, { passwordAuthConnection: {} }],
         },
       },
     ]);
-    expect(mockAuthenticate).toHaveBeenLastCalledWith(
-      expect.objectContaining({ mode: 'login', organization: 'acme-x1' }),
-    );
-    expect(output.stdout).toContain('Workspace Acme (acme-x1) is ready.');
-    expect(output.stdout).toContain('Logged in as jane@acme.com');
+    expect(output.stdout).toContain('Created workspace Acme (acme-x1).');
+    expect(output.stdout).toContain('(US)');
+    expect(output.stdout).not.toContain('jane@acme.com');
     expect(trackedActions()).toEqual(['completed']);
   });
 
-  it('logs in with the chosen profile', async () => {
+  it.each([
+    ['uses --website instead of the email domain', ['--website', 'acme.io'], 'acme.io'],
+    ['sends no website for a free email address', [], undefined],
+  ])('%s', async (_name, extra, website) => {
     using _auth = prepareAuthTokens('none');
     using _output = captureOutput();
+    approveIdentity();
+    const capture = captureAccountCreation(accountCreated('acme'));
+    server.use(
+      userinfoResponse(website === undefined ? 'jane@gmail.com' : 'jane@acme.com'),
+      capture.handler,
+    );
+
+    await run(['signup', ...workspaceFlags(), ...extra]);
+
+    expect(
+      (capture.requests[0] as { account: { companyWebsite?: string } }).account.companyWebsite,
+    ).toBe(website);
+  });
+
+  it('prints one JSON result and saves only the selected profile after both approvals', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('valid');
+    using output = captureOutput();
+    const previous = readCredentials();
     onboardingApi(accountCreated('acme'));
-    browserSucceeds();
 
-    await run(['signup', ...workspaceFlags(), '--profile', 'staging']);
+    // Act
+    await run(['signup', ...workspaceFlags(), '--profile', 'staging', '--json']);
 
-    expect(mockAuthenticate.mock.calls.map(([opts]) => opts)).toEqual([
-      expect.objectContaining({ mode: 'signup' }),
-      expect.objectContaining({ mode: 'login', organization: 'acme', profile: 'staging' }),
-    ]);
+    // Assert
+    expect(JSON.parse(output.stdout)).toEqual({
+      data: {
+        createdWorkspace: { displayName: 'Acme', loginId: 'acme' },
+        workspace: 'accounts/acme',
+        region: 'EU',
+      },
+    });
+    expect(output.stderr).toContain('Code: IDENTITY-CODE');
+    expect(output.stderr).toContain('Code: TEST-CODE');
+    expect(output.stderr).not.toContain(deviceAuthorization().device_code);
+    expect(readCredentials('staging')?.accessToken).toBeTruthy();
+    expect(readCredentials()).toEqual(previous);
   });
 
   it('lists the missing flags before opening the browser', async () => {
@@ -144,7 +183,7 @@ describe('signup without a terminal', () => {
 
     expect(output.stderr).toContain('--display-name is required without a terminal');
     expect(output.stderr).toContain('--region is required without a terminal');
-    expect(mockAuthenticate).not.toHaveBeenCalled();
+    expect(output.stderr).not.toContain('Open this link');
   });
 
   it('rejects an invalid workspace name before opening the browser', async () => {
@@ -154,7 +193,7 @@ describe('signup without a terminal', () => {
     await run(['signup', ...workspaceFlags({ 'display-name': '1 Bad' })]);
 
     expect(output.stderr).toContain('--display-name: 3-21 characters');
-    expect(mockAuthenticate).not.toHaveBeenCalled();
+    expect(output.stderr).not.toContain('Open this link');
   });
 
   it('stops before the browser when sign-up is not available in the country', async () => {
@@ -165,7 +204,7 @@ describe('signup without a terminal', () => {
     await run(['signup', ...workspaceFlags()]);
 
     expect(output.stderr).toContain("isn't available in your country");
-    expect(mockAuthenticate).not.toHaveBeenCalled();
+    expect(output.stderr).not.toContain('Open this link');
   });
 
   it('stops when the email is not verified', async () => {
@@ -173,11 +212,11 @@ describe('signup without a terminal', () => {
     using output = captureOutput();
     const capture = onboardingApi(accountCreated('acme'));
     server.use(userinfoResponse('jane@acme.com', false));
-    browserSucceeds();
 
-    await run(['signup', ...workspaceFlags()]);
+    await run(['signup', ...workspaceFlags(), '--profile=work']);
 
     expect(output.stderr).toContain('Your email address is not verified yet');
+    expect(output.stderr).toContain('confidence signup --profile=work');
     expect(capture.requests).toHaveLength(0);
   });
 
@@ -189,12 +228,11 @@ describe('signup without a terminal', () => {
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
     onboardingApi(response);
-    browserSucceeds();
 
     await run(['signup', ...workspaceFlags()]);
 
     expect(output.stderr).toContain(text);
-    expect(mockAuthenticate).toHaveBeenCalledTimes(1);
+    expect(readCredentials()).toBeNull();
     expect(trackedActions()).toEqual(['failed']);
     expect(process.exitCode).toBe(1);
   });
@@ -203,11 +241,11 @@ describe('signup without a terminal', () => {
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
     onboardingApi(accountCreated('acme'));
-    mockAuthenticate.mockRejectedValue(new Error('access_denied'));
+    denyDeviceLogin();
 
     await run(['signup', ...workspaceFlags()]);
 
-    expect(output.stderr).toContain('Sign-up failed: access_denied');
+    expect(output.stderr).toContain('Sign-up failed: Sign-in was denied');
     expect(trackedActions()).toEqual(['failed']);
   });
 
@@ -215,18 +253,68 @@ describe('signup without a terminal', () => {
     // Arrange
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
+    denyDeviceLogin();
     onboardingApi(accountCreated('acme'));
-    mockAuthenticate.mockImplementation(async ({ mode }) => {
-      if (mode === 'signup') return SIGNUP_AUTH;
-      throw new Error('login_required');
+
+    // Act
+    await run(['signup', ...workspaceFlags(), '--profile=work']);
+
+    // Assert
+    expect(output.stderr).toContain(
+      'Workspace Acme (acme) was created. Run `confidence login --profile=work`',
+    );
+    expect(output.stderr).toContain('Signing in failed: Sign-in was denied');
+    expect(readCredentials('work')).toBeNull();
+    expect(trackedActions()).toEqual(['completed']);
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('prints the created workspace as JSON when signing in to it fails', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
+    denyDeviceLogin();
+    onboardingApi(accountCreated('acme'));
+
+    // Act
+    await run(['signup', ...workspaceFlags(), '--profile=work', '--json']);
+
+    // Assert
+    expect(JSON.parse(output.stdout).data).toEqual({
+      createdWorkspace: { displayName: 'Acme', loginId: 'acme' },
+      workspace: null,
+      nextCommand: 'confidence login --profile=work',
     });
+  });
+
+  it('refuses a browser sign-in to a different workspace', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
+    approveDeviceLogin(buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/other' }));
+    onboardingApi(accountCreated('acme'));
 
     // Act
     await run(['signup', ...workspaceFlags()]);
 
     // Assert
-    expect(output.stderr).toContain('Workspace acme was created. Run `confidence login`');
-    expect(output.stderr).toContain('Sign-up failed: login_required');
+    expect(output.stderr).toContain('You signed in to accounts/other, not Acme.');
+    expect(output.stderr).toContain('Workspace Acme (acme) was created.');
+    expect(readCredentials()).toBeNull();
+    expect(process.exitCode).toBe(1);
+  });
+
+  it.each([
+    ['--website', 'not a site'],
+    ['--admin-email', 'ops'],
+  ])('rejects an invalid %s before any sign-in', async (flag, value) => {
+    using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
+
+    await run(['signup', ...workspaceFlags(), flag, value]);
+
+    expect(output.stderr).toContain(`${flag}:`);
+    expect(output.stderr).not.toContain('Open this link');
   });
 
   it('refuses to replace saved credentials unless --force is set', async () => {
@@ -236,18 +324,19 @@ describe('signup without a terminal', () => {
     await run(['signup', ...workspaceFlags()]);
 
     expect(output.stderr).toContain('Use --force to replace these credentials');
-    expect(mockAuthenticate).not.toHaveBeenCalled();
+    expect(output.stderr).not.toContain('Open this link');
   });
 
   it('replaces saved credentials with --force', async () => {
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
+    const previous = readCredentials();
     onboardingApi(accountCreated('acme'));
-    browserSucceeds();
 
     await run(['signup', ...workspaceFlags(), '--force']);
 
-    expect(trackedActions()).toEqual(['completed']);
+    expect(readCredentials()?.accessToken).toBeTruthy();
+    expect(readCredentials()).not.toEqual(previous);
   });
 
   it('warns that CONFIDENCE_TOKEN still overrides the new credentials', async () => {
@@ -255,7 +344,6 @@ describe('signup without a terminal', () => {
     using output = captureOutput();
     vi.stubEnv('CONFIDENCE_TOKEN', 'env-token');
     onboardingApi(accountCreated('acme'));
-    browserSucceeds();
 
     await run(['signup', ...workspaceFlags()]);
 
@@ -270,7 +358,7 @@ describe('signup without a terminal', () => {
 
     expect(output.stdout).toContain('"action": "signup"');
     expect(output.stdout).toContain('"displayName": "Acme"');
-    expect(mockAuthenticate).not.toHaveBeenCalled();
+    expect(output.stderr).not.toContain('Open this link');
     expect(trackedActions()).toEqual([]);
   });
 
@@ -286,13 +374,40 @@ describe('signup without a terminal', () => {
 });
 
 describe('signup in a terminal', () => {
+  it.each([
+    [true, 'signs in to it'],
+    [false, 'stops when declined'],
+  ])('offers the workspace the browser sign-in picked and %s', async (accept) => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    using _tty = simulateTTY(true);
+    using output = captureOutput();
+    approveIdentity(buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/opal-palm' }));
+    const capture = captureAccountCreation(accountCreated('acme'));
+    server.use(userinfoResponse('jane@acme.com'), capture.handler);
+    answerPrompts({ "You're already in accounts/opal-palm": accept });
+
+    // Act
+    await run(['signup', '--profile=work']);
+
+    // Assert
+    expect(capture.requests).toHaveLength(0);
+    if (accept) {
+      expect(output.stdout).toContain('Authenticated as accounts/opal-palm');
+      expect(readCredentials('work')?.accessToken).toBeTruthy();
+    } else {
+      expect(output.stderr).toContain('You already have a Confidence account');
+      expect(readCredentials('work')).toBeNull();
+      expect(process.exitCode).toBe(1);
+    }
+  });
+
   it('asks for the workspace name and region', async () => {
     // Arrange
     using _auth = prepareAuthTokens('none');
     using _tty = simulateTTY(true);
     using _output = captureOutput();
     const capture = onboardingApi(accountCreated('acme'));
-    browserSucceeds();
     answerPrompts({ 'Workspace name': 'Acme', 'Where should your data be stored': 'US' });
 
     // Act
@@ -310,7 +425,6 @@ describe('signup in a terminal', () => {
     using _tty = simulateTTY(true);
     using _output = captureOutput();
     onboardingApi(accountCreated('acme'));
-    browserSucceeds();
     answerPrompts({ 'Workspace name': 'Acme', 'Where should your data be stored': 'EU' });
 
     await run(['signup']);
@@ -329,7 +443,6 @@ describe('signup in a terminal', () => {
     using output = captureOutput();
     const capture = onboardingApi(accountCreated('acme'));
     server.use(userinfoResponse('jane@acme.com', false));
-    browserSucceeds();
     mockConfirm.mockImplementation(async () => {
       server.use(userinfoResponse('jane@acme.com', true));
       return true;
@@ -339,7 +452,7 @@ describe('signup in a terminal', () => {
     await run(['signup', ...workspaceFlags()]);
 
     // Assert
-    expect(output.stdout).toContain('Your email address is not verified yet');
+    expect(output.stderr).toContain('Your email address is not verified yet');
     expect(capture.requests).toHaveLength(1);
     expect(trackedActions()).toEqual(['completed']);
   });
@@ -350,12 +463,11 @@ describe('signup in a terminal', () => {
     using output = captureOutput();
     const capture = onboardingApi(accountCreated('acme'));
     server.use(userinfoResponse('jane@acme.com', false));
-    browserSucceeds();
     answerPrompts({ 'verified your email': false });
 
     await run(['signup', ...workspaceFlags()]);
 
-    expect(output.stdout).toContain('Sign-up cancelled.');
+    expect(output.stderr).toContain('Sign-up cancelled.');
     expect(capture.requests).toHaveLength(0);
     expect(trackedActions()).toEqual(['aborted']);
   });
@@ -368,8 +480,8 @@ describe('signup in a terminal', () => {
 
     await run(['signup']);
 
-    expect(output.stdout).toContain('Sign-up cancelled.');
-    expect(mockAuthenticate).not.toHaveBeenCalled();
+    expect(output.stderr).toContain('Sign-up cancelled.');
+    expect(output.stderr).not.toContain('Open this link');
     expect(trackedActions()).toEqual(['aborted']);
   });
 
@@ -392,14 +504,13 @@ describe('signup in a terminal', () => {
     using _tty = simulateTTY(true);
     using output = captureOutput();
     onboardingApi(accountCreated('acme'));
-    browserSucceeds();
     mockInput.mockRejectedValue(
       Object.assign(new Error('User force closed'), { name: 'ExitPromptError' }),
     );
 
     await run(['signup']);
 
-    expect(output.stdout).toContain('Sign-up cancelled.');
+    expect(output.stderr).toContain('Sign-up cancelled.');
     expect(trackedActions()).toEqual(['aborted']);
     expect(process.exitCode).toBe(130);
   });
@@ -410,12 +521,11 @@ describe('signup in a terminal', () => {
     using output = captureOutput();
     onboardingApi(accountCreated('acme'));
     const sigintListeners = process.listenerCount('SIGINT');
-    mockAuthenticate.mockImplementation(
-      ({ signal }) =>
-        new Promise((_, reject) => {
-          signal?.addEventListener('abort', () => reject(new AuthCancelledError()));
-          queueMicrotask(() => process.emit('SIGINT'));
-        }),
+    server.use(
+      http.post(AUTH_URL, () => {
+        process.emit('SIGINT');
+        return HttpResponse.json({ error: 'authorization_pending' }, { status: 400 });
+      }),
     );
 
     // Act
@@ -423,7 +533,7 @@ describe('signup in a terminal', () => {
 
     // Assert
     expect(trackedActions()).toEqual(['aborted']);
-    expect(output.stdout).toContain('Sign-up cancelled.');
+    expect(output.stderr).toContain('Sign-up cancelled.');
     expect(process.exitCode).toBe(130);
     expect(process.listenerCount('SIGINT')).toBe(sigintListeners);
   });
@@ -432,6 +542,7 @@ describe('signup in a terminal', () => {
     // Arrange
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
+    approveIdentity();
     server.use(
       userinfoResponse('jane@acme.com'),
       http.post(`${ONBOARDING_BASE_URL}${ONBOARDING_ACCOUNTS_PATH}`, () => {
@@ -439,14 +550,13 @@ describe('signup in a terminal', () => {
         return new Promise<never>(() => {});
       }),
     );
-    browserSucceeds();
 
     // Act
     await run(['signup', ...workspaceFlags()]);
 
     // Assert
-    expect(output.stdout).toContain('Sign-up cancelled.');
+    expect(output.stderr).toContain('Sign-up cancelled.');
     expect(process.exitCode).toBe(130);
-    expect(mockAuthenticate).toHaveBeenCalledTimes(1);
+    expect(readCredentials()).toBeNull();
   });
 });

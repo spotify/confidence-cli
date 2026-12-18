@@ -4,6 +4,8 @@ const SUPPORT_EMAIL = 'confidence-support@spotify.com';
 
 export const COUNTRY_NOT_SUPPORTED = "Confidence sign-up isn't available in your country yet.";
 
+export const ALREADY_HAS_ACCOUNT = 'You already have a Confidence account. Log in to it instead.';
+
 export const EMAIL_NOT_VERIFIED =
   'Your email address is not verified yet. Check your inbox for a verification link from Confidence.';
 
@@ -17,7 +19,7 @@ export function describeAccountFailure(failure: {
     case 'work-email-required':
       return "Confidence requires a work email address. Free providers like Gmail aren't allowed.";
     case 'already-has-account':
-      return 'You already have a Confidence account. Log in to it instead.';
+      return ALREADY_HAS_ACCOUNT;
     case 'under-review':
       return `Your account is under review. Check your email for messages from Confidence, or contact ${SUPPORT_EMAIL}.`;
     case 'unauthorized':

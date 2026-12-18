@@ -26,7 +26,7 @@ Requires Node.js 24+.
 
 ```bash
 confidence signup          # Create an account and workspace (or `login` if you have one)
-confidence login           # Log in via browser OAuth
+confidence login           # Sign in to an existing workspace from any browser
 confidence flags setup     # Set up feature flags in your project
 confidence events list     # List all event definitions
 confidence quickstart      # Launch the interactive setup wizard
@@ -40,19 +40,29 @@ The `setup` commands hand the integration work to your AI coding agent. `flags`,
 
 | Command             | Description                                      |
 | ------------------- | ------------------------------------------------ |
-| `confidence login`  | Log in to Confidence via browser OAuth           |
+| `confidence login`  | Sign in to a workspace from any browser          |
 | `confidence signup` | Create a new Confidence account and workspace    |
 | `confidence logout` | Clear stored credentials                         |
 | `confidence whoami` | Show current user, org, region, and token expiry |
 
-`confidence signup` works like self-serve sign-up on the web. It checks that sign-up is available in your country, signs you up in the browser, and waits until your email is verified. It then creates the workspace and logs you in to it. Confidence picks the workspace's login ID. In a terminal it asks for the workspace name and region; without one, pass `--display-name` and `--region`.
+For agents or remote terminals, run `confidence login --no-wait --json`. Open `data.verificationUriComplete` on your phone or computer, check the code, and approve the request. Run `data.nextCommand` (`confidence login --finish` by default) in the same environment. Use the same `--profile` throughout. No localhost callback or MCP server is required.
 
-| Option           | Description                                                 |
-| ---------------- | ----------------------------------------------------------- |
-| `--display-name` | Workspace name, usually your company name                   |
-| `--region`       | Where data is stored (`EU` or `US`); can't be changed later |
-| `--admin-email`  | First admin (work email); defaults to the sign-up email     |
-| `--force`        | Replace existing credentials without asking                 |
+`confidence login --no-browser` prints the link and waits without opening a browser. Approval grants access for 24 hours. After expiry, run `confidence login` again. `confidence logout` cancels pending sign-in locally and clears saved credentials. It doesn't revoke an issued access token.
+
+Your agent needs shell access, network access to Confidence, and a configuration directory that persists between commands. After approval, run `confidence whoami --json` with the same profile to confirm the workspace. Quickstart uses the same verification link and code. Existing Auth0 sessions can still refresh.
+
+`confidence signup` waits for two browser approvals. First, confirm your identity and verify your email. Enter your workspace details in the terminal, then select the new workspace in the browser to sign in. Without a terminal, supply the details up front, for example `confidence signup --display-name Acme --region EU`. Only `login` supports `--no-wait` and `--finish`.
+
+With `signup --json`, `data.createdWorkspace` describes the workspace created by Confidence. `data.workspace` and `data.region` describe the session you selected in the browser.
+
+| Option           | Description                                                  |
+| ---------------- | ------------------------------------------------------------ |
+| `--display-name` | Workspace name, usually your company name                    |
+| `--region`       | Where data is stored (`EU` or `US`); can't be changed later  |
+| `--admin-email`  | First admin (work email); defaults to the sign-up email      |
+| `--website`      | Your company's website; defaults to your work email's domain |
+| `--no-browser`   | Print the sign-in links without opening a browser            |
+| `--force`        | Replace existing credentials without asking                  |
 
 ### Feature Flags
 

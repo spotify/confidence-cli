@@ -21,6 +21,14 @@ export const signupCommand = {
         type: 'string',
         describe: 'First admin (work email); defaults to the sign-up email',
       })
+      .option('website', {
+        type: 'string',
+        describe: "Your company's website; defaults to your work email's domain",
+      })
+      .option('browser', {
+        type: 'boolean',
+        describe: 'Open the sign-in links in a local browser (use --no-browser over SSH)',
+      })
       .option('force', {
         type: 'boolean',
         default: false,
