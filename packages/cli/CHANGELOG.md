@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.2.0](https://github.com/spotify/confidence-cli/compare/cli-v2.1.0...cli-v2.2.0) (2026-12-18)
+
+
+### Features
+
+* **cli:** add clients credentials prewarm command ([#181](https://github.com/spotify/confidence-cli/issues/181)) ([08c694d](https://github.com/spotify/confidence-cli/commit/08c694d38c64fec1a87f6f313062304327edb5df))
+
+
+### Bug Fixes
+
+* **core:** stop passing the access token to IDE agents ([#165](https://github.com/spotify/confidence-cli/issues/165)) ([40c1dfe](https://github.com/spotify/confidence-cli/commit/40c1dfef939f519dbffc6b68dd325df9564940fd))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @spotify-confidence/quickstart bumped to 1.10.1
+
 ## [2.1.0](https://github.com/spotify/confidence-cli/compare/cli-v2.0.1...cli-v2.1.0) (2026-12-10)
 
 
