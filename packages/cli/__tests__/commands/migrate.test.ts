@@ -1,7 +1,10 @@
-import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
+import { approveDeviceLogin, denyDeviceLogin } from '@spotify-confidence/testing';
+import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { captureOutput } from '../helpers/capture.js';
 import { createMockIntegration } from '../helpers/mock-integration.js';
 import { runCli as run } from '../helpers/run-command.js';
+
+afterEach(() => vi.unstubAllEnvs());
 
 const mockIntegration = createMockIntegration({
   detectPlugin: vi.fn().mockResolvedValue(true),
@@ -20,11 +23,6 @@ const mockDetectProviders = vi.fn().mockReturnValue([
   },
 ]);
 
-const mockAuthenticate = vi.fn().mockResolvedValue({
-  accessToken: buildTestJwt({ email: 'test@example.com' }),
-  region: 'EU',
-});
-
 vi.mock('@spotify-confidence/core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
   return {
@@ -33,7 +31,6 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => {
     getIntegrations: () => [mockIntegration],
     hasSkills: () => mockHasSkills(),
     detectProviders: (...args: unknown[]) => mockDetectProviders(...args),
-    authenticate: (...args: unknown[]) => mockAuthenticate(...args),
   };
 });
 
@@ -147,13 +144,14 @@ describe('migrate <provider>', () => {
     expect(mockIntegration.launchChat).not.toHaveBeenCalled();
   });
 
-  it('opens the browser login when no token is stored', async () => {
+  it('starts hosted login when no token is stored', async () => {
     using _auth = prepareAuthTokens('none');
-    using _output = captureOutput();
+    using output = captureOutput();
+    approveDeviceLogin();
 
     await run(['migrate', 'statsig', '--ide', 'claude']);
 
-    expect(mockAuthenticate).toHaveBeenCalledWith(expect.objectContaining({ mode: 'login' }));
+    expect(output.stderr).toContain('TEST-CODE');
     expect(mockIntegration.launchChat).toHaveBeenCalled();
   });
 
@@ -171,11 +169,11 @@ describe('migrate <provider>', () => {
   it('fails when the browser login fails', async () => {
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
-    mockAuthenticate.mockRejectedValueOnce(new Error('Authentication timed out'));
+    denyDeviceLogin();
 
     await run(['migrate', 'statsig', '--ide', 'claude']);
 
-    expect(output.stderr.trim()).toBe('Login failed: Authentication timed out');
+    expect(output.stderr).toContain('Login failed: Sign-in was denied');
     expect(mockIntegration.launchChat).not.toHaveBeenCalled();
   });
 });

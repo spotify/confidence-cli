@@ -1,6 +1,26 @@
-import { server, tokenError } from '@spotify-confidence/testing';
-import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { hasExpiredSession, refreshAccessToken } from '@auth/index.js';
+import { http, HttpResponse } from 'msw';
+import { AUTH_URL, server, tokenError } from '@spotify-confidence/testing';
+import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
+import { hasExpiredSession, readCredentials, refreshAccessToken } from '@auth/index.js';
+import { writeCredentials } from '@auth/credentials/store.js';
+
+import { AUTH_CLIENT_ID_LOGIN as WEB_APP_CLIENT } from '@auth/authenticate/constants.js';
+
+function recordTokenClients(): string[] {
+  const clients: string[] = [];
+  server.use(
+    http.post(AUTH_URL, async ({ request }) => {
+      clients.push(new URLSearchParams(await request.text()).get('client_id') ?? '');
+      return HttpResponse.json({
+        access_token: buildTestJwt({ org_id: 'org_123' }),
+        refresh_token: 'rotated',
+        token_type: 'Bearer',
+        expires_in: 3600,
+      });
+    }),
+  );
+  return clients;
+}
 
 describe('refreshAccessToken', () => {
   it.each([400, 401])(
@@ -46,5 +66,41 @@ describe('refreshAccessToken', () => {
 
     expect(hasExpiredSession(sut)).toBe(false);
     expect((sut as Error).message).toContain('503');
+  });
+
+  it('keeps the refresh token when Auth0 does not rotate it', async () => {
+    // Arrange
+    using _auth = prepareAuthTokens('none');
+    writeCredentials({ accessToken: 'old', refreshToken: 'r', clientId: 'cli-client' });
+    server.use(http.post(AUTH_URL, () => HttpResponse.json({ access_token: buildTestJwt() })));
+
+    // Act
+    await refreshAccessToken();
+
+    // Assert
+    expect(readCredentials()?.refreshToken).toBe('r');
+  });
+
+  describe('which client the refresh is sent with', () => {
+    it('uses the client that issued the stored tokens', async () => {
+      using _auth = prepareAuthTokens('none');
+      writeCredentials({ accessToken: 'old', refreshToken: 'r', clientId: 'cli-client' });
+      const sut = recordTokenClients();
+
+      await refreshAccessToken();
+
+      expect(sut).toEqual(['cli-client']);
+    });
+
+    it('uses and records the web app client for credentials saved before the client was recorded', async () => {
+      using _auth = prepareAuthTokens('none');
+      writeCredentials({ accessToken: 'old', refreshToken: 'r' });
+      const sut = recordTokenClients();
+
+      await refreshAccessToken();
+
+      expect(sut).toEqual([WEB_APP_CLIENT]);
+      expect(readCredentials()?.clientId).toBe(WEB_APP_CLIENT);
+    });
   });
 });

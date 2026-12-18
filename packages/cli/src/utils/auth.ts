@@ -3,12 +3,12 @@ import {
   refreshAccessToken,
   hasExpiredSession,
   hasMalformedToken,
-  authenticate,
+  authenticateWithDevice,
   isInteractive,
-  type AuthResult,
   type StoredToken,
 } from '@spotify-confidence/core';
-import { markFailed, hint } from '@output/index.js';
+import { authCommand, loginFailure, printDevicePrompt } from '@output/auth.js';
+import { markFailed, error } from '@output/index.js';
 
 /** Loads the stored token, refreshing it when it has expired. */
 async function tryLoadAuthToken(profile?: string): Promise<StoredToken> {
@@ -25,11 +25,12 @@ async function tryLoadAuthToken(profile?: string): Promise<StoredToken> {
   }
 }
 
-function failNotAuthenticated(expired: boolean): null {
+function failNotAuthenticated(expired: boolean, profile?: string): null {
+  const login = authCommand('login', profile);
   markFailed(
     expired
-      ? 'Token expired. Run "confidence login" to re-authenticate.'
-      : 'Not logged in. Run "confidence login" first.',
+      ? `Token expired. Run "${login}" to re-authenticate.`
+      : `Not logged in. Run "${login}" first.`,
   );
   return null;
 }
@@ -37,30 +38,7 @@ function failNotAuthenticated(expired: boolean): null {
 /** Loads a stored token without ever opening a browser; fails when none is usable. */
 export async function requireAuth(profile?: string): Promise<string | null> {
   const { token, expired } = await tryLoadAuthToken(profile);
-  return token ?? failNotAuthenticated(expired);
-}
-
-/** Opens the browser OAuth flow; `say` prints the prompt and fallback URL. */
-export async function browserLogin(opts: {
-  profile?: string;
-  prompt: string;
-  say?: (text: string) => void;
-}): Promise<AuthResult> {
-  const say = opts.say ?? hint;
-  say(opts.prompt);
-  const result = await authenticate({
-    mode: 'login',
-    profile: opts.profile,
-    onUrl: (url) => say(`If the browser did not open, visit:\n${url}`),
-  });
-  say(`Authenticated as ${result.workspace ?? 'unknown'} (${result.region})`);
-  return result;
-}
-
-function loginPrompt(expired: boolean): string {
-  return expired
-    ? 'Session expired. Opening browser to re-authenticate... (Ctrl+C to cancel)'
-    : 'Not logged in to Confidence. Opening browser to authenticate... (Ctrl+C to cancel)';
+  return token ?? failNotAuthenticated(expired, profile);
 }
 
 /**
@@ -74,24 +52,22 @@ export async function tryResolveAuth(
   opts?: { forceLogin?: boolean; loginWhenNonInteractive?: boolean },
 ): Promise<string | null> {
   try {
-    if (opts?.forceLogin) {
-      const result = await browserLogin({
-        profile,
-        prompt: 'Opening browser to authenticate... (Ctrl+C to cancel)',
-      });
-      return result.accessToken;
+    if (!opts?.forceLogin) {
+      const loaded = await tryLoadAuthToken(profile);
+      if (loaded.token) return loaded.token;
+      if (!isInteractive() && !opts?.loginWhenNonInteractive) {
+        return failNotAuthenticated(loaded.expired, profile);
+      }
+      if (loaded.expired) error('Session expired.');
     }
 
-    const loaded = await tryLoadAuthToken(profile);
-    if (loaded.token) return loaded.token;
-    if (!isInteractive() && !opts?.loginWhenNonInteractive) {
-      return failNotAuthenticated(loaded.expired);
-    }
-
-    const result = await browserLogin({ profile, prompt: loginPrompt(loaded.expired) });
+    const result = await authenticateWithDevice({
+      profile,
+      onPrompt: (auth) => printDevicePrompt(auth, error),
+    });
     return result.accessToken;
   } catch (err) {
-    markFailed(`Login failed: ${(err as Error).message}`);
+    markFailed(loginFailure(err, profile));
     return null;
   }
 }

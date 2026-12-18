@@ -16,6 +16,7 @@ import {
   AUTH_TIMEOUT_MS,
   SESSION_EXPIRED_ERR,
 } from './constants.js';
+import { saveSession } from './tokens.js';
 import { generatePKCE } from './pkce.js';
 import { openBrowser } from '../../system/browser.js';
 import { exchangeCode, refreshTokens, buildAuthUrl, type TokenResponse } from './exchange.js';
@@ -53,12 +54,11 @@ export async function refreshAccessToken(profile?: string): Promise<AuthResult> 
     throw new Error('No refresh token available', { cause: SESSION_EXPIRED_ERR });
   }
 
-  const data = await refreshTokens({
-    clientId: AUTH_CLIENT_ID_LOGIN,
-    refreshToken: creds.refreshToken,
-  });
-  persistTokens(data.access_token, data.refresh_token, profile);
-  return toAuthResult(data);
+  // Credentials saved without a `clientId` came from the web app's client.
+  const clientId = creds.clientId ?? AUTH_CLIENT_ID_LOGIN;
+  const data = await refreshTokens({ clientId, refreshToken: creds.refreshToken });
+  data.refresh_token ??= creds.refreshToken;
+  return { ...saveSession(data, clientId, profile), refreshToken: data.refresh_token };
 }
 
 /** Runs the browser OAuth flow. Only login tokens are persisted. */

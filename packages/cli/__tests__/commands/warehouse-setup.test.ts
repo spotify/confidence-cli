@@ -1,7 +1,10 @@
-import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
+import { denyDeviceLogin } from '@spotify-confidence/testing';
+import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { captureOutput } from '../helpers/capture.js';
 import { createMockIntegration } from '../helpers/mock-integration.js';
 import { runCli as run } from '../helpers/run-command.js';
+
+afterEach(() => vi.unstubAllEnvs());
 
 const mockIntegration = createMockIntegration({
   detectPlugin: vi.fn().mockResolvedValue(true),
@@ -12,11 +15,6 @@ const mockIntegration = createMockIntegration({
 });
 
 const mockHasSkills = vi.fn().mockReturnValue(true);
-const mockAuthenticate = vi.fn().mockResolvedValue({
-  accessToken: buildTestJwt({ email: 'test@example.com' }),
-  region: 'EU',
-});
-
 vi.mock('@spotify-confidence/core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
   return {
@@ -24,7 +22,6 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => {
     getIntegration: () => mockIntegration,
     getIntegrations: () => [mockIntegration],
     hasSkills: () => mockHasSkills(),
-    authenticate: (...args: unknown[]) => mockAuthenticate(...args),
   };
 });
 
@@ -98,11 +95,11 @@ describe('warehouse setup', () => {
   it('fails when the browser login fails', async () => {
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
-    mockAuthenticate.mockRejectedValueOnce(new Error('Authentication timed out'));
+    denyDeviceLogin();
 
     await run(['warehouse', 'setup', '--warehouse-type', 'bigquery', '--ide', 'claude']);
 
-    expect(output.stderr).toContain('Login failed: Authentication timed out');
+    expect(output.stderr).toContain('Login failed: Sign-in was denied');
     expect(mockIntegration.launchChat).not.toHaveBeenCalled();
   });
 });
