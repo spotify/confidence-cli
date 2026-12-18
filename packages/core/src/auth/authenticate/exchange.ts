@@ -4,17 +4,42 @@ import { authBaseUrl, AUTH_SCOPE, SESSION_EXPIRED_ERR } from './constants.js';
 export type TokenResponse = {
   access_token: string;
   refresh_token?: string;
-  token_type: string;
-  expires_in: number;
+  token_type?: string;
+  expires_in?: number;
 };
 
-function postToken(params: Record<string, string>, signal?: AbortSignal): Promise<Response> {
-  return fetch(`${authBaseUrl()}${AUTH_TOKEN_PATH}`, {
+export type OAuthError = { error?: string; error_description?: string };
+
+const REQUEST_TIMEOUT_MS = 15000;
+
+/** Every Auth0 form POST: refuses redirects and gives up after 15 seconds. */
+export function postAuthForm(
+  path: string,
+  params: Record<string, string>,
+  signal?: AbortSignal,
+): Promise<Response> {
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  return fetch(`${authBaseUrl()}${path}`, {
     method: 'POST',
+    redirect: 'error',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams(params).toString(),
-    signal,
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   });
+}
+
+export async function readOAuthBody<T = object>(res: Response): Promise<Partial<T> & OAuthError> {
+  return (await res.json().catch(() => ({}))) as Partial<T> & OAuthError;
+}
+
+export function oauthFailure(what: string, res: Response, body: OAuthError): Error {
+  return new Error(
+    `${what} (${res.status}): ${body.error_description ?? body.error ?? res.statusText}`,
+  );
+}
+
+function postToken(params: Record<string, string>, signal?: AbortSignal): Promise<Response> {
+  return postAuthForm(AUTH_TOKEN_PATH, params, signal);
 }
 
 export async function exchangeCode(opts: {

@@ -1,5 +1,13 @@
 export { server } from './msw/server.js';
-export { tokenResponse, tokenError, userinfoResponse, userinfoError } from './msw/handlers/auth.js';
+export { approveDeviceLogin, denyDeviceLogin } from './msw/device.js';
+export {
+  AUTH_URL,
+  DEVICE_CODE_URL,
+  tokenResponse,
+  tokenError,
+  userinfoResponse,
+  userinfoError,
+} from './msw/handlers/auth.js';
 export {
   mcpJson,
   mcpServerUrl,

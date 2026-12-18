@@ -1,9 +1,8 @@
-import { writeFileSync, existsSync, unlinkSync, rmdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, unlinkSync, rmdirSync } from 'node:fs';
 import type { Credentials } from '@spotify-confidence/shared-kernel';
-import { ensureDir } from '../../system/config-dir.js';
-import { tryReadJsonFile } from '../../system/json-file.js';
-import { credentialsPath } from './paths.js';
+import { tryReadJsonFile, writePrivateJsonFile } from '../../system/json-file.js';
+import { clearPendingDevice } from './pending.js';
+import { credentialsPath, profileDir } from './paths.js';
 
 export type { Credentials };
 
@@ -13,21 +12,21 @@ export function readCredentials(profile?: string): Credentials | null {
 }
 
 export function writeCredentials(creds: Credentials, profile?: string): void {
-  const path = credentialsPath(profile);
-  ensureDir(join(path, '..'));
-  writeFileSync(path, JSON.stringify(creds, null, 2), { encoding: 'utf-8', mode: 0o600 });
+  writePrivateJsonFile(credentialsPath(profile), creds);
 }
 
+/** Signs the profile out: its session and any device sign-in still waiting for approval. */
 export function clearTokens(profile?: string): void {
   const path = credentialsPath(profile);
-  if (!existsSync(path)) return;
-  unlinkSync(path);
+  clearPendingDevice(profile);
+  if (existsSync(path)) unlinkSync(path);
   if (!profile) return;
 
   try {
-    rmdirSync(join(path, '..'));
+    rmdirSync(profileDir(profile));
   } catch (err) {
     // A profile dir with other files in it is left in place
-    if ((err as NodeJS.ErrnoException).code !== 'ENOTEMPTY') throw err;
+    const code = (err as NodeJS.ErrnoException).code;
+    if (code !== 'ENOTEMPTY' && code !== 'ENOENT') throw err;
   }
 }

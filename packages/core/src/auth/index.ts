@@ -4,6 +4,12 @@ export {
   hasExpiredSession,
   hasMalformedToken,
   AUTH_TIMEOUT_MS,
+  authenticateWithDevice,
+  identifyWithDevice,
+  keepDeviceSession,
+  beginDeviceLogin,
+  finishDeviceLogin,
+  type DeviceAuthorization,
   type AuthResult,
 } from './authenticate/index.js';
 export {
@@ -14,10 +20,11 @@ export {
 } from './credentials/index.js';
 export {
   decodeJwtPayload,
+  extractAccountName,
   extractOrganization,
   extractRegion,
   extractWorkspace,
   isValidToken,
 } from './jwt.js';
-export { AuthCancelledError } from './errors.js';
+export { AuthCancelledError, DeviceLoginError } from './errors.js';
 export { fetchUserEmail, fetchUserInfo, type UserInfo } from './userinfo.js';

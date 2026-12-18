@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { ensureDir } from './config-dir.js';
 
 /**
  * Reads and parses a JSON file. Returns `undefined` only when the file does not exist;
@@ -32,4 +34,10 @@ export function tryReadJsonFile<T>(path: string): T | undefined {
   } catch {
     return undefined;
   }
+}
+
+/** Writes JSON readable only by the current user, creating its directory if needed. */
+export function writePrivateJsonFile(path: string, value: unknown): void {
+  ensureDir(dirname(path));
+  writeFileSync(path, JSON.stringify(value, null, 2), { encoding: 'utf-8', mode: 0o600 });
 }
