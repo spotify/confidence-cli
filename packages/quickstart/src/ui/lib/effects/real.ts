@@ -1,7 +1,5 @@
 import {
-  type AuthResult,
-  authenticate,
-  createAccount,
+  authenticateWithDevice,
   detectInstalledPlugins,
   detectProviders,
   extractCodeChanges,
@@ -9,41 +7,38 @@ import {
   extractWorkspace,
   fetchUserInfo,
   getIntegration,
+  extractAccountName,
+  keepDeviceSession,
+  createWorkspace,
+  signInToWorkspace,
+  startSignup,
   installPlugin,
   isDirectoryEmpty,
-  isCountrySupported,
   loadMcpPreference,
   loadValidToken,
   persistMcpPreference,
-  refreshAccessToken,
   runAllChecks,
   setConfigValue,
   updatePlugin,
   verifyMcpServer,
+  type AuthResult,
 } from '@spotify-confidence/core';
 import type { AuthState } from '@spotify-confidence/shared-kernel';
 
 import type { WizardEffects } from './types.js';
 
-function toAuthState(result: AuthResult): AuthState {
-  return {
-    status: 'authenticated',
-    token: result.accessToken,
-    refreshToken: result.refreshToken,
-    region: result.region,
-    workspace: result.workspace,
-  };
+function toAuthState({ accessToken, region, workspace }: AuthResult): AuthState {
+  return { status: 'authenticated', token: accessToken, region, workspace };
 }
 
-function loadExistingAuth(): AuthState | null {
-  const { token } = loadValidToken();
+function loadExistingAuth(profile?: string): AuthState | null {
+  const { token } = loadValidToken(profile);
   if (!token) return null;
-  return {
-    status: 'authenticated',
-    token,
+  return toAuthState({
+    accessToken: token,
     region: extractRegion(token),
     workspace: extractWorkspace(token),
-  };
+  });
 }
 
 export const realEffects: WizardEffects = {
@@ -53,14 +48,17 @@ export const realEffects: WizardEffects = {
 
   auth: {
     loadExisting: loadExistingAuth,
-    login: (opts) => authenticate(opts).then(toAuthState),
-    refresh: () => refreshAccessToken().then(toAuthState),
-    userInfo: fetchUserInfo,
+    isCurrent: (token, profile) => loadValidToken(profile).token === token,
+    login: async (opts) => toAuthState(await authenticateWithDevice(opts)),
   },
 
-  accounts: {
-    isCountrySupported,
-    create: createAccount,
+  signup: {
+    start: startSignup,
+    userInfo: fetchUserInfo,
+    existingWorkspace: extractAccountName,
+    signInToExisting: (token, profile) => toAuthState(keepDeviceSession(token, profile)),
+    create: createWorkspace,
+    signIn: async (account, opts) => toAuthState(await signInToWorkspace(account, opts)),
   },
 
   plugins: {

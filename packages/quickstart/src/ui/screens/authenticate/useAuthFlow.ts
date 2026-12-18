@@ -1,128 +1,104 @@
 import { useRef, useState } from 'react';
-import { AuthCancelledError, COUNTRY_NOT_SUPPORTED, track } from '@spotify-confidence/core';
+
+import { AuthCancelledError, track } from '@spotify-confidence/core';
 import type { AuthMode, AuthState } from '@spotify-confidence/shared-kernel';
+
 import { useUnmountSignal } from '../../hooks/useUnmountSignal.js';
 import { useWizardEffects } from '../../hooks/useWizardEffects.js';
+import type { DevicePrompt } from '../../lib/effects/types.js';
 import { store, useSession } from '../../store.js';
 import { useInitialAuth } from './useInitialAuth.js';
-import { authFailed, authRefreshFailed } from './telemetry-events.js';
+import { authFailed } from './telemetry-events.js';
 
 export type AuthPhase =
-  'checking' | 'has-existing' | 'choose-action' | 'waiting-browser' | 'authenticated' | 'failed';
+  'has-existing' | 'choose-action' | 'waiting-browser' | 'authenticated' | 'failed';
 
-export type AuthFlowState = {
-  phase: AuthPhase;
-  error: string | null;
-  notice: string | null;
-  workspace: string | null;
-  mode: AuthMode;
-  startAuth: (mode: AuthMode) => void;
-  cancelAuth: () => void;
-  confirmExisting: () => void;
-  resetToChoose: () => void;
-};
+function resolvePhase(status: AuthState['status'], existing: AuthState | null): AuthPhase {
+  switch (status) {
+    case 'idle':
+      return existing ? 'has-existing' : 'choose-action';
+    case 'pending':
+      return 'waiting-browser';
+    case 'authenticated':
+    case 'failed':
+      return status;
+  }
+}
 
-export function useAuthFlow(): AuthFlowState {
+export function useAuthFlow() {
   const effects = useWizardEffects();
   const unmounted = useUnmountSignal();
-  const initial = useInitialAuth();
-  const [phase, setPhase] = useState<AuthPhase>(initial.phase);
-  const [error, setError] = useState<string | null>(null);
+  const { authState, profile } = useSession();
+  const { existing, dismissExisting } = useInitialAuth(profile);
+  const [prompt, setPrompt] = useState<DevicePrompt | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [workspace, setWorkspace] = useState<string | null>(initial.workspace);
-  const mode: AuthMode = useSession().authState.mode ?? 'login';
   const loginRef = useRef<AbortController | null>(null);
 
-  function authenticated(state: AuthState) {
-    store.setAuthState(state);
-    setWorkspace(state.workspace ?? null);
-    setPhase('authenticated');
-  }
-
-  function signedUp(state: AuthState) {
-    store.setSignupToken(state.token ?? null);
-    store.setAuthState({ status: 'pending', mode: 'signup' });
-    setPhase('authenticated');
-  }
-
-  async function countryCheck(mode: AuthMode, signal: AbortSignal) {
-    if (mode !== 'signup') return;
-    if (!(await effects.accounts.isCountrySupported(signal)))
-      throw new Error(COUNTRY_NOT_SUPPORTED);
-  }
-
-  function startAuth(mode: AuthMode) {
+  async function startAuth(mode: AuthMode) {
+    dismissExisting();
+    store.setSignupToken(null);
     store.setAuthState({ status: 'pending', mode });
-    setPhase('waiting-browser');
-    setError(null);
     setNotice(null);
 
     const login = new AbortController();
     loginRef.current = login;
-
     const signal = AbortSignal.any([login.signal, unmounted]);
-    countryCheck(mode, signal)
-      .then(() => effects.auth.login({ mode, signal }))
-      .then((state) => {
-        if (unmounted.aborted) return;
-        if (mode === 'signup') return signedUp(state);
-        authenticated({ ...state, mode });
-      })
-      .catch((err) => {
-        if (unmounted.aborted) return;
-        if (err instanceof AuthCancelledError || login.signal.aborted) {
-          store.setAuthState({ status: 'idle' });
-          setPhase('choose-action');
-          return;
-        }
-        const msg = err instanceof Error ? err.message : 'Authentication failed';
-        setError(msg);
-        store.setAuthState({ status: 'failed', error: msg, mode });
-        track(authFailed(mode));
-        setPhase('failed');
-      })
-      .finally(() => {
-        if (loginRef.current === login) loginRef.current = null;
-      });
-  }
-
-  function cancelAuth() {
-    loginRef.current?.abort();
+    const onPrompt = (auth: DevicePrompt) => {
+      if (!signal.aborted) setPrompt(auth);
+    };
+    try {
+      if (mode === 'signup') {
+        const token = await effects.signup.start({ signal, onPrompt });
+        signal.throwIfAborted();
+        store.setSignupToken(token);
+        store.setAuthState({ status: 'authenticated', mode });
+        return;
+      }
+      const state = await effects.auth.login({ profile, signal, onPrompt });
+      signal.throwIfAborted();
+      store.setAuthState({ ...state, mode });
+    } catch (err) {
+      if (unmounted.aborted) return;
+      if (err instanceof AuthCancelledError || login.signal.aborted) {
+        resetToChoose();
+        return;
+      }
+      const error = err instanceof Error ? err.message : 'Authentication failed';
+      store.setAuthState({ status: 'failed', error, mode });
+      track(authFailed(mode));
+    } finally {
+      if (loginRef.current === login) loginRef.current = null;
+      if (!unmounted.aborted) setPrompt(null);
+    }
   }
 
   function confirmExisting() {
-    setPhase('checking');
-    setError(null);
-
-    effects.auth
-      .refresh()
-      .then((state) => {
-        if (unmounted.aborted) return;
-        authenticated(state);
-      })
-      .catch(() => {
-        if (unmounted.aborted) return;
-        store.setAuthState({ status: 'idle' });
-        setNotice('Your session expired. Log in again.');
-        track(authRefreshFailed());
-        setPhase('choose-action');
-      });
+    if (existing?.token && effects.auth.isCurrent(existing.token, profile)) {
+      dismissExisting();
+      store.setAuthState(existing);
+      return;
+    }
+    resetToChoose();
+    setNotice('Your session expired or changed. Log in again.');
   }
 
   function resetToChoose() {
-    setPhase('choose-action');
+    dismissExisting();
+    store.setSignupToken(null);
     setNotice(null);
     store.setAuthState({ status: 'idle' });
   }
 
   return {
-    phase,
-    error,
+    phase: resolvePhase(authState.status, existing),
+    prompt,
     notice,
-    workspace,
-    mode,
+    error: authState.error ?? null,
+    workspace: (existing ?? authState).workspace ?? null,
+    region: authState.region,
+    mode: authState.mode,
     startAuth,
-    cancelAuth,
+    cancelAuth: () => loginRef.current?.abort(),
     confirmExisting,
     resetToChoose,
   };

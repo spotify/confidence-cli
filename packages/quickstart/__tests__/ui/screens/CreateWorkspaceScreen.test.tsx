@@ -1,6 +1,9 @@
+import { buildTestJwt } from '@spotify-confidence/testing/auth';
 import {
   accountCreated,
   accountRefused,
+  approveDeviceLogin,
+  AUTH_URL,
   captureAccountCreation,
   http,
   HttpResponse,
@@ -15,26 +18,23 @@ import {
   ESCAPE,
   waitFor,
 } from '../testing-framework/index.js';
-import { ONBOARDING_ACCOUNTS_PATH, ONBOARDING_BASE_URL } from '@spotify-confidence/shared-kernel';
+import {
+  JWT_CLAIMS,
+  ONBOARDING_ACCOUNTS_PATH,
+  ONBOARDING_BASE_URL,
+} from '@spotify-confidence/shared-kernel';
 import { ScreenId } from '@ui/lib/session.js';
 
-// Mocking `authenticate` because it opens
-// a real browser and starts a local HTTP server.
-vi.mock('@spotify-confidence/core', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
-  return {
-    ...actual,
-    track: vi.fn(),
-    authenticate: vi.fn().mockResolvedValue({
-      accessToken: 'workspace-token',
-      refreshToken: 'workspace-refresh',
-      region: 'EU' as const,
-      workspace: 'jane@acme.com',
-    }),
-  };
-});
+vi.mock('@spotify-confidence/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@spotify-confidence/core')>()),
+  track: vi.fn(),
+}));
 
 const SIGNED_UP = { status: 'pending', mode: 'signup' } as const;
+
+beforeEach(() => {
+  approveDeviceLogin(buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/acme-x1' }));
+});
 
 function onboardingApi(...responses: Parameters<typeof captureAccountCreation>) {
   const capture = captureAccountCreation(...responses);
@@ -42,14 +42,14 @@ function onboardingApi(...responses: Parameters<typeof captureAccountCreation>) 
   return capture;
 }
 
-function renderWorkspaceScreen() {
+function renderWorkspaceScreen(signupToken = buildTestJwt()) {
   const project = createProjectDir();
   const sut = renderApp({
     screen: ScreenId.CreateWorkspace,
     dir: project.path,
     ide: 'cursor',
     authState: SIGNED_UP,
-    signupToken: 'signup-token',
+    signupToken,
   });
   return Object.assign(sut, {
     [Symbol.dispose]() {
@@ -74,6 +74,7 @@ async function answer(sut: ReturnType<typeof renderWorkspaceScreen>, prompt: str
 
 async function fillDetails(sut: ReturnType<typeof renderWorkspaceScreen>) {
   await answer(sut, 'Workspace name', 'Acme');
+  await answer(sut, "Your company's website", '');
   await answer(sut, 'Where should your data be stored?', '');
 }
 
@@ -89,16 +90,37 @@ describe('CreateWorkspaceScreen', () => {
     // Assert
     await waitFor(() => {
       expect(capture.requests).toEqual([
-        { account: expect.objectContaining({ displayName: 'Acme', region: 'REGION_EU' }) },
+        {
+          account: expect.objectContaining({
+            displayName: 'Acme',
+            region: 'REGION_EU',
+            companyWebsite: 'acme.com',
+          }),
+        },
       ]);
     });
   });
 
-  it('logs in to the workspace the backend created and continues the wizard', async () => {
+  it('offers the workspace the signup sign-in picked and signs in to it', async () => {
+    // Arrange
+    const capture = onboardingApi(accountCreated('acme-x1'));
+    using sut = renderWorkspaceScreen(
+      buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/opal-palm' }),
+    );
+
+    // Act
+    await answer(sut, "You're already in accounts/opal-palm", '');
+
+    // Assert
+    await waitFor(() => {
+      expect(sut.lastFrame()).toContain('Select agent to set up');
+    });
+    expect(capture.requests).toHaveLength(0);
+  });
+
+  it('signs in to the new workspace and continues the wizard', async () => {
     // Arrange
     onboardingApi(accountCreated('acme-x1'));
-    const { authenticate } = await import('@spotify-confidence/core');
-    vi.mocked(authenticate).mockClear();
     using sut = renderWorkspaceScreen();
 
     // Act
@@ -108,9 +130,6 @@ describe('CreateWorkspaceScreen', () => {
     await waitFor(() => {
       expect(sut.lastFrame()).toContain('Select agent to set up');
     });
-    expect(vi.mocked(authenticate)).toHaveBeenCalledWith(
-      expect.objectContaining({ mode: 'login', organization: 'acme-x1' }),
-    );
   });
 
   it('rejects an invalid workspace name', async () => {
@@ -174,16 +193,25 @@ describe('CreateWorkspaceScreen', () => {
     });
   });
 
+  it('asks the user to try again when the browser sign-in picks another workspace', async () => {
+    // Arrange
+    onboardingApi(accountCreated('acme'));
+    using sut = renderWorkspaceScreen();
+
+    // Act
+    await fillDetails(sut);
+
+    // Assert
+    await waitFor(() => {
+      expect(sut.lastFrame()).toContain('not Acme. Pick Acme.');
+      expect(sut.lastFrame()).toContain('Try again');
+    });
+  });
+
   it('lets the user cancel signing in and try again without re-creating', async () => {
     // Arrange
-    const capture = onboardingApi(accountCreated('acme'));
-    const { authenticate, AuthCancelledError } = await import('@spotify-confidence/core');
-    vi.mocked(authenticate).mockImplementationOnce(
-      ({ signal }) =>
-        new Promise((_, reject) =>
-          signal?.addEventListener('abort', () => reject(new AuthCancelledError())),
-        ),
-    );
+    const capture = onboardingApi(accountCreated('acme-x1'));
+    server.use(http.post(AUTH_URL, () => new Promise<never>(() => {}), { once: true }));
     using sut = renderWorkspaceScreen();
     await fillDetails(sut);
     await waitFor(() => {

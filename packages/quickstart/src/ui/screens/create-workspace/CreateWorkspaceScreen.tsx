@@ -2,6 +2,7 @@ import { Box, Text } from 'ink';
 import { Spinner } from '@inkjs/ui';
 import { track } from '@spotify-confidence/core';
 import { Colors, Icons } from '../../styles.js';
+import { DevicePromptPanel } from '../../components/DevicePromptPanel.js';
 import { MainLayout } from '../../components/MainLayout.js';
 import { PromptPanel } from '../../components/PromptPanel.js';
 import { TaskList } from '../../components/TaskList.js';
@@ -10,7 +11,7 @@ import { useLogger } from '../../hooks/useLog.js';
 import { useQuit } from '../../hooks/useQuit.js';
 import { useWizardTasks } from '../../hooks/useWizardTasks.js';
 import { ScreenId } from '../../lib/session.js';
-import { FAIL_OPTIONS, REGION_OPTIONS, VERIFY_OPTIONS } from './actions.js';
+import { EXISTING_OPTIONS, FAIL_OPTIONS, REGION_OPTIONS, VERIFY_OPTIONS } from './actions.js';
 import { workspaceCreated } from './log-messages.js';
 import * as te from './telemetry-events.js';
 import { useCreateWorkspace } from './useCreateWorkspace.js';
@@ -19,7 +20,7 @@ export function CreateWorkspaceScreen() {
   const log = useLogger(ScreenId.CreateWorkspace);
   const quit = useQuit();
   const flow = useCreateWorkspace();
-  const { phase, created, problem } = flow;
+  const { phase, created, prompt, problem } = flow;
 
   useAutoAdvance({
     screen: ScreenId.CreateWorkspace,
@@ -62,14 +63,22 @@ export function CreateWorkspaceScreen() {
 
       {phase === 'loading' && <Spinner label="Checking your sign-up..." />}
       {phase === 'creating' && <Spinner label="Creating your workspace..." />}
-      {phase === 'connecting' && <Spinner label="Logging in to your new workspace..." />}
+      {phase === 'connecting' && (
+        <DevicePromptPanel
+          spinner="Logging in to your new workspace..."
+          instructions={`Open this link, pick ${created?.displayName ?? 'your new workspace'} and check the code before approving:`}
+          prompt={prompt}
+        />
+      )}
 
       {phase === 'ready' && (
         <Box flexDirection="column">
           <Box gap={1}>
             <Text color={Colors.success}>{Icons.check}</Text>
             <Text>
-              Workspace {created?.displayName} ({created?.loginId}) is ready
+              {created
+                ? `Workspace ${created.displayName} (${created.loginId}) is ready`
+                : `Signed in to ${flow.existing}`}
             </Text>
           </Box>
           <Box marginTop={1}>
@@ -95,6 +104,17 @@ export function CreateWorkspaceScreen() {
             onSubmit={flow.submitDisplayName}
           />
         );
+      case 'website':
+        return (
+          <PromptPanel
+            key={phase}
+            mode="input"
+            status="Your company's website (optional, helps Confidence learn your product):"
+            placeholder="example.com"
+            defaultValue={flow.suggestedWebsite}
+            onSubmit={flow.submitWebsite}
+          />
+        );
       case 'region':
         return (
           <PromptPanel
@@ -103,6 +123,16 @@ export function CreateWorkspaceScreen() {
             status="Where should your data be stored? This can't be changed later."
             options={REGION_OPTIONS}
             onSelect={flow.submitRegion}
+          />
+        );
+      case 'existing':
+        return (
+          <PromptPanel
+            key={phase}
+            mode="select"
+            status={`You're already in ${flow.existing}, and a login can only have one workspace. Sign in to it?`}
+            options={EXISTING_OPTIONS}
+            onSelect={(value) => (value === 'sign-in' ? flow.signInToExisting() : onQuit())}
           />
         );
       case 'verify-email':
@@ -130,7 +160,7 @@ export function CreateWorkspaceScreen() {
           <PromptPanel
             key={phase}
             mode="info"
-            status="Finishing login in your browser..."
+            status="Approve the sign-in in your browser..."
             onCancel={flow.cancelConnect}
           />
         );

@@ -1,9 +1,7 @@
 export {
-  authenticate,
   refreshAccessToken,
   hasExpiredSession,
   hasMalformedToken,
-  AUTH_TIMEOUT_MS,
   authenticateWithDevice,
   identifyWithDevice,
   keepDeviceSession,

@@ -4,7 +4,7 @@ import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/aut
 import { hasExpiredSession, readCredentials, refreshAccessToken } from '@auth/index.js';
 import { writeCredentials } from '@auth/credentials/store.js';
 
-import { AUTH_CLIENT_ID_LOGIN as WEB_APP_CLIENT } from '@auth/authenticate/constants.js';
+import { WEB_APP_CLIENT_ID as WEB_APP_CLIENT } from '@auth/authenticate/constants.js';
 
 function recordTokenClients(): string[] {
   const clients: string[] = [];
