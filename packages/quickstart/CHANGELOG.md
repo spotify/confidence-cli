@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.1](https://github.com/spotify/confidence-cli/compare/quickstart-v1.10.0...quickstart-v1.10.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **core:** stop passing the access token to IDE agents ([#165](https://github.com/spotify/confidence-cli/issues/165)) ([40c1dfe](https://github.com/spotify/confidence-cli/commit/40c1dfef939f519dbffc6b68dd325df9564940fd))
+
 ## [1.10.0](https://github.com/spotify/confidence-cli/compare/quickstart-v1.9.1...quickstart-v1.10.0) (2026-12-10)
 
 
