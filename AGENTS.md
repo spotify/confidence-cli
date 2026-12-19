@@ -32,7 +32,7 @@ shared-kernel (shared leaf)
 - **`auth/`** — Hosted device authorization + token persistence
 - **`config/`** — Persistent CLI configuration (read/write/reset)
 - **`telemetry/`** — Analytics + session tracking
-- **`exec/`** — Running external commands (spawn, execFile, resolveBin)
+- **`exec/`** — Running external commands (spawn, execFile, isOnPath)
 - **`system/`** — Environment vars, filesystem helpers, system checks
 - **`sdk/`** — SDK metadata + options
 - **`mcp/`** — MCP client and server type definitions

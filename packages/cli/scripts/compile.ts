@@ -34,6 +34,9 @@ async function compile(target: string | undefined, outfile: string): Promise<voi
       // A .env or bunfig.toml in the user's project must not change how the CLI itself runs.
       autoloadDotenv: false,
       autoloadBunfig: false,
+      // Leaves out Bun's own command-line tools (install, test, run...), which the CLI never uses:
+      // about 80 MB instead of 148 MB. It also means the binary can't act as `bun` (BUN_BE_BUN).
+      trim: true,
     },
     minify: true,
     // Embedded zstd-compressed sourcemap so stack traces resolve to original .ts lines.

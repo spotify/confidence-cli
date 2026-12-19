@@ -1,5 +1,3 @@
-import { pathFromEnv, resolveBin } from './resolve-bin.js';
-
 type Env = Record<string, string | undefined>;
 
 export type ExecOptions = {
@@ -33,9 +31,8 @@ export class ExecError extends Error {
 }
 
 /**
- * Starts `command` with `Bun.spawn`, which finds `.exe`/`.cmd`/`.bat` on Windows by itself, and
- * resolves the e2e layout's `.js` shims ({@link resolveBin}). Throws synchronously with code
- * `ENOENT` when the command isn't installed.
+ * Starts `command` with `Bun.spawn`, which finds `.exe`/`.cmd`/`.bat` on Windows by itself.
+ * Throws synchronously with code `ENOENT` when the command isn't installed.
  *
  * Arguments must not contain `" % & | < > ^` or newlines: on Windows, Bun refuses to pass them to
  * a `.cmd` shim, which is how npm installs `claude`, `cursor` and `codex`. Long or free-form text
@@ -43,10 +40,9 @@ export class ExecError extends Error {
  */
 export function spawn(command: string, args: readonly string[], options: SpawnOptions = {}) {
   const env = options.env ?? process.env;
-  const resolved = resolveBin(command, args, { pathEnv: pathFromEnv(env) });
-  return Bun.spawn([resolved.command, ...resolved.args], {
+  return Bun.spawn([command, ...args], {
     cwd: options.cwd,
-    env: resolved.env ? { ...env, ...resolved.env } : env,
+    env,
     timeout: options.timeout,
     stdin: options.stdin ?? 'ignore',
     stdout: options.stdout ?? 'pipe',

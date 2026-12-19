@@ -28,7 +28,7 @@ Tests run on `bun test`. Import the test API from `bun:test` in every file (`des
 
 - **MSW for HTTP** — intercepts at the network level. Never mock `fetch` with `mock()` or `mock.module()`.
 - **Only mock non-emulatable boundaries** — prefer `createProjectDir()` over mocking filesystem.
-- **Module mocks come first, then the code under test.** `mock.module()` isn't hoisted, and in Bun 1.4.5 it doesn't reach modules that imported the target before the mock. Register mocks at the top of the file, then `await import()` everything that should see them:
+- **Module mocks come first, then the code under test.** `mock.module()` isn't hoisted, and it doesn't reach modules that imported the target before the mock. Register mocks at the top of the file, then `await import()` everything that should see them:
   ```ts
   const detectInstalledPlugins = mock().mockReturnValue([]);
   const realCore = { ...(await import('@spotify-confidence/core')) };
