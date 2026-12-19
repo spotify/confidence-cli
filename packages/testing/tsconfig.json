@@ -2,7 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "rootDir": ".",
-    "types": ["node", "bun-types"]
+    "types": ["bun-types"]
   },
   "include": ["src", "types"]
 }

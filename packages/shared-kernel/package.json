@@ -10,6 +10,6 @@
     "typecheck": "bun check"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6"
+    "bun-types": "^1.5.0"
   }
 }
