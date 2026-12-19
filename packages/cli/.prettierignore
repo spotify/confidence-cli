@@ -1,6 +1,0 @@
-dist/
-node_modules/
-.claude/
-CHANGELOG.md
-# Temp files a failed `bun build --compile` leaves behind (git ignores them too).
-*.bun-build

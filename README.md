@@ -62,7 +62,7 @@ Found a bug or have a feature request? [Open an issue](https://github.com/spotif
 
 ## Development
 
-On Windows, clone with symlinks enabled so `CLAUDE.md` is not checked out as a copy (which breaks Prettier):
+On Windows, clone with symlinks enabled so `CLAUDE.md` is not checked out as a copy (which breaks `bun fmt`):
 
 ```bash
 git clone -c core.symlinks=true https://github.com/spotify/confidence-cli.git
@@ -76,7 +76,7 @@ bun run --filter @spotify-confidence/quickstart try  # Run the wizard from sourc
 bun run --filter @spotify-confidence/cli try         # Run the CLI from source with Bun
 bun run test                                         # Run unit tests
 bun run test:e2e                                     # Compile and test the binary (macOS/Linux, requires Node.js)
-bun run lint                                         # ESLint + Prettier check
+bun run lint                                         # bun lint + bun fmt --check
 bun run typecheck                                    # TypeScript type checking
 bun run qa                                           # Run all checks (typecheck + lint + test)
 bun run build                                        # Native binary for this machine → packages/cli/dist/native/confidence
