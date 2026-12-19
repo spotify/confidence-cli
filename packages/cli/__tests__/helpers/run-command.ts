@@ -1,4 +1,4 @@
-import { buildCli } from '@commands/root.js';
+import { buildCli } from '#commands/root.js';
 
 export async function runCli(args: string[]): Promise<string> {
   let output = '';

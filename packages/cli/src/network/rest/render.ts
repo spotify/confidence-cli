@@ -1,5 +1,5 @@
 import { isRecord } from '@spotify-confidence/core';
-import { isJsonOutput, print, type FormatFlags } from '@output/index.js';
+import { isJsonOutput, print, type FormatFlags } from '#output/index.js';
 
 export type Render = (data: unknown, flags: FormatFlags) => void;
 

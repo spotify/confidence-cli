@@ -12,8 +12,8 @@ import {
   identifyWithDevice,
   readCredentials,
   type DeviceAuthorization,
-} from '@auth/index.js';
-import { CLI_CLIENT_ID } from '@auth/authenticate/constants.js';
+} from '#auth/index.js';
+import { CLI_CLIENT_ID } from '#auth/authenticate/constants.js';
 
 const workspaceToken = buildTestJwt({
   [JWT_CLAIMS.region]: 'US',

@@ -4,7 +4,7 @@ import {
   listField,
   listResources,
   type ResourceType,
-} from '@network/rest/index.js';
+} from '#network/rest/index.js';
 
 export const CLIENTS: ResourceType = {
   service: 'iam',

@@ -1,5 +1,5 @@
-import { runRestOperation } from '@network/rest/index.js';
-import { resolveInput } from '@input/index.js';
+import { runRestOperation } from '#network/rest/index.js';
+import { resolveInput } from '#input/index.js';
 import { createFlagOperation } from './api.js';
 import { flagName, parseSchema, parseVariants } from './input.js';
 

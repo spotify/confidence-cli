@@ -128,8 +128,8 @@ These are accessed via the Claude Code Skill, not directly from the TUI.
 
 - **Cross-package imports** use npm package names: `import { authenticateWithDevice } from '@spotify-confidence/core'`, `import type { IdeId } from '@spotify-confidence/shared-kernel'`.
 - **Within quickstart**, use subpath imports (`#commands/*`, `#features/*`, `#ui/*`, declared in its `package.json` `imports`) for cross-domain imports. Keep relative imports within the same domain. They resolve per package, so the CLI can bundle and typecheck quickstart's source without sharing its aliases.
-- **Within cli**, use path aliases (`@commands/*`, `@features/*`, `@input/*`, `@output/*`, `@network/*`, `@utils/*`, `@meta`) for cross-domain imports. Keep relative imports within the same domain.
-- **Within core source** (`packages/core/src/`), use relative imports. Core's `__tests__/` may use tsconfig path aliases (`@auth/*`, `@integrations/*`, etc.).
+- **Within cli**, use the `#` subpath imports from its `package.json` (`#commands/*`, `#features/*`, `#input/*`, `#output/*`, `#network/*`, `#utils/*`, `#meta`) for cross-domain imports. Keep relative imports within the same domain.
+- **Within core source** (`packages/core/src/`), use relative imports. Core's `__tests__/` may use its `#` subpath imports (`#auth/*`, `#integrations/*`, etc.).
 - **Test imports** from `@spotify-confidence/testing` use sub-path exports: `@spotify-confidence/testing/auth`, `@spotify-confidence/testing/scaffold`, `@spotify-confidence/testing/terminal`, `@spotify-confidence/testing/async`, `@spotify-confidence/testing/e2e`. The root `@spotify-confidence/testing` export holds only the MSW server and handler helpers.
 - Use `@inkjs/ui` components over standalone `ink-*` packages.
 - Screens go in `packages/quickstart/src/ui/screens/` (as slices), reusable components in `components/`.
@@ -154,7 +154,7 @@ Before making any changes, agents MUST load the relevant skill(s) from `.claude/
 | `architecture`        | Any code change             | Monorepo structure, dependency graph, domain separation, package boundaries, cross-package imports                                              |
 | `coding-conventions`  | Any code change             | TypeScript style (`type` over `interface`, `satisfies never`, object params for 4+ args), import ordering, module exports, linting, React hooks |
 | `auth`                | Authentication changes      | Hosted device authorization, token persistence, Auth0 config, JWT handling, regional endpoints                                                  |
-| `cli`                 | `packages/cli/` changes     | Command architecture, output formatting, config feature, quickstart integration, path aliases                                                   |
+| `cli`                 | `packages/cli/` changes     | Command architecture, output formatting, config feature, quickstart integration, `#` imports                                                    |
 | `ink-tui`             | Any TUI/screen change       | Ink rendering model, `@inkjs/ui` over standalone packages, `Colors`/`Icons`/`HAlign`/`VAlign` from `styles.ts`, named functions in `useEffect`  |
 | `integrations`        | IDE integration changes     | Strategy pattern, self-contained IDE subdirs, adding new IDEs, MCP/chat/plugin flows                                                            |
 | `testing`             | Any test change or addition | Observable behavior only, AAA pattern, `sut` naming, `using` for disposables, `waitFor` over `delay`, MSW for HTTP mocks                        |

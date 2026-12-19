@@ -1,6 +1,6 @@
-import { getOperation, runRestOperation, type RestOperation } from '@network/rest/index.js';
-import { validateAllocations } from '@utils/index.js';
-import { resolveInput } from '@input/index.js';
+import { getOperation, runRestOperation, type RestOperation } from '#network/rest/index.js';
+import { validateAllocations } from '#utils/index.js';
+import { resolveInput } from '#input/index.js';
 import { addRuleOperation, FLAGS, type FlagRule } from './api.js';
 import { printRules } from './format.js';
 import { flagName } from './input.js';

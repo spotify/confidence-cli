@@ -1,4 +1,4 @@
-import { detectProviders } from '@providers/index.js';
+import { detectProviders } from '#providers/index.js';
 import { createProjectDir } from '@spotify-confidence/testing/scaffold';
 
 describe('detectProviders', () => {

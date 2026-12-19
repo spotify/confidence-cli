@@ -10,7 +10,7 @@ import {
   type ResourceType,
   type RestCall,
   type RestOperation,
-} from '@network/rest/index.js';
+} from '#network/rest/index.js';
 import { buildConfig, WAREHOUSE_CONFIGS } from './config.js';
 
 // The CLI shows only fields it knows are public instead of trusting the API to leave out secrets.

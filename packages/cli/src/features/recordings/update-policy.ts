@@ -1,6 +1,6 @@
 import { requireString } from '@spotify-confidence/core';
-import { runRestOperation } from '@network/rest/index.js';
-import { resolveInput } from '@input/index.js';
+import { runRestOperation } from '#network/rest/index.js';
+import { resolveInput } from '#input/index.js';
 import { updatePolicyOperation } from './api.js';
 
 type UpdateParams = {

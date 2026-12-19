@@ -1,7 +1,7 @@
 import { DOCS_MCP_URL } from '@spotify-confidence/shared-kernel';
 import { publicMcpCallTool, type CallToolResult } from '@spotify-confidence/core';
-import { extractFlags, print, withSpinner } from '@output/index.js';
-import { validateRange } from '@utils/index.js';
+import { extractFlags, print, withSpinner } from '#output/index.js';
+import { validateRange } from '#utils/index.js';
 
 type SearchResult = { title: string; url: string; snippet: string };
 

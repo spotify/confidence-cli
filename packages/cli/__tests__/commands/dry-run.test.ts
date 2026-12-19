@@ -1,7 +1,7 @@
 import { capturePublished, server } from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { resetTelemetry } from '@spotify-confidence/core';
-import { flushTelemetry } from '@utils/telemetry.js';
+import { flushTelemetry } from '#utils/telemetry.js';
 import { captureOutput } from '../helpers/capture.js';
 import { runCli as run } from '../helpers/run-command.js';
 

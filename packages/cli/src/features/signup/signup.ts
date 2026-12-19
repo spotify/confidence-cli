@@ -19,7 +19,7 @@ import {
   type TelemetryEvent,
 } from '@spotify-confidence/core';
 import { ENV_VARS } from '@spotify-confidence/shared-kernel';
-import { authCommand, printAuthResult, printDevicePrompt, retryLogin } from '@output/auth.js';
+import { authCommand, printAuthResult, printDevicePrompt, retryLogin } from '#output/auth.js';
 import {
   error,
   extractFlags,
@@ -28,9 +28,9 @@ import {
   print,
   warn,
   type FormatFlags,
-} from '@output/index.js';
-import { dryRunGuard } from '@utils/dry-run.js';
-import { withInterrupt } from '@utils/interrupt.js';
+} from '#output/index.js';
+import { dryRunGuard } from '#utils/dry-run.js';
+import { withInterrupt } from '#utils/interrupt.js';
 import { SignupAborted } from './errors.js';
 import {
   collectWorkspaceDetails,

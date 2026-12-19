@@ -1,6 +1,6 @@
 import { getIntegration, hasSkills } from '@spotify-confidence/core';
-import { markFailed } from '@output/index.js';
-import { resolveProjectDir, tryResolveAuth } from '@utils/index.js';
+import { markFailed } from '#output/index.js';
+import { resolveProjectDir, tryResolveAuth } from '#utils/index.js';
 import { resolveIde } from './resolve-ide.js';
 
 export async function launchSkillChat(

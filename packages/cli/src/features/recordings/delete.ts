@@ -1,6 +1,6 @@
 import { requireString } from '@spotify-confidence/core';
-import { isJsonOutput, message, print } from '@output/index.js';
-import { runRestOperation, type RestOperation } from '@network/rest/index.js';
+import { isJsonOutput, message, print } from '#output/index.js';
+import { runRestOperation, type RestOperation } from '#network/rest/index.js';
 import { deletePolicyOperation, deleteRuleOperation, policyName } from './api.js';
 
 function withDeletedMessage(operation: RestOperation, text: string): RestOperation {

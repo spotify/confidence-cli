@@ -5,9 +5,9 @@ import {
   DIMENSION_TABLES,
   getDimensionTableCmd,
   listDimensionTablesCmd,
-} from '@features/data/index.js';
-import { safely } from '@utils/index.js';
-import { fromFileFlag, idFlag, listFlags, nameFlag } from '@network/rest/index.js';
+} from '#features/data/index.js';
+import { safely } from '#utils/index.js';
+import { fromFileFlag, idFlag, listFlags, nameFlag } from '#network/rest/index.js';
 
 export const dimensionTablesCommand = {
   command: 'dimension-tables',

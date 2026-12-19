@@ -20,5 +20,18 @@
     "@spotify-confidence/testing": "workspace:*",
     "@types/node": "^26.6.6",
     "bun-types": "^1.5.0"
+  },
+  "imports": {
+    "#accounts/*": "./src/accounts/*",
+    "#auth/*": "./src/auth/*",
+    "#telemetry/*": "./src/telemetry/*",
+    "#exec/*": "./src/exec/*",
+    "#system/*": "./src/system/*",
+    "#sdk/*": "./src/sdk/*",
+    "#frameworks/*": "./src/frameworks/*",
+    "#integrations/*": "./src/integrations/*",
+    "#providers/*": "./src/providers/*",
+    "#api/*": "./src/api/*",
+    "#config/*": "./src/config/*"
   }
 }

@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CONFIG_FILE } from '@spotify-confidence/shared-kernel';
 import { readConfig, getConfigValue, setConfigValue, resetConfig } from '@spotify-confidence/core';
-import { isValidKey } from '@config/config.js';
+import { isValidKey } from '#config/config.js';
 import { createConfigDir } from '@spotify-confidence/testing/scaffold';
 
 let config: ReturnType<typeof createConfigDir>;

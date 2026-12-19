@@ -10,7 +10,7 @@ TypeScript style and linting rules that apply across all packages.
 
 ## TypeScript Style
 
-- **Import order** (blank-line separated): node built-ins → React → external deps → `@spotify-confidence/*` → path aliases → relative
+- **Import order** (blank-line separated): node built-ins → React → external deps → `@spotify-confidence/*` → `#` subpath imports → relative
 - **`type` over `interface`** for all type definitions
 - **Object params** when a function has 4+ arguments
 - **`satisfies never`** in switch defaults for exhaustiveness checking

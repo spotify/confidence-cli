@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { FrameworkConfig } from '@spotify-confidence/core';
 import { createProjectDir } from '@spotify-confidence/testing/scaffold';
-import { runSdkInstall } from '@features/sdk/install.js';
+import { runSdkInstall } from '#features/sdk/install.js';
 import { captureOutput } from '../../helpers/capture.js';
 
 const mockExecFile = vi.fn<() => Promise<void>>();

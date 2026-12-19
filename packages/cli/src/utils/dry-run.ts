@@ -1,4 +1,4 @@
-import { message } from '@output/index.js';
+import { message } from '#output/index.js';
 
 export function isDryRun(argv: Record<string, unknown>): boolean {
   return Boolean(argv['dry-run']);

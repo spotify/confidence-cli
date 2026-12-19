@@ -1,5 +1,5 @@
-import { isJsonOutput, message, print } from '@output/index.js';
-import { runRestOperation } from '@network/rest/index.js';
+import { isJsonOutput, message, print } from '#output/index.js';
+import { runRestOperation } from '#network/rest/index.js';
 import { archiveFlagOperation } from './api.js';
 import { shortName } from './format.js';
 import { flagName } from './input.js';

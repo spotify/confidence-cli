@@ -6,11 +6,11 @@ import {
   connectMcpServer,
   detectMcpStatuses,
   disconnectMcpServer,
-} from '@integrations/grok/mcp/index.js';
+} from '#integrations/grok/mcp/index.js';
 
 const execFile = vi.fn();
 
-vi.mock('@exec/exec.js', () => ({
+vi.mock('#exec/exec.js', () => ({
   execFile: (cmd: string, args: string[]) => execFile(cmd, args) as Promise<{ stdout: string }>,
 }));
 

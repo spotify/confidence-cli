@@ -2,10 +2,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createProjectDir } from '@spotify-confidence/testing/scaffold';
 import { stubPathCommands } from '@spotify-confidence/testing/scaffold';
-import { prepare } from '@integrations/grok/prepare.js';
-import { updatePlugin } from '@integrations/grok/plugins.js';
-import { runOnboarding } from '@integrations/grok/onboarding.js';
-import { streamJsonTextLines } from '@integrations/stream-json.js';
+import { prepare } from '#integrations/grok/prepare.js';
+import { updatePlugin } from '#integrations/grok/plugins.js';
+import { runOnboarding } from '#integrations/grok/onboarding.js';
+import { streamJsonTextLines } from '#integrations/stream-json.js';
 
 const execFile = vi.fn().mockResolvedValue({ stdout: '' });
 const spawn = vi.fn((_cmd: string, _args: string[]) => ({
@@ -15,7 +15,7 @@ const spawn = vi.fn((_cmd: string, _args: string[]) => ({
   kill: vi.fn(),
 }));
 
-vi.mock('@exec/exec.js', () => ({
+vi.mock('#exec/exec.js', () => ({
   execFile: (cmd: string, args: string[]) => execFile(cmd, args) as Promise<{ stdout: string }>,
   spawn: (cmd: string, args: string[]) => spawn(cmd, args),
 }));

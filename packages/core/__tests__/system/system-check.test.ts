@@ -1,5 +1,5 @@
 import { stubPathCommands } from '@spotify-confidence/testing/scaffold';
-import { runAllChecks } from '@system/system-check.js';
+import { runAllChecks } from '#system/system-check.js';
 
 const checkedTools = async (framework: string | null) =>
   (await runAllChecks({ framework })).map((check) => check.name);

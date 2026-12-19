@@ -1,6 +1,6 @@
 import { requireString } from '@spotify-confidence/core';
-import { isJsonOutput, message, print } from '@output/index.js';
-import { runRestOperation } from '@network/rest/index.js';
+import { isJsonOutput, message, print } from '#output/index.js';
+import { runRestOperation } from '#network/rest/index.js';
 import { reorderRulesOperation } from './api.js';
 
 export async function reorderRules(argv: Record<string, unknown>): Promise<void> {

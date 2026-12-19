@@ -1,7 +1,7 @@
 import type { Argv } from 'yargs';
 import { noop } from '@spotify-confidence/shared-kernel';
-import { runSdkInstall, runSdkSetup } from '@features/sdk/index.js';
-import { safely } from '@utils/index.js';
+import { runSdkInstall, runSdkSetup } from '#features/sdk/index.js';
+import { safely } from '#utils/index.js';
 import { dirOption, ideOption } from './options.js';
 
 export const sdkCommand = {

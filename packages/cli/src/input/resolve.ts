@@ -1,6 +1,6 @@
 import type { Argv } from 'yargs';
 import type { JsonObject } from '@spotify-confidence/shared-kernel';
-import { warn } from '@output/index.js';
+import { warn } from '#output/index.js';
 import { readFileData } from './read-file.js';
 import { applyAliases } from './aliases.js';
 

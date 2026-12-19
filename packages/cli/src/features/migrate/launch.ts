@@ -1,5 +1,5 @@
 import { type ProviderConfig, followInstruction } from '@spotify-confidence/core';
-import { launchSkillChat } from '@features/ide/index.js';
+import { launchSkillChat } from '#features/ide/index.js';
 
 function buildMigrationPrompt(provider: ProviderConfig) {
   const skillRef = followInstruction(provider.skillName);

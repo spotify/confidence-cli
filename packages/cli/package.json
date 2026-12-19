@@ -41,5 +41,14 @@
     "type": "git",
     "url": "https://github.com/spotify/confidence-cli.git",
     "directory": "packages/cli"
+  },
+  "imports": {
+    "#commands/*": "./src/commands/*",
+    "#features/*": "./src/features/*",
+    "#input/*": "./src/input/*",
+    "#output/*": "./src/output/*",
+    "#network/*": "./src/network/*",
+    "#utils/*": "./src/utils/*",
+    "#meta": "./src/meta.ts"
   }
 }

@@ -2,20 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "rootDir": ".",
-    "typeRoots": ["./node_modules/@types", "./types"],
-    "paths": {
-      "@accounts/*": ["./src/accounts/*"],
-      "@auth/*": ["./src/auth/*"],
-      "@telemetry/*": ["./src/telemetry/*"],
-      "@exec/*": ["./src/exec/*"],
-      "@system/*": ["./src/system/*"],
-      "@sdk/*": ["./src/sdk/*"],
-      "@frameworks/*": ["./src/frameworks/*"],
-      "@integrations/*": ["./src/integrations/*"],
-      "@providers/*": ["./src/providers/*"],
-      "@api/*": ["./src/api/*"],
-      "@config/*": ["./src/config/*"]
-    }
+    "typeRoots": ["./node_modules/@types", "./types"]
   },
   "include": ["src", "__tests__", "types", "node_modules/bun-types/vitest-globals.d.ts"]
 }

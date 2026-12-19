@@ -1,6 +1,6 @@
 import { TELEMETRY_KEY_URL } from '@spotify-confidence/shared-kernel';
 import { capturePublished, http, HttpResponse, server } from '@spotify-confidence/testing';
-import { flush, initTelemetry, getTelemetry, resetTelemetry } from '@telemetry/telemetry.js';
+import { flush, initTelemetry, getTelemetry, resetTelemetry } from '#telemetry/telemetry.js';
 import { waitFor } from '@spotify-confidence/testing/async';
 
 type PublishedBody = { events: [{ payload: Record<string, string> }] };

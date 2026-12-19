@@ -7,7 +7,7 @@ import {
   type NewAccount,
 } from '@spotify-confidence/core';
 import { REGION_LABELS, REGIONS, type Region } from '@spotify-confidence/shared-kernel';
-import { error } from '@output/index.js';
+import { error } from '#output/index.js';
 
 export type WorkspaceFlags = Partial<NewAccount>;
 

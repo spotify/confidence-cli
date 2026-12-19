@@ -1,5 +1,5 @@
-import { runUpdate } from '@features/update/index.js';
-import { safely } from '@utils/index.js';
+import { runUpdate } from '#features/update/index.js';
+import { safely } from '#utils/index.js';
 
 export const updateCommand = {
   command: 'update',

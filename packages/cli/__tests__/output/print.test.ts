@@ -1,4 +1,4 @@
-import { message, error, markFailed, extractFlags, print } from '@output/print.js';
+import { message, error, markFailed, extractFlags, print } from '#output/print.js';
 
 describe('message', () => {
   it('writes text to stdout with a trailing newline', () => {

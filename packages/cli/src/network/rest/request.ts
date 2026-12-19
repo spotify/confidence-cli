@@ -1,6 +1,6 @@
 import { apiFailure, requireString } from '@spotify-confidence/core';
-import { confirmOrForce, extractFlags } from '@output/index.js';
-import { dryRunGuard, printApiError, requireAuth } from '@utils/index.js';
+import { confirmOrForce, extractFlags } from '#output/index.js';
+import { dryRunGuard, printApiError, requireAuth } from '#utils/index.js';
 import type { RestOperation } from './operations.js';
 import { renderRecord } from './render.js';
 
