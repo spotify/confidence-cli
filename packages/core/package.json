@@ -18,7 +18,6 @@
   },
   "devDependencies": {
     "@spotify-confidence/testing": "workspace:*",
-    "@types/node": "^26.6.6",
     "bun-types": "^1.5.0"
   },
   "imports": {
