@@ -1,3 +1,4 @@
+import { describe, it, expect, mock, beforeEach, afterEach } from 'bun:test';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -24,20 +25,22 @@ import {
   ONBOARDING_ACCOUNTS_PATH,
   ONBOARDING_BASE_URL,
 } from '@spotify-confidence/shared-kernel';
-import { getConfigDir, readCredentials, resetTelemetry } from '@spotify-confidence/core';
-import { captureOutput } from '../helpers/capture.js';
-import { runCli as run } from '../helpers/run-command.js';
-import { simulateTTY } from '../helpers/simulate-tty.js';
+import { stubEnv } from '@spotify-confidence/testing/mocks';
 
 type PromptConfig = { message: string; default?: string; validate?: (v: string) => unknown };
 
-const mockConfirm = vi.fn<(config: PromptConfig) => Promise<boolean>>();
-const mockInput = vi.fn<(config: PromptConfig) => Promise<string>>();
-const mockSelect = vi.fn<(config: PromptConfig) => Promise<string>>();
+const mockConfirm = mock<(config: PromptConfig) => Promise<boolean>>();
+const mockInput = mock<(config: PromptConfig) => Promise<string>>();
+const mockSelect = mock<(config: PromptConfig) => Promise<string>>();
 
-vi.mock('@inquirer/confirm', () => ({ default: (c: PromptConfig) => mockConfirm(c) }));
-vi.mock('@inquirer/input', () => ({ default: (c: PromptConfig) => mockInput(c) }));
-vi.mock('@inquirer/select', () => ({ default: (c: PromptConfig) => mockSelect(c) }));
+mock.module('@inquirer/confirm', () => ({ default: (c: PromptConfig) => mockConfirm(c) }));
+mock.module('@inquirer/input', () => ({ default: (c: PromptConfig) => mockInput(c) }));
+mock.module('@inquirer/select', () => ({ default: (c: PromptConfig) => mockSelect(c) }));
+
+const { getConfigDir, readCredentials, resetTelemetry } = await import('@spotify-confidence/core');
+const { captureOutput } = await import('../helpers/capture.js');
+const { runCli: run } = await import('../helpers/run-command.js');
+const { simulateTTY } = await import('../helpers/simulate-tty.js');
 
 function workspaceFlags(overrides: Record<string, string> = {}): string[] {
   const values = { 'display-name': 'Acme', region: 'EU' };
@@ -57,7 +60,7 @@ function approveIdentity(token = buildTestJwt()) {
 const published = { EU: capturePublished('EU'), US: capturePublished('US') };
 
 beforeEach(() => {
-  vi.stubEnv('CONFIDENCE_TELEMETRY', 'true');
+  stubEnv('CONFIDENCE_TELEMETRY', 'true');
   published.EU.bodies.length = 0;
   published.US.bodies.length = 0;
   server.use(published.EU.handler, published.US.handler);
@@ -98,7 +101,6 @@ afterEach(async () => {
   mockSelect.mockReset();
   resetTelemetry();
   process.exitCode = undefined;
-  vi.unstubAllEnvs();
 });
 
 describe('signup without a terminal', () => {
@@ -344,7 +346,7 @@ describe('signup without a terminal', () => {
   it('warns that CONFIDENCE_TOKEN still overrides the new credentials', async () => {
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
-    vi.stubEnv('CONFIDENCE_TOKEN', 'env-token');
+    stubEnv('CONFIDENCE_TOKEN', 'env-token');
     onboardingApi(accountCreated('acme'));
 
     await run(['signup', ...workspaceFlags()]);

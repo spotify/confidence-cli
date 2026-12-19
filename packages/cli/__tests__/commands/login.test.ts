@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'bun:test';
 import { readCredentials } from '@spotify-confidence/core';
 import { JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
 import {
@@ -16,8 +17,6 @@ import {
 import { captureOutput } from '../helpers/capture.js';
 import { runCli as run } from '../helpers/run-command.js';
 import { simulateTTY } from '../helpers/simulate-tty.js';
-
-afterEach(() => vi.unstubAllEnvs());
 
 async function runLogin(...args: string[]) {
   using output = captureOutput();

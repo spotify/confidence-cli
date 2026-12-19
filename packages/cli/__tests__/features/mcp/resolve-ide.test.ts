@@ -1,10 +1,13 @@
-import { setConfigValue } from '@spotify-confidence/core';
+import { describe, it, expect, mock } from 'bun:test';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { simulateTTY } from '../../helpers/simulate-tty.js';
+import { mocked } from '@spotify-confidence/testing/mocks';
 
-vi.mock('@inquirer/select', () => ({
-  default: vi.fn(),
+mock.module('@inquirer/select', () => ({
+  default: mock(),
 }));
+
+const { setConfigValue } = await import('@spotify-confidence/core');
+const { simulateTTY } = await import('../../helpers/simulate-tty.js');
 
 import select from '@inquirer/select';
 
@@ -28,7 +31,7 @@ describe('resolveIde', () => {
   it('prompts when no IDE is saved and stdin is a TTY', async () => {
     using _config = prepareAuthTokens('none');
     using _tty = simulateTTY(true);
-    vi.mocked(select).mockResolvedValueOnce('codex');
+    mocked(select).mockResolvedValueOnce('codex');
     const sut = await loadResolveIde();
 
     const result = await sut();
@@ -44,7 +47,7 @@ describe('resolveIde', () => {
   it('persists the selected IDE to config', async () => {
     using _config = prepareAuthTokens('none');
     using _tty = simulateTTY(true);
-    vi.mocked(select).mockResolvedValueOnce('claude');
+    mocked(select).mockResolvedValueOnce('claude');
     const sut = await loadResolveIde();
 
     await sut();

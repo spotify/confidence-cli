@@ -54,5 +54,5 @@ Callers resolve the strategy via `getIntegration(ide)` and pass narrow option ob
 
 ## Codex Runtime Constraints
 
-- **Shell environment policy** — always pass `-c 'shell_environment_policy.inherit="core"'` in Codex `exec` spawn args, otherwise `npm install` times out on corporate networks.
+- **Shell environment policy** — always pass `-c shell_environment_policy.inherit=core` in Codex `exec` spawn args, otherwise `npm install` times out on corporate networks. Avoid embedded quotes because Bun rejects them for Windows `.cmd` shims.
 - **Event batching** — Codex `exec --json` only emits `item.completed` events (no incremental deltas). Status lines only appear after a full message turn. Claude Code, Cursor and Grok Build stream incrementally.

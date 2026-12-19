@@ -1,7 +1,7 @@
-import { existsSync, mkdtempSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, dirname, join } from 'node:path';
-import { CONFIG_DIR_ENV, ENV_VARS, isWindows } from '@spotify-confidence/shared-kernel';
+import { join } from 'node:path';
+import { CONFIG_DIR_ENV, ENV_VARS } from '@spotify-confidence/shared-kernel';
 import { writeConfig, writeCredentials } from '../internal/config-files.js';
 import { TerminalSession } from './terminal/index.js';
 import { createProjectDir, type ProjectType } from '../scaffold/index.js';
@@ -26,9 +26,7 @@ import { createMockBinDir, type MockIdeCommand } from './mocks/binaries/index.js
  *   wizard finds it on startup.
  * @param options.config - Pre-seed Confidence config values (e.g. `{ ide: 'cursor' }`).
  *   Written to `config.json` in the session's config directory.
- * @param options.systemPath - Override `PATH` to control which system
- *   binaries the wizard's system check can find.
- *   @defaultValue the directories of `node` and `git`, plus `/usr/bin` and `/bin`
+ * @param options.systemCommands - System tools available to the wizard. Defaults to node and git.
  * @param options.ideCommands - Which mock IDE commands are on `PATH`. The IDE
  *   picker depends on them. @defaultValue all of them
  * @returns A disposable {@link TerminalSession} ready for interaction.
@@ -48,7 +46,7 @@ export function createSession({
   env = {},
   token,
   config,
-  systemPath = defaultSystemPath(),
+  systemCommands,
   ideCommands,
 }: {
   project?: ProjectType;
@@ -56,20 +54,16 @@ export function createSession({
   env?: Record<string, string>;
   token?: string;
   config?: Record<string, string>;
-  systemPath?: string;
+  systemCommands?: readonly ('node' | 'git')[];
   ideCommands?: readonly MockIdeCommand[];
 } = {}): TerminalSession {
   const { path: projectDir } = createProjectDir(project);
-  const ownBinDir = ideCommands && mkdtempSync(join(tmpdir(), 'e2e-bin-'));
-  const mockBinDir = ownBinDir
-    ? createMockBinDir(ownBinDir, ideCommands)
-    : process.env.E2E_MOCK_BIN_DIR!;
 
   // Always isolated: a device sign-in in the session saves credentials here, never in ~/.config.
   const configDir = mkdtempSync(join(tmpdir(), 'e2e-config-'));
   seedConfigDir(configDir, { token, config });
   const sessionEnv: Record<string, string> = {
-    PATH: `${mockBinDir}${delimiter}${systemPath}`,
+    PATH: createMockBinDir(configDir, ideCommands, systemCommands),
     [CONFIG_DIR_ENV]: configDir,
     // An inherited token would override the credentials under test.
     [ENV_VARS.token]: '',
@@ -78,14 +72,14 @@ export function createSession({
 
   const session = new TerminalSession({
     cliPath: process.env.E2E_CLI_PATH!,
-    args: ['--debug', '--dir', projectDir, ...extraArgs],
+    // The wizard as people reach it: `confidence quickstart`, in the compiled binary.
+    args: ['quickstart', '--debug', '--dir', projectDir, ...extraArgs],
     env: sessionEnv,
     cwd: projectDir,
   });
 
   session.addTempDir(projectDir);
   session.addTempDir(configDir);
-  if (ownBinDir) session.addTempDir(ownBinDir);
   return session;
 }
 
@@ -101,17 +95,4 @@ function seedConfigDir(
   }
 
   if (opts.config) writeConfig(dir, opts.config);
-}
-
-/**
- * Only what the wizard's system check needs, so real IDE CLIs on the machine running the
- * tests never change what the wizard offers. Windows keeps the full `PATH`.
- */
-function defaultSystemPath(): string {
-  const path = process.env.PATH ?? '';
-  if (isWindows) return path;
-
-  const gitDir = path.split(delimiter).find((dir) => dir && existsSync(join(dir, 'git')));
-  const dirs = [dirname(process.execPath), gitDir, '/usr/bin', '/bin'];
-  return [...new Set(dirs.filter(Boolean))].join(delimiter);
 }

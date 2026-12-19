@@ -5,27 +5,24 @@
   "license": "Apache-2.0",
   "type": "module",
   "bin": {
-    "confidence-quickstart": "dist/bin/cli.js"
+    "confidence-quickstart": "bin/cli.ts"
   },
   "exports": {
-    ".": "./dist/src/index.js",
-    "./launch": "./dist/src/launch.js"
+    ".": "./src/index.ts",
+    "./launch": "./src/launch.ts"
   },
-  "files": [
-    "dist"
-  ],
   "scripts": {
-    "build": "tsdown",
-    "dev": "tsdown --watch",
-    "try": "NODE_ENV=development node --import tsx bin/cli.ts",
-    "test": "vitest run",
-    "test:e2e": "pnpm build && vitest run --config vitest.config.e2e.ts",
-    "test:e2e:update": "pnpm test:e2e -- --update",
-    "test:watch": "vitest",
+    "try": "NODE_ENV=development bun bin/cli.ts",
+    "test": "bun test --parallel",
+    "test:e2e": "bun run --filter @spotify-confidence/cli build && bun run test:e2e:run",
+    "test:e2e:update": "bun run --filter @spotify-confidence/cli build && bun run test:e2e:run --update-snapshots",
+    "test:watch": "bun test --watch",
     "lint": "eslint . && prettier --check .",
     "lint:fix": "eslint --fix . && prettier --write .",
-    "typecheck": "tsc --noEmit",
-    "qa": "pnpm typecheck && pnpm lint && pnpm test"
+    "typecheck": "bun check",
+    "qa": "bun run typecheck && bun run lint && bun run test",
+    "prepublishOnly": "node -e \"console.error('Publish packages/cli/dist/npm/quickstart (packages/cli/scripts/pack-npm.ts --quickstart), not the workspace package.'); process.exit(1)\"",
+    "test:e2e:run": "bun --config=bunfig.e2e.toml test --timeout 60000 ./__tests__/e2e/*.e2e.ts"
   },
   "dependencies": {
     "@inkjs/ui": "^2.0.0",
@@ -40,24 +37,11 @@
     "@spotify-confidence/eslint-config": "workspace:*",
     "@spotify-confidence/shared-kernel": "workspace:*",
     "@spotify-confidence/testing": "workspace:*",
-    "@testing-library/react": "^16.3.3",
-    "@types/cross-spawn": "^6.0.6",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/yargs": "^17.0.35",
-    "cross-spawn": "^7.1.1",
-    "eslint": "^10.15.0",
-    "ink-testing-library": "^4.0.0",
-    "msw": "^2.15.0",
-    "prettier": "^3.10.1",
-    "tsdown": "^0.22.14",
-    "tsx": "^4.23.15",
-    "typescript": "^6.0.3",
-    "typescript-eslint": "^8.73.0",
-    "vitest": "^4.1.12"
-  },
-  "engines": {
-    "node": ">=24.0.0"
+    "bun-types": "^1.4.5",
+    "ink-testing-library": "^4.0.0"
   },
   "publishConfig": {
     "access": "public"
@@ -66,5 +50,10 @@
     "type": "git",
     "url": "https://github.com/spotify/confidence-cli.git",
     "directory": "packages/quickstart"
+  },
+  "imports": {
+    "#commands/*": "./src/commands/*",
+    "#features/*": "./src/features/*",
+    "#ui/*": "./src/ui/*"
   }
 }

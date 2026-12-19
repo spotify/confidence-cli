@@ -1,4 +1,4 @@
-export { SDK_OPTIONS, BROWSER_PLATFORMS, findSdk } from './sdk-options.js';
+export { SDK_OPTIONS, BROWSER_PLATFORMS, findSdk, needsNode } from './sdk-options.js';
 export {
   BUNDLED_MODULE_PROFILES,
   latest,

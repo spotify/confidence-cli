@@ -1,8 +1,8 @@
 import { join } from 'node:path';
-import { homedir } from 'node:os';
+import { homeDir } from '../../system/home-dir.js';
 
 export function globalConfigPath(): string {
-  return join(homedir(), '.cursor', 'mcp.json');
+  return join(homeDir(), '.cursor', 'mcp.json');
 }
 
 export function cliConfigPath(projectDir: string): string {

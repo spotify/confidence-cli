@@ -1,6 +1,6 @@
-// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
-exports[`when the user skips onboarding > offers "Continue work with Claude Code" since plugin was installed > done-skipped-with-ide 1`] = `
+exports[`when the user skips onboarding shows Done screen without report file or code changes: done-skipped 1`] = `
 " Confidence by Spotify                                              https://confidence.spotify.com/
 
 
@@ -22,7 +22,7 @@ exports[`when the user skips onboarding > offers "Continue work with Claude Code
  ↑↓ navigate   enter confirm   esc cancel                                                    vX.Y.Z"
 `;
 
-exports[`when the user skips onboarding > shows Done screen without report file or code changes > done-skipped 1`] = `
+exports[`when the user skips onboarding offers "Continue work with Claude Code" since plugin was installed: done-skipped-with-ide 1`] = `
 " Confidence by Spotify                                              https://confidence.spotify.com/
 
 

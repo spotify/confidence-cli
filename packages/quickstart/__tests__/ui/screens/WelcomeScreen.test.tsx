@@ -1,27 +1,23 @@
+import { describe, it, expect, mock } from 'bun:test';
 import { detectFramework } from '@spotify-confidence/core';
-import { noop } from '@spotify-confidence/shared-kernel';
 
-import {
-  renderScreen,
-  renderApp,
-  createProjectDir,
-  ARROW_DOWN,
-  ENTER,
-  waitFor,
-  act,
-  delay,
-} from '../testing-framework/index.js';
-import { WelcomeScreen } from '@ui/screens/welcome/index.js';
+import { mocked } from '@spotify-confidence/testing/mocks';
 
-vi.mock('@spotify-confidence/core', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
+const realCore = { ...(await import('@spotify-confidence/core')) };
+mock.module('@spotify-confidence/core', () => {
+  const actual = realCore;
   return {
     ...actual,
-    detectFramework: vi.fn(actual.detectFramework),
-    runAllChecks: vi.fn().mockResolvedValue([]),
-    detectInstalledPlugins: vi.fn().mockResolvedValue([]),
+    detectFramework: mock(actual.detectFramework),
+    runAllChecks: mock().mockResolvedValue([]),
+    detectInstalledPlugins: mock().mockResolvedValue([]),
   };
 });
+
+const { noop } = await import('@spotify-confidence/shared-kernel');
+const { renderScreen, renderApp, createProjectDir, ARROW_DOWN, ENTER, waitFor, act } =
+  await import('../testing-framework/index.js');
+const { WelcomeScreen } = await import('#ui/screens/welcome/index.js');
 
 describe('WelcomeScreen', () => {
   it('displays title and project directory', async () => {
@@ -107,7 +103,7 @@ describe('WelcomeScreen', () => {
   describe('while framework detection is pending', () => {
     it('does not start setup on Enter', async () => {
       // Arrange
-      vi.mocked(detectFramework).mockReturnValueOnce(new Promise(noop));
+      mocked(detectFramework).mockReturnValueOnce(new Promise(noop));
       using project = createProjectDir();
       using sut = renderApp({ dir: project.path });
       await waitFor(() => {
@@ -116,7 +112,7 @@ describe('WelcomeScreen', () => {
 
       // Act
       await act(() => sut.stdin.write(ENTER));
-      await delay(50);
+      await act();
 
       // Assert
       expect(sut.lastFrame()).toContain('Confidence Quickstart');

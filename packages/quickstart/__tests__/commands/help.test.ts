@@ -1,8 +1,9 @@
-import { helpCommand } from '@commands/help.js';
+import { describe, it, expect, spyOn } from 'bun:test';
+import { helpCommand } from '#commands/help.js';
 
 describe('helpCommand', () => {
   it('prints help text to console', () => {
-    const spy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const spy = spyOn(console, 'log').mockImplementation(() => {});
     const sut = helpCommand;
 
     sut.handler({} as never);

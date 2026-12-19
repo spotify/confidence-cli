@@ -17,10 +17,16 @@
 ## Install
 
 ```bash
+curl -fsSL https://raw.githubusercontent.com/spotify/confidence-cli/main/install.sh | sh
+```
+
+Or with npm, which installs the same native binary:
+
+```bash
 npm install -g @spotify-confidence/cli
 ```
 
-Requires Node.js 24+.
+The standalone binary runs without Node.js. On Windows, download the zip from [Releases](https://github.com/spotify/confidence-cli/releases) or use npm. The npm launcher uses Node.js on Windows and when install scripts are disabled. The setup wizard checks for Node.js for JavaScript, TypeScript and unrecognized projects.
 
 ## Quick Start
 

@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'bun:test';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createProjectDir, isolateHome } from '@spotify-confidence/testing/scaffold';

@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -9,9 +10,9 @@ import {
   writeCursorCliConfig,
 } from '@spotify-confidence/testing/scaffold';
 
-const execFile = vi.fn().mockResolvedValue({ stdout: '' });
+const execFile = mock().mockResolvedValue({ stdout: '' });
 
-vi.mock('@exec/exec.js', () => ({
+mock.module('@exec/exec.js', () => ({
   execFile: (cmd: string, args: string[], opts?: Record<string, unknown>) =>
     execFile(cmd, args, opts) as Promise<{ stdout: string }>,
 }));
@@ -132,6 +133,7 @@ describe('cursor disconnectMcpServer', () => {
 
   it('does not fail when config files do not exist', async () => {
     using project = createProjectDir('empty');
+    using _home = isolateHome(project.path);
     const sut = await loadDisconnect();
 
     await expect(

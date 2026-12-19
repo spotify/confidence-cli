@@ -1,8 +1,8 @@
-import { vi } from 'vitest';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 
-const execFile = vi.fn();
+const execFile = mock();
 
-vi.mock('@exec/exec.js', () => ({
+mock.module('@exec/exec.js', () => ({
   execFile: (cmd: string, args: string[]) => execFile(cmd, args) as Promise<{ stdout: string }>,
 }));
 

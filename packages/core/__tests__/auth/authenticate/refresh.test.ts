@@ -1,9 +1,8 @@
-import { http, HttpResponse } from 'msw';
-import { AUTH_URL, server, tokenError } from '@spotify-confidence/testing';
+import { describe, it, expect } from 'bun:test';
+import { http, HttpResponse, AUTH_URL, server, tokenError } from '@spotify-confidence/testing';
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { readCredentials, refreshAccessToken, SessionExpiredError } from '@auth/index.js';
 import { writeCredentials } from '@auth/credentials/store.js';
-
 import { WEB_APP_CLIENT_ID as WEB_APP_CLIENT } from '@auth/authenticate/constants.js';
 
 function recordTokenClients(): string[] {

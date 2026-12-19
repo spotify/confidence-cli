@@ -1,22 +1,21 @@
+import { describe, it, expect, mock } from 'bun:test';
 import { denyDeviceLogin } from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { captureOutput } from '../helpers/capture.js';
 import { createMockIntegration } from '../helpers/mock-integration.js';
-import { runCli as run } from '../helpers/run-command.js';
-
-afterEach(() => vi.unstubAllEnvs());
+import { mocked } from '@spotify-confidence/testing/mocks';
 
 const mockIntegration = createMockIntegration({
-  detectPlugin: vi.fn().mockResolvedValue(true),
-  detectMcpStatuses: vi.fn().mockResolvedValue({
+  detectPlugin: mock().mockResolvedValue(true),
+  detectMcpStatuses: mock().mockResolvedValue({
     'confidence-flags': 'connected',
     'confidence-docs': 'connected',
   }),
 });
 
-const mockHasSkills = vi.fn().mockReturnValue(true);
-vi.mock('@spotify-confidence/core', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
+const mockHasSkills = mock().mockReturnValue(true);
+const realCore = { ...(await import('@spotify-confidence/core')) };
+mock.module('@spotify-confidence/core', () => {
+  const actual = realCore;
   return {
     ...actual,
     getIntegration: () => mockIntegration,
@@ -24,6 +23,9 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => {
     hasSkills: () => mockHasSkills(),
   };
 });
+
+const { captureOutput } = await import('../helpers/capture.js');
+const { runCli: run } = await import('../helpers/run-command.js');
 
 describe('warehouse setup', () => {
   it('launches chat session with correct skill for bigquery', async () => {
@@ -67,7 +69,7 @@ describe('warehouse setup', () => {
   it('fails when MCP servers are not installed', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    vi.mocked(mockIntegration.detectMcpStatuses).mockResolvedValueOnce({
+    mocked(mockIntegration.detectMcpStatuses).mockResolvedValueOnce({
       'confidence-flags': 'not-installed',
       'confidence-docs': 'not-installed',
     });
@@ -81,7 +83,7 @@ describe('warehouse setup', () => {
   it('fails when MCP auth is expired', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    vi.mocked(mockIntegration.detectMcpStatuses).mockResolvedValueOnce({
+    mocked(mockIntegration.detectMcpStatuses).mockResolvedValueOnce({
       'confidence-flags': 'auth-expired',
       'confidence-docs': 'connected',
     });

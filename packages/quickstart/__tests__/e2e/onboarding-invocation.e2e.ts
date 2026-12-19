@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'bun:test';
 import {
   createSession,
   navigateToPlugins,
@@ -43,7 +44,7 @@ const IDE_CASES = [
       '--sandbox',
       'danger-full-access',
       '-c',
-      'shell_environment_policy.inherit="core"',
+      'shell_environment_policy.inherit=core',
       '-',
     ],
     expectedPromptSnippets: [
@@ -58,7 +59,13 @@ const IDE_CASES = [
     downPresses: 2,
     command: 'grok',
     env: { XAI_API_KEY: 'test-key' },
-    expectedArgs: ['-p', '--output-format', 'stream-json', '--permission-mode', 'dontAsk'],
+    expectedArgs: [
+      '--prompt-file',
+      '--output-format',
+      'stream-json',
+      '--permission-mode',
+      'dontAsk',
+    ],
     expectedPromptSnippets: [
       'Confidence SDK',
       'skills/analyze-project/SKILL.md',

@@ -1,25 +1,28 @@
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { FrameworkConfig } from '@spotify-confidence/core';
 import { createProjectDir } from '@spotify-confidence/testing/scaffold';
-import { runSdkInstall } from '@features/sdk/install.js';
-import { captureOutput } from '../../helpers/capture.js';
 
-const mockExecFile = vi.fn<() => Promise<void>>();
-const mockDetectFramework = vi.fn<() => Promise<FrameworkConfig | null>>();
+const mockExecFile = mock<() => Promise<void>>();
+const mockDetectFramework = mock<() => Promise<FrameworkConfig | null>>();
 
-vi.mock('ora', () => ({
-  default: () => ({ start: () => ({ succeed: vi.fn(), fail: vi.fn() }) }),
+mock.module('ora', () => ({
+  default: () => ({ start: () => ({ succeed: mock(), fail: mock() }) }),
 }));
 
-vi.mock('@spotify-confidence/core', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
+const realCore = { ...(await import('@spotify-confidence/core')) };
+mock.module('@spotify-confidence/core', () => {
+  const actual = realCore;
   return {
     ...actual,
     detectFramework: (...args: unknown[]) => mockDetectFramework(...(args as [])),
     execFile: (...args: unknown[]) => mockExecFile(...(args as [])),
   };
 });
+
+const { runSdkInstall } = await import('@features/sdk/install.js');
+const { captureOutput } = await import('../../helpers/capture.js');
 
 const REACT_FRAMEWORK: FrameworkConfig = {
   id: 'react',

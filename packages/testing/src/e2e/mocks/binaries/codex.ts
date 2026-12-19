@@ -1,10 +1,11 @@
-import { CHAT_PROMPT_FILE, ONBOARDING_INVOCATION_FILE } from './files.js';
+import { CHAT_PROMPT_FILE, ONBOARDING_INVOCATION_FILE, RESOLVE_PROMPT_SNIPPET } from './files.js';
 import { streamEventsSnippet } from './streaming.js';
 
-export const CODEX_SCRIPT = `#!/usr/bin/env node
+export const CODEX_SCRIPT = `#!/usr/bin/env bun
 const fs = require('fs');
 const path = require('path');
 const args = process.argv.slice(2);
+${RESOLVE_PROMPT_SNIPPET}
 
 if (args[0] === '--version') {
   process.stdout.write('codex-cli 99.0.0\\n');
@@ -25,23 +26,15 @@ if (args[0] === 'plugin') {
 }
 
 if (args[0] === 'exec') {
-  let input = '';
-  process.stdin.setEncoding('utf-8');
-  process.stdin.on('data', (chunk) => { input += chunk; });
-  process.stdin.on('end', () => {
-    fs.writeFileSync(
-      path.join(process.cwd(), '${ONBOARDING_INVOCATION_FILE}'),
-      JSON.stringify({ command: 'codex', args, prompt: input }),
-      'utf-8'
-    );
+  const prompt = fs.readFileSync(0, 'utf-8');
+  fs.writeFileSync(
+    path.join(process.cwd(), '${ONBOARDING_INVOCATION_FILE}'),
+    JSON.stringify({ command: 'codex', args, prompt }),
+    'utf-8'
+  );
 ${streamEventsSnippet('codex')}
-  });
-  return;
-}
-
-if (args[0] === '-C') {
-  const prompt = args[2] || '';
-  fs.writeFileSync(path.join(process.cwd(), '${CHAT_PROMPT_FILE}'), prompt, 'utf-8');
+} else {
+  fs.writeFileSync(path.join(process.cwd(), '${CHAT_PROMPT_FILE}'), resolvePrompt(args[0]), 'utf-8');
   process.exit(0);
 }
 `;

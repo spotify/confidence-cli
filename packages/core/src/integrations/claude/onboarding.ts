@@ -1,16 +1,17 @@
-import type { ChildProcess } from 'node:child_process';
 import { runOnboardingProcess } from '../onboarding-process.js';
 import { streamJsonTextLines } from '../stream-json.js';
-import type { OnboardingOpts, OnboardingCallbacks } from '../types.js';
+import type { OnboardingOpts, OnboardingCallbacks, OnboardingRun } from '../types.js';
 
 export function runOnboarding(
   opts: OnboardingOpts,
   callbacks: OnboardingCallbacks,
-): ChildProcess | null {
+): OnboardingRun | null {
   return runOnboardingProcess(
     {
       bin: 'claude',
-      args: ['--print', '--output-format', 'stream-json', '--verbose', opts.prompt],
+      // Print mode reads the prompt from stdin (code.claude.com/docs/en/headless).
+      args: ['--print', '--output-format', 'stream-json', '--verbose'],
+      promptOnStdin: true,
       parseLine: streamJsonTextLines,
     },
     opts,

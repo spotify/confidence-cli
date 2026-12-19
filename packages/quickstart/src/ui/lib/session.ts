@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto';
-
 import type { SignupIdentity } from '@spotify-confidence/core';
 
 import type {
@@ -77,7 +75,7 @@ export function createSession(opts?: {
   ide?: IdeId | null;
 }): WizardSession {
   return {
-    sessionId: randomUUID(),
+    sessionId: crypto.randomUUID(),
     currentScreen: ScreenId.Welcome,
     framework: null,
     frameworkSource: null,

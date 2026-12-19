@@ -3,20 +3,7 @@
   "compilerOptions": {
     "outDir": "dist",
     "rootDir": ".",
-    "typeRoots": ["./node_modules/@types", "./types"],
-    "paths": {
-      "@commands/*": ["./src/commands/*"],
-      "@features/*": ["./src/features/*"],
-      "@ui/*": ["./src/ui/*"]
-    }
+    "typeRoots": ["./node_modules/@types", "./types"]
   },
-  "include": [
-    "src",
-    "bin",
-    "__tests__",
-    "types",
-    "vitest.config.ts",
-    "tsdown.config.ts",
-    "eslint.config.js"
-  ]
+  "include": ["src", "bin", "__tests__", "types", "eslint.config.js"]
 }

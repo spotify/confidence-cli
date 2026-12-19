@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import {
   regionalUrl,
   TELEMETRY_KEY_URL as DEFAULT_TELEMETRY_KEY_URL,
@@ -69,7 +68,7 @@ function eventsUrl(region: Region): string {
 }
 
 function createTelemetryClient(opts: TelemetryOptions): TelemetryClient {
-  const sessionId = opts.sessionId ?? randomUUID();
+  const sessionId = opts.sessionId ?? crypto.randomUUID();
   const pending = new Set<Promise<void>>();
   const source = opts.source;
 

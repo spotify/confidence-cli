@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'bun:test';
 import {
   act,
   renderScreen,
@@ -7,8 +8,8 @@ import {
   ESCAPE,
   waitFor,
 } from '../testing-framework/index.js';
-import { AboutScreen } from '@ui/screens/about/index.js';
-import { ScreenId } from '@ui/lib/session.js';
+import { AboutScreen } from '#ui/screens/about/index.js';
+import { ScreenId } from '#ui/lib/session.js';
 
 describe('AboutScreen', () => {
   it('renders title', async () => {

@@ -1,4 +1,4 @@
-import { BUNDLED_MODULE_PROFILES } from '@spotify-confidence/core';
+import { describe, it, expect, mock } from 'bun:test';
 import {
   manifestAtTag,
   moduleCdnReplies,
@@ -9,16 +9,18 @@ import {
   restReturns,
 } from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { captureOutput } from '../helpers/capture.js';
-import { runCli as sut } from '../helpers/run-command.js';
-import { simulateTTY } from '../helpers/simulate-tty.js';
 
 const mockCheckbox =
-  vi.fn<(config: { choices: { value: string; checked: boolean }[] }) => Promise<string[]>>();
+  mock<(config: { choices: { value: string; checked: boolean }[] }) => Promise<string[]>>();
 
-vi.mock('@inquirer/checkbox', () => ({
+mock.module('@inquirer/checkbox', () => ({
   default: (config: Parameters<typeof mockCheckbox>[0]) => mockCheckbox(config),
 }));
+
+const { BUNDLED_MODULE_PROFILES } = await import('@spotify-confidence/core');
+const { captureOutput } = await import('../helpers/capture.js');
+const { runCli: sut } = await import('../helpers/run-command.js');
+const { simulateTTY } = await import('../helpers/simulate-tty.js');
 
 const CREDENTIAL = 'clients/web/clientCredentials/c1';
 const SECRET = 'abcdefghijklmnop';

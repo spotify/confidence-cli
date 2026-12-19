@@ -5,21 +5,19 @@
   "license": "Apache-2.0",
   "type": "module",
   "bin": {
-    "confidence": "dist/bin/cli.js"
+    "confidence": "bin/cli.ts"
   },
-  "files": [
-    "dist"
-  ],
   "scripts": {
-    "build": "tsdown",
-    "dev": "tsdown --watch",
-    "try": "NODE_ENV=development node --import tsx bin/cli.ts",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "try": "NODE_ENV=development bun bin/cli.ts",
+    "test": "bun test --parallel",
+    "test:watch": "bun test --watch",
     "lint": "eslint . && prettier --check .",
     "lint:fix": "eslint --fix . && prettier --write .",
-    "typecheck": "tsc --noEmit",
-    "qa": "pnpm typecheck && pnpm lint && pnpm test"
+    "typecheck": "bun check && bun check -p scripts",
+    "qa": "bun run typecheck && bun run lint && bun run test",
+    "pack:npm": "bun scripts/pack-npm.ts",
+    "prepublishOnly": "node -e \"console.error('Publish the packages in dist/npm/ (scripts/pack-npm.ts), not the workspace package.'); process.exit(1)\"",
+    "build": "bun scripts/compile.ts"
   },
   "dependencies": {
     "@inquirer/checkbox": "^5.3.2",
@@ -37,16 +35,7 @@
     "@spotify-confidence/testing": "workspace:*",
     "@types/node": "^26.6.6",
     "@types/yargs": "^17.0.35",
-    "eslint": "^10.15.0",
-    "prettier": "^3.10.1",
-    "tsdown": "^0.22.14",
-    "tsx": "^4.23.15",
-    "typescript": "^6.0.3",
-    "typescript-eslint": "^8.73.0",
-    "vitest": "^4.1.12"
-  },
-  "engines": {
-    "node": ">=24.0.0"
+    "bun-types": "^1.4.5"
   },
   "publishConfig": {
     "access": "public"

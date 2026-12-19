@@ -1,28 +1,30 @@
+import { describe, it, expect, mock } from 'bun:test';
 import { approveDeviceLogin } from '@spotify-confidence/testing';
 import { resolve } from 'node:path';
-import { readCredentials } from '@spotify-confidence/core';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { captureOutput } from '../helpers/capture.js';
 import { createMockIntegration } from '../helpers/mock-integration.js';
-import { runCli as run } from '../helpers/run-command.js';
-
-afterEach(() => vi.unstubAllEnvs());
+import { mocked } from '@spotify-confidence/testing/mocks';
 
 const mockIntegration = createMockIntegration({
-  detectMcpStatuses: vi.fn().mockResolvedValue({
+  detectMcpStatuses: mock().mockResolvedValue({
     'confidence-flags': 'connected',
     'confidence-docs': 'connected',
   }),
 });
 
-vi.mock('@spotify-confidence/core', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
+const realCore = { ...(await import('@spotify-confidence/core')) };
+mock.module('@spotify-confidence/core', () => {
+  const actual = realCore;
   return {
     ...actual,
     getIntegration: () => mockIntegration,
     getIntegrations: () => [mockIntegration],
   };
 });
+
+const { readCredentials } = await import('@spotify-confidence/core');
+const { captureOutput } = await import('../helpers/capture.js');
+const { runCli: run } = await import('../helpers/run-command.js');
 
 describe('mcp list', () => {
   it('outputs available servers as JSON', async () => {
@@ -86,9 +88,7 @@ describe('mcp install', () => {
   it('reports failure to stderr when a connection fails', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    vi.mocked(mockIntegration.connectMcpServer).mockRejectedValueOnce(
-      new Error('connection refused'),
-    );
+    mocked(mockIntegration.connectMcpServer).mockRejectedValueOnce(new Error('connection refused'));
 
     await run(['mcp', 'install', '--ide', 'claude']);
 
@@ -98,9 +98,7 @@ describe('mcp install', () => {
   it('continues installing remaining servers after a failure', async () => {
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
-    vi.mocked(mockIntegration.connectMcpServer).mockRejectedValueOnce(
-      new Error('connection refused'),
-    );
+    mocked(mockIntegration.connectMcpServer).mockRejectedValueOnce(new Error('connection refused'));
 
     await run(['mcp', 'install', '--ide', 'claude']);
 

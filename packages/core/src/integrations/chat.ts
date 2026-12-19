@@ -1,17 +1,25 @@
-import type { SpawnOptions } from 'node:child_process';
 import { spawn } from '../exec/exec.js';
+import { followPromptFile, writePromptFile } from './prompt-file.js';
+import type { ChatOpts } from './types.js';
 
-/**
- * Hands the terminal to an IDE agent. A missing CLI is reported instead of
- * crashing the process with an unhandled `error` event.
- */
-export function spawnChat(command: string, args: string[], options: SpawnOptions): void {
-  const child = spawn(command, args, { ...options, stdio: 'inherit', detached: false });
+export function chatPromptArgs({ cwd, userPrompt, systemPrompt }: ChatOpts): string[] {
+  const prompt = [systemPrompt, userPrompt].filter(Boolean).join('\n\n');
+  return prompt ? [followPromptFile(writePromptFile(cwd, 'agent-prompt', prompt))] : [];
+}
 
-  child.on('error', function reportLaunchFailure(error: NodeJS.ErrnoException) {
+export function spawnChat(command: string, opts: ChatOpts, prepareArgs = chatPromptArgs): void {
+  try {
+    spawn(command, prepareArgs(opts), {
+      cwd: opts.cwd,
+      stdin: 'inherit',
+      stdout: 'inherit',
+      stderr: 'inherit',
+    });
+  } catch (error) {
+    const err = error as NodeJS.ErrnoException;
     const reason =
-      error.code === 'ENOENT' ? `the "${command}" command isn't on your PATH` : error.message;
+      err.code === 'ENOENT' ? `the "${command}" command isn't on your PATH` : err.message;
     process.stderr.write(`Couldn't start ${command}: ${reason}.\n`);
     process.exitCode = 1;
-  });
+  }
 }

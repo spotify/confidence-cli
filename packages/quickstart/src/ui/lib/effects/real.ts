@@ -41,7 +41,7 @@ function loadExistingAuth(profile?: string): AuthState | null {
 }
 
 export const realEffects: WizardEffects = {
-  checkSystem: runAllChecks,
+  checkSystem: (framework) => runAllChecks({ framework }),
   isProjectEmpty: isDirectoryEmpty,
   detectProviders,
 

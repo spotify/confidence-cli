@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'bun:test';
 import { detectProviders } from '@providers/index.js';
 import { createProjectDir } from '@spotify-confidence/testing/scaffold';
 

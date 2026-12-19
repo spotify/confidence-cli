@@ -1,4 +1,3 @@
-import { isDeepStrictEqual } from 'node:util';
 import type { JsonObject } from '@spotify-confidence/shared-kernel';
 import { apiFailure } from '@spotify-confidence/core';
 import {
@@ -101,7 +100,7 @@ export function updateFlagOperation(opts: {
       const byName = new Map(existing.map((variant) => [variant.name, variant]));
       const changed = addVariants.filter((variant) => {
         const current = byName.get(variant.name);
-        return current !== undefined && !isDeepStrictEqual(current.value, variant.value);
+        return current !== undefined && !Bun.deepEquals(current.value, variant.value, true);
       });
       if (changed.length > 0) {
         return apiFailure(

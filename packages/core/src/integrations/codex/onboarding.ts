@@ -1,6 +1,5 @@
-import type { ChildProcess } from 'node:child_process';
 import { runOnboardingProcess } from '../onboarding-process.js';
-import type { OnboardingOpts, OnboardingCallbacks } from '../types.js';
+import type { OnboardingOpts, OnboardingCallbacks, OnboardingRun } from '../types.js';
 import { parseJson } from '../utils.js';
 
 type CodexEvent = {
@@ -20,7 +19,7 @@ function agentMessageLines(line: string): string[] {
 export function runOnboarding(
   opts: OnboardingOpts,
   callbacks: OnboardingCallbacks,
-): ChildProcess | null {
+): OnboardingRun | null {
   return runOnboardingProcess(
     {
       bin: 'codex',
@@ -30,7 +29,8 @@ export function runOnboarding(
         '--sandbox',
         'danger-full-access',
         '-c',
-        'shell_environment_policy.inherit="core"',
+        // Unquoted: -c values that aren't TOML are read as strings, and a quote can't go to a .cmd shim.
+        'shell_environment_policy.inherit=core',
         '-',
       ],
       promptOnStdin: true,

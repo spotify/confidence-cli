@@ -1,11 +1,9 @@
+import { describe, it, expect } from 'bun:test';
 import { writeFileSync } from 'node:fs';
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { loadValidToken } from '@auth/credentials/load.js';
 import { credentialsPath } from '@auth/credentials/paths.js';
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
+import { stubEnv } from '@spotify-confidence/testing/mocks';
 
 describe('loadValidToken', () => {
   it('returns a still-valid token', () => {
@@ -22,7 +20,7 @@ describe('loadValidToken', () => {
 
   it('treats a malformed token as logged out', () => {
     using _auth = prepareAuthTokens('none');
-    vi.stubEnv('CONFIDENCE_TOKEN', 'not-a-jwt');
+    stubEnv('CONFIDENCE_TOKEN', 'not-a-jwt');
 
     expect(loadValidToken()).toEqual({ token: null, expired: false });
   });
