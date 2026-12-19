@@ -1,8 +1,8 @@
 import type { Argv } from 'yargs';
 import { noop } from '@spotify-confidence/shared-kernel';
-import { ENTITIES, getEntityCmd, listEntitiesCmd } from '@features/data/index.js';
-import { safely } from '@utils/index.js';
-import { listFlags, nameFlag } from '@network/rest/index.js';
+import { ENTITIES, getEntityCmd, listEntitiesCmd } from '#features/data/index.js';
+import { safely } from '#utils/index.js';
+import { listFlags, nameFlag } from '#network/rest/index.js';
 
 export const entitiesCommand = {
   command: 'entities',

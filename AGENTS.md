@@ -4,12 +4,11 @@ CLI tools for setting up and integrating [Confidence](https://confidence.spotify
 
 ## Monorepo Structure
 
-pnpm workspace with six packages under `packages/`:
+Bun workspace with five packages under `packages/`:
 
 | Package                   | Published                              | Purpose                                                                                                                                                                                                                                                        |
 | ------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `packages/shared-kernel/` | No (private)                           | Cross-domain types (`AuthState`, `IdeId`, `OnboardingGoal`, etc.), shared endpoints/claims/file names (`endpoints.ts`), goals (`goals.ts`), and lightweight helpers (`noop`, `isDefined`, `isWindows`). Breaks circular dependencies between core and testing. |
-| `packages/eslint-config/` | No (private)                           | Shared ESLint configuration. Exports base preset and `/react` preset with React Hooks rules.                                                                                                                                                                   |
 | `packages/core/`          | No (private)                           | Shared infrastructure — api, auth, config, telemetry, exec, system, sdk, mcp, utils, constants, frameworks, integrations, providers. Depends on `shared-kernel`.                                                                                               |
 | `packages/testing/`       | No (private)                           | Test infrastructure — auth scaffolds, project scaffolds, terminal helpers, MSW handlers. Sub-path exports: `/auth`, `/scaffold`, `/terminal`, `/async`, `/msw`, `/e2e`. Depends on `shared-kernel`.                                                            |
 | `packages/quickstart/`    | Yes (`@spotify-confidence/quickstart`) | Interactive TUI wizard. Depends on `core` and `shared-kernel`.                                                                                                                                                                                                 |
@@ -32,7 +31,7 @@ shared-kernel (shared leaf)
 - **`auth/`** — Hosted device authorization + token persistence
 - **`config/`** — Persistent CLI configuration (read/write/reset)
 - **`telemetry/`** — Analytics + session tracking
-- **`exec/`** — Running external commands (spawn, execFile, resolveBin)
+- **`exec/`** — Running external commands (spawn, execFile, isOnPath)
 - **`system/`** — Environment vars, filesystem helpers, system checks
 - **`sdk/`** — SDK metadata + options
 - **`mcp/`** — MCP client and server type definitions
@@ -69,26 +68,40 @@ shared-kernel (shared leaf)
 
 ## Development
 
+Development needs only [Bun](https://bun.com) (`brew install oven-sh/bun/bun`): it installs dependencies, runs the TypeScript source and the tests (`bun test`), and compiles the release binary. There is no JS build step. Node.js is only needed by the e2e tests, whose scaffolded projects are JS/TS (the wizard's system check requires Node.js only for JS/TS frameworks, whose SDKs install with npm), and by npm users at install time.
+
+If your `~/.npmrc` points at a private npm mirror, add or update dependencies with `bun install --registry https://registry.npmjs.org/`: otherwise `bun.lock` records the mirror's tarball URLs, which CI can't reach (and CI rejects).
+
+Run package scripts with `bun run <script>`. Note that `bun test` is Bun's own test runner, not the `test` script: use `bun run test`.
+
 ```bash
-pnpm install                                          # Install all workspace deps
-pnpm --filter @spotify-confidence/quickstart try      # Run the wizard locally via tsx
-pnpm --filter @spotify-confidence/cli try             # Run the CLI locally via tsx
-pnpm test                                             # Run all tests (core + quickstart + cli)
-pnpm test:e2e                                         # Build + run quickstart e2e tests
-pnpm lint                                             # ESLint + Prettier check across all packages
-pnpm typecheck                                        # TypeScript type checking across all packages
-pnpm qa                                               # Run all checks: typecheck + lint + test
-pnpm build                                            # Build all packages
+bun install                                           # Install all workspace deps
+bun run --filter @spotify-confidence/quickstart try  # Run the wizard from source with Bun
+bun run --filter @spotify-confidence/cli try         # Run the CLI from source with Bun
+bun run test                                         # Run all unit tests (bun test, one process per file)
+bun run test:e2e                                     # Compile the binary + run the e2e tests against it
+bun run lint                                         # bun lint + bun fmt --check across the repo (bun run lint:fix fixes)
+bun run typecheck                                    # TypeScript type checking across all packages
+bun run qa                                           # Run all checks: typecheck + lint + test
+bun run build                                        # Compile the native binary for this machine → packages/cli/dist/native/confidence
 ```
+
+### Distribution
+
+The CLI ships as a Bun-compiled native binary, quickstart wizard included (`packages/cli/scripts/compile.ts`). Like Claude Code on npm, `@spotify-confidence/cli` holds only a stub bin, a postinstall (`packages/cli/npm/install.cjs`) and a Node fallback wrapper; the binary comes from one optional `@spotify-confidence/cli-<platform>` package per platform. `@spotify-confidence/quickstart` is a thin alias for `confidence quickstart`. `scripts/pack-npm.ts` lays these packages out in `dist/npm/`; never publish the workspace packages themselves. Releases also attach the binaries to the GitHub release for `install.sh`.
+
+Releases are attested (GitHub artifact attestations). Developer ID / Authenticode signing happens outside this repo, with no signing credentials stored here; see `docs/releasing.md`.
+
+Code that runs in the binary must not read its own files at runtime: import them (`with { type: 'text' }` / `'json'`) so they are bundled.
 
 Per-package commands:
 
 ```bash
-pnpm --filter @spotify-confidence/core test           # Core unit tests only
-pnpm --filter @spotify-confidence/quickstart test     # Quickstart unit tests only
-pnpm --filter @spotify-confidence/cli test            # CLI unit tests only
-pnpm --filter @spotify-confidence/quickstart build    # Build quickstart for distribution
-pnpm --filter @spotify-confidence/cli build           # Build CLI for distribution
+bun run --filter @spotify-confidence/core test       # Core unit tests only
+bun run --filter @spotify-confidence/quickstart test # Quickstart unit tests only
+bun run --filter @spotify-confidence/cli test        # CLI unit tests only
+bun run --filter @spotify-confidence/cli build       # Native binary for this machine
+bun packages/cli/scripts/compile.ts --all             # Every release platform → packages/cli/dist/native/<platform>/
 ```
 
 ## Tech Stack
@@ -98,9 +111,9 @@ pnpm --filter @spotify-confidence/cli build           # Build CLI for distributi
 - @inkjs/ui (Select, TextInput, Spinner, etc.)
 - nanostores (reactive state)
 - yargs (CLI parsing)
-- vitest (testing)
-- tsdown (bundling)
-- pnpm workspaces (monorepo)
+- bun test (unit tests; e2e tests drive the binary through `Bun.Terminal`)
+- Bun (runs the source in development; compiles the native release binary)
+- Bun workspaces (monorepo; `bun install`)
 
 ## Confidence MCP Tools
 
@@ -111,22 +124,12 @@ The CLI works alongside Confidence MCP servers:
 
 These are accessed via the Claude Code Skill, not directly from the TUI.
 
-## Troubleshooting
-
-### E2E tests fail to install or build
-
-E2E tests use `node-pty` to drive the TUI in a real terminal. This native module requires platform-specific build tools. If `pnpm install` fails on `node-pty`, install the prerequisites listed at https://github.com/microsoft/node-pty#dependencies.
-
-### E2E tests fail with `posix_spawnp failed`
-
-The stable `node-pty` release (v1.1.0) doesn't ship prebuilt binaries for Node.js v26+. The project uses `node-pty@1.2.0-beta.14` which includes updated Node-API bindings for newer Node versions. If you hit this error on a newer Node version, ensure the beta is installed. On CI with Node 24, the stable release works fine.
-
 ## Conventions
 
 - **Cross-package imports** use npm package names: `import { authenticateWithDevice } from '@spotify-confidence/core'`, `import type { IdeId } from '@spotify-confidence/shared-kernel'`.
-- **Within quickstart**, use path aliases (`@commands/*`, `@features/*`, `@ui/*`) for cross-domain imports. Keep relative imports within the same domain.
-- **Within cli**, use path aliases (`@commands/*`, `@features/*`, `@input/*`, `@output/*`, `@network/*`, `@utils/*`, `@meta`) for cross-domain imports. Keep relative imports within the same domain.
-- **Within core source** (`packages/core/src/`), use relative imports. Core's `__tests__/` may use tsconfig path aliases (`@auth/*`, `@integrations/*`, etc.).
+- **Within quickstart**, use subpath imports (`#commands/*`, `#features/*`, `#ui/*`, declared in its `package.json` `imports`) for cross-domain imports. Keep relative imports within the same domain. They resolve per package, so the CLI can bundle and typecheck quickstart's source without sharing its aliases.
+- **Within cli**, use the `#` subpath imports from its `package.json` (`#commands/*`, `#features/*`, `#input/*`, `#output/*`, `#network/*`, `#utils/*`, `#meta`) for cross-domain imports. Keep relative imports within the same domain.
+- **Within core source** (`packages/core/src/`), use relative imports. Core's `__tests__/` may use its `#` subpath imports (`#auth/*`, `#integrations/*`, etc.).
 - **Test imports** from `@spotify-confidence/testing` use sub-path exports: `@spotify-confidence/testing/auth`, `@spotify-confidence/testing/scaffold`, `@spotify-confidence/testing/terminal`, `@spotify-confidence/testing/async`, `@spotify-confidence/testing/e2e`. The root `@spotify-confidence/testing` export holds only the MSW server and handler helpers.
 - Use `@inkjs/ui` components over standalone `ink-*` packages.
 - Screens go in `packages/quickstart/src/ui/screens/` (as slices), reusable components in `components/`.
@@ -136,7 +139,7 @@ The stable `node-pty` release (v1.1.0) doesn't ship prebuilt binaries for Node.j
 - Enums for screen IDs, not string literals.
 - Prefer `AbortController` for removing event listeners instead of manual `removeEventListener`.
 - All commits must follow Conventional Commits. The `commit-msg` hook enforces this via commitlint.
-- Run `pnpm qa` before pushing to ensure CI will pass.
+- Run `bun run qa` before pushing to ensure CI will pass.
 - When writing or modifying code, always use the `architecture` and `coding-conventions` skills first.
 - When writing, modifying, or adding any test file (unit, integration, or e2e), always use the `testing` skill first. For e2e tests, also load `testing-e2e`.
 - When working on the `packages/cli/` package, load the `cli` skill.
@@ -151,10 +154,10 @@ Before making any changes, agents MUST load the relevant skill(s) from `.claude/
 | `architecture`        | Any code change             | Monorepo structure, dependency graph, domain separation, package boundaries, cross-package imports                                              |
 | `coding-conventions`  | Any code change             | TypeScript style (`type` over `interface`, `satisfies never`, object params for 4+ args), import ordering, module exports, linting, React hooks |
 | `auth`                | Authentication changes      | Hosted device authorization, token persistence, Auth0 config, JWT handling, regional endpoints                                                  |
-| `cli`                 | `packages/cli/` changes     | Command architecture, output formatting, config feature, quickstart integration, path aliases                                                   |
+| `cli`                 | `packages/cli/` changes     | Command architecture, output formatting, config feature, quickstart integration, `#` imports                                                    |
 | `ink-tui`             | Any TUI/screen change       | Ink rendering model, `@inkjs/ui` over standalone packages, `Colors`/`Icons`/`HAlign`/`VAlign` from `styles.ts`, named functions in `useEffect`  |
 | `integrations`        | IDE integration changes     | Strategy pattern, self-contained IDE subdirs, adding new IDEs, MCP/chat/plugin flows                                                            |
 | `testing`             | Any test change or addition | Observable behavior only, AAA pattern, `sut` naming, `using` for disposables, `waitFor` over `delay`, MSW for HTTP mocks                        |
-| `testing-e2e`         | E2E test changes            | node-pty framework, `createSession()`, `press('Enter')`, `waitForText`, `checkpoint`, navigation helpers                                        |
-| `development-harness` | Commits, CI, releases       | Conventional Commits, `pnpm qa` before push, pre-commit hooks, release-please                                                                   |
+| `testing-e2e`         | E2E test changes            | `Bun.Terminal` framework, `createSession()`, `press('Enter')`, `waitForText`, `checkpoint`, navigation helpers                                  |
+| `development-harness` | Commits, CI, releases       | Conventional Commits, `bun run qa` before push, pre-commit hooks, release-please                                                                |
 | `workflows`           | Workflow changes            | Hash-pinned actions with version comments, minimal permissions, per-secret references                                                           |

@@ -37,3 +37,11 @@ export function findSdk(id: string): SdkOption | undefined {
 }
 
 export const BROWSER_PLATFORMS = new Set(['react', 'nextjs', 'javascript', 'typescript']);
+
+const NODE_SDKS: ReadonlySet<SdkId> = new Set(['react', 'typescript', 'javascript']);
+
+/** Until the SDK is known, keep the wizard's conservative Node.js check. */
+export function needsNode(framework: string | null | undefined): boolean {
+  const sdk = framework ? findSdk(framework) : undefined;
+  return !sdk || NODE_SDKS.has(sdk.id);
+}

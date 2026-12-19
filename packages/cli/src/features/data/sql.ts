@@ -1,5 +1,5 @@
 import { requireString } from '@spotify-confidence/core';
-import { allowOnly, readJsonObject, resourceName, runRestOperation } from '@network/rest/index.js';
+import { allowOnly, readJsonObject, resourceName, runRestOperation } from '#network/rest/index.js';
 import { previewSqlOperation, sqlSchemaOperation, sqlStatusOperation, SQL_JOBS } from './api.js';
 
 export const DEFAULT_WAIT_SECONDS = 60;

@@ -7,9 +7,9 @@ import {
   SQL_JOBS,
   sqlSchemaCmd,
   sqlStatusCmd,
-} from '@features/data/index.js';
-import { safely } from '@utils/index.js';
-import { fromFileFlag, nameFlag } from '@network/rest/index.js';
+} from '#features/data/index.js';
+import { safely } from '#utils/index.js';
+import { fromFileFlag, nameFlag } from '#network/rest/index.js';
 
 export const sqlCommand = {
   command: 'sql',

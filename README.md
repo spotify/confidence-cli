@@ -33,12 +33,15 @@ npx @spotify-confidence/quickstart
 **Or install the CLI** for ongoing management:
 
 ```bash
-npm install -g @spotify-confidence/cli
+curl -fsSL https://raw.githubusercontent.com/spotify/confidence-cli/main/install.sh | sh
+# or: npm install -g @spotify-confidence/cli
 confidence signup   # or `confidence login` if you have an account
 confidence flags setup
 ```
 
-Requires Node.js 24+.
+The standalone binary runs without Node.js on macOS, Linux and Windows (x64 and arm64). On Windows, download the zip from [Releases](https://github.com/spotify/confidence-cli/releases) or use npm. The npm launcher uses Node.js on Windows and when install scripts are disabled, as does `confidence-quickstart`.
+
+The wizard checks for Node.js when setting up JavaScript or TypeScript projects and when it can't identify the framework.
 
 ## Confidence AI Plugins
 
@@ -59,7 +62,7 @@ Found a bug or have a feature request? [Open an issue](https://github.com/spotif
 
 ## Development
 
-On Windows, clone with symlinks enabled so `CLAUDE.md` is not checked out as a copy (which breaks Prettier):
+On Windows, clone with symlinks enabled so `CLAUDE.md` is not checked out as a copy (which breaks `bun fmt`):
 
 ```bash
 git clone -c core.symlinks=true https://github.com/spotify/confidence-cli.git
@@ -68,25 +71,16 @@ git clone -c core.symlinks=true https://github.com/spotify/confidence-cli.git
 If the repo is already cloned, run `git checkout -- CLAUDE.md` after `git config core.symlinks true`.
 
 ```bash
-pnpm install                                          # Install all workspace deps
-pnpm --filter @spotify-confidence/quickstart try      # Run the wizard locally via tsx
-pnpm --filter @spotify-confidence/cli try             # Run the CLI locally via tsx
-pnpm test                                             # Run all tests
-pnpm lint                                             # ESLint + Prettier check
-pnpm typecheck                                        # TypeScript type checking
-pnpm qa                                               # Run all checks (typecheck + lint + test)
-pnpm build                                            # Build all packages
+bun install                                           # Install all workspace deps (needs Bun: brew install oven-sh/bun/bun)
+bun run --filter @spotify-confidence/quickstart try  # Run the wizard from source with Bun
+bun run --filter @spotify-confidence/cli try         # Run the CLI from source with Bun
+bun run test                                         # Run unit tests
+bun run test:e2e                                     # Compile and test the binary (macOS/Linux, requires Node.js)
+bun run lint                                         # bun lint + bun fmt --check
+bun run typecheck                                    # TypeScript type checking
+bun run qa                                           # Run all checks (typecheck + lint + test)
+bun run build                                        # Native binary for this machine → packages/cli/dist/native/confidence
 ```
-
-### Troubleshooting
-
-#### E2E tests fail to install or build
-
-E2E tests use `node-pty` to drive the TUI in a real terminal. This native module requires platform-specific build tools. If `pnpm install` fails on `node-pty`, install the prerequisites listed at https://github.com/microsoft/node-pty#dependencies.
-
-#### E2E tests fail with `posix_spawnp failed`
-
-The stable `node-pty` release (v1.1.0) doesn't ship prebuilt binaries for Node.js v26+. The project uses `node-pty@1.2.0-beta.14` which includes updated Node-API bindings for newer Node versions. If you hit this error on a newer Node version, ensure the beta is installed. On CI with Node 24, the stable release works fine.
 
 ## License
 

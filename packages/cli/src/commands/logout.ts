@@ -1,6 +1,6 @@
 import { clearTokens } from '@spotify-confidence/core';
-import { extractFlags, isJsonOutput, message, print } from '@output/index.js';
-import { dryRunGuard, safely } from '@utils/index.js';
+import { extractFlags, isJsonOutput, message, print } from '#output/index.js';
+import { dryRunGuard, safely } from '#utils/index.js';
 
 export const logoutCommand = {
   command: 'logout',

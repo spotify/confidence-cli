@@ -7,8 +7,8 @@ import {
   isInteractive,
   type StoredToken,
 } from '@spotify-confidence/core';
-import { authCommand, loginFailure, printDevicePrompt } from '@output/auth.js';
-import { markFailed, error } from '@output/index.js';
+import { authCommand, loginFailure, printDevicePrompt } from '#output/auth.js';
+import { markFailed, error } from '#output/index.js';
 
 /** Loads the stored token, refreshing it when it has expired. */
 async function tryLoadAuthToken(profile?: string): Promise<StoredToken> {

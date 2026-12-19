@@ -1,6 +1,6 @@
 import { restRequests, restReturns } from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { CLI_VERSION } from '@meta';
+import { CLI_VERSION } from '#meta';
 import { captureOutput } from '../helpers/capture.js';
 import { runCli as sut } from '../helpers/run-command.js';
 

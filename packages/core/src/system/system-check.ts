@@ -1,4 +1,5 @@
 import { execFile } from '../exec/exec.js';
+import { needsNode } from '../sdk/sdk-options.js';
 import { extractVersionString } from '../utils/semver.js';
 import type { CheckResult } from './check-result.js';
 import { gitInstallHint } from './git-install-hint.js';
@@ -30,6 +31,8 @@ async function checkGit(): Promise<CheckResult> {
   }
 }
 
-export async function runAllChecks(): Promise<CheckResult[]> {
-  return Promise.all([checkNode(), checkGit()]);
+export async function runAllChecks({ framework }: { framework?: string | null } = {}): Promise<
+  CheckResult[]
+> {
+  return Promise.all([...(needsNode(framework) ? [checkNode()] : []), checkGit()]);
 }

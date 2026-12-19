@@ -1,6 +1,6 @@
 import type { Command } from './types.js';
 import { toTuiOptions } from './options.js';
-import { startTui } from '@ui/start-tui.js';
+import { startTui } from '#ui/start-tui.js';
 
 export const defaultCommand: Command = {
   name: '$0',

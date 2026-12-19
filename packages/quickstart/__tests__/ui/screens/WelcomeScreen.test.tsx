@@ -1,6 +1,5 @@
 import { detectFramework } from '@spotify-confidence/core';
 import { noop } from '@spotify-confidence/shared-kernel';
-
 import {
   renderScreen,
   renderApp,
@@ -9,9 +8,8 @@ import {
   ENTER,
   waitFor,
   act,
-  delay,
 } from '../testing-framework/index.js';
-import { WelcomeScreen } from '@ui/screens/welcome/index.js';
+import { WelcomeScreen } from '#ui/screens/welcome/index.js';
 
 vi.mock('@spotify-confidence/core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
@@ -116,7 +114,7 @@ describe('WelcomeScreen', () => {
 
       // Act
       await act(() => sut.stdin.write(ENTER));
-      await delay(50);
+      await act();
 
       // Assert
       expect(sut.lastFrame()).toContain('Confidence Quickstart');

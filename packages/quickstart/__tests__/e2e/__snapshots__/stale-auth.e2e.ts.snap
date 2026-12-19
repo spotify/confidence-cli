@@ -1,6 +1,51 @@
-// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
-exports[`when auth token is stale > allows re-authentication after expired token and proceeds normally > auth-re-authenticated 1`] = `
+exports[`when auth token is stale prompts user to sign in again instead of using the expired token: auth-expired 1`] = `
+" Confidence by Spotify                                              https://confidence.spotify.com/
+
+ Log in to Confidence                                                        Todo (2/6)
+
+ Log in so the wizard can create flags and set up your project.              ● Check system
+                                                                             ● Select features
+                                                                             ▶ Log in to Confidence
+                                                                             ○ Set up your agent
+                                                                             ○ Install MCPs
+                                                                             ○ Onboard project
+
+
+ ──────────────────────────────────────────────────────────────────────────────────────────────────
+ You can use any browser. How do you want to continue?
+
+ ❯ Log in to a Confidence account
+   Create a new workspace
+
+ ↑↓ navigate   enter confirm                                                                 vX.Y.Z"
+`;
+
+exports[`when auth token is stale shows "Use existing account" when the token is still valid: auth-existing 1`] = `
+" Confidence by Spotify                                              https://confidence.spotify.com/
+
+ Log in to Confidence                                                        Todo (2/6)
+
+ Log in so the wizard can create flags and set up your project.              ● Check system
+                                                                             ● Select features
+                                                                             ▶ Log in to Confidence
+                                                                             ○ Set up your agent
+                                                                             ○ Install MCPs
+                                                                             ○ Onboard project
+
+
+ ──────────────────────────────────────────────────────────────────────────────────────────────────
+ Found existing account (test@example.com). What would you like to do?
+
+ ❯ Use existing account
+   Log in to a different account
+   Create a new workspace
+
+ ↑↓ navigate   enter confirm                                                                 vX.Y.Z"
+`;
+
+exports[`when auth token is stale allows re-authentication after expired token and proceeds normally: auth-re-authenticated 1`] = `
 " Confidence by Spotify                                              https://confidence.spotify.com/
 
  Select agent to set up                                                      Todo (3/6)
@@ -23,29 +68,7 @@ exports[`when auth token is stale > allows re-authentication after expired token
  ↑↓ navigate   enter confirm                                                                 vX.Y.Z"
 `;
 
-exports[`when auth token is stale > prompts user to sign in again instead of using the expired token > auth-expired 1`] = `
-" Confidence by Spotify                                              https://confidence.spotify.com/
-
- Log in to Confidence                                                        Todo (2/6)
-
- Log in so the wizard can create flags and set up your project.              ● Check system
-                                                                             ● Select features
-                                                                             ▶ Log in to Confidence
-                                                                             ○ Set up your agent
-                                                                             ○ Install MCPs
-                                                                             ○ Onboard project
-
-
- ──────────────────────────────────────────────────────────────────────────────────────────────────
- You can use any browser. How do you want to continue?
-
- ❯ Log in to a Confidence account
-   Create a new workspace
-
- ↑↓ navigate   enter confirm                                                                 vX.Y.Z"
-`;
-
-exports[`when auth token is stale > shows "Use existing account" when the token is still valid > auth-existing 1`] = `
+exports[`when auth token is stale treats a near-expiry token as valid: auth-near-expiry 1`] = `
 " Confidence by Spotify                                              https://confidence.spotify.com/
 
  Log in to Confidence                                                        Todo (2/6)
@@ -68,7 +91,7 @@ exports[`when auth token is stale > shows "Use existing account" when the token 
  ↑↓ navigate   enter confirm                                                                 vX.Y.Z"
 `;
 
-exports[`when auth token is stale > treats a malformed token as invalid and prompts sign-in > auth-malformed 1`] = `
+exports[`when auth token is stale treats a malformed token as invalid and prompts sign-in: auth-malformed 1`] = `
 " Confidence by Spotify                                              https://confidence.spotify.com/
 
  Log in to Confidence                                                        Todo (2/6)
@@ -85,29 +108,6 @@ exports[`when auth token is stale > treats a malformed token as invalid and prom
  You can use any browser. How do you want to continue?
 
  ❯ Log in to a Confidence account
-   Create a new workspace
-
- ↑↓ navigate   enter confirm                                                                 vX.Y.Z"
-`;
-
-exports[`when auth token is stale > treats a near-expiry token as valid > auth-near-expiry 1`] = `
-" Confidence by Spotify                                              https://confidence.spotify.com/
-
- Log in to Confidence                                                        Todo (2/6)
-
- Log in so the wizard can create flags and set up your project.              ● Check system
-                                                                             ● Select features
-                                                                             ▶ Log in to Confidence
-                                                                             ○ Set up your agent
-                                                                             ○ Install MCPs
-                                                                             ○ Onboard project
-
-
- ──────────────────────────────────────────────────────────────────────────────────────────────────
- Found existing account (test@example.com). What would you like to do?
-
- ❯ Use existing account
-   Log in to a different account
    Create a new workspace
 
  ↑↓ navigate   enter confirm                                                                 vX.Y.Z"

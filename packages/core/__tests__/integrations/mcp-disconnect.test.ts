@@ -11,7 +11,7 @@ import {
 
 const execFile = vi.fn().mockResolvedValue({ stdout: '' });
 
-vi.mock('@exec/exec.js', () => ({
+vi.mock('#exec/exec.js', () => ({
   execFile: (cmd: string, args: string[], opts?: Record<string, unknown>) =>
     execFile(cmd, args, opts) as Promise<{ stdout: string }>,
 }));
@@ -22,7 +22,7 @@ beforeEach(() => {
 
 describe('claude disconnectMcpServer', () => {
   async function loadDisconnect() {
-    const mod = await import('@integrations/claude/mcp/index.js');
+    const mod = await import('#integrations/claude/mcp/index.js');
     return mod.disconnectMcpServer;
   }
 
@@ -100,7 +100,7 @@ describe('claude disconnectMcpServer', () => {
 
 describe('cursor disconnectMcpServer', () => {
   async function loadDisconnect() {
-    const mod = await import('@integrations/cursor/mcp/index.js');
+    const mod = await import('#integrations/cursor/mcp/index.js');
     return mod.disconnectMcpServer;
   }
 
@@ -142,7 +142,7 @@ describe('cursor disconnectMcpServer', () => {
 
 describe('codex disconnectMcpServer', () => {
   async function loadDisconnect() {
-    const mod = await import('@integrations/codex/mcp/index.js');
+    const mod = await import('#integrations/codex/mcp/index.js');
     return mod.disconnectMcpServer;
   }
 

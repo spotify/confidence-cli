@@ -18,8 +18,8 @@ import {
   warn,
   withSpinner,
   type FormatFlags,
-} from '@output/index.js';
-import { isDryRun, printApiError, requireAuth } from '@utils/index.js';
+} from '#output/index.js';
+import { isDryRun, printApiError, requireAuth } from '#utils/index.js';
 import { clientOf, countCredentials, fetchSdkUsage, getCredential } from './api.js';
 import {
   planFromUsage,

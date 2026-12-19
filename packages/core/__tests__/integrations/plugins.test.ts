@@ -1,16 +1,15 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { http, HttpResponse } from 'msw';
-import { SKILLS_RAW_BASE_URL } from '@spotify-confidence/shared-kernel';
-import { server } from '@spotify-confidence/testing';
+import { http, HttpResponse, server } from '@spotify-confidence/testing';
 import { createConfigDir } from '@spotify-confidence/testing/scaffold';
-import { installPlugin, uninstallPlugin, updatePlugin } from '@integrations/skills/plugin.js';
-import { SKILL_NAMES } from '@integrations/skills/const.js';
 import { createMockIntegration } from './mock-integration.js';
+import { SKILLS_RAW_BASE_URL } from '@spotify-confidence/shared-kernel';
+import { installPlugin, uninstallPlugin, updatePlugin } from '#integrations/skills/plugin.js';
+import { SKILL_NAMES } from '#integrations/skills/const.js';
 
 const mockIntegration = createMockIntegration();
 
-vi.mock('@integrations/registry.js', () => ({
+vi.mock('#integrations/registry.js', () => ({
   getIntegration: () => mockIntegration,
   getIntegrations: () => [mockIntegration],
 }));

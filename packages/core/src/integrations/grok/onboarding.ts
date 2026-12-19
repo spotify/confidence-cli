@@ -1,8 +1,8 @@
-import type { ChildProcess } from 'node:child_process';
 import { MCP_SERVER_NAMES } from '../mcp/servers.js';
 import { runOnboardingProcess } from '../onboarding-process.js';
+import { writePromptFile } from '../prompt-file.js';
 import { streamJsonTextLines } from '../stream-json.js';
-import type { OnboardingOpts, OnboardingCallbacks } from '../types.js';
+import type { OnboardingOpts, OnboardingCallbacks, OnboardingRun } from '../types.js';
 import { GROK_CLI } from './cli.js';
 import { mcpToolName } from './naming.js';
 
@@ -27,13 +27,13 @@ const ALLOWED_TOOLS = [
 export function runOnboarding(
   opts: OnboardingOpts,
   callbacks: OnboardingCallbacks,
-): ChildProcess | null {
+): OnboardingRun | null {
   return runOnboardingProcess(
     {
       bin: GROK_CLI,
-      args: [
-        '-p',
-        opts.prompt,
+      args: () => [
+        '--prompt-file',
+        writePromptFile(opts.projectDir, 'onboarding-prompt', opts.prompt),
         '--output-format',
         'stream-json',
         '--permission-mode',

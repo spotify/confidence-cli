@@ -1,6 +1,5 @@
-import { http, HttpResponse } from 'msw';
 import { JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
-import { AUTH_URL, DEVICE_CODE_URL, server } from '@spotify-confidence/testing';
+import { AUTH_URL, DEVICE_CODE_URL, http, HttpResponse, server } from '@spotify-confidence/testing';
 import {
   buildTestJwt,
   deviceAuthorization,
@@ -13,9 +12,8 @@ import {
   identifyWithDevice,
   readCredentials,
   type DeviceAuthorization,
-} from '@auth/index.js';
-
-import { CLI_CLIENT_ID } from '@auth/authenticate/constants.js';
+} from '#auth/index.js';
+import { CLI_CLIENT_ID } from '#auth/authenticate/constants.js';
 
 const workspaceToken = buildTestJwt({
   [JWT_CLAIMS.region]: 'US',
@@ -38,7 +36,6 @@ describe('device authorization flow', () => {
   beforeEach(() => {
     server.use(http.post(DEVICE_CODE_URL, () => HttpResponse.json(deviceAuthorization())));
   });
-  afterEach(() => vi.unstubAllEnvs());
 
   it('prompts once and saves the workspace after approval', async () => {
     // Arrange

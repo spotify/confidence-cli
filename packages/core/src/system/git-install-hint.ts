@@ -1,4 +1,4 @@
-import { isOnPath } from '../exec/resolve-bin.js';
+import { isOnPath } from '../exec/on-path.js';
 
 const LINUX_GIT_INSTALLERS: ReadonlyArray<readonly [bin: string, command: string]> = [
   ['apt-get', 'sudo apt-get install -y git'],

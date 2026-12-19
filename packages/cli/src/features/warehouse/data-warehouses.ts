@@ -1,4 +1,4 @@
-import { listOptions, resourceName, runRestOperation } from '@network/rest/index.js';
+import { listOptions, resourceName, runRestOperation } from '#network/rest/index.js';
 import { getWarehouseOperation, listWarehousesOperation, WAREHOUSES } from './api.js';
 
 export async function listWarehousesCmd(argv: Record<string, unknown>): Promise<void> {

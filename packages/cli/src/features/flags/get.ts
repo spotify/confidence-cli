@@ -1,5 +1,5 @@
-import { isJsonOutput, message, print, type FormatFlags } from '@output/index.js';
-import { getOperation, runRestOperation } from '@network/rest/index.js';
+import { isJsonOutput, message, print, type FormatFlags } from '#output/index.js';
+import { getOperation, runRestOperation } from '#network/rest/index.js';
 import { FLAGS, type FlagResource } from './api.js';
 import { flagKey, flagStatus, printRules, shortName } from './format.js';
 import { flagName } from './input.js';

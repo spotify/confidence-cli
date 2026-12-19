@@ -1,6 +1,6 @@
 import { noop } from '@spotify-confidence/shared-kernel';
 import type { Argv } from 'yargs';
-import { QUICKSTART_BUILDER, launchQuickstart } from '@features/quickstart/index.js';
+import { QUICKSTART_BUILDER, launchQuickstart } from '#features/quickstart/index.js';
 import {
   listEvents,
   getEvent,
@@ -8,9 +8,9 @@ import {
   updateEvent,
   deleteEvent,
   eventUsage,
-} from '@features/events/index.js';
-import { safely } from '@utils/index.js';
-import { listFlags } from '@network/rest/index.js';
+} from '#features/events/index.js';
+import { safely } from '#utils/index.js';
+import { listFlags } from '#network/rest/index.js';
 
 export const eventsCommand = {
   command: 'events <action>',

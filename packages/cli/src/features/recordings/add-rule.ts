@@ -1,6 +1,6 @@
-import { runRestOperation } from '@network/rest/index.js';
-import { resolveInput } from '@input/index.js';
-import { requireKeys, validateRange } from '@utils/index.js';
+import { runRestOperation } from '#network/rest/index.js';
+import { resolveInput } from '#input/index.js';
+import { requireKeys, validateRange } from '#utils/index.js';
 import { addRuleOperation } from './api.js';
 
 type RuleParams = {

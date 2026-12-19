@@ -5,8 +5,8 @@ import {
   getFrameworks,
   type FrameworkConfig,
 } from '@spotify-confidence/core';
-import { message, markFailed } from '@output/index.js';
-import { dryRunGuard, resolveProjectDir } from '@utils/index.js';
+import { message, markFailed } from '#output/index.js';
+import { dryRunGuard, resolveProjectDir } from '#utils/index.js';
 import type { InstallCommand } from './install-types.js';
 import { buildNodeInstall } from './install-node.js';
 import { buildPythonInstall } from './install-python.js';

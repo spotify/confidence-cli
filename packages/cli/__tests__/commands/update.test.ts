@@ -3,18 +3,20 @@ import {
   registryReturns as registryReturnsHandler,
   registryFails as registryFailsHandler,
 } from '@spotify-confidence/testing';
-
+import { isWindows } from '@spotify-confidence/shared-kernel';
 import { captureOutput } from '../helpers/capture.js';
 import { runCli as run } from '../helpers/run-command.js';
 
 const mockExecFile = vi.fn<(...args: unknown[]) => Promise<{ stdout: string; stderr: string }>>();
 
-vi.mock('@spotify-confidence/core', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
-  return { ...actual, execFile: (...args: unknown[]) => mockExecFile(...args) };
-});
+let standalone = false;
+vi.mock('@spotify-confidence/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@spotify-confidence/core')>()),
+  execFile: (...args: unknown[]) => mockExecFile(...args),
+  isStandaloneBinary: () => standalone,
+}));
 
-vi.mock('@meta', () => ({
+vi.mock('#meta', () => ({
   APP_NAME: 'confidence',
   CLI_VERSION: '1.0.0',
 }));
@@ -36,15 +38,22 @@ beforeEach(() => {
 
 afterEach(() => {
   process.argv = savedArgv;
-  vi.unstubAllEnvs();
 });
 
 function installedWith(pm: keyof typeof INSTALL_PATHS) {
   process.argv = [process.argv[0], INSTALL_PATHS[pm]];
 }
 
-function runViaNpx() {
-  vi.stubEnv('npm_command', 'exec');
+function runningAsBinaryAt(path: string): Disposable {
+  const savedExecPath = process.execPath;
+  standalone = true;
+  process.execPath = path;
+  return {
+    [Symbol.dispose]() {
+      standalone = false;
+      process.execPath = savedExecPath;
+    },
+  };
 }
 
 function registryReturns(version: string) {
@@ -97,12 +106,58 @@ describe('update', () => {
   it('advises npx users to run the latest version manually', async () => {
     using output = captureOutput();
     registryReturns('2.0.0');
-    runViaNpx();
+    vi.stubEnv('npm_command', 'exec');
 
     await run(['update']);
 
     expect(output.stdout).toContain('npx');
     expect(output.stdout).toContain('@latest');
+    expect(mockExecFile).not.toHaveBeenCalled();
+  });
+
+  it('previews a manual binary update as JSON', async () => {
+    using output = captureOutput();
+    using _ = runningAsBinaryAt('/opt/bin/confidence');
+    registryReturns('2.0.0');
+
+    await run(['update', '--dry-run']);
+
+    expect(JSON.parse(output.stdout)).toMatchObject({
+      action: 'update',
+      from: '1.0.0',
+      to: '2.0.0',
+      manual: true,
+      instructions: expect.stringContaining('github.com/spotify/confidence-cli/releases'),
+    });
+    expect(mockExecFile).not.toHaveBeenCalled();
+  });
+
+  it.each(['node_modules', 'node_modules/.pnpm/cli@1/node_modules'])(
+    'does not install globally for a project dependency under %s',
+    async (modules) => {
+      using output = captureOutput();
+      using _ = runningAsBinaryAt(
+        `${process.cwd()}/${modules}/@spotify-confidence/cli/bin/confidence`,
+      );
+      registryReturns('2.0.0');
+
+      await run(['update']);
+
+      expect(output.stdout).toContain("project's package manager");
+      expect(mockExecFile).not.toHaveBeenCalled();
+    },
+  );
+
+  it('gives platform-specific replacement instructions for downloaded binaries', async () => {
+    using output = captureOutput();
+    using _ = runningAsBinaryAt(isWindows ? 'C:\\tools\\confidence.exe' : '/opt/bin/confidence');
+    registryReturns('2.0.0');
+
+    await run(['update']);
+
+    expect(output.stdout).toContain(process.execPath);
+    expect(output.stdout).toContain(isWindows ? 'Windows zip' : 'install.sh');
+    expect(output.stdout.includes('curl')).toBe(!isWindows);
     expect(mockExecFile).not.toHaveBeenCalled();
   });
 

@@ -5,8 +5,8 @@ import {
   extractOrganization,
   extractWorkspace,
 } from '@spotify-confidence/core';
-import { print, extractFlags } from '@output/index.js';
-import { requireAuth, safely } from '@utils/index.js';
+import { print, extractFlags } from '#output/index.js';
+import { requireAuth, safely } from '#utils/index.js';
 
 export const whoamiCommand = {
   command: 'whoami',

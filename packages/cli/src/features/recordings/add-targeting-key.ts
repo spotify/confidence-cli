@@ -1,7 +1,7 @@
 import { requireString } from '@spotify-confidence/core';
-import { runRestOperation } from '@network/rest/index.js';
-import { resolveInput } from '@input/index.js';
-import { requireKeys } from '@utils/index.js';
+import { runRestOperation } from '#network/rest/index.js';
+import { resolveInput } from '#input/index.js';
+import { requireKeys } from '#utils/index.js';
 import { addTargetingKeyOperation } from './api.js';
 
 type FieldParams = {

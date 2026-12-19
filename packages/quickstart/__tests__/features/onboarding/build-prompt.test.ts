@@ -1,4 +1,5 @@
-import { buildOnboardingPrompt } from '@features/onboarding/index.js';
+import { join, sep } from 'node:path';
+import { buildOnboardingPrompt } from '#features/onboarding/index.js';
 
 describe('buildOnboardingPrompt', () => {
   const baseOpts = {
@@ -12,7 +13,7 @@ describe('buildOnboardingPrompt', () => {
     it('references analyze-project skill as an absolute file path', () => {
       const sut = buildOnboardingPrompt(baseOpts);
 
-      expect(sut).toContain('/skills/analyze-project/SKILL.md');
+      expect(sut).toContain(join(sep, 'skills', 'analyze-project', 'SKILL.md'));
       expect(sut).toContain('as a **methodology reference**');
     });
 
@@ -42,7 +43,7 @@ describe('buildOnboardingPrompt', () => {
     it('references instrument-events skill as an absolute file path', () => {
       const sut = buildOnboardingPrompt(eventOpts);
 
-      expect(sut).toContain('/skills/instrument-events/SKILL.md');
+      expect(sut).toContain(join(sep, 'skills', 'instrument-events', 'SKILL.md'));
       expect(sut).toContain('as a **methodology reference**');
     });
   });
@@ -56,7 +57,7 @@ describe('buildOnboardingPrompt', () => {
     it('references setup-session-recording skill as an absolute file path', () => {
       const sut = buildOnboardingPrompt(recordingOpts);
 
-      expect(sut).toContain('/skills/setup-session-recording/SKILL.md');
+      expect(sut).toContain(join(sep, 'skills', 'setup-session-recording', 'SKILL.md'));
       expect(sut).toContain('as a **methodology reference**');
     });
 

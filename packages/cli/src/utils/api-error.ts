@@ -1,5 +1,5 @@
 import type { ApiFailure } from '@spotify-confidence/core';
-import { markFailed } from '@output/index.js';
+import { markFailed } from '#output/index.js';
 
 export function printApiError(failure: ApiFailure): void {
   const message = failure.error.message

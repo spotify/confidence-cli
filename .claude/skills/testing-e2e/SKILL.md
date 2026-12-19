@@ -1,7 +1,7 @@
 ---
 name: testing-e2e
 description: >
-  E2E test framework using node-pty, terminal sessions, mock servers,
+  E2E test framework using Bun.Terminal pseudo-terminals, mock servers,
   and navigation helpers. Framework lives in packages/testing/src/e2e/,
   imported via @spotify-confidence/testing/e2e.
 version: '0.3'
@@ -11,18 +11,20 @@ version: '0.3'
 
 Load the `testing` skill first for general philosophy — this skill adds the e2e-specific framework.
 
-E2E tests spawn the **built CLI binary** in a real pseudo-terminal via `node-pty`, send keystrokes, and assert on terminal output. They exercise real code paths — not dry-run stubs.
+E2E tests spawn the **compiled native binary** (`packages/cli/dist/native/confidence`, opened as `confidence quickstart`) in a real pseudo-terminal (`Bun.spawn` with `terminal`), send keystrokes, and assert on terminal output. They exercise real code paths — not dry-run stubs.
 
 ```bash
-pnpm test:e2e       # Build + run all e2e tests (not included in pnpm test / pnpm qa)
+bun run test:e2e   # Compile the binary + run all e2e tests (not included in `bun run test` / `bun run qa`)
+bun run --filter @spotify-confidence/quickstart test:e2e:run # Rerun without recompiling; E2E_CLI_PATH picks another binary
 ```
 
 ## Layout
 
 - **Framework** — `packages/testing/src/e2e/` (session factory, terminal session, mocks, navigation helpers)
 - **Tests** — `packages/quickstart/__tests__/e2e/*.e2e.ts`
-- **Global setup** — `packages/quickstart/__tests__/e2e/global-setup.ts` (starts mock server + IDE binaries, sets `E2E_CLI_PATH` / `E2E_MOCK_BIN_DIR`)
-- **Config** — `packages/quickstart/vitest.config.e2e.ts` (60s timeout, serial, no MSW, retries timeouts)
+- **Preload** — `packages/quickstart/__tests__/e2e/preload.ts` (starts the mock server and sets `E2E_CLI_PATH`; each session creates its own IDE binaries and isolated `PATH`)
+- **Config** — `packages/quickstart/bunfig.e2e.toml` (`bun --config=bunfig.e2e.toml test`: no MSW; the script adds `--parallel` (each file gets its own process and mock server) and `--timeout 60000` and passes the `*.e2e.ts` files explicitly, since discovery only finds `*.test.*`)
+- **Snapshots** are Bun's format (`__snapshots__/*.snap`); update with `bun run test:e2e:update`.
 
 Import everything from one sub-path:
 

@@ -1,6 +1,6 @@
-import { runRestOperation } from '@network/rest/index.js';
-import { resolveInput } from '@input/index.js';
-import { requireKeys } from '@utils/index.js';
+import { runRestOperation } from '#network/rest/index.js';
+import { resolveInput } from '#input/index.js';
+import { requireKeys } from '#utils/index.js';
 import { createPolicyOperation } from './api.js';
 
 type PolicyParams = {

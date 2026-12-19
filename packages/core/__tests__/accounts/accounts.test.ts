@@ -10,7 +10,7 @@ import {
   isCountrySupported,
   isValidDisplayName,
   type NewAccount,
-} from '@accounts/index.js';
+} from '#accounts/index.js';
 
 const ACCOUNT: NewAccount = { displayName: 'Acme', region: 'EU' };
 

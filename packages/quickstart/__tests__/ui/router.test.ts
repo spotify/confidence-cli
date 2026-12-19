@@ -1,7 +1,7 @@
-import { WizardRouter } from '@ui/router.js';
-import { SCREEN_TRANSITIONS } from '@ui/lib/screen-transitions.js';
-import { $session, store } from '@ui/store.js';
-import { ScreenId } from '@ui/lib/session.js';
+import { WizardRouter } from '#ui/router.js';
+import { SCREEN_TRANSITIONS } from '#ui/lib/screen-transitions.js';
+import { $session, store } from '#ui/store.js';
+import { ScreenId } from '#ui/lib/session.js';
 
 describe('WizardRouter', () => {
   beforeEach(() => {

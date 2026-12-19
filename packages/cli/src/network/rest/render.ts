@@ -1,7 +1,5 @@
-import { inspect } from 'node:util';
-
 import { isRecord } from '@spotify-confidence/core';
-import { isJsonOutput, print, type FormatFlags } from '@output/index.js';
+import { isJsonOutput, print, type FormatFlags } from '#output/index.js';
 
 export type Render = (data: unknown, flags: FormatFlags) => void;
 
@@ -46,7 +44,10 @@ function cell(value: unknown): string {
   const nested = Array.isArray(value)
     ? value.some((item) => typeof item === 'object' && item !== null)
     : typeof value === 'object';
-  return nested
-    ? inspect(value, { depth: null, colors: false, breakLength: Infinity })
-    : String(value);
+  if (!nested) return String(value).replace(/\r\n?|\n/g, '\\n');
+  // Compact mode still inserts a line break before truncated array counts.
+  return Bun.inspect(value, { depth: Infinity, colors: false, compact: true }).replace(
+    /\r?\n\s*/g,
+    ' ',
+  );
 }

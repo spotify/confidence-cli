@@ -10,7 +10,7 @@ TypeScript style and linting rules that apply across all packages.
 
 ## TypeScript Style
 
-- **Import order** (blank-line separated): node built-ins → React → external deps → `@spotify-confidence/*` → path aliases → relative
+- **Import order** (blank-line separated): node built-ins → React → external deps → `@spotify-confidence/*` → `#` subpath imports → relative
 - **`type` over `interface`** for all type definitions
 - **Object params** when a function has 4+ arguments
 - **`satisfies never`** in switch defaults for exhaustiveness checking
@@ -23,7 +23,7 @@ TypeScript style and linting rules that apply across all packages.
   useEffect(function autoAdvance() { ... }, [deps]);
   ```
 - **`AbortController`** for event listener cleanup instead of manual `removeEventListener`
-- **`eslint-plugin-react-hooks`** with `recommended-latest`, all set to `error`
+- **React hooks rules**: `eslint-plugin-react-hooks`' `recommended-latest` set, built into `bun lint`, all set to `error`
 
 ## Module Exports
 
@@ -38,4 +38,4 @@ TypeScript style and linting rules that apply across all packages.
 
 ## Linting
 
-Strict — all rules are errors. Config from `@spotify-confidence/eslint-config` (base) or `/react` (for React packages). Never suppress warnings or diagnostics; fix the root cause.
+Strict — `bun lint` with `--max-warnings 0`, configured in the root `bunfig.toml` (`[lint]`): ESLint and typescript-eslint recommended, React hooks, and the repo's own bans. `bun fmt` formats (`[fmt]`: 100 columns, single quotes). Never suppress warnings or diagnostics; fix the root cause.

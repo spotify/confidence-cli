@@ -1,0 +1,5 @@
+# bun --config=bunfig.e2e.toml test: drives the compiled binary in a pseudo-terminal.
+[test]
+# vi, describe, it... as globals, as Vitest has them (bun-types/vitest-globals types them).
+globals = "vitest"
+preload = ["./__tests__/e2e/preload.ts"]

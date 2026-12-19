@@ -1,4 +1,13 @@
-import { detectPackageManager } from '@features/update/detect-pm.js';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { detectPackageManager } from '#features/update/detect-pm.js';
+
+let standalone = false;
+vi.mock('@spotify-confidence/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@spotify-confidence/core')>()),
+  isStandaloneBinary: () => standalone,
+}));
 
 let savedArgv: string[];
 
@@ -11,8 +20,20 @@ beforeEach(() => {
 
 afterEach(() => {
   process.argv = savedArgv;
-  vi.unstubAllEnvs();
 });
+
+function runningAsBinaryAt(path: string): Disposable {
+  const savedExecPath = process.execPath;
+  standalone = true;
+  process.execPath = path;
+  process.argv = [path, '/$bunfs/root/confidence'];
+  return {
+    [Symbol.dispose]() {
+      standalone = false;
+      process.execPath = savedExecPath;
+    },
+  };
+}
 
 describe('detectPackageManager', () => {
   describe('ephemeral runners', () => {
@@ -22,23 +43,8 @@ describe('detectPackageManager', () => {
       expect(detectPackageManager()).toBe('npx');
     });
 
-    it('detects modern npx via npm_command=exec', () => {
-      vi.stubEnv('npm_config_user_agent', 'npm/10.8.2 node/v22.7.0 darwin arm64');
-      vi.stubEnv('npm_command', 'exec');
-
-      expect(detectPackageManager()).toBe('npx');
-    });
-
-    it('detects pnpm dlx via npm_execpath', () => {
+    it('detects dlx via npm_execpath', () => {
       vi.stubEnv('npm_execpath', '/home/user/.local/share/pnpm/dlx/confidence');
-      process.argv = [process.argv[0], '/home/user/.local/share/pnpm/store/confidence'];
-
-      expect(detectPackageManager()).toBe('npx');
-    });
-
-    it('detects yarn dlx via npm_execpath', () => {
-      vi.stubEnv('npm_execpath', '/home/user/.config/yarn/dlx/confidence');
-      process.argv = [process.argv[0], '/home/user/.config/yarn/global/confidence'];
 
       expect(detectPackageManager()).toBe('npx');
     });
@@ -76,17 +82,76 @@ describe('detectPackageManager', () => {
       expect(detectPackageManager()).toBe('bun');
     });
 
-    it('detects npm from script path', () => {
-      process.argv = [process.argv[0], '/usr/local/lib/node_modules/npm/bin/confidence'];
-
-      expect(detectPackageManager()).toBe('npm');
-    });
-
     it('ignores user agent when install path is available', () => {
       vi.stubEnv('npm_config_user_agent', 'pnpm/9.1.0 npm/? node/v22.7.0');
       process.argv = [process.argv[0], '/usr/local/lib/node_modules/npm/bin/confidence'];
 
       expect(detectPackageManager()).toBe('npm');
+    });
+  });
+
+  describe('compiled binary', () => {
+    it('detects a downloaded binary outside node_modules', () => {
+      using _ = runningAsBinaryAt('/home/user/.local/bin/confidence');
+
+      expect(detectPackageManager()).toBe('binary');
+    });
+
+    it('detects npm when the binary was installed from npm', () => {
+      using _ = runningAsBinaryAt(
+        '/usr/local/lib/node_modules/@spotify-confidence/cli/bin/confidence.exe',
+      );
+
+      expect(detectPackageManager()).toBe('npm');
+    });
+
+    it.each([
+      '/custom/global/5/node_modules/.pnpm/@spotify-confidence+cli@1/node_modules/@spotify-confidence/cli/bin/confidence',
+      'C:\\Users\\user\\AppData\\Local\\PNPM\\global\\5\\node_modules\\@spotify-confidence\\cli\\bin\\confidence.exe',
+    ])('detects global pnpm at %s', (path) => {
+      using _ = runningAsBinaryAt(path);
+      expect(detectPackageManager()).toBe('pnpm');
+    });
+
+    it('recognizes Yarn Classic on Windows', () => {
+      using _ = runningAsBinaryAt(
+        'C:\\Users\\user\\AppData\\Local\\Yarn\\Data\\global\\node_modules\\@spotify-confidence\\cli\\bin\\confidence.exe',
+      );
+      expect(detectPackageManager()).toBe('yarn');
+    });
+
+    it.each([
+      'C:\\npm-cache\\_npx\\abc\\node_modules\\@spotify-confidence\\cli\\bin\\confidence.exe',
+      '/home/user/.cache/pnpm/dlx/abc/node_modules/.pnpm/cli/bin/confidence',
+      '/tmp/bunx-501-confidence@latest/node_modules/@spotify-confidence/cli/bin/confidence',
+      '/tmp/xfs-abc/dlx-123/node_modules/@spotify-confidence/cli/bin/confidence',
+    ])('recognizes an ephemeral install without runner environment variables at %s', (path) => {
+      using _ = runningAsBinaryAt(path);
+      expect(detectPackageManager()).toBe('npx');
+    });
+
+    it('detects npm when invoked through a symlink pointing into node_modules', () => {
+      const root = mkdtempSync(join(tmpdir(), 'confidence-pm-symlink-'));
+      try {
+        const targetDir = join(root, 'lib', 'node_modules', '@spotify-confidence', 'cli', 'bin');
+        mkdirSync(targetDir, { recursive: true });
+        const target = join(targetDir, 'confidence.exe');
+        writeFileSync(target, '');
+        const link = join(root, 'confidence');
+        symlinkSync(target, link);
+
+        using _ = runningAsBinaryAt(link);
+
+        expect(detectPackageManager()).toBe('npm');
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
+
+    it('detects a downloaded binary from a Windows path', () => {
+      using _ = runningAsBinaryAt('C:\\Users\\user\\.confidence\\bin\\confidence.exe');
+
+      expect(detectPackageManager()).toBe('binary');
     });
   });
 

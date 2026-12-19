@@ -1,11 +1,5 @@
 export { createSession } from './session-factory.js';
-export {
-  startMockServer,
-  type MockServer,
-  createMockBinDir,
-  buildTestJwt,
-  CHAT_PROMPT_FILE,
-} from './mocks/index.js';
+export { startMockServer, type MockServer, buildTestJwt, CHAT_PROMPT_FILE } from './mocks/index.js';
 export { readInvocation } from './utils.js';
 export {
   navigatePastWelcome,

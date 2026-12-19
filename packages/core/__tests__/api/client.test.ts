@@ -1,7 +1,7 @@
 import { http, HttpResponse, server } from '@spotify-confidence/testing';
-import { resolveBaseUrl, apiRequest } from '@api/client.js';
-import type { ApiRequestOptions } from '@api/types.js';
-import { setClientInfo } from '@system/client-info.js';
+import { resolveBaseUrl, apiRequest } from '#api/client.js';
+import type { ApiRequestOptions } from '#api/types.js';
+import { setClientInfo } from '#system/client-info.js';
 
 const TEST_BASE = 'https://test-svc.eu.confidence.dev';
 const requestOptions: ApiRequestOptions = {
@@ -34,10 +34,6 @@ beforeEach(() => {
       return HttpResponse.error();
     }),
   );
-});
-
-afterEach(() => {
-  vi.unstubAllEnvs();
 });
 
 describe('resolveBaseUrl', () => {
@@ -348,7 +344,9 @@ describe('apiRequest User-Agent', () => {
   it('names the client, its version and the platform', async () => {
     const sut = await sentUserAgent();
 
-    expect(sut).toMatch(/^confidence-cli\/9\.9\.9 \(\S+; \S+\) node\/[\d.]+ ci\/false$/u);
+    expect(sut).toBe(
+      `confidence-cli/9.9.9 (${process.platform}; ${process.arch}) bun/${Bun.version} ci/false`,
+    );
   });
 
   it('says when it runs in CI', async () => {
@@ -387,6 +385,8 @@ describe('apiRequest User-Agent', () => {
 
     const sut = await sentUserAgent();
 
-    expect(sut).toMatch(/^confidence-cli\/9\.9\.9 \(\S+; \S+\) node\/[\d.]+$/u);
+    expect(sut).toBe(
+      `confidence-cli/9.9.9 (${process.platform}; ${process.arch}) bun/${Bun.version}`,
+    );
   });
 });

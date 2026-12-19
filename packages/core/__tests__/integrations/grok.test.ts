@@ -1,26 +1,26 @@
-import { EventEmitter } from 'node:events';
-import { PassThrough } from 'node:stream';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createProjectDir } from '@spotify-confidence/testing/scaffold';
 import { stubPathCommands } from '@spotify-confidence/testing/scaffold';
-import { prepare } from '@integrations/grok/prepare.js';
-import { updatePlugin } from '@integrations/grok/plugins.js';
-import { runOnboarding } from '@integrations/grok/onboarding.js';
-import { streamJsonTextLines } from '@integrations/stream-json.js';
+import { prepare } from '#integrations/grok/prepare.js';
+import { updatePlugin } from '#integrations/grok/plugins.js';
+import { runOnboarding } from '#integrations/grok/onboarding.js';
+import { streamJsonTextLines } from '#integrations/stream-json.js';
 
 const execFile = vi.fn().mockResolvedValue({ stdout: '' });
-const spawn = vi.fn((_cmd: string, _args: string[]) =>
-  Object.assign(new EventEmitter(), { stdout: new PassThrough(), stderr: new PassThrough() }),
-);
+const spawn = vi.fn((_cmd: string, _args: string[]) => ({
+  stdout: new ReadableStream(),
+  stderr: new ReadableStream(),
+  exited: new Promise<number>(() => {}),
+  kill: vi.fn(),
+}));
 
-vi.mock('@exec/exec.js', () => ({
+vi.mock('#exec/exec.js', () => ({
   execFile: (cmd: string, args: string[]) => execFile(cmd, args) as Promise<{ stdout: string }>,
   spawn: (cmd: string, args: string[]) => spawn(cmd, args),
 }));
 
 afterEach(() => {
-  vi.unstubAllEnvs();
   execFile.mockClear();
   spawn.mockClear();
 });
@@ -68,18 +68,30 @@ describe('grok updatePlugin', () => {
   });
 });
 
+const callbacks = () => ({
+  onStatus: vi.fn(),
+  onStdout: vi.fn(),
+  onStderr: vi.fn(),
+  onComplete: vi.fn(),
+  onError: vi.fn(),
+});
+
 describe('grok runOnboarding', () => {
+  it('passes the prompt in a file, not on the command line', () => {
+    using project = createProjectDir('empty');
+    const prompt = 'Set up "flags" for 100% of users & report back';
+
+    runOnboarding({ prompt, projectDir: project.path }, callbacks());
+
+    const args = (spawn.mock.calls[0] as unknown as [string, string[]])[1];
+    const path = args[args.indexOf('--prompt-file') + 1];
+    expect(readFileSync(join(project.path, path), 'utf-8')).toBe(prompt);
+    expect(args.join(' ')).not.toContain(prompt);
+  });
+
   it('pre-approves edits, Confidence MCP tools and package installs instead of every tool', () => {
-    runOnboarding(
-      { prompt: 'p', projectDir: '/p' },
-      {
-        onStatus: vi.fn(),
-        onStdout: vi.fn(),
-        onStderr: vi.fn(),
-        onComplete: vi.fn(),
-        onError: vi.fn(),
-      },
-    );
+    using project = createProjectDir('empty');
+    runOnboarding({ prompt: 'p', projectDir: project.path }, callbacks());
 
     const args = (spawn.mock.calls[0] as unknown as [string, string[]])[1];
     expect(args).not.toContain('--always-approve');

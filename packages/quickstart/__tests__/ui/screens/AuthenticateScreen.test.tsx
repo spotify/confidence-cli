@@ -1,8 +1,7 @@
-import { http, HttpResponse } from 'msw';
-
-import { readCredentials, track } from '@spotify-confidence/core';
 import { JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
 import {
+  http,
+  HttpResponse,
   approveDeviceLogin,
   AUTH_URL as token,
   DEVICE_CODE_URL as authorize,
@@ -10,10 +9,9 @@ import {
   server,
 } from '@spotify-confidence/testing';
 import { deviceAuthorization } from '@spotify-confidence/testing/auth';
-
-import { ScreenId } from '@ui/lib/session.js';
-import { AuthenticateScreen } from '@ui/screens/authenticate/index.js';
-
+import { readCredentials, track } from '@spotify-confidence/core';
+import { ScreenId } from '#ui/lib/session.js';
+import { AuthenticateScreen } from '#ui/screens/authenticate/index.js';
 import {
   act,
   renderScreen,
@@ -54,10 +52,6 @@ describe('AuthenticateScreen', () => {
     vi.stubEnv('CONFIDENCE_TOKEN', undefined);
     approveDeviceLogin(workspaceToken, { grant: { verification_uri_complete: link } });
     server.use(countryCheck());
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
   });
 
   it('shows the login code until approval and continues to agent setup', async () => {

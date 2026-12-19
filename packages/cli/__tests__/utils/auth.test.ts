@@ -13,7 +13,7 @@ import {
   tokenError,
   tokenResponse,
 } from '@spotify-confidence/testing';
-import { tryResolveAuth } from '@utils/auth.js';
+import { tryResolveAuth } from '#utils/auth.js';
 import { captureOutput } from '../helpers/capture.js';
 import { simulateTTY } from '../helpers/simulate-tty.js';
 

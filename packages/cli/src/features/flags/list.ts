@@ -1,5 +1,5 @@
-import { extractFlags, print } from '@output/index.js';
-import { listOperation, listOptions, runRestOperation } from '@network/rest/index.js';
+import { extractFlags, print } from '#output/index.js';
+import { listOperation, listOptions, runRestOperation } from '#network/rest/index.js';
 import { FLAGS, type FlagResource } from './api.js';
 import { flagKey, flagStatus } from './format.js';
 

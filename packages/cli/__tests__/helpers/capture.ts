@@ -1,13 +1,14 @@
+import { spyOn } from 'bun:test';
 export function captureOutput() {
   let stdout = '';
   let stderr = '';
 
-  const stdoutSpy = vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
+  const stdoutSpy = spyOn(process.stdout, 'write').mockImplementation((chunk) => {
     stdout += String(chunk);
     return true;
   });
 
-  const stderrSpy = vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => {
+  const stderrSpy = spyOn(process.stderr, 'write').mockImplementation((chunk) => {
     stderr += String(chunk);
     return true;
   });

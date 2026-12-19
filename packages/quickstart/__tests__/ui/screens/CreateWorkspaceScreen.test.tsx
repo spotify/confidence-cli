@@ -23,7 +23,7 @@ import {
   ONBOARDING_ACCOUNTS_PATH,
   ONBOARDING_BASE_URL,
 } from '@spotify-confidence/shared-kernel';
-import { ScreenId } from '@ui/lib/session.js';
+import { ScreenId } from '#ui/lib/session.js';
 
 vi.mock('@spotify-confidence/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@spotify-confidence/core')>()),

@@ -1,6 +1,6 @@
-// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
-exports[`when system check fails > shows error when node is not on PATH > system-check-node-missing 1`] = `
+exports[`when system check fails shows error when node is not on PATH: system-check-node-missing 1`] = `
 " Confidence by Spotify                                              https://confidence.spotify.com/
 
  System Check                                                                Todo (0/6)

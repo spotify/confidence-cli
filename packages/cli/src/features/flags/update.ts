@@ -1,6 +1,6 @@
-import { extractFlags, print } from '@output/index.js';
-import { runRestOperation } from '@network/rest/index.js';
-import { resolveInput } from '@input/index.js';
+import { extractFlags, print } from '#output/index.js';
+import { runRestOperation } from '#network/rest/index.js';
+import { resolveInput } from '#input/index.js';
 import { updateFlagOperation, type FlagResource } from './api.js';
 import { flagKey, flagStatus } from './format.js';
 import { flagName, parseVariants } from './input.js';

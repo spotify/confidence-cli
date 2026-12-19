@@ -1,7 +1,7 @@
 export { act, renderScreen, renderApp } from './ink/index.js';
-export { createFakeChild, mockNextSpawn } from './mocks/index.js';
+export { createFakeChild, mockNextSpawn, interceptAgentRuns } from './mocks/index.js';
 
-export { delay, waitFor } from '@spotify-confidence/testing/async';
+export { waitFor } from '@spotify-confidence/testing/async';
 export {
   buildTestJwt,
   buildExpiredJwt,

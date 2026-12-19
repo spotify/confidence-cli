@@ -1,7 +1,7 @@
 import type { Argv } from 'yargs';
 import { REGIONS } from '@spotify-confidence/shared-kernel';
-import { runSignup } from '@features/signup/index.js';
-import { safely } from '@utils/index.js';
+import { runSignup } from '#features/signup/index.js';
+import { safely } from '#utils/index.js';
 
 export const signupCommand = {
   command: 'signup',
