@@ -22,7 +22,7 @@
     "typecheck": "bun check",
     "qa": "bun run typecheck && bun run lint && bun run test",
     "prepublishOnly": "node -e \"console.error('Publish packages/cli/dist/npm/quickstart (packages/cli/scripts/pack-npm.ts --quickstart), not the workspace package.'); process.exit(1)\"",
-    "test:e2e:run": "bun --config=bunfig.e2e.toml test --timeout 60000 ./__tests__/e2e/*.e2e.ts"
+    "test:e2e:run": "bun --config=bunfig.e2e.toml test --parallel --timeout 60000 ./__tests__/e2e/*.e2e.ts"
   },
   "dependencies": {
     "@inkjs/ui": "^2.0.0",
