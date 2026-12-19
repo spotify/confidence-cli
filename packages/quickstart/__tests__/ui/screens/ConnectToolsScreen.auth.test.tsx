@@ -1,4 +1,3 @@
-import { describe, it, expect } from 'bun:test';
 import type { IdeId } from '@spotify-confidence/shared-kernel';
 import {
   http,
@@ -13,8 +12,7 @@ import {
   writeCodexConfig,
 } from '@spotify-confidence/testing/scaffold';
 import { stubPathCommands } from '@spotify-confidence/testing/scaffold';
-
-const {
+import {
   act,
   renderScreen,
   createProjectDir,
@@ -24,10 +22,10 @@ const {
   buildExpiredJwt,
   buildAuthState,
   ENTER,
-} = await import('../testing-framework/index.js');
-const { ConnectToolsScreen } = await import('#ui/screens/connect-tools/index.js');
-const { persistMcpPreference, clearMcpPreference } = await import('@spotify-confidence/core');
-const { ScreenId } = await import('#ui/lib/session.js');
+} from '../testing-framework/index.js';
+import { ConnectToolsScreen } from '#ui/screens/connect-tools/index.js';
+import { persistMcpPreference, clearMcpPreference } from '@spotify-confidence/core';
+import { ScreenId } from '#ui/lib/session.js';
 
 type IntegrationTestCase = {
   ide: IdeId;

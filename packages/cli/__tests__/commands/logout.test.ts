@@ -1,9 +1,10 @@
-import { describe, it, expect } from 'bun:test';
 import { approveDeviceLogin } from '@spotify-confidence/testing';
 import { readCredentials } from '@spotify-confidence/core';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { captureOutput } from '../helpers/capture.js';
 import { runCli as run } from '../helpers/run-command.js';
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe('logout', () => {
   it('removes stored credentials and confirms', async () => {

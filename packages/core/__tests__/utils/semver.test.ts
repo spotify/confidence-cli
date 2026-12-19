@@ -1,4 +1,3 @@
-import { describe, it, expect } from 'bun:test';
 import { extractVersion, isAtLeast } from '../../src/utils/semver.js';
 
 describe('extractVersion', () => {

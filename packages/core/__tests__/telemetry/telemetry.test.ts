@@ -1,14 +1,12 @@
-import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
 import { TELEMETRY_KEY_URL } from '@spotify-confidence/shared-kernel';
 import { capturePublished, http, HttpResponse, server } from '@spotify-confidence/testing';
 import { flush, initTelemetry, getTelemetry, resetTelemetry } from '@telemetry/telemetry.js';
-import { stubEnv } from '@spotify-confidence/testing/mocks';
 import { waitFor } from '@spotify-confidence/testing/async';
 
 type PublishedBody = { events: [{ payload: Record<string, string> }] };
 
 beforeEach(() => {
-  stubEnv('CONFIDENCE_TELEMETRY', 'true');
+  vi.stubEnv('CONFIDENCE_TELEMETRY', 'true');
 });
 
 afterEach(() => {

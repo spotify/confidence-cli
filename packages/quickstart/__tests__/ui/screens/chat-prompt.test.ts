@@ -1,4 +1,3 @@
-import { describe, it, expect } from 'bun:test';
 import { SKILL_NAMES } from '@spotify-confidence/core';
 import { buildChatPrompt, type ChatPromptInput } from '#ui/screens/done/chat-prompt.js';
 

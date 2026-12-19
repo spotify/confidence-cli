@@ -48,12 +48,10 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'error',
         {
-          // bun test can't swap a Node built-in for modules that already imported it, so the
-          // real one runs: a mocked child_process once opened a real browser sign-in.
-          selector:
-            "CallExpression[callee.object.name='mock'][callee.property.name='module'][arguments.0.value=/^node:/]",
-          message:
-            "Don't mock Node built-ins (bun test can't replace them once imported). Mock the repo module that wraps them (e.g. '@exec/exec.js'), or use stubPathCommands / BROWSER=none.",
+          // mock.module isn't hoisted, so modules that imported the target first keep the real
+          // one: a mocked child_process once opened a real browser sign-in. vi.mock is hoisted.
+          selector: "CallExpression[callee.object.name='mock'][callee.property.name='module']",
+          message: 'Use vi.mock, which Bun hoists above the imports, instead of mock.module.',
         },
       ],
     },

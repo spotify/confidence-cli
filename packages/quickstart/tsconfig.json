@@ -1,9 +1,15 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "outDir": "dist",
     "rootDir": ".",
     "typeRoots": ["./node_modules/@types", "./types"]
   },
-  "include": ["src", "bin", "__tests__", "types", "eslint.config.js"]
+  "include": [
+    "src",
+    "bin",
+    "__tests__",
+    "types",
+    "eslint.config.js",
+    "node_modules/bun-types/vitest-globals.d.ts"
+  ]
 }

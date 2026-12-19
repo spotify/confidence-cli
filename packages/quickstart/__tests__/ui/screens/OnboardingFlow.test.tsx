@@ -1,7 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach, spyOn } from 'bun:test';
 import { createConfigDir } from '@spotify-confidence/testing/scaffold';
-
-const {
+import {
   act,
   renderApp,
   renderScreen,
@@ -13,9 +11,9 @@ const {
   ARROW_DOWN,
   ESCAPE,
   waitFor,
-} = await import('../testing-framework/index.js');
-const { OnboardProjectScreen } = await import('#ui/screens/onboard-project/index.js');
-const { ScreenId } = await import('#ui/lib/session.js');
+} from '../testing-framework/index.js';
+import { OnboardProjectScreen } from '#ui/screens/onboard-project/index.js';
+import { ScreenId } from '#ui/lib/session.js';
 
 describe('Onboarding flow', () => {
   let restoreSpawn: () => void;
@@ -441,14 +439,14 @@ function trackIntervals() {
   const running = new Set<unknown>();
   const realSet = globalThis.setInterval;
   const realClear = globalThis.clearInterval;
-  const setSpy = spyOn(globalThis, 'setInterval').mockImplementation(((
+  const setSpy = vi.spyOn(globalThis, 'setInterval').mockImplementation(((
     ...args: Parameters<typeof setInterval>
   ) => {
     const id = realSet(...args);
     running.add(id);
     return id;
   }) as typeof setInterval);
-  const clearSpy = spyOn(globalThis, 'clearInterval').mockImplementation(((
+  const clearSpy = vi.spyOn(globalThis, 'clearInterval').mockImplementation(((
     id?: Parameters<typeof clearInterval>[0],
   ) => {
     running.delete(id);

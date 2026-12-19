@@ -1,4 +1,3 @@
-import { describe, it, expect, mock, beforeEach } from 'bun:test';
 import { mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildTestJwt } from '@spotify-confidence/testing/auth';
@@ -13,14 +12,16 @@ import {
   userinfoResponse,
 } from '@spotify-confidence/testing';
 import {
-  CREDENTIALS_FILE,
-  JWT_CLAIMS,
-} from '@spotify-confidence/shared-kernel';
+  act,
+  renderApp,
+  createProjectDir,
+  ENTER,
+  ESCAPE,
+  waitFor,
+} from '../testing-framework/index.js';
+import { CREDENTIALS_FILE, JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
 import { getConfigDir, type SignupIdentity } from '@spotify-confidence/core';
-
-const { act, renderApp, createProjectDir, ENTER, ESCAPE, waitFor } =
-  await import('../testing-framework/index.js');
-const { ScreenId } = await import('#ui/lib/session.js');
+import { ScreenId } from '#ui/lib/session.js';
 
 const SIGNED_UP = { status: 'pending', mode: 'signup' } as const;
 

@@ -1,4 +1,3 @@
-import { describe, it, expect } from 'bun:test';
 import { createSession, navigateToGoalSelection } from '@spotify-confidence/testing/e2e';
 
 describe('when system check fails', () => {

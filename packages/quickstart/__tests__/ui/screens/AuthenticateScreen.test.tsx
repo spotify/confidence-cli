@@ -1,4 +1,3 @@
-import { describe, it, expect, beforeEach } from 'bun:test';
 import { JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
 import {
   http,
@@ -10,12 +9,10 @@ import {
   server,
 } from '@spotify-confidence/testing';
 import { deviceAuthorization } from '@spotify-confidence/testing/auth';
-import { stubEnv } from '@spotify-confidence/testing/mocks';
-
-const { readCredentials } = await import('@spotify-confidence/core');
-const { ScreenId } = await import('#ui/lib/session.js');
-const { AuthenticateScreen } = await import('#ui/screens/authenticate/index.js');
-const {
+import { readCredentials } from '@spotify-confidence/core';
+import { ScreenId } from '#ui/lib/session.js';
+import { AuthenticateScreen } from '#ui/screens/authenticate/index.js';
+import {
   act,
   renderScreen,
   renderApp,
@@ -26,7 +23,7 @@ const {
   ARROW_DOWN,
   ESCAPE,
   waitFor,
-} = await import('../testing-framework/index.js');
+} from '../testing-framework/index.js';
 
 const testOpts = { screen: ScreenId.Authenticate };
 const link = 'https://example.test/approve?id=123';
@@ -54,7 +51,7 @@ async function choose(sut: ReturnType<typeof renderScreen>, option: string, down
 
 describe('AuthenticateScreen', () => {
   beforeEach(() => {
-    stubEnv('CONFIDENCE_TOKEN', undefined);
+    vi.stubEnv('CONFIDENCE_TOKEN', undefined);
     approveDeviceLogin(workspaceToken, { grant: { verification_uri_complete: link } });
     server.use(countryCheck());
   });
@@ -139,7 +136,7 @@ describe('AuthenticateScreen', () => {
     using sut = renderScreen(<AuthenticateScreen />, testOpts);
     await waitFor(() => expect(sut.lastFrame()).toContain('Use existing account'));
 
-    stubEnv('CONFIDENCE_TOKEN', buildTestJwt({ email: 'different@example.com' }));
+    vi.stubEnv('CONFIDENCE_TOKEN', buildTestJwt({ email: 'different@example.com' }));
     await choose(sut, 'Use existing account');
 
     await waitFor(() => expect(sut.lastFrame()).toContain('Your session expired or changed'));

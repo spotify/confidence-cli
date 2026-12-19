@@ -1,19 +1,18 @@
-import { describe, it, expect, afterEach } from 'bun:test';
 import { capturePublished, server } from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { resetTelemetry } from '@spotify-confidence/core';
 import { captureOutput } from '../helpers/capture.js';
 import { runCli as run } from '../helpers/run-command.js';
-import { stubEnv } from '@spotify-confidence/testing/mocks';
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   resetTelemetry();
 });
 
 describe('--dry-run', () => {
   it('sends no telemetry', async () => {
     // Arrange
-    stubEnv('CONFIDENCE_TELEMETRY', 'true');
+    vi.stubEnv('CONFIDENCE_TELEMETRY', 'true');
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
     const published = capturePublished();
@@ -28,7 +27,7 @@ describe('--dry-run', () => {
 
   it('leaves telemetry on for commands that are not dry-runs', async () => {
     // Arrange
-    stubEnv('CONFIDENCE_TELEMETRY', 'true');
+    vi.stubEnv('CONFIDENCE_TELEMETRY', 'true');
     using _auth = prepareAuthTokens('valid');
     using _output = captureOutput();
     const published = capturePublished();

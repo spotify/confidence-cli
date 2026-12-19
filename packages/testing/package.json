@@ -10,8 +10,7 @@
     "./terminal": "./src/terminal/index.ts",
     "./async": "./src/async/index.ts",
     "./msw": "./src/msw/setup.ts",
-    "./e2e": "./src/e2e/index.ts",
-    "./mocks": "./src/mocks/index.ts"
+    "./e2e": "./src/e2e/index.ts"
   },
   "dependencies": {
     "@spotify-confidence/shared-kernel": "workspace:*",

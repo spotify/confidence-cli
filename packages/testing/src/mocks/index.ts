@@ -1,12 +1,3 @@
-import type { Mock } from 'bun:test';
-
-type AnyFunction = (...args: never[]) => unknown;
-
-/** `fn` typed as the mock a test put in its place (with `mock.module` or `spyOn`). */
-export function mocked<T extends AnyFunction>(fn: T): Mock<T> {
-  return fn as unknown as Mock<T>;
-}
-
 const originalEnv = new Map<string, string | undefined>();
 
 function setEnv(key: string, value: string | undefined): void {
@@ -17,7 +8,8 @@ function setEnv(key: string, value: string | undefined): void {
 /**
  * Sets `process.env[key]` for the current test; `undefined` removes it.
  * Returns a `Disposable` that restores only `key` to its previous value.
- * The test preload also calls `restoreEnv()` after each test so nothing leaks.
+ * Unlike `vi.unstubAllEnvs()`, it restores only `key`, so `isolateHome` can't undo a test's own
+ * stubs. The test preload calls `restoreEnv()` after each test so nothing leaks.
  */
 export function stubEnv(key: string, value: string | undefined): Disposable {
   const previous = process.env[key];

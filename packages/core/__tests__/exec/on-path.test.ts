@@ -1,4 +1,3 @@
-import { describe, it, expect } from 'bun:test';
 import { delimiter, join } from 'node:path';
 import { isOnPath } from '@exec/on-path.js';
 

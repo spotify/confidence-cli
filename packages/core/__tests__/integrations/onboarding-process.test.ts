@@ -1,33 +1,31 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { expect, it, mock } from 'bun:test';
-
 import { waitFor } from '@spotify-confidence/testing/async';
 import { createProjectDir } from '@spotify-confidence/testing/scaffold';
+import { runOnboarding } from '@integrations/claude/onboarding.js';
+import { runOnboarding as runCursor } from '@integrations/cursor/onboarding.js';
 
-const spawn = mock();
-mock.module('@exec/exec.js', () => ({ spawn }));
-const { runOnboarding } = await import('@integrations/claude/onboarding.js');
-const { runOnboarding: runCursor } = await import('@integrations/cursor/onboarding.js');
+const { spawn } = vi.hoisted(() => ({ spawn: vi.fn() }));
+vi.mock('@exec/exec.js', () => ({ spawn }));
 
 function callbacks() {
   return {
-    onStdout: mock(),
-    onStderr: mock(),
-    onStatus: mock(),
-    onError: mock(),
-    onComplete: mock(),
+    onStdout: vi.fn(),
+    onStderr: vi.fn(),
+    onStatus: vi.fn(),
+    onError: vi.fn(),
+    onComplete: vi.fn(),
   };
 }
 
 function child() {
   return {
-    stdin: { write: mock(), end: mock() },
+    stdin: { write: vi.fn(), end: vi.fn() },
     stdout: new Blob([]).stream(),
     stderr: new Blob([]).stream(),
     exited: Promise.resolve(0),
-    kill: mock(),
+    kill: vi.fn(),
   };
 }
 
@@ -77,7 +75,7 @@ it.each(['write', 'end', 'stdout'] as const)(
 it('cancels pending reads and ignores queued output and exit after cancellation', async () => {
   // Arrange
   const proc = child();
-  const cancel = mock();
+  const cancel = vi.fn();
   proc.stdout = new ReadableStream({ cancel });
   proc.stderr = new Blob(['late']).stream();
   spawn.mockReturnValue(proc);

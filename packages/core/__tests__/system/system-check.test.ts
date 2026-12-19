@@ -1,4 +1,3 @@
-import { describe, it, expect } from 'bun:test';
 import { stubPathCommands } from '@spotify-confidence/testing/scaffold';
 import { runAllChecks } from '@system/system-check.js';
 

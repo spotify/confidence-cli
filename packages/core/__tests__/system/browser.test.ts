@@ -1,6 +1,4 @@
-import { describe, it, expect, afterEach, spyOn } from 'bun:test';
 import * as fs from 'node:fs';
-import { stubEnv } from '@spotify-confidence/testing/mocks';
 import * as exec from '@exec/exec.js';
 import { canOpenBrowser, openBrowser } from '@system/browser.js';
 
@@ -19,9 +17,9 @@ const ENV_KEYS = [
 ];
 
 function arrange(platform: NodeJS.Platform, env: Record<string, string> = {}, docker = false) {
-  for (const key of ENV_KEYS) stubEnv(key, env[key]);
+  for (const key of ENV_KEYS) vi.stubEnv(key, env[key]);
   Object.defineProperty(process, 'platform', { ...realPlatform, value: platform });
-  spyOn(fs, 'existsSync').mockImplementation((path) => docker && path === '/.dockerenv');
+  vi.spyOn(fs, 'existsSync').mockImplementation((path) => docker && path === '/.dockerenv');
 }
 
 describe('canOpenBrowser', () => {
@@ -67,8 +65,8 @@ describe('canOpenBrowser', () => {
 
 describe('openBrowser', () => {
   it('ignores a missing browser launcher', () => {
-    stubEnv('BROWSER', undefined);
-    spyOn(exec, 'spawn').mockImplementation(() => {
+    vi.stubEnv('BROWSER', undefined);
+    vi.spyOn(exec, 'spawn').mockImplementation(() => {
       throw Object.assign(new Error('not found'), { code: 'ENOENT' });
     });
 

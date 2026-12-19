@@ -1,4 +1,3 @@
-import { describe, it, expect } from 'bun:test';
 import { getConfigValue } from '@spotify-confidence/core';
 import { createConfigDir } from '@spotify-confidence/testing/scaffold';
 import { captureOutput } from '../helpers/capture.js';

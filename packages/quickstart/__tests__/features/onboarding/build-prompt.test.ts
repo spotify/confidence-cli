@@ -1,4 +1,3 @@
-import { describe, it, expect } from 'bun:test';
 import { join, sep } from 'node:path';
 import { buildOnboardingPrompt } from '#features/onboarding/index.js';
 

@@ -1,15 +1,13 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { describe, it, expect, spyOn } from 'bun:test';
-
 import { createProjectDir, stubPathCommands } from '@spotify-confidence/testing/scaffold';
 
 import { getIntegration, getIntegrations } from '@integrations/registry.js';
 
 function captureLaunches() {
   const commands: string[][] = [];
-  const spawn = spyOn(Bun, 'spawn').mockImplementation(((cmd: string[]) => {
+  const spawn = vi.spyOn(Bun, 'spawn').mockImplementation(((cmd: string[]) => {
     commands.push(cmd);
     return { exited: Promise.resolve(0) };
   }) as unknown as typeof Bun.spawn);
@@ -50,7 +48,7 @@ it('reports a prompt preparation failure instead of launching chat', () => {
   using project = createProjectDir('empty');
   writeFileSync(join(project.path, '.confidence'), 'occupied');
   using launches = captureLaunches();
-  const stderr = spyOn(process.stderr, 'write').mockReturnValue(true);
+  const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
 
   getIntegration('claude').launchChat({ cwd: project.path, systemPrompt: 'rules' });
 
@@ -77,7 +75,7 @@ describe.each(getIntegrations().map((i) => [i.name, i] as const))('%s', (_name, 
   it('reports a missing CLI when launching chat instead of crashing', () => {
     using _path = stubPathCommands();
     using project = createProjectDir('empty');
-    const stderr = spyOn(process.stderr, 'write').mockReturnValue(true);
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
 
     integration.launchChat({ cwd: project.path });
 
