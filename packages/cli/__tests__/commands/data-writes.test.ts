@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'bun:test';
 import { restFails, restRequests, restReturns } from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { createProjectDir, writeJsonFile } from '@spotify-confidence/testing/scaffold';
@@ -115,7 +116,7 @@ describe.each([
 });
 
 describe('data create input', () => {
-  it.each(['text', []])('rejects a file that is not a JSON object: %j', async (contents) => {
+  it.each([['text'], [[]]])('rejects a file that is not a JSON object: %j', async (contents) => {
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
     using project = createProjectDir('empty');

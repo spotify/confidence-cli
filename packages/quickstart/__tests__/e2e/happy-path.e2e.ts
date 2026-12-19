@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'bun:test';
 import { createSession, navigatePastAuth } from '@spotify-confidence/testing/e2e';
 
 describe('happy-path flow', () => {

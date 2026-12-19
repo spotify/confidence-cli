@@ -10,7 +10,7 @@ The `packages/cli/` package — the `confidence` binary for managing Confidence 
 
 ## Build
 
-tsdown bundles `core` and `shared-kernel` into the binary. `quickstart` stays external (dynamically imported at runtime). Target: Node 24+ ESM.
+No JS build: `bun run try` runs `bin/cli.ts` with Bun, and `bun run build` (`scripts/compile.ts`) compiles the native binary from source, with `core`, `shared-kernel` and `quickstart` bundled in. Unit tests run the source with `bun test`; e2e tests drive the compiled binary through `Bun.Terminal`. Releases ship that binary, distributed through per-platform npm packages (`scripts/pack-npm.ts`, `npm/`) and GitHub release downloads (`install.sh`). Don't read package files at runtime (no `readFileSync` next to `import.meta.url`): import them so the binary embeds them.
 
 ## Command Architecture
 

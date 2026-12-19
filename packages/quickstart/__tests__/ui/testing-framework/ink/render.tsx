@@ -1,13 +1,22 @@
+import { beforeEach, afterEach } from 'bun:test';
 import type { ReactElement } from 'react';
 import { render } from 'ink-testing-library';
-import { store, type StoreOptions } from '@ui/store.js';
-import { WizardRouter } from '@ui/router.js';
-import { SCREEN_TRANSITIONS } from '@ui/lib/screen-transitions.js';
-import { RouterContext } from '@ui/hooks/useRouter.js';
-import { App } from '@ui/App.js';
+import { stubPathCommands } from '@spotify-confidence/testing/scaffold';
+import { store, type StoreOptions } from '#ui/store.js';
+import { WizardRouter } from '#ui/router.js';
+import { SCREEN_TRANSITIONS } from '#ui/lib/screen-transitions.js';
+import { RouterContext } from '#ui/hooks/useRouter.js';
+import { App } from '#ui/App.js';
 import type { IdeId, OnboardingGoal } from '@spotify-confidence/shared-kernel';
 import type { AuthState } from '@spotify-confidence/shared-kernel';
-import type { ScreenId } from '@ui/lib/session.js';
+import type { ScreenId } from '#ui/lib/session.js';
+
+// Screens may discover or launch agents on mount. Tests opt in to individual stubs.
+let path: Disposable;
+beforeEach(() => {
+  path = stubPathCommands();
+});
+afterEach(() => path[Symbol.dispose]());
 
 // ink-testing-library's Stdout provides columns (100) but not rows,
 // so useTerminalSize defaults to 24 — below SHORT_THRESHOLD (28).

@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'bun:test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { restRequests, restReturns } from '@spotify-confidence/testing';
@@ -270,7 +271,7 @@ describe('data table output', () => {
     expect(output.stdout).toContain('--page-token p2');
   });
 
-  it('prints a get as the resource, with nested values on one line', async () => {
+  it('keeps nested, truncated and multiline values on one table row per field', async () => {
     // Arrange
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
@@ -278,6 +279,8 @@ describe('data table output', () => {
       body: {
         name: 'factTables/a',
         entities: [{ column: { name: 'user_id' }, entity: 'entities/user' }],
+        schema: { columns: Array.from({ length: 101 }, (_, id) => ({ id })) },
+        sql: 'SELECT *\r\nFROM users',
       },
     });
 
@@ -285,8 +288,11 @@ describe('data table output', () => {
     await sut(['data', 'fact-tables', 'get', '--name', 'factTables/a', '--output', 'table']);
 
     // Assert
-    const line = output.stdout.split('\n').find((l) => l.includes('entities/user'));
-    expect(line).toContain('user_id');
+    const rows = output.stdout.trimEnd().split('\n').slice(2);
+    expect(rows).toHaveLength(4);
+    expect(rows[1]).toMatch(/user_id.*entities\/user/);
+    expect(rows[2]).toContain('columns');
+    expect(rows[3]).toContain('SELECT *\\nFROM users');
   });
 
   it('keeps arrays of plain values in their short form', async () => {

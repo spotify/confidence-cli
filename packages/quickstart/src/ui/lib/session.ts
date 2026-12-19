@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto';
-
 import type {
   AuthState,
   DetectedProvider,
@@ -76,7 +74,7 @@ export type StoreOptions = {
 
 export function createSession(opts?: StoreOptions & { ide?: IdeId | null }): WizardSession {
   return {
-    sessionId: randomUUID(),
+    sessionId: crypto.randomUUID(),
     currentScreen: ScreenId.Welcome,
     framework: null,
     frameworkSource: null,

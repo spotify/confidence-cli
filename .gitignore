@@ -13,3 +13,6 @@ coverage/
 .claude/settings.json
 .claude/worktrees/
 skills-lock.json
+
+# Bun compile leftovers
+*.bun-build

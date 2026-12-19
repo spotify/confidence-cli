@@ -1,14 +1,15 @@
+import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
 import { setDebug } from '@spotify-confidence/core';
 import { debug, debugMiddleware, withDebug } from '@utils/index.js';
 import { captureOutput } from '../helpers/capture.js';
+import { stubEnv } from '@spotify-confidence/testing/mocks';
 
 beforeEach(() => {
-  vi.stubEnv('DEBUG', '');
+  stubEnv('DEBUG', '');
 });
 
 afterEach(() => {
   setDebug(false);
-  vi.unstubAllEnvs();
 });
 
 describe('debug', () => {

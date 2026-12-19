@@ -1,3 +1,4 @@
+import { describe, it, expect, mock, beforeEach } from 'bun:test';
 import { buildTestJwt } from '@spotify-confidence/testing/auth';
 import {
   accountCreated,
@@ -11,24 +12,20 @@ import {
   userinfoResponse,
 } from '@spotify-confidence/testing';
 import {
-  act,
-  renderApp,
-  createProjectDir,
-  ENTER,
-  ESCAPE,
-  waitFor,
-} from '../testing-framework/index.js';
-import {
   JWT_CLAIMS,
   ONBOARDING_ACCOUNTS_PATH,
   ONBOARDING_BASE_URL,
 } from '@spotify-confidence/shared-kernel';
-import { ScreenId } from '@ui/lib/session.js';
 
-vi.mock('@spotify-confidence/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@spotify-confidence/core')>()),
-  track: vi.fn(),
+const realCore = { ...(await import('@spotify-confidence/core')) };
+mock.module('@spotify-confidence/core', () => ({
+  ...realCore,
+  track: mock(),
 }));
+
+const { act, renderApp, createProjectDir, ENTER, ESCAPE, waitFor } =
+  await import('../testing-framework/index.js');
+const { ScreenId } = await import('#ui/lib/session.js');
 
 const SIGNED_UP = { status: 'pending', mode: 'signup' } as const;
 

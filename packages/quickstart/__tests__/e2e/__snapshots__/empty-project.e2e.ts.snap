@@ -1,6 +1,6 @@
-// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
-exports[`when the project is empty > shows "Change framework" instead of "Start setup" on the Welcome screen > welcome-no-framework 1`] = `
+exports[`when the project is empty shows "Change framework" instead of "Start setup" on the Welcome screen: welcome-no-framework 1`] = `
 " Confidence by Spotify                                              https://confidence.spotify.com/
 
 
@@ -30,7 +30,7 @@ exports[`when the project is empty > shows "Change framework" instead of "Start 
  ↑↓ navigate   enter confirm                                                                 vX.Y.Z"
 `;
 
-exports[`when the project is empty > shows "Start setup" after selecting a framework > welcome-after-framework-selected 1`] = `
+exports[`when the project is empty shows "Start setup" after selecting a framework: welcome-after-framework-selected 1`] = `
 " Confidence by Spotify                                              https://confidence.spotify.com/
 
 

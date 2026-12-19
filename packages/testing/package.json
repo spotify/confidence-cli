@@ -10,20 +10,18 @@
     "./terminal": "./src/terminal/index.ts",
     "./async": "./src/async/index.ts",
     "./msw": "./src/msw/setup.ts",
-    "./msw/localstorage-fake": "./src/msw/localstorage-fake.mjs",
-    "./e2e": "./src/e2e/index.ts"
+    "./e2e": "./src/e2e/index.ts",
+    "./mocks": "./src/mocks/index.ts"
   },
   "dependencies": {
     "@spotify-confidence/shared-kernel": "workspace:*",
-    "msw": "^2.15.0",
-    "node-pty": "1.2.0-beta.14"
+    "msw": "^2.15.0"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun check"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
-    "typescript": "^6.0.3",
-    "vitest": "^4.1.12"
+    "bun-types": "^1.4.5"
   }
 }

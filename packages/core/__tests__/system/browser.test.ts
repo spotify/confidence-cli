@@ -1,10 +1,10 @@
-import { existsSync } from 'node:fs';
+import { describe, it, expect, afterEach, spyOn } from 'bun:test';
+import * as fs from 'node:fs';
+import { stubEnv } from '@spotify-confidence/testing/mocks';
 import { canOpenBrowser } from '@system/browser.js';
 
-vi.mock('node:fs', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('node:fs')>()),
-  existsSync: vi.fn(),
-}));
+// process.platform is a plain data property in Bun, so it is swapped and put back.
+const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform')!;
 
 const ENV_KEYS = [
   'BROWSER',
@@ -18,15 +18,14 @@ const ENV_KEYS = [
 ];
 
 function arrange(platform: NodeJS.Platform, env: Record<string, string> = {}, docker = false) {
-  for (const key of ENV_KEYS) vi.stubEnv(key, env[key]);
-  vi.spyOn(process, 'platform', 'get').mockReturnValue(platform);
-  vi.mocked(existsSync).mockImplementation((path) => docker && path === '/.dockerenv');
+  for (const key of ENV_KEYS) stubEnv(key, env[key]);
+  Object.defineProperty(process, 'platform', { ...realPlatform, value: platform });
+  spyOn(fs, 'existsSync').mockImplementation((path) => docker && path === '/.dockerenv');
 }
 
 describe('canOpenBrowser', () => {
   afterEach(() => {
-    vi.unstubAllEnvs();
-    vi.restoreAllMocks();
+    Object.defineProperty(process, 'platform', realPlatform);
   });
 
   it('is true on a local macOS session', () => {

@@ -1,6 +1,6 @@
-// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
-exports[`Done screen migration hint > shows /migrate-statsig hint when competitor is detected > done-with-migration-hint 1`] = `
+exports[`Done screen migration hint shows /migrate-statsig hint when competitor is detected: done-with-migration-hint 1`] = `
 " Confidence by Spotify                                              https://confidence.spotify.com/
 
 

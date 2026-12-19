@@ -1,17 +1,17 @@
+import { describe, it, expect, mock } from 'bun:test';
 import { resolve } from 'node:path';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { captureOutput } from '../helpers/capture.js';
 import { createMockIntegration } from '../helpers/mock-integration.js';
-import { runCli as run } from '../helpers/run-command.js';
 
 const mockIntegration = createMockIntegration();
 
-const mockInstallPlugin = vi.fn().mockResolvedValue('cli');
-const mockUpdatePlugin = vi.fn().mockResolvedValue('cli');
-const mockUninstallPlugin = vi.fn().mockResolvedValue(undefined);
+const mockInstallPlugin = mock().mockResolvedValue('cli');
+const mockUpdatePlugin = mock().mockResolvedValue('cli');
+const mockUninstallPlugin = mock().mockResolvedValue(undefined);
 
-vi.mock('@spotify-confidence/core', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
+const realCore = { ...(await import('@spotify-confidence/core')) };
+mock.module('@spotify-confidence/core', () => {
+  const actual = realCore;
   return {
     ...actual,
     getIntegration: () => mockIntegration,
@@ -21,6 +21,9 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => {
     uninstallPlugin: (...args: unknown[]) => mockUninstallPlugin(...args),
   };
 });
+
+const { captureOutput } = await import('../helpers/capture.js');
+const { runCli: run } = await import('../helpers/run-command.js');
 
 describe('--dry-run', () => {
   it('prints payload and skips install', async () => {

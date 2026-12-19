@@ -1,6 +1,6 @@
-import { http, HttpResponse } from 'msw';
+import { describe, it, expect, beforeEach, spyOn } from 'bun:test';
 import { JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
-import { AUTH_URL, DEVICE_CODE_URL, server } from '@spotify-confidence/testing';
+import { AUTH_URL, DEVICE_CODE_URL, http, HttpResponse, server } from '@spotify-confidence/testing';
 import {
   buildTestJwt,
   deviceAuthorization,
@@ -14,7 +14,6 @@ import {
   readCredentials,
   type DeviceAuthorization,
 } from '@auth/index.js';
-
 import { CLI_CLIENT_ID } from '@auth/authenticate/constants.js';
 
 const workspaceToken = buildTestJwt({
@@ -38,7 +37,6 @@ describe('device authorization flow', () => {
   beforeEach(() => {
     server.use(http.post(DEVICE_CODE_URL, () => HttpResponse.json(deviceAuthorization())));
   });
-  afterEach(() => vi.unstubAllEnvs());
 
   it('prompts once and saves the workspace after approval', async () => {
     // Arrange
@@ -158,7 +156,7 @@ describe('device authorization flow', () => {
   it('honors slow_down across non-blocking checks', async () => {
     // Arrange
     using _auth = prepareAuthTokens('none');
-    using clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now());
+    using clock = spyOn(Date, 'now').mockReturnValue(Date.now());
     server.use(slowDown({ once: true }), approve());
     await beginDeviceLogin();
 

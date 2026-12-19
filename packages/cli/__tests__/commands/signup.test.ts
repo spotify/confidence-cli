@@ -1,3 +1,4 @@
+import { describe, it, expect, mock, beforeEach, afterEach } from 'bun:test';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -23,28 +24,31 @@ import {
   ONBOARDING_ACCOUNTS_PATH,
   ONBOARDING_BASE_URL,
 } from '@spotify-confidence/shared-kernel';
-import { getConfigDir, readCredentials } from '@spotify-confidence/core';
-import { captureOutput } from '../helpers/capture.js';
-import { runCli as run } from '../helpers/run-command.js';
-import { simulateTTY } from '../helpers/simulate-tty.js';
+import { stubEnv } from '@spotify-confidence/testing/mocks';
 
 type PromptConfig = { message: string; default?: string; validate?: (v: string) => unknown };
 
-const mockConfirm = vi.fn<(config: PromptConfig) => Promise<boolean>>();
-const mockInput = vi.fn<(config: PromptConfig) => Promise<string>>();
-const mockSelect = vi.fn<(config: PromptConfig) => Promise<string>>();
-const mockTrack = vi.fn();
+const mockConfirm = mock<(config: PromptConfig) => Promise<boolean>>();
+const mockInput = mock<(config: PromptConfig) => Promise<string>>();
+const mockSelect = mock<(config: PromptConfig) => Promise<string>>();
+const mockTrack = mock();
 
-vi.mock('@inquirer/confirm', () => ({ default: (c: PromptConfig) => mockConfirm(c) }));
-vi.mock('@inquirer/input', () => ({ default: (c: PromptConfig) => mockInput(c) }));
-vi.mock('@inquirer/select', () => ({ default: (c: PromptConfig) => mockSelect(c) }));
-vi.mock('@spotify-confidence/core', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
+mock.module('@inquirer/confirm', () => ({ default: (c: PromptConfig) => mockConfirm(c) }));
+mock.module('@inquirer/input', () => ({ default: (c: PromptConfig) => mockInput(c) }));
+mock.module('@inquirer/select', () => ({ default: (c: PromptConfig) => mockSelect(c) }));
+const realCore = { ...(await import('@spotify-confidence/core')) };
+mock.module('@spotify-confidence/core', () => {
+  const actual = realCore;
   return {
     ...actual,
-    getTelemetry: () => ({ track: mockTrack, updateRegion: vi.fn(), flush: vi.fn() }),
+    getTelemetry: () => ({ track: mockTrack, updateRegion: mock(), flush: mock() }),
   };
 });
+
+const { getConfigDir, readCredentials } = await import('@spotify-confidence/core');
+const { captureOutput } = await import('../helpers/capture.js');
+const { runCli: run } = await import('../helpers/run-command.js');
+const { simulateTTY } = await import('../helpers/simulate-tty.js');
 
 function workspaceFlags(overrides: Record<string, string> = {}): string[] {
   const values = { 'display-name': 'Acme', region: 'EU' };
@@ -96,7 +100,6 @@ afterEach(() => {
   mockSelect.mockReset();
   mockTrack.mockReset();
   process.exitCode = undefined;
-  vi.unstubAllEnvs();
 });
 
 describe('signup without a terminal', () => {
@@ -342,7 +345,7 @@ describe('signup without a terminal', () => {
   it('warns that CONFIDENCE_TOKEN still overrides the new credentials', async () => {
     using _auth = prepareAuthTokens('none');
     using output = captureOutput();
-    vi.stubEnv('CONFIDENCE_TOKEN', 'env-token');
+    stubEnv('CONFIDENCE_TOKEN', 'env-token');
     onboardingApi(accountCreated('acme'));
 
     await run(['signup', ...workspaceFlags()]);

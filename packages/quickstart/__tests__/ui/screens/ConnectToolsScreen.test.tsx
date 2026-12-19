@@ -1,4 +1,8 @@
-import {
+import { describe, it, expect } from 'bun:test';
+import { mcpUnreachable, server } from '@spotify-confidence/testing';
+import { stubPathCommands } from '@spotify-confidence/testing/scaffold';
+
+const {
   act,
   renderScreen,
   renderApp,
@@ -8,27 +12,15 @@ import {
   ENTER,
   ARROW_DOWN,
   waitFor,
-} from '../testing-framework/index.js';
-import { ConnectToolsScreen } from '@ui/screens/connect-tools/index.js';
-import { mcpUnreachable, server } from '@spotify-confidence/testing';
-import { ScreenId } from '@ui/lib/session.js';
-
-vi.mock('node:child_process', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('node:child_process')>();
-  return {
-    ...actual,
-    execFile: vi.fn((...args: unknown[]) => {
-      const callback = args.at(-1) as (err: null, out: { stdout: string; stderr: string }) => void;
-      callback(null, { stdout: '', stderr: '' });
-    }),
-  };
-});
-vi.mock('cross-spawn', () => ({ default: vi.fn() }));
+} = await import('../testing-framework/index.js');
+const { ConnectToolsScreen } = await import('#ui/screens/connect-tools/index.js');
+const { ScreenId } = await import('#ui/lib/session.js');
 
 describe('ConnectToolsScreen', () => {
   it('renders title', async () => {
     using project = createProjectDir();
     using _home = isolateHome(project.path);
+    using _path = stubPathCommands('claude', 'codex', 'cursor', 'grok');
     using _auth = prepareAuthTokens('none');
     using sut = renderScreen(<ConnectToolsScreen />, {
       screen: ScreenId.ConnectTools,
@@ -42,6 +34,7 @@ describe('ConnectToolsScreen', () => {
   it('shows tool list after detection', async () => {
     using project = createProjectDir();
     using _home = isolateHome(project.path);
+    using _path = stubPathCommands('claude', 'codex', 'cursor', 'grok');
     using _auth = prepareAuthTokens('none');
     using sut = renderScreen(<ConnectToolsScreen />, {
       screen: ScreenId.ConnectTools,
@@ -56,6 +49,7 @@ describe('ConnectToolsScreen', () => {
   it('shows connect options', async () => {
     using project = createProjectDir();
     using _home = isolateHome(project.path);
+    using _path = stubPathCommands('claude', 'codex', 'cursor', 'grok');
     using _auth = prepareAuthTokens('none');
     using sut = renderScreen(<ConnectToolsScreen />, {
       screen: ScreenId.ConnectTools,
@@ -70,6 +64,7 @@ describe('ConnectToolsScreen', () => {
     it('connects and shows success message', async () => {
       using project = createProjectDir();
       using _home = isolateHome(project.path);
+      using _path = stubPathCommands('claude', 'codex', 'cursor', 'grok');
       using _auth = prepareAuthTokens('none');
       using sut = renderScreen(<ConnectToolsScreen />, {
         screen: ScreenId.ConnectTools,
@@ -94,6 +89,7 @@ describe('ConnectToolsScreen', () => {
 
       using project = createProjectDir();
       using _home = isolateHome(project.path);
+      using _path = stubPathCommands('claude', 'codex', 'cursor', 'grok');
       using _auth = prepareAuthTokens('none');
       using sut = renderScreen(<ConnectToolsScreen />, {
         screen: ScreenId.ConnectTools,
@@ -116,6 +112,7 @@ describe('ConnectToolsScreen', () => {
 
       using project = createProjectDir();
       using _home = isolateHome(project.path);
+      using _path = stubPathCommands('claude', 'codex', 'cursor', 'grok');
       using _auth = prepareAuthTokens('none');
       using sut = renderScreen(<ConnectToolsScreen />, {
         screen: ScreenId.ConnectTools,
@@ -139,6 +136,7 @@ describe('ConnectToolsScreen', () => {
     it('shows skip confirmation and auto-advances', async () => {
       using project = createProjectDir();
       using _home = isolateHome(project.path);
+      using _path = stubPathCommands('claude', 'codex', 'cursor', 'grok');
       using _auth = prepareAuthTokens('none');
       using sut = renderApp({ screen: ScreenId.ConnectTools, dir: project.path });
 

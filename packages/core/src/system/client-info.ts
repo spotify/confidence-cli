@@ -1,4 +1,3 @@
-import { arch, platform, versions } from 'node:process';
 import { detectAgent } from './agent.js';
 import { isCI } from './env.js';
 
@@ -9,7 +8,7 @@ export type ClientContext = {
   client_version: string;
   platform: string;
   arch: string;
-  node_version: string;
+  bun_version: string;
   ci: boolean;
   agent?: string;
 };
@@ -27,16 +26,15 @@ export function clientContext(): ClientContext {
   return {
     client: client.name,
     client_version: client.version,
-    platform,
-    arch,
-    node_version: versions.node,
+    platform: process.platform,
+    arch: process.arch,
+    bun_version: Bun.version,
     ci: isCI(),
     ...(agent ? { agent } : {}),
   };
 }
 
 /**
- * For example `confidence-cli/2.0.1 (darwin; arm64) node/24.1.0 ci/false agent/claude-code`.
  * `ci/` and `agent/` say how the CLI is used, so they are only sent with telemetry consent.
  */
 export function userAgent({ usage }: { usage: boolean }): string {
@@ -44,7 +42,7 @@ export function userAgent({ usage }: { usage: boolean }): string {
   return [
     `${c.client}/${c.client_version}`,
     `(${c.platform}; ${c.arch})`,
-    `node/${c.node_version}`,
+    `bun/${c.bun_version}`,
     ...(usage ? [`ci/${c.ci}`, ...(c.agent ? [`agent/${c.agent}`] : [])] : []),
   ].join(' ');
 }

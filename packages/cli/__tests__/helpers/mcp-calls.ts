@@ -1,3 +1,4 @@
+import { expect } from 'bun:test';
 import { mcpToolCalls } from '@spotify-confidence/testing';
 
 export function expectToolCall(name: string, args: unknown): void {

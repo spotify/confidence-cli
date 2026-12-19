@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto';
-import { createServer, type Server } from 'node:http';
 import { buildTestJwt, deviceAuthorization } from '../../auth/index.js';
 import {
   AUTH_DEVICE_CODE_PATH,
@@ -29,19 +27,21 @@ export type MockServer = {
   port: number;
   /** Full base URL including port (e.g. `http://127.0.0.1:12345`). */
   url: string;
-  server: Server;
+  server: Bun.Server<undefined>;
   /** Environment variables pointing `CONFIDENCE_*` URLs at this server. */
   envVars: Record<string, string>;
   [Symbol.dispose](): void;
 };
 
-function parseJson(buffer: Buffer): unknown {
+function parseJson(text: string): unknown {
   try {
-    return JSON.parse(buffer.toString('utf-8'));
+    return JSON.parse(text);
   } catch {
     return null;
   }
 }
+
+const json = (body: unknown, status = 200) => Response.json(body, { status });
 
 /**
  * Starts a mock HTTP server on a random available port that stubs
@@ -68,129 +68,89 @@ function parseJson(buffer: Buffer): unknown {
  * ```
  */
 export function startMockServer(): Promise<MockServer> {
-  return new Promise((resolve, reject) => {
-    // After sign-up creates `e2e`, the next approved sign-in picks it, as a user would.
-    let justCreated = false;
-    let signingUp = false;
-    const devices = new Map<string, boolean>();
+  const mcpPaths: string[] = Object.values(MCP_SERVER_PATHS);
+  // After sign-up creates `e2e`, the next approved sign-in picks it, as a user would.
+  let justCreated = false;
+  let signingUp = false;
+  const devices = new Map<string, boolean>();
 
-    const server = createServer((req, res) => {
-      const url = new URL(req.url ?? '/', `http://localhost`);
-      const chunks: Buffer[] = [];
+  function pollToken(form: URLSearchParams): Response {
+    const code = form.get('device_code');
+    if (!code || !devices.has(code)) return json({ error: 'expired_token' }, 400);
+    if (!devices.get(code)) {
+      devices.set(code, true);
+      return json({ error: 'authorization_pending' }, 400);
+    }
+    devices.delete(code);
+    // Signup's first sign-in is a personal account with no workspace yet.
+    const workspace = signingUp ? undefined : justCreated ? 'accounts/e2e' : 'accounts/test';
+    signingUp = false;
+    justCreated = false;
+    const claims = workspace ? { [JWT_CLAIMS.accountName]: workspace } : {};
+    return json(tokenBody(buildTestJwt(claims)));
+  }
 
-      req.on('data', (chunk: Buffer) => {
-        chunks.push(chunk);
-      });
+  const server = Bun.serve({
+    port: 0,
+    hostname: '127.0.0.1',
+    async fetch(req) {
+      const { pathname } = new URL(req.url);
+      const route = `${req.method} ${pathname}`;
 
-      req.on('end', () => {
-        res.setHeader('Content-Type', 'application/json');
-
-        const mcpPaths: string[] = Object.values(MCP_SERVER_PATHS);
-        if (req.method === 'POST' && mcpPaths.includes(url.pathname)) {
-          const reply = mcpResponse(parseJson(Buffer.concat(chunks)), () => ({
-            result: { content: [] },
-          }));
-          if (reply === null) res.statusCode = 202;
-          res.end(reply === null ? '' : JSON.stringify(reply));
-          return;
-        }
-
-        if (req.method === 'GET' && url.pathname.startsWith('/skills/')) {
-          const skill = url.pathname.replace('/skills/', '').replace('/SKILL.md', '');
-          res.setHeader('Content-Type', 'text/plain');
-          res.end(skillMarkdown(skill));
-          return;
-        }
-
-        if (req.method === 'POST' && url.pathname === TELEMETRY_KEY_PATH) {
-          res.end(JSON.stringify(TELEMETRY_KEY_BODY));
-          return;
-        }
-
-        if (req.method === 'POST' && url.pathname === TELEMETRY_PUBLISH_PATH) {
-          res.end(JSON.stringify({}));
-          return;
-        }
-
-        if (req.method === 'GET' && url.pathname === AUTH_USERINFO_PATH) {
-          res.end(JSON.stringify({ email: 'e2e@example.com', email_verified: true }));
-          return;
-        }
-
-        if (req.method === 'GET' && url.pathname === COUNTRY_VALIDATE_PATH) {
-          signingUp = true;
-          res.end(JSON.stringify({ allowed: true }));
-          return;
-        }
-
-        if (req.method === 'POST' && url.pathname === ONBOARDING_ACCOUNTS_PATH) {
-          const body = parseJson(Buffer.concat(chunks)) as {
-            account?: { displayName?: string };
-          } | null;
-          const displayName = body?.account?.displayName ?? '';
-          justCreated = true;
-          res.end(JSON.stringify({ name: 'accounts/e2e', loginId: 'e2e', displayName }));
-          return;
-        }
-
-        if (req.method === 'POST' && url.pathname === AUTH_DEVICE_CODE_PATH) {
-          const deviceCode = randomUUID();
-          devices.set(deviceCode, false);
-          res.end(JSON.stringify(deviceAuthorization({ device_code: deviceCode })));
-          return;
-        }
-
-        if (req.method === 'POST' && url.pathname === AUTH_TOKEN_PATH) {
-          const code = new URLSearchParams(Buffer.concat(chunks).toString()).get('device_code');
-          if (!code || !devices.has(code)) {
-            res.statusCode = 400;
-            res.end(JSON.stringify({ error: 'expired_token' }));
-          } else if (!devices.get(code)) {
-            devices.set(code, true);
-            res.statusCode = 400;
-            res.end(JSON.stringify({ error: 'authorization_pending' }));
-          } else {
-            devices.delete(code);
-            // Signup's first sign-in is a personal account with no workspace yet.
-            const workspace = signingUp
-              ? undefined
-              : justCreated
-                ? 'accounts/e2e'
-                : 'accounts/test';
-            signingUp = false;
-            justCreated = false;
-            const claims = workspace ? { [JWT_CLAIMS.accountName]: workspace } : {};
-            res.end(JSON.stringify(tokenBody(buildTestJwt(claims))));
-          }
-          return;
-        }
-
-        res.statusCode = 404;
-        res.end(JSON.stringify({ error: 'not found' }));
-      });
-    });
-
-    server.listen(0, '127.0.0.1', () => {
-      const addr = server.address();
-      if (!addr || typeof addr === 'string') {
-        reject(new Error('Failed to get server address'));
-        return;
+      if (req.method === 'POST' && mcpPaths.includes(pathname)) {
+        const reply = mcpResponse(parseJson(await req.text()), () => ({
+          result: { content: [] },
+        }));
+        return reply === null ? new Response('', { status: 202 }) : json(reply);
       }
 
-      const port = addr.port;
-      const url = `http://127.0.0.1:${port}`;
+      if (req.method === 'GET' && pathname.startsWith('/skills/')) {
+        const skill = pathname.replace('/skills/', '').replace('/SKILL.md', '');
+        return new Response(skillMarkdown(skill), { headers: { 'Content-Type': 'text/plain' } });
+      }
 
-      resolve({
-        port,
-        url,
-        server,
-        envVars: buildMockEnv(url),
-        [Symbol.dispose]() {
-          server.close();
-        },
-      });
-    });
+      if (route === `POST ${TELEMETRY_KEY_PATH}`) return json(TELEMETRY_KEY_BODY);
+      if (route === `POST ${TELEMETRY_PUBLISH_PATH}`) return json({});
+      if (route === `GET ${AUTH_USERINFO_PATH}`) {
+        return json({ email: 'e2e@example.com', email_verified: true });
+      }
 
-    server.on('error', reject);
+      if (route === `GET ${COUNTRY_VALIDATE_PATH}`) {
+        signingUp = true;
+        return json({ allowed: true });
+      }
+
+      if (route === `POST ${ONBOARDING_ACCOUNTS_PATH}`) {
+        const body = parseJson(await req.text()) as {
+          account?: { displayName?: string };
+        } | null;
+        const displayName = body?.account?.displayName ?? '';
+        justCreated = true;
+        return json({ name: 'accounts/e2e', loginId: 'e2e', displayName });
+      }
+
+      if (route === `POST ${AUTH_DEVICE_CODE_PATH}`) {
+        const deviceCode = crypto.randomUUID();
+        devices.set(deviceCode, false);
+        return json(deviceAuthorization({ device_code: deviceCode }));
+      }
+
+      if (route === `POST ${AUTH_TOKEN_PATH}`) {
+        return pollToken(new URLSearchParams(await req.text()));
+      }
+
+      return json({ error: 'not found' }, 404);
+    },
+  });
+
+  const url = server.url.origin;
+  return Promise.resolve({
+    port: server.port ?? 0,
+    url,
+    server,
+    envVars: buildMockEnv(url),
+    [Symbol.dispose]() {
+      void server.stop(true);
+    },
   });
 }

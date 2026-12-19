@@ -1,8 +1,8 @@
 import { join } from 'node:path';
-import { homedir } from 'node:os';
+import { homeDir } from '../../system/home-dir.js';
 
 export function globalConfigPath(): string {
-  return join(homedir(), '.codex', 'config.toml');
+  return join(homeDir(), '.codex', 'config.toml');
 }
 
 export function projectConfigPath(projectDir: string): string {

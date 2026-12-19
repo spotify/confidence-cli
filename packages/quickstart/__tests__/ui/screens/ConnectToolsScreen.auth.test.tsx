@@ -1,5 +1,20 @@
-import { http, HttpResponse } from 'msw';
+import { describe, it, expect } from 'bun:test';
+import type { IdeId } from '@spotify-confidence/shared-kernel';
 import {
+  http,
+  HttpResponse,
+  mcpServerUrl,
+  mcpUnreachable,
+  server,
+} from '@spotify-confidence/testing';
+import {
+  writeClaudeGlobalConfig,
+  writeCursorMcpConfig,
+  writeCodexConfig,
+} from '@spotify-confidence/testing/scaffold';
+import { stubPathCommands } from '@spotify-confidence/testing/scaffold';
+
+const {
   act,
   renderScreen,
   createProjectDir,
@@ -9,29 +24,10 @@ import {
   buildExpiredJwt,
   buildAuthState,
   ENTER,
-} from '../testing-framework/index.js';
-import { ConnectToolsScreen } from '@ui/screens/connect-tools/index.js';
-import { persistMcpPreference, clearMcpPreference } from '@spotify-confidence/core';
-import type { IdeId } from '@spotify-confidence/shared-kernel';
-import { mcpServerUrl, mcpUnreachable, server } from '@spotify-confidence/testing';
-import {
-  writeClaudeGlobalConfig,
-  writeCursorMcpConfig,
-  writeCodexConfig,
-} from '@spotify-confidence/testing/scaffold';
-import { ScreenId } from '@ui/lib/session.js';
-
-vi.mock('node:child_process', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('node:child_process')>();
-  return {
-    ...actual,
-    execFile: vi.fn((...args: unknown[]) => {
-      const callback = args.at(-1) as (err: null, out: { stdout: string; stderr: string }) => void;
-      callback(null, { stdout: '', stderr: '' });
-    }),
-  };
-});
-vi.mock('cross-spawn', () => ({ default: vi.fn() }));
+} = await import('../testing-framework/index.js');
+const { ConnectToolsScreen } = await import('#ui/screens/connect-tools/index.js');
+const { persistMcpPreference, clearMcpPreference } = await import('@spotify-confidence/core');
+const { ScreenId } = await import('#ui/lib/session.js');
 
 type IntegrationTestCase = {
   ide: IdeId;
@@ -45,6 +41,7 @@ describe('ConnectToolsScreen', () => {
 
       using project = createProjectDir();
       using _home = isolateHome(project.path);
+      using _path = stubPathCommands('claude', 'codex', 'cursor', 'grok');
       using _auth = prepareAuthTokens('none');
       using _pref = createMcpPreference('connected');
 
@@ -172,6 +169,7 @@ describe('ConnectToolsScreen', () => {
 
       using project = createProjectDir();
       using _home = isolateHome(project.path);
+      using _path = stubPathCommands('claude', 'codex', 'cursor', 'grok');
       using _auth = prepareAuthTokens('none');
 
       using sut = renderScreen(<ConnectToolsScreen />, {

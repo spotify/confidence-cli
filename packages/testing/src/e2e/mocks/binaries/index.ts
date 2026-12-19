@@ -1,5 +1,6 @@
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
+import { isWindows } from '@spotify-confidence/shared-kernel';
 import { CLAUDE_SCRIPT } from './claude.js';
 import { CURSOR_SCRIPT } from './cursor.js';
 import { CODEX_SCRIPT } from './codex.js';
@@ -19,24 +20,26 @@ export type MockIdeCommand = keyof typeof MOCK_SCRIPTS;
 
 const MOCK_IDE_COMMANDS = Object.keys(MOCK_SCRIPTS) as MockIdeCommand[];
 
-/**
- * Creates a directory of executable mock IDE binaries (`claude`, `cursor`,
- * `codex`, `grok`, `open`) that the wizard will find on `PATH` during e2e tests.
- *
- * Each binary is a self-contained Node.js script that simulates the real
- * CLI's interface just enough for the wizard's plugin installation and
- * onboarding flows to complete.
- *
- * @param dir - Parent directory in which to create the `bin/` subdirectory.
- * @param commands - The IDE commands to mock. @defaultValue all of them
- * @returns The absolute path to the created `bin/` directory.
- */
+/** Link individual tools, never their directories, which may also contain real agents. */
 export function createMockBinDir(
   dir: string,
   commands: readonly MockIdeCommand[] = MOCK_IDE_COMMANDS,
+  systemCommands: readonly ('node' | 'git')[] = ['node', 'git'],
 ): string {
   const binDir = join(dir, 'bin');
   mkdirSync(binDir, { recursive: true });
+
+  // Keep the scripts' /usr/bin/env bun shebang even when Bun's path contains spaces.
+  if (!isWindows) symlinkSync(process.execPath, join(binDir, 'bun'));
+  for (const command of systemCommands) {
+    // A version-manager shim may need bash and other tools absent from the isolated PATH.
+    const binary =
+      command === 'node'
+        ? Bun.spawnSync(['node', '-p', 'process.execPath']).stdout.toString().trim()
+        : Bun.which(command);
+    if (!binary) throw new Error(`e2e tests need ${command} on PATH`);
+    symlinkSync(binary, join(binDir, isWindows ? `${command}.exe` : command));
+  }
 
   for (const command of commands) writeMockBinary(binDir, command, MOCK_SCRIPTS[command]);
 

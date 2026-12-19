@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'bun:test';
 import { capitalize, conjoin } from '../../src/utils/strings.js';
 
 describe('capitalize', () => {

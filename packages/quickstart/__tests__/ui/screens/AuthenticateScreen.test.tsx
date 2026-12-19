@@ -1,8 +1,8 @@
-import { http, HttpResponse } from 'msw';
-
-import { readCredentials, track } from '@spotify-confidence/core';
+import { describe, it, expect, mock, beforeEach } from 'bun:test';
 import { JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
 import {
+  http,
+  HttpResponse,
   approveDeviceLogin,
   AUTH_URL as token,
   DEVICE_CODE_URL as authorize,
@@ -10,11 +10,18 @@ import {
   server,
 } from '@spotify-confidence/testing';
 import { deviceAuthorization } from '@spotify-confidence/testing/auth';
+import { stubEnv } from '@spotify-confidence/testing/mocks';
 
-import { ScreenId } from '@ui/lib/session.js';
-import { AuthenticateScreen } from '@ui/screens/authenticate/index.js';
+const realCore = { ...(await import('@spotify-confidence/core')) };
+mock.module('@spotify-confidence/core', () => ({
+  ...realCore,
+  track: mock(),
+}));
 
-import {
+const { readCredentials, track } = await import('@spotify-confidence/core');
+const { ScreenId } = await import('#ui/lib/session.js');
+const { AuthenticateScreen } = await import('#ui/screens/authenticate/index.js');
+const {
   act,
   renderScreen,
   renderApp,
@@ -25,12 +32,7 @@ import {
   ARROW_DOWN,
   ESCAPE,
   waitFor,
-} from '../testing-framework/index.js';
-
-vi.mock('@spotify-confidence/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@spotify-confidence/core')>()),
-  track: vi.fn(),
-}));
+} = await import('../testing-framework/index.js');
 
 const testOpts = { screen: ScreenId.Authenticate };
 const link = 'https://example.test/approve?id=123';
@@ -51,13 +53,9 @@ function waitForApproval() {
 
 describe('AuthenticateScreen', () => {
   beforeEach(() => {
-    vi.stubEnv('CONFIDENCE_TOKEN', undefined);
+    stubEnv('CONFIDENCE_TOKEN', undefined);
     approveDeviceLogin(workspaceToken, { grant: { verification_uri_complete: link } });
     server.use(countryCheck());
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
   });
 
   it('shows the login code until approval and continues to agent setup', async () => {
@@ -191,7 +189,7 @@ describe('AuthenticateScreen', () => {
     using sut = renderScreen(<AuthenticateScreen />, testOpts);
     await waitFor(() => expect(sut.lastFrame()).toContain('Use existing account'));
 
-    vi.stubEnv('CONFIDENCE_TOKEN', buildTestJwt({ email: 'different@example.com' }));
+    stubEnv('CONFIDENCE_TOKEN', buildTestJwt({ email: 'different@example.com' }));
     await act(() => sut.stdin.write(ENTER));
 
     await waitFor(() => expect(sut.lastFrame()).toContain('Your session expired or changed'));

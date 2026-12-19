@@ -6,11 +6,12 @@ import {
   type CreatedAccount,
   createdAccountFor,
   MCP_SERVER_NAMES,
+  needsNode,
   type NewAccount,
   type McpStatusMap,
 } from '@spotify-confidence/core';
 import { type AuthState, type OnboardingGoal, noop } from '@spotify-confidence/shared-kernel';
-import { REPORT_FILENAME } from '@features/onboarding/index.js';
+import { REPORT_FILENAME } from '#features/onboarding/index.js';
 
 import type { DevicePrompt, OnboardingRunInput, WizardEffects } from './types.js';
 
@@ -113,7 +114,8 @@ async function fakeCreate(
 
 /** Simulates every side effect with canned data and delays; touches nothing on disk or network. */
 export const dryRunEffects: WizardEffects = {
-  checkSystem: () => Promise.resolve(CHECKS),
+  checkSystem: (framework) =>
+    Promise.resolve(CHECKS.filter((c) => c.name !== 'Node.js' || needsNode(framework))),
   isProjectEmpty: () => false,
   detectProviders: () => [],
 

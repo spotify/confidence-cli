@@ -1,6 +1,6 @@
 import type { Options } from 'yargs';
 import { ONBOARDING_FEATURES, goalsFromFeatures } from '@spotify-confidence/shared-kernel';
-import type { TuiOptions } from '@ui/start-tui.js';
+import type { TuiOptions } from '#ui/start-tui.js';
 
 export type CliOption = {
   name: string;

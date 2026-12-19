@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'bun:test';
 import { delimiter, join } from 'node:path';
 import { isOnPath, resolveBin } from '@exec/resolve-bin.js';
 
@@ -12,20 +13,37 @@ describe('resolveBin', () => {
     expect(sut).toEqual({ command: 'claude', args: ['--version'] });
   });
 
-  it('runs a PATH .js shim with node on Windows', () => {
+  it('runs a PATH .js shim with bun on Windows', () => {
     const binDir = '/mock/bin';
     const jsPath = join(binDir, 'claude.js');
 
     const sut = resolveBin('claude', ['--version'], {
       platform: 'win32',
       pathEnv: binDir,
-      execPath: '/nodejs/node.exe',
+      execPath: '/bun/bun.exe',
+      standalone: false,
+      exists: (path) => path === jsPath,
+    });
+
+    expect(sut).toEqual({ command: '/bun/bun.exe', args: [jsPath, '--version'] });
+  });
+
+  it('runs a PATH .js shim with the compiled CLI acting as bun on Windows', () => {
+    const binDir = '/mock/bin';
+    const jsPath = join(binDir, 'claude.js');
+
+    const sut = resolveBin('claude', ['--version'], {
+      platform: 'win32',
+      pathEnv: binDir,
+      execPath: '/confidence/confidence.exe',
+      standalone: true,
       exists: (path) => path === jsPath,
     });
 
     expect(sut).toEqual({
-      command: '/nodejs/node.exe',
+      command: '/confidence/confidence.exe',
       args: [jsPath, '--version'],
+      env: { BUN_BE_BUN: '1' },
     });
   });
 

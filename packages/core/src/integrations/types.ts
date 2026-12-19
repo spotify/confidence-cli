@@ -1,4 +1,3 @@
-import type { ChildProcess } from 'node:child_process';
 import type { IdeId, PluginScope } from '@spotify-confidence/shared-kernel';
 import type { McpServerName, McpStatusMap } from './mcp/servers.js';
 import type { SkillName } from './skills/const.js';
@@ -72,9 +71,12 @@ export type IdeIntegration = {
   connectMcpServer: (opts: McpConnectOpts) => Promise<void>;
   disconnectMcpServer: (opts: McpDisconnectOpts) => Promise<void>;
 
-  runOnboarding: (opts: OnboardingOpts, callbacks: OnboardingCallbacks) => ChildProcess | null;
+  runOnboarding: (opts: OnboardingOpts, callbacks: OnboardingCallbacks) => OnboardingRun | null;
   launchChat: (opts: ChatOpts) => void;
 };
 
 /** What an IDE subdir defines; the registry derives the rest. */
 export type IdeDefinition = Omit<IdeIntegration, 'isCliInstalled' | 'label'>;
+
+/** A running onboarding agent: the caller can stop it. */
+export type OnboardingRun = { kill(): void };

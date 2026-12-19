@@ -1,8 +1,9 @@
+import { describe, it, expect, beforeEach, afterEach, spyOn } from 'bun:test';
 import { message, error, markFailed, extractFlags, print } from '@output/print.js';
 
 describe('message', () => {
   it('writes text to stdout with a trailing newline', () => {
-    const spy = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    const spy = spyOn(process.stdout, 'write').mockReturnValue(true);
 
     message('hello world');
 
@@ -12,7 +13,7 @@ describe('message', () => {
 
 describe('error', () => {
   it('writes text to stderr with a trailing newline', () => {
-    const spy = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    const spy = spyOn(process.stderr, 'write').mockReturnValue(true);
 
     error('something went wrong');
 
@@ -26,7 +27,7 @@ describe('markFailed', () => {
   });
 
   it('writes to stderr and sets exitCode to 1', () => {
-    const spy = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    const spy = spyOn(process.stderr, 'write').mockReturnValue(true);
 
     markFailed('fatal error');
 
@@ -48,10 +49,10 @@ describe('extractFlags', () => {
 });
 
 describe('print', () => {
-  let spy: ReturnType<typeof vi.spyOn>;
+  let spy: ReturnType<typeof spyOn>;
 
   beforeEach(() => {
-    spy = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    spy = spyOn(process.stdout, 'write').mockReturnValue(true);
   });
 
   it('renders an array as a table', () => {

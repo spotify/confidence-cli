@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'bun:test';
 import { createSession } from '@spotify-confidence/testing/e2e';
 
 describe('when the project is empty', () => {

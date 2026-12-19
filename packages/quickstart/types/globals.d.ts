@@ -1,4 +1,4 @@
-/// <reference types="vitest/globals" />
+/// <reference types="bun-types" />
 
 declare module 'ink-testing-library' {
   import type { ReactElement } from 'react';

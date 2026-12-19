@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'bun:test';
 import { JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
 import { buildTestJwt, buildExpiredJwt } from '@spotify-confidence/testing/auth';
 import { decodeJwtPayload, isValidToken, extractWorkspace } from '@auth/jwt.js';

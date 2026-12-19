@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'bun:test';
 import { server, userinfoResponse } from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { captureOutput } from '../helpers/capture.js';
