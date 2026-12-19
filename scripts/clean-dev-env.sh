@@ -151,7 +151,7 @@ if $clean_mcp; then
       echo "Uninstalled Grok plugin"
       ((removed++)) || true
     fi
-    grok_marketplace=$(grok plugin marketplace list --json 2>/dev/null | node -e '
+    grok_marketplace=$(grok plugin marketplace list --json 2>/dev/null | bun -e '
       let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => {
         try {
           const m = JSON.parse(s).find((m) => m.source?.url?.includes(process.argv[1]));
@@ -171,7 +171,7 @@ if $clean_mcp; then
     [[ -f "$config_path" ]] || return 0
 
     local result
-    result=$(node "$SCRIPT_DIR/remove-mcp-entries.cjs" "$config_path" 2>/dev/null) || return 0
+    result=$(bun "$SCRIPT_DIR/remove-mcp-entries.cjs" "$config_path" 2>/dev/null) || return 0
 
     local action="${result%%:*}"
     local names="${result#*:}"
@@ -234,7 +234,7 @@ if $clean_mcp; then
     [[ -f "$config_path" ]] || return 0
 
     local result
-    result=$(node "$SCRIPT_DIR/remove-toml-mcp-entries.cjs" "$config_path" 2>/dev/null) || return 0
+    result=$(bun "$SCRIPT_DIR/remove-toml-mcp-entries.cjs" "$config_path" 2>/dev/null) || return 0
 
     local action="${result%%:*}"
     local names="${result#*:}"
@@ -268,7 +268,7 @@ if $clean_mcp; then
     [[ -f "$settings_path" ]] || return 0
 
     local settings_result
-    settings_result=$(node "$SCRIPT_DIR/remove-mcp-settings.cjs" "$settings_path" 2>/dev/null) || return 0
+    settings_result=$(bun "$SCRIPT_DIR/remove-mcp-settings.cjs" "$settings_path" 2>/dev/null) || return 0
 
     if [[ "$settings_result" == "deleted" ]]; then
       echo "Deleted $settings_path (empty after cleanup)"
