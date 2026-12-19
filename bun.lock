@@ -15,7 +15,7 @@
     },
     "packages/cli": {
       "name": "@spotify-confidence/cli",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "bin": {
         "confidence": "bin/cli.ts",
       },
@@ -35,7 +35,7 @@
         "@spotify-confidence/testing": "workspace:*",
         "@types/node": "^26.6.6",
         "@types/yargs": "^17.0.35",
-        "bun-types": "^1.4.5",
+        "bun-types": "^1.5.0",
       },
     },
     "packages/core": {
@@ -49,7 +49,7 @@
         "@spotify-confidence/eslint-config": "workspace:*",
         "@spotify-confidence/testing": "workspace:*",
         "@types/node": "^26.6.6",
-        "bun-types": "^1.4.5",
+        "bun-types": "^1.5.0",
       },
     },
     "packages/eslint-config": {
@@ -66,7 +66,7 @@
     },
     "packages/quickstart": {
       "name": "@spotify-confidence/quickstart",
-      "version": "1.10.0",
+      "version": "1.10.1",
       "bin": {
         "confidence-quickstart": "bin/cli.ts",
       },
@@ -86,7 +86,7 @@
         "@types/node": "^26.6.6",
         "@types/react": "^19.3.0",
         "@types/yargs": "^17.0.35",
-        "bun-types": "^1.4.5",
+        "bun-types": "^1.5.0",
         "ink-testing-library": "^4.0.0",
       },
     },
@@ -106,7 +106,7 @@
       },
       "devDependencies": {
         "@types/node": "^26.6.6",
-        "bun-types": "^1.4.5",
+        "bun-types": "^1.5.0",
       },
     },
   },
@@ -347,7 +347,7 @@
 
     "browserslist": ["browserslist@4.29.6", "", { "dependencies": { "baseline-browser-mapping": "2.11.38", "caniuse-lite": "1.0.30001826", "electron-to-chromium": "1.5.491", "node-releases": "2.0.65", "update-browserslist-db": "1.4.0" }, "bin": { "browserslist": "cli.js" } }, "sha512-CmVVIQ3RVc5HxYEc9X84GvxK/C8C1wH8TlKAiO7uTxF8PDwt7r8t9Qk3J9NkMOVzX5O/HbLv3yzxZg9HPrnI9w=="],
 
-    "bun-types": ["bun-types@1.4.5", "", { "dependencies": { "@types/node": "26.6.6", "undici-types": "8.9.0" } }, "sha512-ECHn+9dhL3wv0G6u0+7dQvrnaimXiRDxxerYBmhTaLyJEEuvTPWk2Fye3XIf5Y++JIIiHKfQw4Z7V5D8KuiXbg=="],
+    "bun-types": ["bun-types@1.5.0", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-HRxf3tNMrtEtkN0nxmBQYyMGxXufB67mFDxuDqxjvBsPsl7w1sdegPZbB7m8I57YhK+wMCNQt3yaKI4NFATr6w=="],
 
     "bytes": ["bytes@3.1.2", "", {}, "sha512-/Nf7TyzTx6S3yRJObOAV7956r8cr2+Oj8AC5dt8wSP3BQAoeX58NoHyCU8P8zGkNXStjTSi6fzO6F0pBdcYbEg=="],
 

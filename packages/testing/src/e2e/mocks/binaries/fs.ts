@@ -13,7 +13,7 @@ function writeUnixBinary(dir: string, name: string, script: string): void {
 function writeWindowsBinary(dir: string, name: string, script: string): void {
   const jsPath = join(dir, `${name}.js`);
   writeFileSync(jsPath, script.replace(/^#!.*\n/, ''), 'utf-8');
-  // `.cmd` is for cmd.exe. The CLI resolves `{name}.js` on PATH and runs it with Bun (`resolveBin`).
+  // Bun.spawn finds `{name}.cmd` on PATH, which runs the script with the test's Bun.
   writeFileSync(
     join(dir, `${name}.cmd`),
     `@"${process.execPath}" "%~dp0${name}.js" %*\r\n`,
