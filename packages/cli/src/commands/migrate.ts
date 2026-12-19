@@ -1,8 +1,8 @@
 import type { Argv } from 'yargs';
 import { noop } from '@spotify-confidence/shared-kernel';
 import { getProviders } from '@spotify-confidence/core';
-import { detectAndPrint, launchMigration } from '@features/migrate/index.js';
-import { safely } from '@utils/index.js';
+import { detectAndPrint, launchMigration } from '#features/migrate/index.js';
+import { safely } from '#utils/index.js';
 import { dirOption, ideOption } from './options.js';
 
 export const migrateCommand = {

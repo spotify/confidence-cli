@@ -3,8 +3,8 @@
 import '@spotify-confidence/core/prelude';
 
 import { hideBin } from 'yargs/helpers';
-import { buildCli } from '@commands/root.js';
-import { runTracked } from '@utils/index.js';
+import { buildCli } from '#commands/root.js';
+import { runTracked } from '#utils/index.js';
 
 await runTracked(() => buildCli(hideBin(process.argv)).parseAsync()).catch(() => {
   // yargs has already printed the error.

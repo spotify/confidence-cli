@@ -1,5 +1,5 @@
-import { buildCli } from '@commands/root.js';
-import { runTracked } from '@utils/telemetry.js';
+import { buildCli } from '#commands/root.js';
+import { runTracked } from '#utils/telemetry.js';
 
 export async function runCli(args: string[]): Promise<string> {
   let output = '';

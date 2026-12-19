@@ -7,8 +7,8 @@ import {
   resetConfig,
   validKeys,
 } from '@spotify-confidence/core';
-import { print, message, extractFlags } from '@output/index.js';
-import { dryRunGuard, safely } from '@utils/index.js';
+import { print, message, extractFlags } from '#output/index.js';
+import { dryRunGuard, safely } from '#utils/index.js';
 
 export const configCommand = {
   command: 'config <action>',

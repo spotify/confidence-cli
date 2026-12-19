@@ -1,7 +1,7 @@
 import { http, HttpResponse, server } from '@spotify-confidence/testing';
-import { resolveBaseUrl, apiRequest } from '@api/client.js';
-import type { ApiRequestOptions } from '@api/types.js';
-import { setClientInfo } from '@system/client-info.js';
+import { resolveBaseUrl, apiRequest } from '#api/client.js';
+import type { ApiRequestOptions } from '#api/types.js';
+import { setClientInfo } from '#system/client-info.js';
 
 const TEST_BASE = 'https://test-svc.eu.confidence.dev';
 const requestOptions: ApiRequestOptions = {

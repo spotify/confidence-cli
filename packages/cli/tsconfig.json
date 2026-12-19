@@ -2,16 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "rootDir": ".",
-    "typeRoots": ["./node_modules/@types", "./types"],
-    "paths": {
-      "@commands/*": ["./src/commands/*"],
-      "@features/*": ["./src/features/*"],
-      "@input/*": ["./src/input/*"],
-      "@output/*": ["./src/output/*"],
-      "@network/*": ["./src/network/*"],
-      "@utils/*": ["./src/utils/*"],
-      "@meta": ["./src/meta.ts"]
-    }
+    "typeRoots": ["./node_modules/@types", "./types"]
   },
   "include": ["src", "bin", "__tests__", "types", "node_modules/bun-types/vitest-globals.d.ts"]
 }

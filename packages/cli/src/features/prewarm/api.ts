@@ -1,6 +1,6 @@
 import { apiFailure, isRecord, type ApiResponse } from '@spotify-confidence/core';
-import { credentialsOf } from '@features/iam/index.js';
-import { getResource, listResources, send } from '@network/rest/index.js';
+import { credentialsOf } from '#features/iam/index.js';
+import { getResource, listResources, send } from '#network/rest/index.js';
 import type { SdkUsage } from './plan.js';
 
 const TELEMETRY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;

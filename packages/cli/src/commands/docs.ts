@@ -1,7 +1,7 @@
 import { noop } from '@spotify-confidence/shared-kernel';
 import type { Argv } from 'yargs';
-import { searchDocs, grepDocs, readDocs } from '@features/docs/index.js';
-import { safely } from '@utils/index.js';
+import { searchDocs, grepDocs, readDocs } from '#features/docs/index.js';
+import { safely } from '#utils/index.js';
 
 export const docsCommand = {
   command: 'docs <action>',

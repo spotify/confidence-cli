@@ -1,7 +1,7 @@
 import type { Argv } from 'yargs';
-import { deviceLogin, type LoginStep } from '@features/login/index.js';
-import { extractFlags } from '@output/index.js';
-import { dryRunGuard } from '@utils/dry-run.js';
+import { deviceLogin, type LoginStep } from '#features/login/index.js';
+import { extractFlags } from '#output/index.js';
+import { dryRunGuard } from '#utils/dry-run.js';
 
 export const loginCommand = {
   command: 'login',

@@ -1,6 +1,6 @@
 import { isRecord } from '@spotify-confidence/core';
-import { markFailed, isJsonOutput, message, print, type FormatFlags } from '@output/index.js';
-import { runRestOperation } from '@network/rest/index.js';
+import { markFailed, isJsonOutput, message, print, type FormatFlags } from '#output/index.js';
+import { runRestOperation } from '#network/rest/index.js';
 import { validateConfigOperation } from './api.js';
 import { resolveWarehouseConfig } from './utils.js';
 

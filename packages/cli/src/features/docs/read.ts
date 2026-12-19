@@ -1,4 +1,4 @@
-import { extractFlags, isJsonOutput, message, print, withSpinner } from '@output/index.js';
+import { extractFlags, isJsonOutput, message, print, withSpinner } from '#output/index.js';
 import { fetchPage } from './static.js';
 
 export async function readDocs(argv: Record<string, unknown>): Promise<void> {

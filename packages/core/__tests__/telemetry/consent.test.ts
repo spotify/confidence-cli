@@ -4,7 +4,7 @@ import {
   telemetryStatus,
   optOutOfTelemetry,
   resetTelemetryConsent,
-} from '@telemetry/consent.js';
+} from '#telemetry/consent.js';
 
 let config: ReturnType<typeof createConfigDir>;
 

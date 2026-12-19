@@ -1,7 +1,7 @@
 import ora from 'ora';
 import type { IdeId } from '@spotify-confidence/shared-kernel';
 import { getIntegration, getMcpServers, type IdeIntegration } from '@spotify-confidence/core';
-import { tryResolveAuth } from '@utils/index.js';
+import { tryResolveAuth } from '#utils/index.js';
 import { reportResults } from './report-results.js';
 
 export async function installMcpServers(

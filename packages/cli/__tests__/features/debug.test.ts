@@ -1,5 +1,5 @@
 import { setDebug } from '@spotify-confidence/core';
-import { debug, debugMiddleware, withDebug } from '@utils/index.js';
+import { debug, debugMiddleware, withDebug } from '#utils/index.js';
 import { captureOutput } from '../helpers/capture.js';
 
 beforeEach(() => {

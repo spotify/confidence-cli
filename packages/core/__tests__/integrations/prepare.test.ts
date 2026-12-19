@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 
 const execFile = vi.fn();
 
-vi.mock('@exec/exec.js', () => ({
+vi.mock('#exec/exec.js', () => ({
   execFile: (cmd: string, args: string[]) => execFile(cmd, args) as Promise<{ stdout: string }>,
 }));
 
@@ -12,7 +12,7 @@ beforeEach(() => {
 
 describe('claude prepare', () => {
   async function loadPrepare() {
-    const mod = await import('@integrations/claude/prepare.js');
+    const mod = await import('#integrations/claude/prepare.js');
     return mod.prepare;
   }
 
@@ -47,7 +47,7 @@ describe('claude prepare', () => {
 
 describe('cursor prepare', () => {
   async function loadPrepare() {
-    const mod = await import('@integrations/cursor/prepare.js');
+    const mod = await import('#integrations/cursor/prepare.js');
     return mod.prepare;
   }
 
@@ -87,7 +87,7 @@ describe('cursor prepare', () => {
 
 describe('codex prepare', () => {
   async function loadPrepare() {
-    const mod = await import('@integrations/codex/prepare.js');
+    const mod = await import('#integrations/codex/prepare.js');
     return mod.prepare;
   }
 

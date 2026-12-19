@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isWindows } from '@spotify-confidence/shared-kernel';
 import { stubPathCommands } from '@spotify-confidence/testing/scaffold';
-import { execFile } from '@exec/exec.js';
-import { followPromptFile } from '@integrations/prompt-file.js';
+import { execFile } from '#exec/exec.js';
+import { followPromptFile } from '#integrations/prompt-file.js';
 
 /** A PATH directory holding an npm-style `.cmd` shim that echoes its arguments. */
 function cmdShimOnPath(name: string) {

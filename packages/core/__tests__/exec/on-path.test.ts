@@ -1,5 +1,5 @@
 import { delimiter, join } from 'node:path';
-import { isOnPath } from '@exec/on-path.js';
+import { isOnPath } from '#exec/on-path.js';
 
 describe('isOnPath', () => {
   it('finds a command in any PATH directory', () => {

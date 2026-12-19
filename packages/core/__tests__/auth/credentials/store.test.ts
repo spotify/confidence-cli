@@ -2,13 +2,13 @@ import { existsSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isWindows } from '@spotify-confidence/shared-kernel';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { getConfigDir } from '@system/index.js';
+import { getConfigDir } from '#system/index.js';
 import {
   readCredentials,
   writeCredentials,
   clearTokens,
   credentialsPath,
-} from '@auth/credentials/index.js';
+} from '#auth/credentials/index.js';
 
 describe('writeCredentials / readCredentials', () => {
   it('round-trips credentials through the filesystem', () => {

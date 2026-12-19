@@ -1,6 +1,6 @@
 import { noop } from '@spotify-confidence/shared-kernel';
 import type { Argv } from 'yargs';
-import { QUICKSTART_BUILDER, launchQuickstart } from '@features/quickstart/index.js';
+import { QUICKSTART_BUILDER, launchQuickstart } from '#features/quickstart/index.js';
 import {
   listFlagsCmd,
   getFlagCmd,
@@ -9,9 +9,9 @@ import {
   toggleFlagCmd,
   targetFlagCmd,
   archiveFlagCmd,
-} from '@features/flags/index.js';
-import { listFlags } from '@network/rest/index.js';
-import { safely } from '@utils/index.js';
+} from '#features/flags/index.js';
+import { listFlags } from '#network/rest/index.js';
+import { safely } from '#utils/index.js';
 
 export const flagsCommand = {
   command: 'flags <action>',

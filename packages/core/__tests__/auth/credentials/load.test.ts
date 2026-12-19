@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { loadValidToken } from '@auth/credentials/load.js';
-import { credentialsPath } from '@auth/credentials/paths.js';
+import { loadValidToken } from '#auth/credentials/load.js';
+import { credentialsPath } from '#auth/credentials/paths.js';
 
 afterEach(() => {
   vi.unstubAllEnvs();

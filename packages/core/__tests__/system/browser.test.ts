@@ -1,6 +1,6 @@
 import * as fs from 'node:fs';
-import * as exec from '@exec/exec.js';
-import { canOpenBrowser, openBrowser } from '@system/browser.js';
+import * as exec from '#exec/exec.js';
+import { canOpenBrowser, openBrowser } from '#system/browser.js';
 
 // process.platform is a plain data property in Bun, so it is swapped and put back.
 const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform')!;

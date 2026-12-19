@@ -16,7 +16,7 @@ vi.mock('@spotify-confidence/core', async (importOriginal) => ({
   isStandaloneBinary: () => standalone,
 }));
 
-vi.mock('@meta', () => ({
+vi.mock('#meta', () => ({
   APP_NAME: 'confidence',
   CLI_VERSION: '1.0.0',
 }));

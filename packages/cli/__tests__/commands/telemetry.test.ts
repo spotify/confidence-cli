@@ -1,8 +1,8 @@
 import { capturePublished, server } from '@spotify-confidence/testing';
 import { createConfigDir } from '@spotify-confidence/testing/scaffold';
 import { initTelemetry, resetTelemetry } from '@spotify-confidence/core';
-import { buildCli } from '@commands/root.js';
-import { runTracked } from '@utils/telemetry.js';
+import { buildCli } from '#commands/root.js';
+import { runTracked } from '#utils/telemetry.js';
 import { captureOutput } from '../helpers/capture.js';
 import { runCli as run } from '../helpers/run-command.js';
 

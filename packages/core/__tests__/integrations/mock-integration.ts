@@ -1,5 +1,5 @@
 import { mock } from 'bun:test';
-import type { IdeIntegration } from '@integrations/types.js';
+import type { IdeIntegration } from '#integrations/types.js';
 
 export function createMockIntegration(overrides?: Partial<IdeIntegration>): IdeIntegration {
   return {

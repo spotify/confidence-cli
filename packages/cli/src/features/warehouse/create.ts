@@ -1,7 +1,7 @@
 import type { WarehouseType } from '@spotify-confidence/core';
-import { runRestOperation, type RestOperation } from '@network/rest/index.js';
-import { requireKeys } from '@utils/index.js';
-import { resolveInput } from '@input/index.js';
+import { runRestOperation, type RestOperation } from '#network/rest/index.js';
+import { requireKeys } from '#utils/index.js';
+import { resolveInput } from '#input/index.js';
 import {
   createAssignmentTableOperation,
   createCryptoKeyOperation,

@@ -1,9 +1,9 @@
 import ora from 'ora';
 import { execFile, isNewerVersion } from '@spotify-confidence/core';
 import { CLI_PACKAGE_NAME, isWindows } from '@spotify-confidence/shared-kernel';
-import { CLI_VERSION } from '@meta';
-import { message, markFailed } from '@output/index.js';
-import { dryRunGuard } from '@utils/index.js';
+import { CLI_VERSION } from '#meta';
+import { message, markFailed } from '#output/index.js';
+import { dryRunGuard } from '#utils/index.js';
 import { detectPackageManager, type PackageManager } from './detect-pm.js';
 import { fetchLatestVersion } from './registry.js';
 

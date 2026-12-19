@@ -1,5 +1,5 @@
-import { extractFlags, print, withSpinner } from '@output/index.js';
-import { validateRange } from '@utils/index.js';
+import { extractFlags, print, withSpinner } from '#output/index.js';
+import { validateRange } from '#utils/index.js';
 import { fetchAllPages } from './static.js';
 
 const MAX_LIMIT = 10_000;

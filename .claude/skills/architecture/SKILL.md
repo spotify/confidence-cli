@@ -36,13 +36,13 @@ import type { IdeId } from '@spotify-confidence/shared-kernel';
 import { buildTestJwt } from '@spotify-confidence/testing/auth';
 ```
 
-**Intra-package** — use path aliases for cross-domain, relative for within-domain:
+**Intra-package** — use the package's `#` subpath imports (`imports` in its `package.json`) for cross-domain, relative for within-domain:
 
 | Package    | Aliases                                                                                  |
 | ---------- | ---------------------------------------------------------------------------------------- |
 | quickstart | `#commands/*`, `#features/*`, `#ui/*` (subpath imports in `package.json`)                |
-| cli        | `@commands/*`, `@features/*`, `@input/*`, `@output/*`, `@network/*`, `@utils/*`, `@meta` |
-| core       | Relative imports in `src/`; tsconfig aliases in `__tests__/` only                        |
+| cli        | `#commands/*`, `#features/*`, `#input/*`, `#output/*`, `#network/*`, `#utils/*`, `#meta` |
+| core       | Relative imports in `src/`; `#` imports (`#auth/*`, …) in `__tests__/` only               |
 
 ## Domain Boundaries
 

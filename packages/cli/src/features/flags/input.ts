@@ -1,6 +1,6 @@
 import type { JsonObject } from '@spotify-confidence/shared-kernel';
 import { isRecord, requireRecord, requireString } from '@spotify-confidence/core';
-import { checkResourceName, qualify } from '@network/rest/index.js';
+import { checkResourceName, qualify } from '#network/rest/index.js';
 import { FLAGS, variantType, type NewVariant } from './api.js';
 import { shortName } from './format.js';
 

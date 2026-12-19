@@ -3,11 +3,11 @@ import { join } from 'node:path';
 
 import { waitFor } from '@spotify-confidence/testing/async';
 import { createProjectDir } from '@spotify-confidence/testing/scaffold';
-import { runOnboarding } from '@integrations/claude/onboarding.js';
-import { runOnboarding as runCursor } from '@integrations/cursor/onboarding.js';
+import { runOnboarding } from '#integrations/claude/onboarding.js';
+import { runOnboarding as runCursor } from '#integrations/cursor/onboarding.js';
 
 const { spawn } = vi.hoisted(() => ({ spawn: vi.fn() }));
-vi.mock('@exec/exec.js', () => ({ spawn }));
+vi.mock('#exec/exec.js', () => ({ spawn }));
 
 function callbacks() {
   return {

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { createProjectDir, stubPathCommands } from '@spotify-confidence/testing/scaffold';
 
-import { getIntegration, getIntegrations } from '@integrations/registry.js';
+import { getIntegration, getIntegrations } from '#integrations/registry.js';
 
 function captureLaunches() {
   const commands: string[][] = [];

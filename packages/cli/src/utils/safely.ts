@@ -1,4 +1,4 @@
-import { markFailedWithError } from '@output/index.js';
+import { markFailedWithError } from '#output/index.js';
 
 export function safely(
   fn: (argv: Record<string, unknown>) => Promise<void>,

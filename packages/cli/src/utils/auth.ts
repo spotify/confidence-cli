@@ -7,8 +7,8 @@ import {
   isInteractive,
   type StoredToken,
 } from '@spotify-confidence/core';
-import { authCommand, loginFailure, printDevicePrompt } from '@output/auth.js';
-import { markFailed, error } from '@output/index.js';
+import { authCommand, loginFailure, printDevicePrompt } from '#output/auth.js';
+import { markFailed, error } from '#output/index.js';
 
 async function tryLoadAuthToken(profile?: string): Promise<StoredToken> {
   const stored = loadValidToken(profile);

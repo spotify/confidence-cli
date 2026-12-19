@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { detectPackageManager } from '@features/update/detect-pm.js';
+import { detectPackageManager } from '#features/update/detect-pm.js';
 
 let standalone = false;
 vi.mock('@spotify-confidence/core', async (importOriginal) => ({

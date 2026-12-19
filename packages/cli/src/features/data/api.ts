@@ -18,7 +18,7 @@ import {
   type ResourceType,
   type RestCall,
   type RestOperation,
-} from '@network/rest/index.js';
+} from '#network/rest/index.js';
 
 export const ENTITIES: ResourceType = { service: 'metrics', collection: 'entities' };
 export const FACT_TABLES: ResourceType = {

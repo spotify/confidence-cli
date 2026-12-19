@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createProjectDir, isolateHome } from '@spotify-confidence/testing/scaffold';
-import { detectMcpStatuses } from '@integrations/claude/mcp/index.js';
+import { detectMcpStatuses } from '#integrations/claude/mcp/index.js';
 
 describe('claude detectMcpStatuses', () => {
   it('reports servers as not installed when ~/.claude.json is half-written', async () => {

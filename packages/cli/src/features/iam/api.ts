@@ -7,7 +7,7 @@ import {
   type Projection,
   type ResourceType,
   type RestOperation,
-} from '@network/rest/index.js';
+} from '#network/rest/index.js';
 import { CLIENTS, resolveClient } from './clients.js';
 
 const VISIBLE_SECRET_CHARS = 4;

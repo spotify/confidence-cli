@@ -1,5 +1,5 @@
 import type { Ora } from 'ora';
-import { markFailed } from '@output/index.js';
+import { markFailed } from '#output/index.js';
 import type { McpServer } from '@spotify-confidence/core';
 
 export function reportResults(opts: {

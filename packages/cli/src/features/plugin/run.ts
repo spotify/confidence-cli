@@ -6,7 +6,7 @@ import {
   updatePlugin,
   type SkillDelivery,
 } from '@spotify-confidence/core';
-import { warn, withSpinner } from '@output/index.js';
+import { warn, withSpinner } from '#output/index.js';
 
 export type PluginAction = 'install' | 'update' | 'uninstall';
 

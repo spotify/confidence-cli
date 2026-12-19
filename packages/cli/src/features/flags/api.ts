@@ -10,8 +10,8 @@ import {
   type ResourceType,
   type RestCall,
   type RestOperation,
-} from '@network/rest/index.js';
-import { resolveClient } from '@features/iam/index.js';
+} from '#network/rest/index.js';
+import { resolveClient } from '#features/iam/index.js';
 import { shortName } from './format.js';
 
 type FlagVariant = {
