@@ -1,4 +1,3 @@
-import { describe, it, expect } from 'bun:test';
 import { findSdk } from '@spotify-confidence/core';
 
 describe('findSdk', () => {

@@ -1,4 +1,3 @@
-import { describe, it } from 'bun:test';
 import { createSession, navigatePastWelcome, buildTestJwt } from '@spotify-confidence/testing/e2e';
 
 describe('when IDE is saved in config from a previous run', () => {

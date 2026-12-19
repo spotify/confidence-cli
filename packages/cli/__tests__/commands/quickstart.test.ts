@@ -1,12 +1,8 @@
-import { describe, it, expect, mock } from 'bun:test';
+import { runCli as run } from '../helpers/run-command.js';
 
-const startTui = mock<(opts: unknown) => Promise<void>>().mockResolvedValue(undefined);
+const startTui = vi.fn<(opts: unknown) => Promise<void>>().mockResolvedValue(undefined);
 
-mock.module('@spotify-confidence/quickstart', () => ({
-  startTui: (opts: unknown) => startTui(opts),
-}));
-
-const { runCli: run } = await import('../helpers/run-command.js');
+vi.mock('@spotify-confidence/quickstart', () => ({ startTui: (opts: unknown) => startTui(opts) }));
 
 describe('quickstart', () => {
   it('launches the wizard with the global and wizard options', async () => {

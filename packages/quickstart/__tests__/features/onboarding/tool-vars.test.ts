@@ -1,4 +1,3 @@
-import { describe, it, expect } from 'bun:test';
 import { join, sep } from 'node:path';
 import { getIntegration, referenceInstruction, followInstruction } from '@spotify-confidence/core';
 import type { IdeId } from '@spotify-confidence/shared-kernel';

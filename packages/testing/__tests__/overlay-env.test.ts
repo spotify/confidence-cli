@@ -1,4 +1,3 @@
-import { describe, it, expect } from 'bun:test';
 import { overlayEnv } from '../src/env/overlay-env.js';
 
 describe('overlayEnv', () => {

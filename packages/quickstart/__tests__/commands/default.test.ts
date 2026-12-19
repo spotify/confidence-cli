@@ -1,26 +1,23 @@
-import { describe, it, expect, afterEach, mock } from 'bun:test';
-import { stubEnv } from '@spotify-confidence/testing/mocks';
+import { defaultCommand } from '#commands/default.js';
+import { isTelemetryEnabled, resetTelemetry } from '@spotify-confidence/core';
 
 // Keep the real command and telemetry initialization, without opening a terminal UI.
-const realInk = { ...(await import('ink')) };
-mock.module('ink', () => {
-  const actual = realInk;
+vi.mock('ink', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('ink')>();
   return {
     ...actual,
     render: () => ({ waitUntilExit: () => Promise.resolve() }),
   };
 });
 
-const { defaultCommand } = await import('#commands/default.js');
-const { isTelemetryEnabled, resetTelemetry } = await import('@spotify-confidence/core');
-
 afterEach(() => {
+  vi.unstubAllEnvs();
   resetTelemetry();
 });
 
 describe('when starting the wizard', () => {
   it('honors the telemetry opt-out even when enabled by the environment', async () => {
-    stubEnv('CONFIDENCE_TELEMETRY', 'true');
+    vi.stubEnv('CONFIDENCE_TELEMETRY', 'true');
     const sut = defaultCommand;
 
     await sut.handler({ telemetry: false } as never);
@@ -29,7 +26,7 @@ describe('when starting the wizard', () => {
   });
 
   it('preserves the environment opt-out with the default CLI value', async () => {
-    stubEnv('CONFIDENCE_TELEMETRY', 'false');
+    vi.stubEnv('CONFIDENCE_TELEMETRY', 'false');
     const sut = defaultCommand;
 
     await sut.handler({ telemetry: true } as never);
@@ -38,7 +35,7 @@ describe('when starting the wizard', () => {
   });
 
   it('preserves enabled telemetry when no opt-out is requested', async () => {
-    stubEnv('CONFIDENCE_TELEMETRY', 'true');
+    vi.stubEnv('CONFIDENCE_TELEMETRY', 'true');
     const sut = defaultCommand;
 
     await sut.handler({ telemetry: true } as never);

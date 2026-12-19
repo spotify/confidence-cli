@@ -1,19 +1,21 @@
-import { describe, it, expect, mock } from 'bun:test';
 import { approveDeviceLogin, denyDeviceLogin } from '@spotify-confidence/testing';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
+import { captureOutput } from '../helpers/capture.js';
 import { createMockIntegration } from '../helpers/mock-integration.js';
-import { mocked } from '@spotify-confidence/testing/mocks';
+import { runCli as run } from '../helpers/run-command.js';
+
+afterEach(() => vi.unstubAllEnvs());
 
 const mockIntegration = createMockIntegration({
-  detectPlugin: mock().mockResolvedValue(true),
-  detectMcpStatuses: mock().mockResolvedValue({
+  detectPlugin: vi.fn().mockResolvedValue(true),
+  detectMcpStatuses: vi.fn().mockResolvedValue({
     'confidence-flags': 'connected',
     'confidence-docs': 'connected',
   }),
 });
 
-const mockHasSkills = mock().mockReturnValue(true);
-const mockDetectProviders = mock().mockReturnValue([
+const mockHasSkills = vi.fn().mockReturnValue(true);
+const mockDetectProviders = vi.fn().mockReturnValue([
   {
     id: 'statsig',
     name: 'Statsig',
@@ -21,9 +23,8 @@ const mockDetectProviders = mock().mockReturnValue([
   },
 ]);
 
-const realCore = { ...(await import('@spotify-confidence/core')) };
-mock.module('@spotify-confidence/core', () => {
-  const actual = realCore;
+vi.mock('@spotify-confidence/core', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
   return {
     ...actual,
     getIntegration: () => mockIntegration,
@@ -32,9 +33,6 @@ mock.module('@spotify-confidence/core', () => {
     detectProviders: (...args: unknown[]) => mockDetectProviders(...args),
   };
 });
-
-const { captureOutput } = await import('../helpers/capture.js');
-const { runCli: run } = await import('../helpers/run-command.js');
 
 describe('migrate detect', () => {
   it('outputs detected providers as JSON', async () => {
@@ -99,7 +97,7 @@ describe('migrate <provider>', () => {
 
     await run(['migrate', 'statsig', '--ide', 'claude']);
 
-    const { userPrompt } = mocked(mockIntegration.launchChat).mock.calls[0][0];
+    const { userPrompt } = vi.mocked(mockIntegration.launchChat).mock.calls[0][0];
     expect(userPrompt).toContain('migrate-statsig');
     expect(userPrompt).toContain('(statsig)');
   });
@@ -119,7 +117,7 @@ describe('migrate <provider>', () => {
   it('fails when MCP servers are not installed', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mocked(mockIntegration.detectMcpStatuses).mockResolvedValueOnce({
+    vi.mocked(mockIntegration.detectMcpStatuses).mockResolvedValueOnce({
       'confidence-flags': 'not-installed',
       'confidence-docs': 'not-installed',
     });
@@ -134,7 +132,7 @@ describe('migrate <provider>', () => {
   it('fails when MCP auth is expired', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mocked(mockIntegration.detectMcpStatuses).mockResolvedValueOnce({
+    vi.mocked(mockIntegration.detectMcpStatuses).mockResolvedValueOnce({
       'confidence-flags': 'auth-expired',
       'confidence-docs': 'connected',
     });
@@ -160,7 +158,7 @@ describe('migrate <provider>', () => {
   it('fails with an install hint when the IDE CLI is not installed', async () => {
     using _auth = prepareAuthTokens('valid');
     using output = captureOutput();
-    mocked(mockIntegration.isCliInstalled).mockReturnValueOnce(false);
+    vi.mocked(mockIntegration.isCliInstalled).mockReturnValueOnce(false);
 
     await run(['migrate', 'statsig', '--ide', 'claude']);
 

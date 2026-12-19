@@ -1,4 +1,3 @@
-import { describe, it, expect, beforeEach, spyOn } from 'bun:test';
 import { JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
 import { AUTH_URL, DEVICE_CODE_URL, http, HttpResponse, server } from '@spotify-confidence/testing';
 import {
@@ -156,7 +155,7 @@ describe('device authorization flow', () => {
   it('honors slow_down across non-blocking checks', async () => {
     // Arrange
     using _auth = prepareAuthTokens('none');
-    using clock = spyOn(Date, 'now').mockReturnValue(Date.now());
+    using clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now());
     server.use(slowDown({ once: true }), approve());
     await beginDeviceLogin();
 

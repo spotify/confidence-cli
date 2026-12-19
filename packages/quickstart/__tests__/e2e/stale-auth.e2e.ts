@@ -1,4 +1,3 @@
-import { describe, it, expect } from 'bun:test';
 import { buildExpiredJwt, buildTestJwt } from '@spotify-confidence/testing/auth';
 import {
   createSession,

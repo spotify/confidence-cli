@@ -1,29 +1,25 @@
-import { describe, it, expect, beforeEach, afterEach, mock } from 'bun:test';
 import {
   server,
   registryReturns as registryReturnsHandler,
   registryFails as registryFailsHandler,
 } from '@spotify-confidence/testing';
 import { isWindows } from '@spotify-confidence/shared-kernel';
-import { stubEnv } from '@spotify-confidence/testing/mocks';
+import { captureOutput } from '../helpers/capture.js';
+import { runCli as run } from '../helpers/run-command.js';
 
-const mockExecFile = mock<(...args: unknown[]) => Promise<{ stdout: string; stderr: string }>>();
+const mockExecFile = vi.fn<(...args: unknown[]) => Promise<{ stdout: string; stderr: string }>>();
 
 let standalone = false;
-const realCore = { ...(await import('@spotify-confidence/core')) };
-mock.module('@spotify-confidence/core', () => ({
-  ...realCore,
+vi.mock('@spotify-confidence/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@spotify-confidence/core')>()),
   execFile: (...args: unknown[]) => mockExecFile(...args),
   isStandaloneBinary: () => standalone,
 }));
 
-mock.module('@meta', () => ({
+vi.mock('@meta', () => ({
   APP_NAME: 'confidence',
   CLI_VERSION: '1.0.0',
 }));
-
-const { captureOutput } = await import('../helpers/capture.js');
-const { runCli: run } = await import('../helpers/run-command.js');
 
 const INSTALL_PATHS = {
   npm: '/usr/local/lib/node_modules/@spotify-confidence/cli/bin/cli.js',
@@ -34,9 +30,9 @@ let savedArgv: string[];
 
 beforeEach(() => {
   savedArgv = process.argv;
-  stubEnv('npm_config_user_agent', '');
-  stubEnv('npm_command', '');
-  stubEnv('npm_execpath', '');
+  vi.stubEnv('npm_config_user_agent', '');
+  vi.stubEnv('npm_command', '');
+  vi.stubEnv('npm_execpath', '');
   installedWith('npm');
 });
 
@@ -110,7 +106,7 @@ describe('update', () => {
   it('advises npx users to run the latest version manually', async () => {
     using output = captureOutput();
     registryReturns('2.0.0');
-    stubEnv('npm_command', 'exec');
+    vi.stubEnv('npm_command', 'exec');
 
     await run(['update']);
 

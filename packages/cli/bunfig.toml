@@ -1,3 +1,5 @@
 # bun test: the MSW server, isolated config dir, BROWSER=none and per-test resets.
 [test]
+# vi, describe, it... as globals, as Vitest has them (bun-types/vitest-globals types them).
+globals = "vitest"
 preload = ["@spotify-confidence/testing/msw"]

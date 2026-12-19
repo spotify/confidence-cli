@@ -1,25 +1,21 @@
-import { describe, it, expect, beforeEach, afterEach, mock } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { stubEnv } from '@spotify-confidence/testing/mocks';
+import { detectPackageManager } from '@features/update/detect-pm.js';
 
 let standalone = false;
-const realCore = { ...(await import('@spotify-confidence/core')) };
-mock.module('@spotify-confidence/core', () => ({
-  ...realCore,
+vi.mock('@spotify-confidence/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@spotify-confidence/core')>()),
   isStandaloneBinary: () => standalone,
 }));
-
-const { detectPackageManager } = await import('@features/update/detect-pm.js');
 
 let savedArgv: string[];
 
 beforeEach(() => {
   savedArgv = process.argv;
-  stubEnv('npm_config_user_agent', undefined);
-  stubEnv('npm_command', undefined);
-  stubEnv('npm_execpath', undefined);
+  vi.stubEnv('npm_config_user_agent', undefined);
+  vi.stubEnv('npm_command', undefined);
+  vi.stubEnv('npm_execpath', undefined);
 });
 
 afterEach(() => {
@@ -42,19 +38,19 @@ function runningAsBinaryAt(path: string): Disposable {
 describe('detectPackageManager', () => {
   describe('ephemeral runners', () => {
     it('detects legacy npx via user agent', () => {
-      stubEnv('npm_config_user_agent', 'npx/10.8.2 npm/10.8.2 node/v22.7.0');
+      vi.stubEnv('npm_config_user_agent', 'npx/10.8.2 npm/10.8.2 node/v22.7.0');
 
       expect(detectPackageManager()).toBe('npx');
     });
 
     it('detects dlx via npm_execpath', () => {
-      stubEnv('npm_execpath', '/home/user/.local/share/pnpm/dlx/confidence');
+      vi.stubEnv('npm_execpath', '/home/user/.local/share/pnpm/dlx/confidence');
 
       expect(detectPackageManager()).toBe('npx');
     });
 
     it('prioritises npx over install-path detection', () => {
-      stubEnv('npm_command', 'exec');
+      vi.stubEnv('npm_command', 'exec');
       process.argv = [process.argv[0], '/home/user/.local/share/pnpm/store/confidence'];
 
       expect(detectPackageManager()).toBe('npx');
@@ -87,7 +83,7 @@ describe('detectPackageManager', () => {
     });
 
     it('ignores user agent when install path is available', () => {
-      stubEnv('npm_config_user_agent', 'pnpm/9.1.0 npm/? node/v22.7.0');
+      vi.stubEnv('npm_config_user_agent', 'pnpm/9.1.0 npm/? node/v22.7.0');
       process.argv = [process.argv[0], '/usr/local/lib/node_modules/npm/bin/confidence'];
 
       expect(detectPackageManager()).toBe('npm');

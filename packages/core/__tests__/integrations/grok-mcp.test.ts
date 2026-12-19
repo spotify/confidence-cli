@@ -1,24 +1,23 @@
-import { describe, it, expect, mock } from 'bun:test';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildTestJwt } from '@spotify-confidence/testing/auth';
 import { createProjectDir } from '@spotify-confidence/testing/scaffold';
-import { stubEnv } from '@spotify-confidence/testing/mocks';
-import type { McpServerStatus } from '@integrations/mcp/servers.js';
+import {
+  connectMcpServer,
+  detectMcpStatuses,
+  disconnectMcpServer,
+} from '@integrations/grok/mcp/index.js';
 
-const execFile = mock();
+const execFile = vi.fn();
 
-mock.module('@exec/exec.js', () => ({
+vi.mock('@exec/exec.js', () => ({
   execFile: (cmd: string, args: string[]) => execFile(cmd, args) as Promise<{ stdout: string }>,
 }));
-
-const { connectMcpServer, detectMcpStatuses, disconnectMcpServer } =
-  await import('@integrations/grok/mcp/index.js');
 
 /** A `grok` whose `mcp list --json` reports `servers`, with its home in a temp dir. */
 function fakeGrok(servers: unknown[] = []) {
   const home = createProjectDir('empty');
-  stubEnv('GROK_HOME', home.path);
+  vi.stubEnv('GROK_HOME', home.path);
   execFile.mockImplementation((_cmd: string, args: string[]) =>
     Promise.resolve({ stdout: args[1] === 'list' ? JSON.stringify(servers) : '' }),
   );
@@ -27,6 +26,7 @@ function fakeGrok(servers: unknown[] = []) {
     configPath: join(home.path, 'config.toml'),
     [Symbol.dispose]() {
       execFile.mockReset();
+      vi.unstubAllEnvs();
       home[Symbol.dispose]();
     },
   };
@@ -105,7 +105,7 @@ describe('grok connectMcpServer', () => {
 });
 
 describe('grok detectMcpStatuses', () => {
-  it.each<[string, McpServerStatus]>([
+  it.each([
     [buildTestJwt({ exp: Math.floor(Date.now() / 1000) - 60 }), 'auth-expired'],
     [buildTestJwt(), 'connected'],
   ])('reads the token from the user-scope entry (%#)', async (token, expected) => {

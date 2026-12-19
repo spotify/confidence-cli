@@ -1,4 +1,3 @@
-import { describe, it, expect, mock, beforeEach } from 'bun:test';
 import { JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
 import {
   http,
@@ -10,18 +9,10 @@ import {
   server,
 } from '@spotify-confidence/testing';
 import { deviceAuthorization } from '@spotify-confidence/testing/auth';
-import { stubEnv } from '@spotify-confidence/testing/mocks';
-
-const realCore = { ...(await import('@spotify-confidence/core')) };
-mock.module('@spotify-confidence/core', () => ({
-  ...realCore,
-  track: mock(),
-}));
-
-const { readCredentials, track } = await import('@spotify-confidence/core');
-const { ScreenId } = await import('#ui/lib/session.js');
-const { AuthenticateScreen } = await import('#ui/screens/authenticate/index.js');
-const {
+import { readCredentials, track } from '@spotify-confidence/core';
+import { ScreenId } from '#ui/lib/session.js';
+import { AuthenticateScreen } from '#ui/screens/authenticate/index.js';
+import {
   act,
   renderScreen,
   renderApp,
@@ -32,7 +23,12 @@ const {
   ARROW_DOWN,
   ESCAPE,
   waitFor,
-} = await import('../testing-framework/index.js');
+} from '../testing-framework/index.js';
+
+vi.mock('@spotify-confidence/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@spotify-confidence/core')>()),
+  track: vi.fn(),
+}));
 
 const testOpts = { screen: ScreenId.Authenticate };
 const link = 'https://example.test/approve?id=123';
@@ -53,7 +49,7 @@ function waitForApproval() {
 
 describe('AuthenticateScreen', () => {
   beforeEach(() => {
-    stubEnv('CONFIDENCE_TOKEN', undefined);
+    vi.stubEnv('CONFIDENCE_TOKEN', undefined);
     approveDeviceLogin(workspaceToken, { grant: { verification_uri_complete: link } });
     server.use(countryCheck());
   });
@@ -189,7 +185,7 @@ describe('AuthenticateScreen', () => {
     using sut = renderScreen(<AuthenticateScreen />, testOpts);
     await waitFor(() => expect(sut.lastFrame()).toContain('Use existing account'));
 
-    stubEnv('CONFIDENCE_TOKEN', buildTestJwt({ email: 'different@example.com' }));
+    vi.stubEnv('CONFIDENCE_TOKEN', buildTestJwt({ email: 'different@example.com' }));
     await act(() => sut.stdin.write(ENTER));
 
     await waitFor(() => expect(sut.lastFrame()).toContain('Your session expired or changed'));

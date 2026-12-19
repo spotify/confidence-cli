@@ -1,4 +1,3 @@
-import { describe, it, expect } from 'bun:test';
 import { formatOnboardingError, spawnErrorMessage } from '@integrations/errors.js';
 import { extractCodeChanges } from '@integrations/utils.js';
 

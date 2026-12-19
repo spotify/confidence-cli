@@ -1,6 +1,4 @@
-import { describe, it, expect, afterEach, spyOn } from 'bun:test';
 import * as fs from 'node:fs';
-import { stubEnv } from '@spotify-confidence/testing/mocks';
 import { canOpenBrowser } from '@system/browser.js';
 
 // process.platform is a plain data property in Bun, so it is swapped and put back.
@@ -18,9 +16,9 @@ const ENV_KEYS = [
 ];
 
 function arrange(platform: NodeJS.Platform, env: Record<string, string> = {}, docker = false) {
-  for (const key of ENV_KEYS) stubEnv(key, env[key]);
+  for (const key of ENV_KEYS) vi.stubEnv(key, env[key]);
   Object.defineProperty(process, 'platform', { ...realPlatform, value: platform });
-  spyOn(fs, 'existsSync').mockImplementation((path) => docker && path === '/.dockerenv');
+  vi.spyOn(fs, 'existsSync').mockImplementation((path) => docker && path === '/.dockerenv');
 }
 
 describe('canOpenBrowser', () => {

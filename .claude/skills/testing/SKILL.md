@@ -24,21 +24,20 @@ Test **observable behavior**, never implementation details.
 
 ## Mocking
 
-Tests run on `bun test`. Import the test API from `bun:test` in every file (`describe`, `it`, `expect`, `mock`, `spyOn`, …); there are no globals.
+Tests run on `bun test` with Vitest's API as globals (`globals = "vitest"` in each `bunfig.toml`): `describe`, `it`, `expect`, `vi`, … need no import.
 
-- **MSW for HTTP** — intercepts at the network level. Never mock `fetch` with `mock()` or `mock.module()`.
+- **MSW for HTTP** — intercepts at the network level. Never mock `fetch` with `vi.fn()` or `vi.mock()`.
 - **Only mock non-emulatable boundaries** — prefer `createProjectDir()` over mocking filesystem.
-- **Module mocks come first, then the code under test.** `mock.module()` isn't hoisted, and it doesn't reach modules that imported the target before the mock. Register mocks at the top of the file, then `await import()` everything that should see them:
+- **Mock modules with `vi.mock`**, which Bun hoists above the imports, so the code under test sees the mock. Use `importOriginal` for a partial mock, and `vi.hoisted()` for values the factory needs:
   ```ts
-  const detectInstalledPlugins = mock().mockReturnValue([]);
-  const realCore = { ...(await import('@spotify-confidence/core')) };
-  mock.module('@spotify-confidence/core', () => ({ ...realCore, detectInstalledPlugins }));
-
-  const { runCli } = await import('../helpers/run-command.js');
+  vi.mock('@spotify-confidence/core', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@spotify-confidence/core')>()),
+    detectInstalledPlugins: vi.fn().mockReturnValue([]),
+  }));
   ```
-- **Never mock Node built-ins** (`node:child_process`, …): bun test can't swap them for modules that already imported them, so the real one runs (lint rule). Mock the repo module that wraps them (`@exec/exec.js`), or use `stubPathCommands()` and `BROWSER=none`.
+  Don't use `mock.module` from `bun:test`: it isn't hoisted and misses modules that already imported the target (lint rule).
 - **Never touch the real home directory.** Use `isolateHome()`; code reads the home directory through `homeDir()` from core, never `os.homedir()` (Bun caches it at startup).
-- `mocked(fn)` (typed access to a module-mocked function) and `stubEnv(key, value)` (restored after each test) come from `@spotify-confidence/testing/mocks`. The preload clears mock calls, restores env stubs and resets `process.exitCode` after each test.
+- Use `vi.mocked(fn)` and `vi.stubEnv(key, value)`. The preload clears mock calls, unstubs env variables and resets `process.exitCode` after each test.
 - Never mock the module under test.
 - MSW setup (`listen`, `resetHandlers`, `close`) belongs in `packages/testing/src/msw/setup.ts`.
 - **MCP tool calls** go through the MSW MCP server, never a mocked `mcpCallTool`: queue results with `mcpToolReturns(mcpText(...) | mcpJson(...))` or `mcpToolFails(message)`, and read `mcpToolCalls()` only when the call itself is the command's only effect.

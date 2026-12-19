@@ -1,22 +1,18 @@
-import { describe, it, expect, beforeEach, afterEach, mock } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { http, HttpResponse, server } from '@spotify-confidence/testing';
 import { createConfigDir } from '@spotify-confidence/testing/scaffold';
 import { createMockIntegration } from './mock-integration.js';
-import { mocked } from '@spotify-confidence/testing/mocks';
+import { SKILLS_RAW_BASE_URL } from '@spotify-confidence/shared-kernel';
+import { installPlugin, uninstallPlugin, updatePlugin } from '@integrations/skills/plugin.js';
+import { SKILL_NAMES } from '@integrations/skills/const.js';
 
 const mockIntegration = createMockIntegration();
 
-mock.module('@integrations/registry.js', () => ({
+vi.mock('@integrations/registry.js', () => ({
   getIntegration: () => mockIntegration,
   getIntegrations: () => [mockIntegration],
 }));
-
-const { SKILLS_RAW_BASE_URL } = await import('@spotify-confidence/shared-kernel');
-const { installPlugin, uninstallPlugin, updatePlugin } =
-  await import('@integrations/skills/plugin.js');
-const { SKILL_NAMES } = await import('@integrations/skills/const.js');
 
 let config: ReturnType<typeof createConfigDir>;
 
@@ -45,7 +41,7 @@ describe('installPlugin', () => {
   });
 
   it('succeeds via download when CLI install fails', async () => {
-    mocked(mockIntegration.installPlugin).mockRejectedValueOnce(new Error('network error'));
+    vi.mocked(mockIntegration.installPlugin).mockRejectedValueOnce(new Error('network error'));
 
     await installPlugin('claude', '/project');
 
@@ -53,7 +49,7 @@ describe('installPlugin', () => {
   });
 
   it('throws when both CLI install and download fail', async () => {
-    mocked(mockIntegration.installPlugin).mockRejectedValueOnce(new Error('cli failed'));
+    vi.mocked(mockIntegration.installPlugin).mockRejectedValueOnce(new Error('cli failed'));
     skillsDownloadFails();
 
     await expect(installPlugin('claude', '/project')).rejects.toThrow('cli failed');
@@ -63,8 +59,8 @@ describe('installPlugin', () => {
 describe('uninstallPlugin', () => {
   it('calls CLI uninstall and removes skills when no other IDE has plugin', async () => {
     await installPlugin('claude', '/project');
-    mocked(mockIntegration.detectPlugin).mockResolvedValueOnce(true);
-    mocked(mockIntegration.detectPlugin).mockResolvedValueOnce(false);
+    vi.mocked(mockIntegration.detectPlugin).mockResolvedValueOnce(true);
+    vi.mocked(mockIntegration.detectPlugin).mockResolvedValueOnce(false);
 
     await uninstallPlugin('claude', '/project');
 
@@ -74,8 +70,8 @@ describe('uninstallPlugin', () => {
 
   it('preserves skills when another IDE still has the plugin', async () => {
     await installPlugin('claude', '/project');
-    mocked(mockIntegration.detectPlugin).mockResolvedValueOnce(true);
-    mocked(mockIntegration.detectPlugin).mockResolvedValueOnce(true);
+    vi.mocked(mockIntegration.detectPlugin).mockResolvedValueOnce(true);
+    vi.mocked(mockIntegration.detectPlugin).mockResolvedValueOnce(true);
 
     await uninstallPlugin('claude', '/project');
 
@@ -86,9 +82,9 @@ describe('uninstallPlugin', () => {
   it('reports a failed IDE CLI uninstall after removing the skills', async () => {
     // Arrange
     await installPlugin('claude', '/project');
-    mocked(mockIntegration.detectPlugin).mockResolvedValueOnce(true);
-    mocked(mockIntegration.detectPlugin).mockResolvedValueOnce(false);
-    mocked(mockIntegration.uninstallPlugin).mockRejectedValueOnce(new Error('cli failed'));
+    vi.mocked(mockIntegration.detectPlugin).mockResolvedValueOnce(true);
+    vi.mocked(mockIntegration.detectPlugin).mockResolvedValueOnce(false);
+    vi.mocked(mockIntegration.uninstallPlugin).mockRejectedValueOnce(new Error('cli failed'));
 
     // Act
     const result = uninstallPlugin('claude', '/project');
@@ -125,7 +121,7 @@ describe('updatePlugin', () => {
   });
 
   it('succeeds via download when CLI update fails', async () => {
-    mocked(mockIntegration.updatePlugin).mockRejectedValueOnce(new Error('network error'));
+    vi.mocked(mockIntegration.updatePlugin).mockRejectedValueOnce(new Error('network error'));
 
     await updatePlugin('claude', '/project');
 
@@ -133,7 +129,7 @@ describe('updatePlugin', () => {
   });
 
   it('throws when both CLI update and download fail', async () => {
-    mocked(mockIntegration.updatePlugin).mockRejectedValueOnce(new Error('cli failed'));
+    vi.mocked(mockIntegration.updatePlugin).mockRejectedValueOnce(new Error('cli failed'));
     skillsDownloadFails();
 
     await expect(updatePlugin('claude', '/project')).rejects.toThrow('cli failed');

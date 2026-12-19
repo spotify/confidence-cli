@@ -1,4 +1,3 @@
-import { describe, it, expect } from 'bun:test';
 import { dryRunGuard } from '@utils/index.js';
 import { captureOutput } from '../helpers/capture.js';
 

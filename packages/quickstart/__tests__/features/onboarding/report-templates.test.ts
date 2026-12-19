@@ -1,4 +1,3 @@
-import { describe, it, expect } from 'bun:test';
 import { buildReportTemplate } from '#features/onboarding/report-templates.js';
 import type { OnboardingGoal } from '@spotify-confidence/shared-kernel';
 

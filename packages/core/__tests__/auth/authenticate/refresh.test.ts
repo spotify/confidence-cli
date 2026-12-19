@@ -1,4 +1,3 @@
-import { describe, it, expect } from 'bun:test';
 import { http, HttpResponse, AUTH_URL, server, tokenError } from '@spotify-confidence/testing';
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { hasExpiredSession, readCredentials, refreshAccessToken } from '@auth/index.js';

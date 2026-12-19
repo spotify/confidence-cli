@@ -1,4 +1,3 @@
-import { describe, it, expect, beforeEach } from 'bun:test';
 import { readCredentials } from '@spotify-confidence/core';
 import { JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
 import {
@@ -17,9 +16,9 @@ import {
 import { tryResolveAuth } from '@utils/auth.js';
 import { captureOutput } from '../helpers/capture.js';
 import { simulateTTY } from '../helpers/simulate-tty.js';
-import { stubEnv } from '@spotify-confidence/testing/mocks';
 
-beforeEach(() => stubEnv('BROWSER', 'none'));
+beforeEach(() => vi.stubEnv('BROWSER', 'none'));
+afterEach(() => vi.unstubAllEnvs());
 
 describe('resolveToken', () => {
   it('returns a valid persisted token without triggering login', async () => {

@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, mock } from 'bun:test';
+import { afterAll, afterEach, beforeAll, vi } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -34,7 +34,8 @@ beforeAll(() =>
 );
 
 afterEach(() => {
-  mock.clearAllMocks();
+  vi.clearAllMocks();
+  vi.unstubAllEnvs();
   restoreEnv();
   // Tests share one global per file (bun.com/docs/test/runtime-behavior): a failure exit code set by
   // one test must not leak into the next one's assertions, or into bun test's own exit status.

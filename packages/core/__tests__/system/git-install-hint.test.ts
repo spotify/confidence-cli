@@ -1,4 +1,3 @@
-import { describe, it, expect } from 'bun:test';
 import { gitInstallHint } from '@system/git-install-hint.js';
 
 function onPathOf(...bins: string[]) {
