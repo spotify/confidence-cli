@@ -4,12 +4,11 @@ CLI tools for setting up and integrating [Confidence](https://confidence.spotify
 
 ## Monorepo Structure
 
-Bun workspace with six packages under `packages/`:
+Bun workspace with five packages under `packages/`:
 
 | Package                   | Published                              | Purpose                                                                                                                                                                                                                                                        |
 | ------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `packages/shared-kernel/` | No (private)                           | Cross-domain types (`AuthState`, `IdeId`, `OnboardingGoal`, etc.), shared endpoints/claims/file names (`endpoints.ts`), goals (`goals.ts`), and lightweight helpers (`noop`, `isDefined`, `isWindows`). Breaks circular dependencies between core and testing. |
-| `packages/eslint-config/` | No (private)                           | Shared ESLint configuration. Exports base preset and `/react` preset with React Hooks rules.                                                                                                                                                                   |
 | `packages/core/`          | No (private)                           | Shared infrastructure — api, auth, config, telemetry, exec, system, sdk, mcp, utils, constants, frameworks, integrations, providers. Depends on `shared-kernel`.                                                                                               |
 | `packages/testing/`       | No (private)                           | Test infrastructure — auth scaffolds, project scaffolds, terminal helpers, MSW handlers. Sub-path exports: `/auth`, `/scaffold`, `/terminal`, `/async`, `/msw`, `/e2e`. Depends on `shared-kernel`.                                                            |
 | `packages/quickstart/`    | Yes (`@spotify-confidence/quickstart`) | Interactive TUI wizard. Depends on `core` and `shared-kernel`.                                                                                                                                                                                                 |
@@ -81,7 +80,7 @@ bun run --filter @spotify-confidence/quickstart try  # Run the wizard from sourc
 bun run --filter @spotify-confidence/cli try         # Run the CLI from source with Bun
 bun run test                                         # Run all unit tests (bun test, one process per file)
 bun run test:e2e                                     # Compile the binary + run the e2e tests against it
-bun run lint                                         # ESLint + Prettier check across all packages
+bun run lint                                         # bun lint + bun fmt --check across the repo (bun run lint:fix fixes)
 bun run typecheck                                    # TypeScript type checking across all packages
 bun run qa                                           # Run all checks: typecheck + lint + test
 bun run build                                        # Compile the native binary for this machine → packages/cli/dist/native/confidence

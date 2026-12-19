@@ -13,12 +13,5 @@
       "@meta": ["./src/meta.ts"]
     }
   },
-  "include": [
-    "src",
-    "bin",
-    "__tests__",
-    "types",
-    "eslint.config.js",
-    "node_modules/bun-types/vitest-globals.d.ts"
-  ]
+  "include": ["src", "bin", "__tests__", "types", "node_modules/bun-types/vitest-globals.d.ts"]
 }

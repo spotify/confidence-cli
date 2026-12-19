@@ -1,1 +1,1 @@
-bunx lint-staged
+bun lint --no-script --staged --fix && bun fmt --no-script --staged

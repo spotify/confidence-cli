@@ -14,11 +14,9 @@
   "scripts": {
     "test": "bun test --parallel",
     "typecheck": "bun check",
-    "lint": "eslint . && prettier --check .",
     "test:watch": "bun test --watch"
   },
   "devDependencies": {
-    "@spotify-confidence/eslint-config": "workspace:*",
     "@spotify-confidence/testing": "workspace:*",
     "@types/node": "^26.6.6",
     "bun-types": "^1.5.0"

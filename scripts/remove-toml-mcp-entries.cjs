@@ -21,7 +21,10 @@ for (const server of servers) {
   }
   if (!found) continue;
 
-  content = kept.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  content = kept
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
   changed = true;
   removed.push(server);
 }

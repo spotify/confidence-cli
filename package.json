@@ -5,7 +5,8 @@
     "build": "bun run --filter '*' build",
     "test": "bun run --filter '*' test",
     "test:e2e": "bun run --filter @spotify-confidence/quickstart test:e2e",
-    "lint": "bun run --filter '*' lint",
+    "lint": "bun lint --no-script --max-warnings 0 && bun fmt --check --no-script",
+    "lint:fix": "bun lint --no-script --fix && bun fmt --no-script",
     "typecheck": "bun run --filter '*' typecheck",
     "qa": "bun run typecheck && bun run lint && bun run test",
     "prepare": "husky",
@@ -15,11 +16,7 @@
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
-    "@spotify-confidence/eslint-config": "workspace:*",
-    "eslint": "^10.15.0",
-    "husky": "^9.1.7",
-    "lint-staged": "^17.6.1",
-    "prettier": "^3.10.1"
+    "husky": "^9.1.7"
   },
   "engines": {
     "bun": ">=1.5.0"

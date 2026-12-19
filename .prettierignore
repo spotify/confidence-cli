@@ -1,5 +1,0 @@
-bun.lock
-**/dist/
-**/node_modules/
-CHANGELOG.md
-CLAUDE.md
