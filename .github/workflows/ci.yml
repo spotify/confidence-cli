@@ -101,15 +101,9 @@ jobs:
         run: bash scripts/smoke-npm.sh
 
   e2e:
-    name: E2E tests (${{ matrix.shard }}/4)
+    name: E2E tests
     runs-on: ubuntu-latest
     needs: [qa, binary]
-    # The e2e suite runs serially (fixed auth callback port), so split it across
-    # runners by file instead. Each shard gets its own machine and port.
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -128,20 +122,7 @@ jobs:
       - run: mkdir -p "${RUNNER_TEMP}/bin" && tar -xf confidence.tar -C "${RUNNER_TEMP}/bin"
 
       - run: bun install --frozen-lockfile
-      - run: bun run test:e2e:run "--shard=${SHARD}/4"
+      - run: bun run test:e2e:run
         working-directory: packages/quickstart
         env:
-          SHARD: ${{ matrix.shard }}
           E2E_CLI_PATH: ${{ runner.temp }}/bin/confidence
-
-  # Stable check name that reports the combined result of all e2e shards.
-  e2e-result:
-    name: E2E tests
-    runs-on: ubuntu-latest
-    needs: e2e
-    if: ${{ !cancelled() }}
-    permissions: {}
-    steps:
-      - run: test "${RESULT}" = success
-        env:
-          RESULT: ${{ needs.e2e.result }}

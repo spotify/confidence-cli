@@ -23,7 +23,7 @@ bun run --filter @spotify-confidence/quickstart test:e2e:run # Rerun without rec
 - **Framework** — `packages/testing/src/e2e/` (session factory, terminal session, mocks, navigation helpers)
 - **Tests** — `packages/quickstart/__tests__/e2e/*.e2e.ts`
 - **Preload** — `packages/quickstart/__tests__/e2e/preload.ts` (starts the mock server and sets `E2E_CLI_PATH`; each session creates its own IDE binaries and isolated `PATH`)
-- **Config** — `packages/quickstart/bunfig.e2e.toml` (`bun --config=bunfig.e2e.toml test`: serial, no MSW; the script adds `--timeout 60000` and passes the `*.e2e.ts` files explicitly, since discovery only finds `*.test.*`)
+- **Config** — `packages/quickstart/bunfig.e2e.toml` (`bun --config=bunfig.e2e.toml test`: no MSW; the script adds `--parallel` (each file gets its own process and mock server) and `--timeout 60000` and passes the `*.e2e.ts` files explicitly, since discovery only finds `*.test.*`)
 - **Snapshots** are Bun's format (`__snapshots__/*.snap`); update with `bun run test:e2e:update`.
 
 Import everything from one sub-path:
