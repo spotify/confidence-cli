@@ -1,7 +1,7 @@
-import { AUTH_AUDIENCE, AUTH_TOKEN_PATH } from '@spotify-confidence/shared-kernel';
+import { AUTH_TOKEN_PATH } from '@spotify-confidence/shared-kernel';
 import { SessionExpiredError } from '../errors.js';
 import { withTimeout } from '../../system/timeout.js';
-import { authBaseUrl, AUTH_SCOPE } from './constants.js';
+import { authBaseUrl } from './constants.js';
 
 export type TokenResponse = {
   access_token: string;
@@ -36,54 +36,6 @@ export function oauthFailure(what: string, res: Response, body: OAuthError): Err
   return new Error(
     `${what} (${res.status}): ${body.error_description ?? body.error ?? res.statusText}`,
   );
-}
-
-export async function exchangeCode(opts: {
-  code: string;
-  clientId: string;
-  verifier: string;
-  redirectUri: string;
-}): Promise<TokenResponse> {
-  const response = await postAuthForm(AUTH_TOKEN_PATH, {
-    grant_type: 'authorization_code',
-    client_id: opts.clientId,
-    code_verifier: opts.verifier,
-    code: opts.code,
-    redirect_uri: opts.redirectUri,
-  });
-
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(`Token exchange failed: ${response.status} ${text}`);
-  }
-
-  return (await response.json()) as TokenResponse;
-}
-
-export function buildAuthUrl(opts: {
-  clientId: string;
-  challenge: string;
-  redirectUri: string;
-  organization?: string;
-  signup?: boolean;
-}): string {
-  const params = new URLSearchParams({
-    response_type: 'code',
-    client_id: opts.clientId,
-    redirect_uri: opts.redirectUri,
-    scope: AUTH_SCOPE,
-    audience: AUTH_AUDIENCE,
-    code_challenge: opts.challenge,
-    code_challenge_method: 'S256',
-  });
-  if (opts.organization) {
-    params.set('organization', opts.organization);
-  }
-  if (opts.signup) {
-    params.set('screen_hint', 'signup');
-    params.set('prompt', 'login');
-  }
-  return `${authBaseUrl()}/authorize?${params.toString()}`;
 }
 
 export async function refreshTokens(opts: {

@@ -21,10 +21,10 @@ export type RestService = (typeof REST_SERVICES)[number];
 export const AUTH_HOST = `auth.${CONFIDENCE_DOMAIN}`;
 export const AUTH_TOKEN_PATH = '/oauth/token';
 export const AUTH_DEVICE_CODE_PATH = '/oauth/device/code';
+export const AUTH_AUDIENCE = `https://${CONFIDENCE_DOMAIN}/`;
+
 export const SIGNUP_URL = 'https://app.confidence.spotify.com/signup';
 export const AUTH_USERINFO_PATH = '/userinfo';
-export const AUTH_AUDIENCE = `https://${CONFIDENCE_DOMAIN}/`;
-export const AUTH_CALLBACK_PORT = 8084;
 
 export const MCP_BASE_URL = `https://mcp.${CONFIDENCE_DOMAIN}`;
 
@@ -69,7 +69,6 @@ export const ENV_VARS = {
   token: 'CONFIDENCE_TOKEN',
   configDir: 'CONFIDENCE_CONFIG_DIR',
   telemetry: 'CONFIDENCE_TELEMETRY',
-  organization: 'CONFIDENCE_ORGANIZATION',
   authDomain: 'CONFIDENCE_AUTH_DOMAIN',
   authUrl: 'CONFIDENCE_AUTH_URL',
   skillsUrl: 'CONFIDENCE_SKILLS_URL',

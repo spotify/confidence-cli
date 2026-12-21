@@ -1,6 +1,4 @@
 export {
-  authenticate,
-  AUTH_TIMEOUT_MS,
   refreshAccessToken,
   authenticateWithDevice,
   identifyWithDevice,
