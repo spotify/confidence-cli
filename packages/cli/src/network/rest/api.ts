@@ -1,4 +1,4 @@
-import { extractRegion, type ApiResponse } from '@spotify-confidence/core';
+import { readClaims, type ApiResponse } from '@spotify-confidence/core';
 import type { RestService } from '@spotify-confidence/shared-kernel';
 import { apiRequest } from '../client.js';
 
@@ -17,7 +17,7 @@ export function send<T = unknown>(
   return apiRequest<T>({
     ...request,
     token,
-    region: extractRegion(token),
+    region: readClaims(token).region,
     service,
     redirect: 'error',
   });

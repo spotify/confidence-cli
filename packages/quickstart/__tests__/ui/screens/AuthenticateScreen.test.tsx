@@ -326,7 +326,6 @@ describe('AuthenticateScreen', () => {
         .mockRejectedValueOnce(new Error('Network error'))
         .mockResolvedValueOnce({
           accessToken: 'retry-token',
-          refreshToken: 'retry-refresh',
           region: 'EU' as const,
           workspace: 'retry@example.com',
         });

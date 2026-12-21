@@ -38,7 +38,6 @@ export type AuthMode = 'signup' | 'login';
 export type AuthState = {
   status: 'idle' | 'pending' | 'authenticated' | 'failed';
   token?: string;
-  refreshToken?: string;
   region?: Region;
   workspace?: string;
   error?: string;

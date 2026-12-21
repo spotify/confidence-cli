@@ -1,10 +1,4 @@
-import {
-  decodeJwtPayload,
-  extractRegion,
-  fetchUserEmail,
-  extractOrganization,
-  extractWorkspace,
-} from '@spotify-confidence/core';
+import { fetchUserInfo, readClaims } from '@spotify-confidence/core';
 import { print, extractFlags } from '@output/index.js';
 import { requireAuth, safely } from '@utils/index.js';
 
@@ -16,15 +10,15 @@ export const whoamiCommand = {
     const token = await requireAuth(profile);
     if (!token) return;
 
-    const { exp } = decodeJwtPayload(token) as { exp?: number };
-    const email = await fetchUserEmail(token);
+    const { organization, region, workspace, exp } = readClaims(token);
+    const { email } = await fetchUserInfo(token);
 
     print({
       data: {
         email: email ?? 'unknown',
-        organization: extractOrganization(token) ?? 'unknown',
-        region: extractRegion(token),
-        workspace: extractWorkspace(token) ?? 'unknown',
+        organization: organization ?? 'unknown',
+        region,
+        workspace: workspace ?? 'unknown',
         expires: exp ? new Date(exp * 1000).toISOString() : 'unknown',
         profile: profile ?? 'default',
       },

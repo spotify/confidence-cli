@@ -4,14 +4,15 @@ import { canOpenBrowser, openBrowser } from '../../system/browser.js';
 import {
   clearPendingDevice,
   readPendingDevice,
+  updatePendingDevice,
   writePendingDevice,
   type PendingDevice,
 } from '../credentials/pending.js';
 import { AuthCancelledError, DeviceLoginError, expiredDeviceLogin } from '../errors.js';
-import { extractAccountName } from '../jwt.js';
+import { readClaims } from '../jwt.js';
 import { CLI_CLIENT_ID } from './constants.js';
 import { pollDeviceGrant, requestDeviceGrant, type DeviceAuthorization } from './device-grant.js';
-import { saveSession, toAuthResult, type AuthResult } from './tokens.js';
+import { authResultFromToken, saveSession, type AuthResult } from './tokens.js';
 
 export type { DeviceAuthorization };
 
@@ -55,7 +56,7 @@ async function waitForApproval(pending: PendingDevice, signal?: AbortSignal, ses
 
   function assertActive() {
     signal?.throwIfAborted();
-    if (session && !isCurrent()) throw new Error('Device sign-in was cancelled or replaced.');
+    if (session && !isCurrent()) throw replaced();
   }
 
   let polledAtExpiry = false;
@@ -77,7 +78,7 @@ async function waitForApproval(pending: PendingDevice, signal?: AbortSignal, ses
       const result = await pollDeviceGrant(pending.deviceCode, signal);
       assertActive();
       if (typeof result !== 'string') {
-        if (session) clearPendingDevice(session.profile);
+        if (session) clearPendingDevice(session.profile, pending.deviceCode);
         return result;
       }
       if (result === 'unavailable' && session?.wait === false) {
@@ -85,13 +86,17 @@ async function waitForApproval(pending: PendingDevice, signal?: AbortSignal, ses
       }
       if (result === 'slow_down') pending.interval += 5;
       pending.nextPollAt = Date.now() + pending.interval * 1000;
-      if (session) writePendingDevice(pending, session.profile);
+      if (session && !updatePendingDevice(pending, session.profile)) throw replaced();
     }
   } catch (err) {
     const resumable = err instanceof DeviceLoginError && err.nextStep === 'finish';
-    if (session && !resumable && isCurrent()) clearPendingDevice(session.profile);
+    if (session && !resumable) clearPendingDevice(session.profile, pending.deviceCode);
     throw signal?.aborted ? new AuthCancelledError() : err;
   }
+}
+
+function replaced(): Error {
+  return new Error('Device sign-in was cancelled or replaced.');
 }
 
 function isPendingCode(profile: string | undefined, pending: PendingDevice): boolean {
@@ -103,7 +108,7 @@ async function completeLogin(
   opts: LoginOptions & { wait?: boolean; workspace?: ExpectedWorkspace },
 ): Promise<AuthResult> {
   const tokens = await waitForApproval(pending, opts.signal, opts);
-  const picked = extractAccountName(tokens.access_token);
+  const picked = readClaims(tokens.access_token).accountName;
   // Auth0's personal account option approves the device without selecting a workspace.
   if (!picked) {
     throw new DeviceLoginError(
@@ -146,5 +151,5 @@ export function keepDeviceSession(accessToken: string, profile?: string): AuthRe
 export async function identifyWithDevice(opts: PromptOptions = {}): Promise<AuthResult> {
   const { prompt, pending } = await requestDeviceGrant(opts.signal);
   showPrompt(prompt, opts);
-  return toAuthResult(await waitForApproval(pending, opts.signal));
+  return authResultFromToken((await waitForApproval(pending, opts.signal)).access_token);
 }

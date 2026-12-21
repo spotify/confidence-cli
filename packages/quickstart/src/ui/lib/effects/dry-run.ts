@@ -3,8 +3,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import {
   AuthCancelledError,
   type CheckResult,
-  type CreateAccountResult,
-  createdAccountFor,
+  type CreatedAccount,
   MCP_SERVER_NAMES,
   type NewAccount,
   type McpStatusMap,
@@ -89,9 +88,9 @@ async function fakeCreate(
   _token: string,
   account: NewAccount,
   signal: AbortSignal,
-): Promise<CreateAccountResult> {
+): Promise<CreatedAccount> {
   await sleep(CREATE_ACCOUNT_DELAY_MS, undefined, { signal });
-  return { ok: true, account: createdAccountFor(account, 'demo') };
+  return { name: 'accounts/demo', loginId: 'demo', displayName: account.displayName };
 }
 
 export const dryRunEffects: WizardEffects = {

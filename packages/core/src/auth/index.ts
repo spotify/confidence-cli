@@ -1,9 +1,7 @@
 export {
   authenticate,
-  refreshAccessToken,
-  hasExpiredSession,
-  hasMalformedToken,
   AUTH_TIMEOUT_MS,
+  refreshAccessToken,
   authenticateWithDevice,
   identifyWithDevice,
   keepDeviceSession,
@@ -11,6 +9,7 @@ export {
   finishDeviceLogin,
   type DeviceAuthorization,
   type PromptOptions,
+  authResultFromToken,
   type AuthResult,
 } from './authenticate/index.js';
 export {
@@ -19,13 +18,11 @@ export {
   clearTokens,
   type StoredToken,
 } from './credentials/index.js';
+export { decodeJwtPayload, isValidToken, readClaims } from './jwt.js';
 export {
-  decodeJwtPayload,
-  extractAccountName,
-  extractOrganization,
-  extractRegion,
-  extractWorkspace,
-  isValidToken,
-} from './jwt.js';
-export { AuthCancelledError, DeviceLoginError } from './errors.js';
-export { fetchUserEmail, fetchUserInfo, type UserInfo } from './userinfo.js';
+  AuthCancelledError,
+  DeviceLoginError,
+  MalformedTokenError,
+  SessionExpiredError,
+} from './errors.js';
+export { fetchUserInfo, type UserInfo } from './userinfo.js';

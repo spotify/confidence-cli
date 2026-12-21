@@ -25,7 +25,6 @@ export function clearTokens(profile?: string): void {
   try {
     rmdirSync(profileDir(profile));
   } catch (err) {
-    // A profile dir with other files in it is left in place
     const code = (err as NodeJS.ErrnoException).code;
     if (code !== 'ENOTEMPTY' && code !== 'ENOENT') throw err;
   }

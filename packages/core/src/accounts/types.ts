@@ -23,7 +23,3 @@ export type CreateAccountFailure =
   | 'invalid'
   | 'unauthorized'
   | 'unavailable';
-
-export type CreateAccountResult =
-  | { ok: true; account: CreatedAccount }
-  | { ok: false; reason: CreateAccountFailure; message: string };
