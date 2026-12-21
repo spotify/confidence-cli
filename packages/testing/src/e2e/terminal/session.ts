@@ -1,7 +1,6 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { stripAnsi } from './strip-ansi.js';
 import { renderScreen, normalizeSnapshot } from './screen-buffer.js';
 import { E2E_BASE_ENV } from '../env.js';
 import { isWindows } from '@spotify-confidence/shared-kernel';
@@ -122,7 +121,7 @@ export class TerminalSession {
    */
   get screen(): string {
     if (this.rawOutput.length !== this.cachedRawLength) {
-      this.cachedScreen = stripAnsi(this.rawOutput);
+      this.cachedScreen = Bun.stripANSI(this.rawOutput);
       this.cachedRawLength = this.rawOutput.length;
     }
     return this.cachedScreen;
