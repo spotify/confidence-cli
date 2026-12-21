@@ -19,7 +19,7 @@ import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { binaryName } from '../npm/platform.cjs';
-import { TARGETS } from './targets.ts';
+import { TARGETS } from './targets.js';
 
 type Manifest = {
   name: string;

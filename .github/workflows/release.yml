@@ -53,8 +53,7 @@ jobs:
       - name: Smoke test
         working-directory: packages/cli/dist/native
         run: |
-          ./darwin-arm64/confidence --version
-          ./darwin-arm64/confidence --help > /dev/null
+          bash ../../scripts/smoke-binary.sh ./darwin-arm64/confidence
           codesign --verify --strict darwin-arm64/confidence darwin-x64/confidence
       # A tar keeps the binaries executable; artifacts drop file modes.
       - run: tar -cf native.tar -C packages/cli/dist native
@@ -87,11 +86,8 @@ jobs:
           name: native
       - run: mkdir -p packages/cli/dist && tar -xf native.tar -C packages/cli/dist
       - name: Smoke test Linux binary
-        working-directory: packages/cli/dist/native/linux-x64
-        run: |
-          ./confidence --version
-          ./confidence --help > /dev/null
-          ./confidence flags list --dry-run > /dev/null
+        working-directory: packages/cli
+        run: bash scripts/smoke-binary.sh ./dist/native/linux-x64/confidence
       - name: Pack npm packages
         working-directory: packages/cli
         run: bun scripts/pack-npm.ts

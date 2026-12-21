@@ -11,6 +11,7 @@
     "resolveJsonModule": true,
     "allowArbitraryExtensions": true,
     "isolatedModules": true,
-    "noEmit": true
+    "noEmit": true,
+    "types": ["bun-types", "bun-types/vitest-globals"]
   }
 }

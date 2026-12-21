@@ -16,9 +16,7 @@
     "test": "bun test --parallel",
     "test:e2e": "bun run --filter @spotify-confidence/cli build && bun run test:e2e:run",
     "test:e2e:update": "bun run --filter @spotify-confidence/cli build && bun run test:e2e:run --update-snapshots",
-    "test:watch": "bun test --watch",
     "typecheck": "bun check",
-    "qa": "bun run typecheck && bun run test",
     "prepublishOnly": "node -e \"console.error('Publish packages/cli/dist/npm/quickstart (packages/cli/scripts/pack-npm.ts --quickstart), not the workspace package.'); process.exit(1)\"",
     "test:e2e:run": "bun --config=bunfig.e2e.toml test --parallel --timeout 60000 ./__tests__/e2e/*.e2e.ts"
   },

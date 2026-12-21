@@ -13,8 +13,7 @@
   },
   "scripts": {
     "test": "bun test --parallel",
-    "typecheck": "bun check",
-    "test:watch": "bun test --watch"
+    "typecheck": "bun check"
   },
   "devDependencies": {
     "@spotify-confidence/testing": "workspace:*",

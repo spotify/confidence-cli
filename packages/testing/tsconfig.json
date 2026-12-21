@@ -1,8 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "rootDir": ".",
-    "types": ["bun-types"]
+    "rootDir": "."
   },
-  "include": ["src", "types"]
+  "include": ["src"]
 }

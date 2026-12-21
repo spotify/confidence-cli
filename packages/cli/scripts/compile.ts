@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { binaryName } from '../npm/platform.cjs';
-import { TARGETS } from './targets.ts';
+import { TARGETS } from './targets.js';
 
 const CLI_DIR = join(import.meta.dir, '..');
 const DEFAULT_OUTFILE = join(

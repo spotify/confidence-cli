@@ -1,8 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "rootDir": ".",
-    "typeRoots": ["./node_modules/@types", "./types"]
+    "rootDir": "."
   },
-  "include": ["src", "bin", "__tests__", "types", "node_modules/bun-types/vitest-globals.d.ts"]
+  "include": ["src", "bin", "__tests__", "scripts", "types"]
 }
