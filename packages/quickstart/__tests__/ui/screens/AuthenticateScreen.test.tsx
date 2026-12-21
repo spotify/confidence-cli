@@ -170,7 +170,7 @@ describe('AuthenticateScreen', () => {
     });
   });
 
-  it('uses an existing valid access token without a refresh token', async () => {
+  it('continues with the existing account when the user picks it', async () => {
     using _auth = prepareAuthTokens('valid');
     using sut = renderScreen(<AuthenticateScreen />, testOpts);
     await waitFor(() => expect(sut.lastFrame()).toContain('Use existing account'));

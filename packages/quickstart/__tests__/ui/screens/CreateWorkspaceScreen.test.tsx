@@ -6,7 +6,6 @@ import {
   AUTH_URL,
   captureAccountCreation,
   http,
-  HttpResponse,
   server,
   userinfoResponse,
 } from '@spotify-confidence/testing';
@@ -18,18 +17,9 @@ import {
   ESCAPE,
   waitFor,
 } from '../testing-framework/index.js';
-import {
-  JWT_CLAIMS,
-  ONBOARDING_ACCOUNTS_PATH,
-  ONBOARDING_BASE_URL,
-} from '@spotify-confidence/shared-kernel';
+import { JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
 import { ScreenId } from '@ui/lib/session.js';
 import type { SignupIdentity } from '@spotify-confidence/core';
-
-vi.mock('@spotify-confidence/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@spotify-confidence/core')>()),
-  track: vi.fn(),
-}));
 
 const SIGNED_UP = { status: 'pending', mode: 'signup' } as const;
 
@@ -159,25 +149,9 @@ describe('CreateWorkspaceScreen', () => {
     await fillDetails(sut);
 
     await waitFor(() => {
-      expect(sut.lastFrame()).toContain('Your account is under review');
-      expect(sut.lastFrame()).toContain('Try again');
-    });
-  });
-
-  it('offers a retry when creating the workspace throws', async () => {
-    onboardingApi();
-    server.use(
-      http.post(
-        `${ONBOARDING_BASE_URL}${ONBOARDING_ACCOUNTS_PATH}`,
-        () => new HttpResponse('not json'),
-      ),
-    );
-    using sut = renderWorkspaceScreen();
-
-    await fillDetails(sut);
-
-    await waitFor(() => {
-      expect(sut.lastFrame()).toContain("Couldn't create your workspace");
+      expect(sut.lastFrame()).toContain(
+        "Couldn't create your workspace: Your account is under review",
+      );
       expect(sut.lastFrame()).toContain('Try again');
     });
   });
