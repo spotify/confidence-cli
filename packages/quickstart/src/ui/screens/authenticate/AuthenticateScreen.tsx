@@ -1,6 +1,6 @@
 import { Box, Text } from 'ink';
-import { Spinner } from '@inkjs/ui';
 import { Colors, Icons } from '../../styles.js';
+import { DevicePromptPanel } from '../../components/DevicePromptPanel.js';
 import { MainLayout } from '../../components/MainLayout.js';
 import { TaskList } from '../../components/TaskList.js';
 import { track } from '@spotify-confidence/core';
@@ -8,7 +8,6 @@ import { useAutoAdvance } from '../../hooks/useAutoAdvance.js';
 import { useLogger } from '../../hooks/useLog.js';
 import { useQuit } from '../../hooks/useQuit.js';
 import { useWizardTasks } from '../../hooks/useWizardTasks.js';
-import { $session } from '../../store.js';
 import { useAuthFlow } from './useAuthFlow.js';
 import { authCompleted } from './log-messages.js';
 import * as te from './telemetry-events.js';
@@ -21,26 +20,28 @@ export function AuthenticateScreen() {
   const quit = useQuit();
   const {
     phase,
-    error,
+    prompt,
     notice,
+    error,
     workspace,
-    mode,
+    region,
+    mode: authMode,
     startAuth,
     cancelAuth,
     confirmExisting,
     resetToChoose,
   } = useAuthFlow();
+  const mode = authMode ?? 'login';
   const copy = AUTH_COPY[mode];
 
   useAutoAdvance({
     screen: ScreenId.Authenticate,
     when: phase === 'authenticated',
     delay: 2000,
-    event: mode === 'signup' ? 'createWorkspace' : 'next',
+    event: copy.next,
     onAdvance() {
-      const auth = $session.get().authState;
-      log(authCompleted(workspace, auth.region));
-      track(te.authCompleted(mode));
+      log(authCompleted(workspace, region, authMode));
+      track(mode === 'signup' ? te.authIdentified() : te.authCompleted(mode));
     },
   });
 
@@ -66,15 +67,8 @@ export function AuthenticateScreen() {
         </Box>
       )}
 
-      {phase === 'checking' && <Spinner label="Verifying selected account..." />}
-
       {phase === 'waiting-browser' && (
-        <Box flexDirection="column">
-          <Spinner label={copy.spinner} />
-          <Box marginTop={1}>
-            <Text color={Colors.muted}>{copy.waiting}</Text>
-          </Box>
-        </Box>
+        <DevicePromptPanel spinner={copy.spinner} instructions={copy.waiting} prompt={prompt} />
       )}
 
       {phase === 'authenticated' && (
@@ -91,7 +85,7 @@ export function AuthenticateScreen() {
 
       {phase === 'failed' && (
         <Box flexDirection="column">
-          <Text color={Colors.error}>Authentication failed: {error}</Text>
+          <Text color={Colors.error}>{error ?? 'Authentication failed.'} Please try again.</Text>
         </Box>
       )}
     </Box>
@@ -111,7 +105,7 @@ export function AuthenticateScreen() {
           }}
           onStart={(nextMode) => {
             track(te.authBrowserStarted(nextMode));
-            startAuth(nextMode);
+            void startAuth(nextMode);
           }}
           onRetry={() => {
             track(te.authRetried());

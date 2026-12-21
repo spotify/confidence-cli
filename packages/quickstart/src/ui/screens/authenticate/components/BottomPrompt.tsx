@@ -39,7 +39,7 @@ export function BottomPrompt({
       return (
         <PromptPanel
           mode="select"
-          status="We'll open your browser. How do you want to continue?"
+          status="You can use any browser. How do you want to continue?"
           options={CHOOSE_OPTIONS}
           onSelect={onStart}
         />
@@ -64,7 +64,6 @@ export function BottomPrompt({
           onCancel={onCancelBrowser}
         />
       );
-    case 'checking':
     case 'authenticated':
       return null;
     default: {

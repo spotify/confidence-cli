@@ -11,12 +11,12 @@ import {
 import { type AuthState, type OnboardingGoal, noop } from '@spotify-confidence/shared-kernel';
 import { REPORT_FILENAME } from '@features/onboarding/index.js';
 
-import type { OnboardingRunInput, WizardEffects } from './types.js';
+import type { DevicePrompt, OnboardingRunInput, WizardEffects } from './types.js';
 
 const DEMO_AUTH: AuthState = {
   status: 'authenticated',
   region: 'EU',
-  workspace: 'demo@example.com',
+  workspace: 'accounts/demo',
 };
 
 const CHECKS: CheckResult[] = [
@@ -83,7 +83,24 @@ function notInstalled(): McpStatusMap {
   ) as McpStatusMap;
 }
 
-/** Simulates every side effect with canned data and delays; touches nothing on disk or network. */
+async function fakeDeviceSignIn({
+  signal,
+  onPrompt,
+}: {
+  signal: AbortSignal;
+  onPrompt: (auth: DevicePrompt) => void;
+}): Promise<void> {
+  onPrompt({
+    verificationUriComplete: 'https://example.invalid/device?code=DRY-RUN',
+    userCode: 'DRY-RUN',
+  });
+  try {
+    await sleep(LOGIN_DELAY_MS, undefined, { signal });
+  } catch {
+    throw new AuthCancelledError();
+  }
+}
+
 async function fakeCreate(
   _token: string,
   account: NewAccount,
@@ -93,6 +110,7 @@ async function fakeCreate(
   return { name: 'accounts/demo', loginId: 'demo', displayName: account.displayName };
 }
 
+/** Simulates every side effect with canned data and delays; touches nothing on disk or network. */
 export const dryRunEffects: WizardEffects = {
   checkSystem: () => Promise.resolve(CHECKS),
   isProjectEmpty: () => false,
@@ -100,21 +118,24 @@ export const dryRunEffects: WizardEffects = {
 
   auth: {
     loadExisting: () => null,
-    async login({ organization, signal }) {
-      try {
-        await sleep(LOGIN_DELAY_MS, undefined, { signal });
-      } catch {
-        throw new AuthCancelledError();
-      }
-      return organization ? { ...DEMO_AUTH, workspace: organization } : DEMO_AUTH;
+    async login(opts) {
+      await fakeDeviceSignIn(opts);
+      return DEMO_AUTH;
     },
-    refresh: () => Promise.resolve(DEMO_AUTH),
-    userInfo: () => Promise.resolve({ email: 'demo@example.com', emailVerified: true }),
   },
 
-  accounts: {
-    isCountrySupported: () => Promise.resolve(true),
+  signup: {
+    async start(opts) {
+      await fakeDeviceSignIn(opts);
+      return { token: 'dry-run-signup-token' };
+    },
+    userInfo: () => Promise.resolve({ email: 'demo@example.com', emailVerified: true }),
+    signInToExisting: () => DEMO_AUTH,
     create: fakeCreate,
+    async signIn(_account, opts) {
+      await fakeDeviceSignIn(opts);
+      return DEMO_AUTH;
+    },
   },
 
   plugins: {

@@ -1,40 +1,36 @@
 import {
-  type AuthResult,
-  authenticate,
-  authResultFromToken,
-  createWorkspace,
+  authenticateWithDevice,
   detectInstalledPlugins,
   detectProviders,
   extractCodeChanges,
+  authResultFromToken,
   fetchUserInfo,
   getIntegration,
+  keepDeviceSession,
+  createWorkspace,
+  signInToWorkspace,
+  startSignup,
   installPlugin,
   isDirectoryEmpty,
-  isCountrySupported,
   loadMcpPreference,
   loadValidToken,
   persistMcpPreference,
-  refreshAccessToken,
   runAllChecks,
   setConfigValue,
   updatePlugin,
   verifyMcpServer,
+  type AuthResult,
 } from '@spotify-confidence/core';
 import type { AuthState } from '@spotify-confidence/shared-kernel';
 
 import type { WizardEffects } from './types.js';
 
-function toAuthState(result: AuthResult): AuthState {
-  return {
-    status: 'authenticated',
-    token: result.accessToken,
-    region: result.region,
-    workspace: result.workspace,
-  };
+function toAuthState({ accessToken, region, workspace }: AuthResult): AuthState {
+  return { status: 'authenticated', token: accessToken, region, workspace };
 }
 
-function loadExistingAuth(): AuthState | null {
-  const { token } = loadValidToken();
+function loadExistingAuth(profile?: string): AuthState | null {
+  const { token } = loadValidToken(profile);
   if (!token) return null;
   return toAuthState(authResultFromToken(token));
 }
@@ -46,14 +42,15 @@ export const realEffects: WizardEffects = {
 
   auth: {
     loadExisting: loadExistingAuth,
-    login: (opts) => authenticate(opts).then(toAuthState),
-    refresh: () => refreshAccessToken().then(toAuthState),
-    userInfo: fetchUserInfo,
+    login: async (opts) => toAuthState(await authenticateWithDevice(opts)),
   },
 
-  accounts: {
-    isCountrySupported,
+  signup: {
+    start: startSignup,
+    userInfo: fetchUserInfo,
+    signInToExisting: (token, profile) => toAuthState(keepDeviceSession(token, profile)),
     create: createWorkspace,
+    signIn: async (account, opts) => toAuthState(await signInToWorkspace(account, opts)),
   },
 
   plugins: {

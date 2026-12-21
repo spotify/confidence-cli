@@ -1,37 +1,35 @@
+import { buildTestJwt } from '@spotify-confidence/testing/auth';
 import {
   createSession,
   navigatePastGoalSelection,
   navigatePastWelcome,
-  simulateAuthCallback,
 } from '@spotify-confidence/testing/e2e';
 
 describe('signup flow', () => {
-  it('signs up, creates a workspace, and continues the wizard', async () => {
-    using session = createSession();
+  it('signs up, creates a workspace and signs in to it with device codes', async () => {
+    // Arrange a default account that the named profile must not reuse.
+    using session = createSession({ token: buildTestJwt(), extraArgs: ['--profile', 'work'] });
     await navigatePastWelcome(session);
     await navigatePastGoalSelection(session);
+    await session.waitForText('Log in to a Confidence account');
 
-    // Authenticate — choose sign-up
-    await session.waitForText('Create a new Confidence account');
     await session.press('ArrowDown');
     await session.press('Enter');
     await session.waitForText('Create your Confidence account');
-    await session.waitForText('Waiting for browser sign-up');
-
-    await simulateAuthCallback();
+    await session.waitForText('Code: TEST-CODE');
     await session.waitForText('Signed up');
 
-    // CreateWorkspace — name and region
     await session.waitForText('Workspace name');
     await session.write('Acme');
+    await session.press('Enter');
+    await session.waitForText("Your company's website");
     await session.press('Enter');
     await session.waitForText('Where should your data be stored?');
     await session.press('Enter');
     await session.waitForText('Logging in to your new workspace');
-    await simulateAuthCallback();
+    await session.waitForText('Code: TEST-CODE');
     await session.waitForText('Workspace Acme (e2e) is ready');
 
-    // InstallPlugins
     await session.waitForText('Select agent to set up');
   });
 });

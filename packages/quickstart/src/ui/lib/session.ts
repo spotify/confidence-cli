@@ -1,3 +1,4 @@
+import type { SignupIdentity } from '@spotify-confidence/core';
 import { randomUUID } from 'node:crypto';
 
 import type {
@@ -18,17 +19,16 @@ export type WizardSession = {
   /** When true, all side effects (auth, installs, onboarding) are simulated. */
   dryRun: boolean;
   debug: boolean;
+  profile?: string;
   projectDir: string;
   authState: AuthState;
-  /** Sign-up token from the browser step; it has no workspace, so it never goes in `authState`. */
-  signupToken: string | null;
+  /** The first device sign-in of a signup; it isn't a session, so it never goes in `authState`. */
+  signup: SignupIdentity | null;
   ide: IdeId | null;
-  /** IDEs that received plugin installations during this session. */
   pluginTargets: IdeId[];
   connectedMcps: string[];
   /** Whether the project directory was empty at the start of onboarding. */
   isEmptyProject: boolean;
-  /** Competing feature-flag providers found in the project's dependencies. */
   detectedProviders: DetectedProvider[];
   onboardingGoals: OnboardingGoal[];
   /** Whether onboarding goals were provided via CLI flags at session creation. */
@@ -37,7 +37,6 @@ export type WizardSession = {
   onboardingOutcome: OnboardingOutcome | null;
   /** Relative to the project dir; set to `REPORT_FILENAME` from `@features/onboarding`. */
   reportFile: string | null;
-  /** Summaries of files created or modified during onboarding. */
   codeChanges: string[];
 };
 
@@ -65,13 +64,15 @@ export enum ScreenId {
   Done = 'done',
 }
 
-export function createSession(opts?: {
+export type StoreOptions = {
   dryRun?: boolean;
   debug?: boolean;
+  profile?: string;
   dir?: string;
   goals?: OnboardingGoal[];
-  ide?: IdeId | null;
-}): WizardSession {
+};
+
+export function createSession(opts?: StoreOptions & { ide?: IdeId | null }): WizardSession {
   return {
     sessionId: randomUUID(),
     currentScreen: ScreenId.Welcome,
@@ -81,9 +82,10 @@ export function createSession(opts?: {
     debugLog: [],
     dryRun: opts?.dryRun ?? false,
     debug: opts?.debug ?? false,
+    profile: opts?.profile,
     projectDir: opts?.dir ?? process.cwd(),
     authState: { status: 'idle' },
-    signupToken: null,
+    signup: null,
     ide: opts?.ide ?? null,
     pluginTargets: [],
     connectedMcps: [],
