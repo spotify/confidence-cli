@@ -1,4 +1,4 @@
-import { utimesSync, writeFileSync } from 'node:fs';
+import { readdirSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import {
@@ -82,5 +82,6 @@ describe('pending device sign-in', () => {
 
     // Assert
     expect(readPendingDevice()?.deviceCode).toBe('newer');
+    expect(readdirSync(profileDir()).filter((f) => f.includes('.lock'))).toEqual([]);
   });
 });

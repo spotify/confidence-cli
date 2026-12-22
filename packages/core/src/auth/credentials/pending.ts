@@ -1,4 +1,13 @@
-import { closeSync, existsSync, openSync, rmSync, statSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import {
+  existsSync,
+  linkSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { ensureDir } from '../../system/config-dir.js';
 import { tryReadJsonFile, writePrivateJsonFile } from '../../system/json-file.js';
@@ -13,12 +22,13 @@ export type PendingDevice = {
 };
 
 /**
- * A lock older than this was left by a process that died while holding it: a live process holds
- * it for well under a millisecond. Waiting blocks the process, so it stays short.
+ * A lock older than this was left by a process that died or froze while holding it: a running
+ * process holds it for well under a millisecond. Waiting blocks the process, so it stays short.
  */
 const STALE_LOCK_MS = 1_000;
 const LOCK_RETRY_MS = 5;
-const LOCK_ATTEMPTS = 250;
+/** Any lock is stale by then, so this only ends the wait when its mtime lies in the future. */
+const LOCK_TIMEOUT_MS = 2 * STALE_LOCK_MS;
 
 function pendingPath(profile?: string): string {
   return join(profileDir(profile), 'pending-device.json');
@@ -36,29 +46,67 @@ function isStale(lock: string): boolean {
   }
 }
 
+/** Takes the lock and returns true, or returns false when another process holds it. */
+function tryLock(lock: string, id: string): boolean {
+  try {
+    writeFileSync(lock, id, { flag: 'wx', mode: 0o600 });
+    return true;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'EEXIST') return false;
+    throw err;
+  }
+}
+
+/**
+ * Clears a stale lock. It is renamed away rather than deleted, so when two waiters find the same
+ * stale lock only one clears it. A live lock moved by mistake is put back, unless another process
+ * locked in that instant: then two processes run at once, as when a holder freezes past the stale
+ * time. Both only rewrite the whole file, so the last write wins.
+ */
+function clearStaleLock(lock: string, id: string): void {
+  const moved = `${lock}.${id}`;
+  try {
+    renameSync(lock, moved);
+  } catch {
+    return;
+  }
+  if (!isStale(moved)) {
+    try {
+      linkSync(moved, lock);
+    } catch {
+      // Another process took the lock meanwhile; the one we moved is no longer needed.
+    }
+  }
+  rmSync(moved, { force: true });
+}
+
+/** Removes the lock only if it is still ours: a process frozen past the stale time may have lost it. */
+function unlock(lock: string, id: string): void {
+  try {
+    if (readFileSync(lock, 'utf8') === id) rmSync(lock, { force: true });
+  } catch {
+    // Already gone.
+  }
+}
+
 /**
  * Runs `fn` while holding the profile's pending-code lock, so another `confidence` process can't
  * replace or delete the code between this process reading it and changing it.
  */
 function withPendingLock<T>(profile: string | undefined, fn: () => T): T {
   const lock = `${pendingPath(profile)}.lock`;
+  const id = randomUUID();
+  const deadline = Date.now() + LOCK_TIMEOUT_MS;
   ensureDir(profileDir(profile));
-  for (let attempt = 0; ; attempt++) {
-    try {
-      closeSync(openSync(lock, 'wx', 0o600));
-      break;
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
-      if (isStale(lock)) rmSync(lock, { force: true });
-      else if (attempt >= LOCK_ATTEMPTS) {
-        throw new Error(`${lock} is locked by another process.`, { cause: err });
-      } else pause(LOCK_RETRY_MS);
-    }
+  while (!tryLock(lock, id)) {
+    if (isStale(lock)) clearStaleLock(lock, id);
+    else if (Date.now() > deadline) throw new Error(`${lock} is locked by another process.`);
+    else pause(LOCK_RETRY_MS);
   }
   try {
     return fn();
   } finally {
-    rmSync(lock, { force: true });
+    unlock(lock, id);
   }
 }
 
