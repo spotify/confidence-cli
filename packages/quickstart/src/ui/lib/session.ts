@@ -1,5 +1,6 @@
-import type { SignupIdentity } from '@spotify-confidence/core';
 import { randomUUID } from 'node:crypto';
+
+import type { SignupIdentity } from '@spotify-confidence/core';
 
 import type {
   AuthState,
@@ -25,10 +26,12 @@ export type WizardSession = {
   /** The first device sign-in of a signup; it isn't a session, so it never goes in `authState`. */
   signup: SignupIdentity | null;
   ide: IdeId | null;
+  /** IDEs that received plugin installations during this session. */
   pluginTargets: IdeId[];
   connectedMcps: string[];
   /** Whether the project directory was empty at the start of onboarding. */
   isEmptyProject: boolean;
+  /** Competing feature-flag providers found in the project's dependencies. */
   detectedProviders: DetectedProvider[];
   onboardingGoals: OnboardingGoal[];
   /** Whether onboarding goals were provided via CLI flags at session creation. */
@@ -37,6 +40,7 @@ export type WizardSession = {
   onboardingOutcome: OnboardingOutcome | null;
   /** Relative to the project dir; set to `REPORT_FILENAME` from `@features/onboarding`. */
   reportFile: string | null;
+  /** Summaries of files created or modified during onboarding. */
   codeChanges: string[];
 };
 

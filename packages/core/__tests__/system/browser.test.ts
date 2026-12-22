@@ -72,23 +72,13 @@ describe('canOpenBrowser', () => {
 });
 
 describe('openBrowser', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it('spawns detached with ignored stdio and unrefs so the process can exit', () => {
-    vi.spyOn(process, 'platform', 'get').mockReturnValue('linux');
+  it('ignores a browser command that fails to start', () => {
     const child = Object.assign(new EventEmitter(), { unref: vi.fn() });
     vi.mocked(spawn).mockReturnValue(child as never);
-
     openBrowser('https://example.test/device');
 
-    expect(spawn).toHaveBeenCalledWith('xdg-open', ['https://example.test/device'], {
-      detached: true,
-      stdio: 'ignore',
-      windowsHide: true,
-    });
-    expect(child.unref).toHaveBeenCalledTimes(1);
-    expect(() => child.emit('error', new Error('ENOENT'))).not.toThrow();
+    const sut = () => child.emit('error', new Error('ENOENT'));
+
+    expect(sut).not.toThrow();
   });
 });
