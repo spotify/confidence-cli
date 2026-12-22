@@ -1,3 +1,5 @@
+import { mkdirSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { buildTestJwt } from '@spotify-confidence/testing/auth';
 import {
   accountCreated,
@@ -17,9 +19,9 @@ import {
   ESCAPE,
   waitFor,
 } from '../testing-framework/index.js';
-import { JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
+import { CREDENTIALS_FILE, JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
 import { ScreenId } from '@ui/lib/session.js';
-import type { SignupIdentity } from '@spotify-confidence/core';
+import { getConfigDir, type SignupIdentity } from '@spotify-confidence/core';
 
 const SIGNED_UP = { status: 'pending', mode: 'signup' } as const;
 
@@ -108,6 +110,28 @@ describe('CreateWorkspaceScreen', () => {
     await waitFor(() => {
       expect(sut.lastFrame()).toContain('Select agent to set up');
     });
+    expect(capture.requests).toHaveLength(0);
+  });
+
+  it('retries signing in to the existing workspace when saving the session fails', async () => {
+    // Arrange
+    const capture = onboardingApi(accountCreated('acme-x1'));
+    using sut = renderWorkspaceScreen({
+      token: buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/opal-palm' }),
+      existingWorkspace: 'accounts/opal-palm',
+    });
+    const blocker = join(getConfigDir(), CREDENTIALS_FILE);
+    rmSync(blocker, { force: true });
+    mkdirSync(blocker);
+    await answer(sut, "You're already in accounts/opal-palm", '');
+    await waitFor(() => expect(sut.lastFrame()).toContain("Couldn't save your session"));
+
+    // Act
+    rmSync(blocker, { recursive: true });
+    await answer(sut, 'Workspace setup failed', '');
+
+    // Assert
+    await waitFor(() => expect(sut.lastFrame()).toContain('Select agent to set up'));
     expect(capture.requests).toHaveLength(0);
   });
 

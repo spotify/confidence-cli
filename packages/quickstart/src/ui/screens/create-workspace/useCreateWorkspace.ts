@@ -171,6 +171,7 @@ export function useCreateWorkspace() {
 
   function retry() {
     if (created) return connect(created);
+    if (existing) return signInToExisting();
     if (displayName && region) return create(displayName, region);
     checkVerified();
   }

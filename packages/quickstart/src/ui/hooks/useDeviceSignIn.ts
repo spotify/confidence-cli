@@ -5,16 +5,20 @@ import { useUnmountSignal, whileMounted } from './useUnmountSignal.js';
 
 /**
  * Runs a device sign-in step and shows its link and code while it waits. `cancel()` makes a
- * running step reject with `AuthCancelledError`. Leaving the screen aborts it, and its promise
- * then never settles.
+ * running step reject with `AuthCancelledError`. Leaving the screen or starting another run aborts
+ * it, and its promise then never settles, so only the latest run's caller hears back.
  */
 export function useDeviceSignIn() {
   const unmounted = useUnmountSignal();
   const [prompt, setPrompt] = useState<DevicePrompt | null>(null);
   const running = useRef<AbortController | null>(null);
+  const latest = useRef<AbortController | null>(null);
 
   function run<T>(signIn: (opts: DeviceSignInOptions) => Promise<T>): Promise<T> {
-    return whileMounted(unmounted, attempt(signIn));
+    latest.current?.abort();
+    const current = new AbortController();
+    latest.current = current;
+    return whileMounted(AbortSignal.any([current.signal, unmounted]), attempt(signIn));
   }
 
   async function attempt<T>(signIn: (opts: DeviceSignInOptions) => Promise<T>): Promise<T> {
