@@ -1,6 +1,6 @@
 import type {
   CheckResult,
-  CreateAccountResult,
+  CreatedAccount,
   McpConnectOpts,
   McpPreference,
   McpServerName,
@@ -61,11 +61,7 @@ export type WizardEffects = {
   };
   accounts: {
     isCountrySupported: (signal: AbortSignal) => Promise<boolean>;
-    create: (
-      token: string,
-      account: NewAccount,
-      signal: AbortSignal,
-    ) => Promise<CreateAccountResult>;
+    create: (token: string, account: NewAccount, signal: AbortSignal) => Promise<CreatedAccount>;
   };
 
   plugins: {

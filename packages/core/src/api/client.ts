@@ -1,5 +1,6 @@
 import { regionalUrl, ENV_VARS } from '@spotify-confidence/shared-kernel';
 import { env } from '../system/env.js';
+import { withTimeout } from '../system/timeout.js';
 import { isRecord } from '../utils/guards.js';
 import { confidenceHeaders } from './headers.js';
 import type { ApiResponse, ApiError, ApiFailure, ApiRequestOptions, Region } from './types.js';
@@ -24,8 +25,7 @@ export async function apiRequest<T>(opts: ApiRequestOptions): Promise<ApiRespons
   const headers = confidenceHeaders(token);
 
   try {
-    const timeout = AbortSignal.timeout(30_000);
-    const signal = opts.signal ? AbortSignal.any([opts.signal, timeout]) : timeout;
+    const signal = withTimeout(30_000, opts.signal);
     const response = await fetch(url, {
       method,
       headers,

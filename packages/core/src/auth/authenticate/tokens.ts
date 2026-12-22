@@ -15,10 +15,10 @@ export function saveSession(data: TokenResponse, clientId: string, profile?: str
     { accessToken: data.access_token, refreshToken: data.refresh_token, organization, clientId },
     profile,
   );
-  return toAuthResult(data);
+  return authResultFromToken(data.access_token);
 }
 
-export function toAuthResult(data: TokenResponse): AuthResult {
-  const { region, workspace } = readClaims(data.access_token);
-  return { accessToken: data.access_token, region, workspace };
+export function authResultFromToken(accessToken: string): AuthResult {
+  const { region, workspace } = readClaims(accessToken);
+  return { accessToken, region, workspace };
 }

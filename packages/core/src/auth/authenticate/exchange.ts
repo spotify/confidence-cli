@@ -1,16 +1,17 @@
 import { AUTH_AUDIENCE, AUTH_TOKEN_PATH } from '@spotify-confidence/shared-kernel';
-import { authBaseUrl, AUTH_SCOPE, SESSION_EXPIRED_ERR } from './constants.js';
+import { SessionExpiredError } from '../errors.js';
+import { withTimeout } from '../../system/timeout.js';
+import { authBaseUrl, AUTH_SCOPE } from './constants.js';
 
 export type TokenResponse = {
   access_token: string;
   refresh_token?: string;
-  token_type?: string;
-  expires_in?: number;
 };
 
 export type OAuthError = { error?: string; error_description?: string };
 
 const REQUEST_TIMEOUT_MS = 15000;
+const REFRESH_TIMEOUT_MS = 10000;
 
 /** Every Auth0 form POST: refuses redirects and gives up after 15 seconds. */
 export function postAuthForm(
@@ -18,13 +19,12 @@ export function postAuthForm(
   params: Record<string, string>,
   signal?: AbortSignal,
 ): Promise<Response> {
-  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
   return fetch(`${authBaseUrl()}${path}`, {
     method: 'POST',
     redirect: 'error',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams(params).toString(),
-    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    signal: withTimeout(REQUEST_TIMEOUT_MS, signal),
   });
 }
 
@@ -38,17 +38,13 @@ export function oauthFailure(what: string, res: Response, body: OAuthError): Err
   );
 }
 
-function postToken(params: Record<string, string>, signal?: AbortSignal): Promise<Response> {
-  return postAuthForm(AUTH_TOKEN_PATH, params, signal);
-}
-
 export async function exchangeCode(opts: {
   code: string;
   clientId: string;
   verifier: string;
   redirectUri: string;
 }): Promise<TokenResponse> {
-  const response = await postToken({
+  const response = await postAuthForm(AUTH_TOKEN_PATH, {
     grant_type: 'authorization_code',
     client_id: opts.clientId,
     code_verifier: opts.verifier,
@@ -59,26 +55,6 @@ export async function exchangeCode(opts: {
   if (!response.ok) {
     const text = await response.text();
     throw new Error(`Token exchange failed: ${response.status} ${text}`);
-  }
-
-  return (await response.json()) as TokenResponse;
-}
-
-export async function refreshTokens(opts: {
-  clientId: string;
-  refreshToken: string;
-}): Promise<TokenResponse> {
-  const response = await postToken(
-    { grant_type: 'refresh_token', client_id: opts.clientId, refresh_token: opts.refreshToken },
-    AbortSignal.timeout(10000),
-  );
-
-  if (!response.ok) {
-    const text = await response.text();
-    if (isSessionExpired(response.status, text)) {
-      throw new Error('Session expired', { cause: SESSION_EXPIRED_ERR });
-    }
-    throw new Error(`Token refresh failed: ${response.status} ${text}`);
   }
 
   return (await response.json()) as TokenResponse;
@@ -108,6 +84,31 @@ export function buildAuthUrl(opts: {
     params.set('prompt', 'login');
   }
   return `${authBaseUrl()}/authorize?${params.toString()}`;
+}
+
+export async function refreshTokens(opts: {
+  clientId: string;
+  refreshToken: string;
+}): Promise<TokenResponse> {
+  const response = await postAuthForm(
+    AUTH_TOKEN_PATH,
+    {
+      grant_type: 'refresh_token',
+      client_id: opts.clientId,
+      refresh_token: opts.refreshToken,
+    },
+    AbortSignal.timeout(REFRESH_TIMEOUT_MS),
+  );
+
+  if (!response.ok) {
+    const text = await response.text();
+    if (isSessionExpired(response.status, text)) {
+      throw new SessionExpiredError();
+    }
+    throw new Error(`Token refresh failed: ${response.status} ${text}`);
+  }
+
+  return (await response.json()) as TokenResponse;
 }
 
 /**

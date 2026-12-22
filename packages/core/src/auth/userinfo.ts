@@ -5,7 +5,6 @@ import { decodeJwtPayload } from './jwt.js';
 
 export type UserInfo = {
   email?: string;
-  /** Undefined when unknown. */
   emailVerified?: boolean;
 };
 
@@ -42,11 +41,4 @@ export async function fetchUserInfo(token: string, signal?: AbortSignal): Promis
     if (signal?.aborted) throw signal.reason;
     return fromToken();
   }
-}
-
-export async function fetchUserEmail(
-  token: string,
-  signal?: AbortSignal,
-): Promise<string | undefined> {
-  return (await fetchUserInfo(token, signal)).email;
 }

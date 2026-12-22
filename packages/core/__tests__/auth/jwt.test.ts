@@ -1,6 +1,6 @@
 import { JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
 import { buildTestJwt, buildExpiredJwt } from '@spotify-confidence/testing/auth';
-import { decodeJwtPayload, isValidToken, extractWorkspace } from '@auth/jwt.js';
+import { decodeJwtPayload, isValidToken, readClaims } from '@auth/jwt.js';
 
 describe('decodeJwtPayload', () => {
   it('decodes a valid JWT payload', () => {
@@ -31,19 +31,19 @@ describe('isValidToken', () => {
   });
 });
 
-describe('extractWorkspace', () => {
+describe('readClaims workspace', () => {
   it('extracts workspace from account_name', () => {
     const token = buildTestJwt({
       [JWT_CLAIMS.accountName]: 'Acme Corp',
       email: 'user@acme.com',
     });
 
-    expect(extractWorkspace(token)).toBe('Acme Corp');
+    expect(readClaims(token).workspace).toBe('Acme Corp');
   });
 
   it('falls back to email when account_name is absent', () => {
     const token = buildTestJwt({ email: 'user@acme.com' });
 
-    expect(extractWorkspace(token)).toBe('user@acme.com');
+    expect(readClaims(token).workspace).toBe('user@acme.com');
   });
 });

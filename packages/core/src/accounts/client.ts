@@ -6,12 +6,9 @@ import {
 } from '@spotify-confidence/shared-kernel';
 import { confidenceHeaders } from '../api/headers.js';
 import { env } from '../system/env.js';
-import type {
-  CreateAccountFailure,
-  CreateAccountResult,
-  CreatedAccount,
-  NewAccount,
-} from './types.js';
+import { withTimeout } from '../system/timeout.js';
+import { describeAccountFailure } from './messages.js';
+import type { CreateAccountFailure, CreatedAccount, NewAccount } from './types.js';
 
 const CREATE_TIMEOUT_MS = 120_000;
 const COUNTRY_TIMEOUT_MS = 10_000;
@@ -25,10 +22,6 @@ const REASONS: Record<string, CreateAccountFailure> = {
 
 type ErrorBody = { message?: string; details?: unknown };
 
-function timeoutSignal(ms: number, signal?: AbortSignal): AbortSignal {
-  return signal ? AbortSignal.any([signal, AbortSignal.timeout(ms)]) : AbortSignal.timeout(ms);
-}
-
 function onboardingUrl(path: string): string {
   return `${env(ENV_VARS.onboardingUrl, ONBOARDING_BASE_URL)}${path}`;
 }
@@ -37,7 +30,7 @@ function onboardingUrl(path: string): string {
 export async function isCountrySupported(signal?: AbortSignal): Promise<boolean> {
   try {
     const res = await fetch(onboardingUrl(COUNTRY_VALIDATE_PATH), {
-      signal: timeoutSignal(COUNTRY_TIMEOUT_MS, signal),
+      signal: withTimeout(COUNTRY_TIMEOUT_MS, signal),
     });
     if (!res.ok) return true;
     const { allowed } = (await res.json()) as { allowed?: boolean };
@@ -65,12 +58,15 @@ function classify(status: number, body: ErrorBody, message: string): CreateAccou
   return 'invalid';
 }
 
-/** Creates a workspace for the user behind `token` (a signup-client token). Posts once. */
-export async function createAccount(
+/**
+ * Creates a workspace for the user behind `token` (the signup sign-in's token). Posts once; a
+ * refusal throws an error that says why and what to do next.
+ */
+export async function createWorkspace(
   token: string,
   account: NewAccount,
   signal?: AbortSignal,
-): Promise<CreateAccountResult> {
+): Promise<CreatedAccount> {
   let res: Response;
   try {
     res = await fetch(onboardingUrl(ONBOARDING_ACCOUNTS_PATH), {
@@ -83,21 +79,17 @@ export async function createAccount(
           region: `REGION_${account.region}`,
         },
       }),
-      signal: timeoutSignal(CREATE_TIMEOUT_MS, signal),
+      signal: withTimeout(CREATE_TIMEOUT_MS, signal),
     });
   } catch (err) {
     if (signal?.aborted) throw signal.reason;
-    return { ok: false, reason: 'unavailable', message: (err as Error).message };
+    const message = (err as Error).message;
+    throw new Error(describeAccountFailure({ reason: 'unavailable', message }), { cause: err });
   }
 
-  if (res.ok) return { ok: true, account: (await res.json()) as CreatedAccount };
+  if (res.ok) return (await res.json()) as CreatedAccount;
 
   const body = (await res.json().catch(() => ({}))) as ErrorBody;
   const message = body.message ?? res.statusText;
-  return { ok: false, reason: classify(res.status, body, message), message };
-}
-
-/** What a successful creation returns, for fakes. */
-export function createdAccountFor(account: NewAccount, loginId: string): CreatedAccount {
-  return { name: `accounts/${loginId}`, loginId, displayName: account.displayName };
+  throw new Error(describeAccountFailure({ reason: classify(res.status, body, message), message }));
 }

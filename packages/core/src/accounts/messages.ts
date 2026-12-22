@@ -6,6 +6,11 @@ export const COUNTRY_NOT_SUPPORTED = "Confidence sign-up isn't available in your
 
 export const ALREADY_HAS_ACCOUNT = 'You already have a Confidence account. Log in to it instead.';
 
+/** Asked when the signup sign-in picked a workspace the user is already in. */
+export function alreadyInWorkspace(workspace: string): string {
+  return `You're already in ${workspace}, and a login can only have one workspace. Sign in to it?`;
+}
+
 export const EMAIL_NOT_VERIFIED =
   'Your email address is not verified yet. Check your inbox for a verification link from Confidence.';
 

@@ -1,12 +1,11 @@
 import {
   type AuthResult,
   authenticate,
-  createAccount,
+  authResultFromToken,
+  createWorkspace,
   detectInstalledPlugins,
   detectProviders,
   extractCodeChanges,
-  extractRegion,
-  extractWorkspace,
   fetchUserInfo,
   getIntegration,
   installPlugin,
@@ -29,7 +28,6 @@ function toAuthState(result: AuthResult): AuthState {
   return {
     status: 'authenticated',
     token: result.accessToken,
-    refreshToken: result.refreshToken,
     region: result.region,
     workspace: result.workspace,
   };
@@ -38,12 +36,7 @@ function toAuthState(result: AuthResult): AuthState {
 function loadExistingAuth(): AuthState | null {
   const { token } = loadValidToken();
   if (!token) return null;
-  return {
-    status: 'authenticated',
-    token,
-    region: extractRegion(token),
-    workspace: extractWorkspace(token),
-  };
+  return toAuthState(authResultFromToken(token));
 }
 
 export const realEffects: WizardEffects = {
@@ -60,7 +53,7 @@ export const realEffects: WizardEffects = {
 
   accounts: {
     isCountrySupported,
-    create: createAccount,
+    create: createWorkspace,
   },
 
   plugins: {

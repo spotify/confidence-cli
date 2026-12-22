@@ -4,13 +4,12 @@ import { decodeJwtPayload, isValidToken } from '../jwt.js';
 import { readCredentials } from './store.js';
 
 export type StoredToken = {
-  /** The access token, when it is still valid. */
   token: string | null;
   /** A well-formed token exists but has expired, so a refresh may renew it. */
   expired: boolean;
 };
 
-export function loadPersistedToken(profile?: string): string | null {
+function loadPersistedToken(profile?: string): string | null {
   const envToken = env(ENV_VARS.token);
   if (envToken) return envToken;
 

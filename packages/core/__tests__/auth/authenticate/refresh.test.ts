@@ -1,10 +1,10 @@
 import { http, HttpResponse } from 'msw';
 import { AUTH_URL, server, tokenError } from '@spotify-confidence/testing';
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
-import { hasExpiredSession, readCredentials, refreshAccessToken } from '@auth/index.js';
+import { readCredentials, refreshAccessToken, SessionExpiredError } from '@auth/index.js';
 import { writeCredentials } from '@auth/credentials/store.js';
 
-import { AUTH_CLIENT_ID_LOGIN as WEB_APP_CLIENT } from '@auth/authenticate/constants.js';
+import { WEB_APP_CLIENT_ID as WEB_APP_CLIENT } from '@auth/authenticate/constants.js';
 
 function recordTokenClients(): string[] {
   const clients: string[] = [];
@@ -31,7 +31,7 @@ describe('refreshAccessToken', () => {
 
       const sut = await refreshAccessToken().catch((err: unknown) => err);
 
-      expect(hasExpiredSession(sut)).toBe(true);
+      expect(sut).toBeInstanceOf(SessionExpiredError);
     },
   );
 
@@ -46,7 +46,7 @@ describe('refreshAccessToken', () => {
 
     const sut = await refreshAccessToken().catch((err: unknown) => err);
 
-    expect(hasExpiredSession(sut)).toBe(true);
+    expect(sut).toBeInstanceOf(SessionExpiredError);
   });
 
   it('reports a 403 that is not invalid_grant as a refresh failure', async () => {
@@ -55,7 +55,7 @@ describe('refreshAccessToken', () => {
 
     const sut = await refreshAccessToken().catch((err: unknown) => err);
 
-    expect(hasExpiredSession(sut)).toBe(false);
+    expect(sut).not.toBeInstanceOf(SessionExpiredError);
   });
 
   it('reports the status of other token endpoint failures instead of an expired session', async () => {
@@ -64,7 +64,7 @@ describe('refreshAccessToken', () => {
 
     const sut = await refreshAccessToken().catch((err: unknown) => err);
 
-    expect(hasExpiredSession(sut)).toBe(false);
+    expect(sut).not.toBeInstanceOf(SessionExpiredError);
     expect((sut as Error).message).toContain('503');
   });
 

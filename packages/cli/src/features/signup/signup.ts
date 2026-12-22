@@ -1,13 +1,13 @@
 import confirm from '@inquirer/confirm';
 import {
   ALREADY_HAS_ACCOUNT,
+  alreadyInWorkspace,
   AuthCancelledError,
   createWorkspace,
   EMAIL_NOT_VERIFIED,
   env,
-  extractAccountName,
-  extractWorkspace,
   fetchUserInfo,
+  readClaims,
   getTelemetry,
   keepDeviceSession,
   readCredentials,
@@ -114,14 +114,13 @@ async function signup(opts: {
   if (!opts.force) await confirmReplacingCredentials(profile, interactive);
 
   const { signal, openBrowser } = opts;
-  const token = await startSignup({
+  const { token, existingWorkspace: existing } = await startSignup({
     openBrowser,
     signal,
     onPrompt: (prompt) =>
       printDevicePrompt(prompt, error, 'Create your Confidence login there and confirm the code.'),
   });
 
-  const existing = extractAccountName(token);
   if (existing) {
     if (!(interactive && !isJsonOutput(opts.format) && (await confirmExisting(existing)))) {
       throw new Error(ALREADY_HAS_ACCOUNT);
@@ -163,7 +162,7 @@ function finish(auth: AuthResult, format: FormatFlags, account?: CreatedAccount)
 function confirmExisting(workspace: string): Promise<boolean> {
   return confirm(
     {
-      message: `You're already in ${workspace}, and a login can only have one workspace. Sign in to it?`,
+      message: alreadyInWorkspace(workspace),
       default: true,
     },
     { output: process.stderr },
@@ -230,7 +229,7 @@ function isPromptExit(err: unknown): boolean {
 
 function safeWorkspace(token: string): string | undefined {
   try {
-    return extractWorkspace(token);
+    return readClaims(token).workspace;
   } catch {
     return undefined;
   }

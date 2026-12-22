@@ -101,14 +101,10 @@ export function useCreateWorkspace(): CreateWorkspaceState {
     ask('creating');
     effects.accounts
       .create(token, { displayName: name, region: where }, unmounted)
-      .then((result) => {
+      .then((account) => {
         if (unmounted.aborted) return;
-        if (result.ok) {
-          setCreated(result.account);
-          return connect(result.account.loginId);
-        }
-        track(workspaceFailed());
-        ask('failed', describeAccountFailure(result));
+        setCreated(account);
+        return connect(account.loginId);
       })
       .catch((err: unknown) => {
         if (unmounted.aborted) return;

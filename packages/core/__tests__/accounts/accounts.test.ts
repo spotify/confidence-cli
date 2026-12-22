@@ -6,7 +6,7 @@ import {
   server,
 } from '@spotify-confidence/testing';
 import {
-  createAccount,
+  createWorkspace,
   isCountrySupported,
   isValidDisplayName,
   type NewAccount,
@@ -32,20 +32,17 @@ describe('isCountrySupported', () => {
   });
 });
 
-describe('createAccount', () => {
+describe('createWorkspace', () => {
   it('sends the account details in the onboarding API format', async () => {
     // Arrange
     const capture = captureAccountCreation(accountCreated('acme-xyz'));
     server.use(capture.handler);
 
     // Act
-    const result = await createAccount('token', { ...ACCOUNT, adminEmail: 'jane@acme.com' });
+    const sut = await createWorkspace('token', { ...ACCOUNT, adminEmail: 'jane@acme.com' });
 
     // Assert
-    expect(result).toEqual({
-      ok: true,
-      account: expect.objectContaining({ loginId: 'acme-xyz' }),
-    });
+    expect(sut).toMatchObject({ loginId: 'acme-xyz' });
     expect(capture.requests).toEqual([
       {
         account: {
@@ -59,34 +56,30 @@ describe('createAccount', () => {
   });
 
   it.each([
+    [accountRefused('ACCOUNT_ALREADY_EXISTS', 'You already have an account'), 'already have'],
+    [accountRefused('ACCOUNT_UNDER_REVIEW', 'Under review'), 'under review'],
+    [{ status: 400, body: { message: 'Please use a work email' } }, 'requires a work email'],
     [
-      accountRefused('ACCOUNT_ALREADY_EXISTS', 'You already have an account'),
-      'already-has-account',
+      { status: 400, body: { code: 9, message: 'Signup is not enabled' } },
+      'rejected: Signup is not enabled',
     ],
-    [accountRefused('ACCOUNT_UNDER_REVIEW', 'Under review'), 'under-review'],
-    [{ status: 400, body: { message: 'Please use a work email' } }, 'work-email-required'],
-    [{ status: 400, body: { code: 9, message: 'Signup is not enabled' } }, 'invalid'],
-    [{ status: 401, body: { message: 'Unauthorized' } }, 'unauthorized'],
-    [{ status: 503, body: { message: 'Unavailable' } }, 'unavailable'],
-  ] as const)('maps %j to %s', async (response, reason) => {
+    [{ status: 401, body: { message: 'Unauthorized' } }, 'session expired'],
+    [{ status: 503, body: { message: 'Unavailable' } }, 'not responding (Unavailable)'],
+  ] as const)('explains %j with %s', async (response, explanation) => {
     server.use(captureAccountCreation(response).handler);
 
-    const result = await createAccount('token', ACCOUNT);
+    const sut = createWorkspace('token', ACCOUNT);
 
-    expect(result).toEqual({
-      ok: false,
-      reason,
-      message: (response.body as { message: string }).message,
-    });
+    await expect(sut).rejects.toThrow(explanation);
   });
 
   it('posts only once', async () => {
     const capture = captureAccountCreation({ status: 504, body: { message: 'deadline exceeded' } });
     server.use(capture.handler);
 
-    const result = await createAccount('token', ACCOUNT);
+    const sut = createWorkspace('token', ACCOUNT);
 
-    expect(result).toEqual(expect.objectContaining({ ok: false, reason: 'unavailable' }));
+    await expect(sut).rejects.toThrow('not responding');
     expect(capture.requests).toHaveLength(1);
   });
 
@@ -95,6 +88,6 @@ describe('createAccount', () => {
     const controller = new AbortController();
     controller.abort();
 
-    await expect(createAccount('token', ACCOUNT, controller.signal)).rejects.toThrow();
+    await expect(createWorkspace('token', ACCOUNT, controller.signal)).rejects.toThrow();
   });
 });

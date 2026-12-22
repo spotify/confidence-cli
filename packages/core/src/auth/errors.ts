@@ -16,6 +16,21 @@ export class DeviceLoginError extends Error {
   }
 }
 
+/** The saved session can't be renewed; the user has to log in again. */
+export class SessionExpiredError extends Error {
+  constructor(message = 'Session expired') {
+    super(message);
+    this.name = 'SessionExpiredError';
+  }
+}
+
+export class MalformedTokenError extends Error {
+  constructor() {
+    super('Invalid JWT');
+    this.name = 'MalformedTokenError';
+  }
+}
+
 export function expiredDeviceLogin(): DeviceLoginError {
   return new DeviceLoginError('No device sign-in is waiting, or the code has expired.', 'restart');
 }

@@ -1,8 +1,8 @@
 import {
   loadValidToken,
   refreshAccessToken,
-  hasExpiredSession,
-  hasMalformedToken,
+  MalformedTokenError,
+  SessionExpiredError,
   authenticateWithDevice,
   isInteractive,
   type StoredToken,
@@ -10,7 +10,6 @@ import {
 import { authCommand, loginFailure, printDevicePrompt } from '@output/auth.js';
 import { markFailed, error } from '@output/index.js';
 
-/** Loads the stored token, refreshing it when it has expired. */
 async function tryLoadAuthToken(profile?: string): Promise<StoredToken> {
   const stored = loadValidToken(profile);
   if (!stored.expired) return stored;
@@ -19,8 +18,8 @@ async function tryLoadAuthToken(profile?: string): Promise<StoredToken> {
     const refreshed = await refreshAccessToken(profile);
     return { token: refreshed.accessToken, expired: false };
   } catch (err) {
-    if (hasMalformedToken(err)) return { token: null, expired: false };
-    if (hasExpiredSession(err)) return { token: null, expired: true };
+    if (err instanceof MalformedTokenError) return { token: null, expired: false };
+    if (err instanceof SessionExpiredError) return { token: null, expired: true };
     throw err;
   }
 }
