@@ -7,7 +7,6 @@ export type AuthCopy = {
   waiting: string;
   /** Shown once this step succeeds; `workspace` is the one signed in to, if any. */
   done: (workspace: string | null) => string;
-  next: 'next' | 'createWorkspace';
   stepLabel: string;
   telemetryPrefix: string;
 };
@@ -23,7 +22,6 @@ export const AUTH_COPY: Record<AuthMode, AuthCopy> = {
     spinner: 'Waiting for browser login...',
     waiting: 'Open this link on any device and verify the code before approving:',
     done: authenticatedAs,
-    next: 'next',
     stepLabel: 'Log in to Confidence',
     telemetryPrefix: 'authenticate',
   },
@@ -33,7 +31,6 @@ export const AUTH_COPY: Record<AuthMode, AuthCopy> = {
     spinner: 'Waiting for browser sign-up...',
     waiting: 'Open this link on any device, create your login and check the code before approving:',
     done: () => 'Signed up. Next, set up your workspace.',
-    next: 'createWorkspace',
     stepLabel: 'Create Confidence account',
     telemetryPrefix: 'authenticate.signup',
   },

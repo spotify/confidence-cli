@@ -1,32 +1,37 @@
 import {
+  type AuthResult,
   authenticateWithDevice,
+  authResultFromToken,
+  createWorkspace,
   detectInstalledPlugins,
   detectProviders,
   extractCodeChanges,
-  authResultFromToken,
   fetchUserInfo,
   getIntegration,
-  keepDeviceSession,
-  createWorkspace,
-  signInToWorkspace,
-  startSignup,
   installPlugin,
   isDirectoryEmpty,
+  keepDeviceSession,
   loadMcpPreference,
   loadValidToken,
   persistMcpPreference,
   runAllChecks,
   setConfigValue,
+  signInToWorkspace,
+  startSignup,
   updatePlugin,
   verifyMcpServer,
-  type AuthResult,
 } from '@spotify-confidence/core';
 import type { AuthState } from '@spotify-confidence/shared-kernel';
 
 import type { WizardEffects } from './types.js';
 
-function toAuthState({ accessToken, region, workspace }: AuthResult): AuthState {
-  return { status: 'authenticated', token: accessToken, region, workspace };
+function toAuthState(result: AuthResult): AuthState {
+  return {
+    status: 'authenticated',
+    token: result.accessToken,
+    region: result.region,
+    workspace: result.workspace,
+  };
 }
 
 function loadExistingAuth(profile?: string): AuthState | null {

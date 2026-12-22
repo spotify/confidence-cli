@@ -118,17 +118,18 @@ export function useCreateWorkspace(): CreateWorkspaceState {
         unmounted,
       )
       .then((account) => {
-        creating.current = false;
         if (unmounted.aborted) return;
         setCreated(account);
         connect(account);
       })
       .catch((err: unknown) => {
-        creating.current = false;
         if (unmounted.aborted) return;
         track(workspaceFailed());
         const reason = err instanceof Error ? err.message : String(err);
         ask('failed', `Couldn't create your workspace: ${reason}`);
+      })
+      .finally(() => {
+        creating.current = false;
       });
   }
 

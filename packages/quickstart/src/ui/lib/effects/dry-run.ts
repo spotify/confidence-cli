@@ -11,7 +11,7 @@ import {
 import { type AuthState, type OnboardingGoal, noop } from '@spotify-confidence/shared-kernel';
 import { REPORT_FILENAME } from '@features/onboarding/index.js';
 
-import type { DevicePrompt, OnboardingRunInput, WizardEffects } from './types.js';
+import type { DeviceSignInOptions, OnboardingRunInput, WizardEffects } from './types.js';
 
 const DEMO_AUTH: AuthState = {
   status: 'authenticated',
@@ -83,13 +83,7 @@ function notInstalled(): McpStatusMap {
   ) as McpStatusMap;
 }
 
-async function fakeDeviceSignIn({
-  signal,
-  onPrompt,
-}: {
-  signal: AbortSignal;
-  onPrompt: (auth: DevicePrompt) => void;
-}): Promise<void> {
+async function fakeDeviceSignIn({ signal, onPrompt }: DeviceSignInOptions): Promise<void> {
   onPrompt({
     verificationUriComplete: 'https://example.invalid/device?code=DRY-RUN',
     userCode: 'DRY-RUN',
@@ -101,6 +95,7 @@ async function fakeDeviceSignIn({
   }
 }
 
+/** Simulates every side effect with canned data and delays; touches nothing on disk or network. */
 async function fakeCreate(
   _token: string,
   account: NewAccount,
@@ -110,7 +105,6 @@ async function fakeCreate(
   return { name: 'accounts/demo', loginId: 'demo', displayName: account.displayName };
 }
 
-/** Simulates every side effect with canned data and delays; touches nothing on disk or network. */
 export const dryRunEffects: WizardEffects = {
   checkSystem: () => Promise.resolve(CHECKS),
   isProjectEmpty: () => false,

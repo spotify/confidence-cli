@@ -38,7 +38,7 @@ export function AuthenticateScreen() {
     screen: ScreenId.Authenticate,
     when: phase === 'authenticated',
     delay: 2000,
-    event: copy.next,
+    event: mode === 'signup' ? 'createWorkspace' : 'next',
     onAdvance() {
       log(authCompleted(workspace, region, authMode));
       track(mode === 'signup' ? te.authIdentified() : te.authCompleted(mode));

@@ -1,12 +1,7 @@
 import { useRef, useState } from 'react';
 import { AuthCancelledError } from '@spotify-confidence/core';
-import type { DevicePrompt } from '../lib/effects/types.js';
+import type { DevicePrompt, DeviceSignInOptions } from '../lib/effects/types.js';
 import { useUnmountSignal } from './useUnmountSignal.js';
-
-export type DeviceSignInOptions = {
-  signal: AbortSignal;
-  onPrompt: (auth: DevicePrompt) => void;
-};
 
 /**
  * Runs a device sign-in step and shows its link and code while it waits. `cancel()` makes a
@@ -23,13 +18,12 @@ export function useDeviceSignIn() {
     running.current = cancel;
     const signal = AbortSignal.any([cancel.signal, unmounted]);
     try {
-      const result = await signIn({
+      return await signIn({
         signal,
         onPrompt: (auth) => {
           if (!signal.aborted && running.current === cancel) setPrompt(auth);
         },
       });
-      return result;
     } catch (err) {
       throw cancel.signal.aborted ? new AuthCancelledError() : err;
     } finally {

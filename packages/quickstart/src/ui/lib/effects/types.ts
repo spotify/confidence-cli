@@ -20,6 +20,8 @@ import type {
 
 export type DevicePrompt = Pick<DeviceAuthorization, 'verificationUriComplete' | 'userCode'>;
 
+export type DeviceSignInOptions = { signal: AbortSignal; onPrompt: (auth: DevicePrompt) => void };
+
 export type McpDetection = {
   statuses: McpStatusMap;
   preference: McpPreference | null;
@@ -54,18 +56,11 @@ export type WizardEffects = {
   detectProviders: (projectDir: string) => DetectedProvider[];
   auth: {
     loadExisting: (profile?: string) => AuthState | null;
-    login: (opts: {
-      profile?: string;
-      onPrompt: (auth: DevicePrompt) => void;
-      signal: AbortSignal;
-    }) => Promise<AuthState>;
+    login: (opts: DeviceSignInOptions & { profile?: string }) => Promise<AuthState>;
   };
   signup: {
     /** Checks the country, then signs in without a workspace. Nothing is saved. */
-    start: (opts: {
-      onPrompt: (auth: DevicePrompt) => void;
-      signal: AbortSignal;
-    }) => Promise<SignupIdentity>;
+    start: (opts: DeviceSignInOptions) => Promise<SignupIdentity>;
     userInfo: (token: string, signal: AbortSignal) => Promise<UserInfo>;
     /** Signs in to that workspace with the signup token instead of creating one. */
     signInToExisting: (token: string, profile?: string) => AuthState;
@@ -73,11 +68,7 @@ export type WizardEffects = {
     /** Throws `SignInAfterCreateFailed`, also when another workspace is picked. */
     signIn: (
       account: CreatedAccount,
-      opts: {
-        profile?: string;
-        onPrompt: (auth: DevicePrompt) => void;
-        signal: AbortSignal;
-      },
+      opts: DeviceSignInOptions & { profile?: string },
     ) => Promise<AuthState>;
   };
 
