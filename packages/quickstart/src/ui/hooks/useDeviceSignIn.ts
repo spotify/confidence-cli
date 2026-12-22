@@ -1,18 +1,23 @@
 import { useRef, useState } from 'react';
 import { AuthCancelledError } from '@spotify-confidence/core';
 import type { DevicePrompt, DeviceSignInOptions } from '../lib/effects/types.js';
-import { useUnmountSignal } from './useUnmountSignal.js';
+import { useUnmountSignal, whileMounted } from './useUnmountSignal.js';
 
 /**
  * Runs a device sign-in step and shows its link and code while it waits. `cancel()` makes a
- * running step reject with `AuthCancelledError`; leaving the screen aborts it too.
+ * running step reject with `AuthCancelledError`. Leaving the screen aborts it, and its promise
+ * then never settles.
  */
 export function useDeviceSignIn() {
   const unmounted = useUnmountSignal();
   const [prompt, setPrompt] = useState<DevicePrompt | null>(null);
   const running = useRef<AbortController | null>(null);
 
-  async function run<T>(signIn: (opts: DeviceSignInOptions) => Promise<T>): Promise<T> {
+  function run<T>(signIn: (opts: DeviceSignInOptions) => Promise<T>): Promise<T> {
+    return whileMounted(unmounted, attempt(signIn));
+  }
+
+  async function attempt<T>(signIn: (opts: DeviceSignInOptions) => Promise<T>): Promise<T> {
     running.current?.abort();
     const cancel = new AbortController();
     running.current = cancel;

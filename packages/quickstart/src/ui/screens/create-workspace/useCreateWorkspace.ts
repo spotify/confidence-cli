@@ -1,18 +1,21 @@
-import { useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import {
   AuthCancelledError,
   type CreatedAccount,
+  describeAccountFailure,
   DISPLAY_NAME_RULES,
+  EMAIL_NOT_VERIFIED,
   isValidDisplayName,
+  suggestCompanyWebsite,
   track,
 } from '@spotify-confidence/core';
 import type { Region } from '@spotify-confidence/shared-kernel';
 import { useDeviceSignIn } from '../../hooks/useDeviceSignIn.js';
+import { whileMounted } from '../../hooks/useUnmountSignal.js';
 import { useWizardEffects } from '../../hooks/useWizardEffects.js';
-import type { DevicePrompt } from '../../lib/effects/types.js';
+import type { WizardEffects } from '../../lib/effects/types.js';
 import { $session, store } from '../../store.js';
 import { workspaceFailed } from './telemetry-events.js';
-import { checkSignup, useInitialWorkspace, type SignupCheck } from './useInitialWorkspace.js';
 
 export type WorkspacePhase =
   | 'loading'
@@ -26,28 +29,41 @@ export type WorkspacePhase =
   | 'ready'
   | 'failed';
 
-export type CreateWorkspaceState = {
+type SignupCheck = {
   phase: WorkspacePhase;
-  created: CreatedAccount | null;
-  /** The device code to approve while connecting to the new workspace. */
-  prompt: DevicePrompt | null;
   problem: string | null;
-  existing: string | undefined;
-  signInToExisting: () => void;
+  /** Suggested from the sign-up email, as the web app does. */
   suggestedWebsite: string | undefined;
-  checkVerified: () => void;
-  submitDisplayName: (value: string) => void;
-  submitWebsite: (value: string) => void;
-  submitRegion: (value: Region) => void;
-  retry: () => void;
-  cancelConnect: () => void;
 };
 
-export function useCreateWorkspace(): CreateWorkspaceState {
+/** Checks the sign-up token: an unverified email has to be verified before creating a workspace. */
+async function checkSignup(
+  effects: WizardEffects,
+  token: string | null,
+  signal: AbortSignal,
+): Promise<SignupCheck> {
+  if (!token) {
+    const problem = describeAccountFailure({ reason: 'unauthorized', message: '' });
+    return { phase: 'failed', problem, suggestedWebsite: undefined };
+  }
+  const { emailVerified, email } = await effects.signup
+    .userInfo(token, signal)
+    .catch(() => ({ emailVerified: undefined, email: undefined }));
+  const suggestedWebsite = suggestCompanyWebsite(email);
+  return emailVerified === false
+    ? { phase: 'verify-email', problem: EMAIL_NOT_VERIFIED, suggestedWebsite }
+    : { phase: 'display-name', problem: null, suggestedWebsite };
+}
+
+export function useCreateWorkspace() {
   const effects = useWizardEffects();
   const device = useDeviceSignIn();
   const { unmounted } = device;
-  const { token, existing } = useInitialWorkspace(unmounted, showCheck);
+  /** The sign-up, read once; `existing` is a workspace the user is already in. */
+  const [{ token, existing }] = useState(() => {
+    const signup = $session.get().signup;
+    return { token: signup?.token ?? null, existing: signup?.existingWorkspace };
+  });
   const [phase, setPhase] = useState<WorkspacePhase>(existing ? 'existing' : 'loading');
   const [displayName, setDisplayName] = useState<string>();
   const [region, setRegion] = useState<Region>();
@@ -55,24 +71,31 @@ export function useCreateWorkspace(): CreateWorkspaceState {
   const [website, setWebsite] = useState<string>();
   const [created, setCreated] = useState<CreatedAccount | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const creating = useRef(false);
 
   function ask(next: WorkspacePhase, message: string | null = null) {
     setProblem(message);
     setPhase(next);
   }
 
-  function showCheck(check: SignupCheck) {
-    setSuggestedWebsite(check.suggestedWebsite);
-    ask(check.phase, check.problem);
-  }
-
   function checkVerified() {
     ask('loading');
-    void checkSignup(effects, token, unmounted).then((check) => {
-      if (!unmounted.aborted) showCheck(check);
+    showCheck();
+  }
+
+  function showCheck() {
+    void whileMounted(unmounted, checkSignup(effects, token, unmounted)).then((check) => {
+      setSuggestedWebsite(check.suggestedWebsite);
+      ask(check.phase, check.problem);
     });
   }
+
+  const checkOnMount = useEffectEvent(showCheck);
+  useEffect(
+    function checkSignupOnMount() {
+      if (!existing) checkOnMount();
+    },
+    [existing],
+  );
 
   function signInToExisting() {
     if (!token) return;
@@ -108,28 +131,22 @@ export function useCreateWorkspace(): CreateWorkspaceState {
   }
 
   function create(name: string, where: Region) {
-    if (!token || creating.current) return;
-    creating.current = true;
+    if (!token) return;
     ask('creating');
-    effects.signup
-      .create(
-        token,
-        { displayName: name, region: where, ...(website && { companyWebsite: website }) },
-        unmounted,
-      )
+    const details = {
+      displayName: name,
+      region: where,
+      ...(website && { companyWebsite: website }),
+    };
+    whileMounted(unmounted, effects.signup.create(token, details, unmounted))
       .then((account) => {
-        if (unmounted.aborted) return;
         setCreated(account);
         connect(account);
       })
       .catch((err: unknown) => {
-        if (unmounted.aborted) return;
         track(workspaceFailed());
         const reason = err instanceof Error ? err.message : String(err);
         ask('failed', `Couldn't create your workspace: ${reason}`);
-      })
-      .finally(() => {
-        creating.current = false;
       });
   }
 
@@ -138,13 +155,11 @@ export function useCreateWorkspace(): CreateWorkspaceState {
     device
       .run((opts) => effects.signup.signIn(account, { profile: $session.get().profile, ...opts }))
       .then((state) => {
-        if (unmounted.aborted) return;
         store.setAuthState({ ...state, mode: 'signup' });
         store.setSignup(null);
         ask('ready');
       })
       .catch((err: Error) => {
-        if (unmounted.aborted) return;
         if (err instanceof AuthCancelledError) {
           return ask('failed', 'Your workspace was created. Log in to it to continue.');
         }

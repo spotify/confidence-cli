@@ -11,3 +11,13 @@ export function useUnmountSignal(): AbortSignal {
   );
   return controller.signal;
 }
+
+/** Settles like `step`, except never once `unmounted` aborts, so callers never act on a screen that's gone. */
+export function whileMounted<T>(unmounted: AbortSignal, step: Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    step.then(
+      (value) => unmounted.aborted || resolve(value),
+      (err: unknown) => unmounted.aborted || reject(err),
+    );
+  });
+}
