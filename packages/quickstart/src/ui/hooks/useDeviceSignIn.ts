@@ -18,6 +18,7 @@ export function useDeviceSignIn() {
   const running = useRef<AbortController | null>(null);
 
   async function run<T>(signIn: (opts: DeviceSignInOptions) => Promise<T>): Promise<T> {
+    running.current?.abort();
     const cancel = new AbortController();
     running.current = cancel;
     const signal = AbortSignal.any([cancel.signal, unmounted]);
@@ -25,17 +26,26 @@ export function useDeviceSignIn() {
       const result = await signIn({
         signal,
         onPrompt: (auth) => {
-          if (!signal.aborted) setPrompt(auth);
+          if (!signal.aborted && running.current === cancel) setPrompt(auth);
         },
       });
       return result;
     } catch (err) {
       throw cancel.signal.aborted ? new AuthCancelledError() : err;
     } finally {
-      if (running.current === cancel) running.current = null;
-      if (!unmounted.aborted) setPrompt(null);
+      if (running.current === cancel) {
+        running.current = null;
+        if (!unmounted.aborted) setPrompt(null);
+      }
     }
   }
 
-  return { prompt, run, cancel: () => running.current?.abort(), unmounted };
+  function cancel(): boolean {
+    const current = running.current;
+    if (!current || current.signal.aborted) return false;
+    current.abort();
+    return true;
+  }
+
+  return { prompt, run, cancel, unmounted };
 }

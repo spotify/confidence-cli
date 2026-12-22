@@ -1,9 +1,15 @@
+import { EventEmitter } from 'node:events';
 import { existsSync } from 'node:fs';
-import { canOpenBrowser } from '@system/browser.js';
+import { canOpenBrowser, openBrowser } from '@system/browser.js';
+import { spawn } from '@exec/exec.js';
 
 vi.mock('node:fs', async (importOriginal) => ({
   ...(await importOriginal<typeof import('node:fs')>()),
   existsSync: vi.fn(),
+}));
+
+vi.mock('@exec/exec.js', () => ({
+  spawn: vi.fn(),
 }));
 
 const ENV_KEYS = [
@@ -62,5 +68,27 @@ describe('canOpenBrowser', () => {
   it('is false in a Docker container', () => {
     arrange('darwin', {}, true);
     expect(canOpenBrowser()).toBe(false);
+  });
+});
+
+describe('openBrowser', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('spawns detached with ignored stdio and unrefs so the process can exit', () => {
+    vi.spyOn(process, 'platform', 'get').mockReturnValue('linux');
+    const child = Object.assign(new EventEmitter(), { unref: vi.fn() });
+    vi.mocked(spawn).mockReturnValue(child as never);
+
+    openBrowser('https://example.test/device');
+
+    expect(spawn).toHaveBeenCalledWith('xdg-open', ['https://example.test/device'], {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+    expect(child.unref).toHaveBeenCalledTimes(1);
+    expect(() => child.emit('error', new Error('ENOENT'))).not.toThrow();
   });
 });

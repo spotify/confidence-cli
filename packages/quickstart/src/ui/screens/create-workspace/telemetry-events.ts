@@ -6,6 +6,10 @@ export function workspaceCompleted(): TelemetryEvent {
   return { step: STEP, action: 'completed', sentiment: 'positive' };
 }
 
+export function existingWorkspaceSignedIn(): TelemetryEvent {
+  return { step: STEP, action: 'signed-in-existing', sentiment: 'positive' };
+}
+
 export function workspaceFailed(): TelemetryEvent {
   return { step: STEP, action: 'failed', sentiment: 'frustrated' };
 }

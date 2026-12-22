@@ -116,8 +116,7 @@ export function AuthenticateScreen() {
             quit(1);
           }}
           onCancelBrowser={() => {
-            track(te.authCancelled(mode));
-            cancelAuth();
+            if (cancelAuth()) track(te.authCancelled(mode));
           }}
         />
       }

@@ -72,7 +72,7 @@ export function startMockServer(): Promise<MockServer> {
     // After sign-up creates `e2e`, the next approved sign-in picks it, as a user would.
     let justCreated = false;
     let signingUp = false;
-    const devices = new Map<string, boolean>();
+    const devices = new Map<string, { approved: boolean; workspace: string | undefined }>();
 
     const server = createServer((req, res) => {
       const url = new URL(req.url ?? '/', `http://localhost`);
@@ -135,31 +135,28 @@ export function startMockServer(): Promise<MockServer> {
 
         if (req.method === 'POST' && url.pathname === AUTH_DEVICE_CODE_PATH) {
           const deviceCode = randomUUID();
-          devices.set(deviceCode, false);
+          // Signup's first sign-in is a personal account with no workspace yet.
+          const workspace = signingUp ? undefined : justCreated ? 'accounts/e2e' : 'accounts/test';
+          signingUp = false;
+          justCreated = false;
+          devices.set(deviceCode, { approved: false, workspace });
           res.end(JSON.stringify(deviceAuthorization({ device_code: deviceCode })));
           return;
         }
 
         if (req.method === 'POST' && url.pathname === AUTH_TOKEN_PATH) {
           const code = new URLSearchParams(Buffer.concat(chunks).toString()).get('device_code');
-          if (!code || !devices.has(code)) {
+          const entry = code ? devices.get(code) : undefined;
+          if (!code || !entry) {
             res.statusCode = 400;
             res.end(JSON.stringify({ error: 'expired_token' }));
-          } else if (!devices.get(code)) {
-            devices.set(code, true);
+          } else if (!entry.approved) {
+            entry.approved = true;
             res.statusCode = 400;
             res.end(JSON.stringify({ error: 'authorization_pending' }));
           } else {
             devices.delete(code);
-            // Signup's first sign-in is a personal account with no workspace yet.
-            const workspace = signingUp
-              ? undefined
-              : justCreated
-                ? 'accounts/e2e'
-                : 'accounts/test';
-            signingUp = false;
-            justCreated = false;
-            const claims = workspace ? { [JWT_CLAIMS.accountName]: workspace } : {};
+            const claims = entry.workspace ? { [JWT_CLAIMS.accountName]: entry.workspace } : {};
             res.end(JSON.stringify(tokenBody(buildTestJwt(claims))));
           }
           return;

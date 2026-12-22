@@ -5,7 +5,7 @@ import type { AuthMode, AuthState } from '@spotify-confidence/shared-kernel';
 
 import { useDeviceSignIn } from '../../hooks/useDeviceSignIn.js';
 import { useWizardEffects } from '../../hooks/useWizardEffects.js';
-import { store, useSession } from '../../store.js';
+import { $session, store, useSession } from '../../store.js';
 import { useInitialAuth } from './useInitialAuth.js';
 import { authFailed } from './telemetry-events.js';
 
@@ -32,6 +32,7 @@ export function useAuthFlow() {
   const [notice, setNotice] = useState<string | null>(null);
 
   async function startAuth(mode: AuthMode) {
+    if ($session.get().authState.status === 'pending') return;
     resetToChoose();
     store.setAuthState({ status: 'pending', mode });
 
@@ -40,6 +41,7 @@ export function useAuthFlow() {
         const signup = await device.run((opts) =>
           untilCancelled(opts.signal, effects.signup.start(opts)),
         );
+        if (device.unmounted.aborted) return;
         store.setSignup(signup);
         store.setAuthState({ status: 'authenticated', mode });
         return;
@@ -47,6 +49,7 @@ export function useAuthFlow() {
       const state = await device.run((opts) =>
         untilCancelled(opts.signal, effects.auth.login({ profile, ...opts })),
       );
+      if (device.unmounted.aborted) return;
       store.setAuthState({ ...state, mode });
     } catch (err) {
       if (device.unmounted.aborted) return;

@@ -42,4 +42,12 @@ describe('when starting the wizard', () => {
 
     expect(isTelemetryEnabled()).toBe(true);
   });
+
+  it('rejects an invalid --profile before starting the TUI', async () => {
+    const sut = defaultCommand;
+
+    await expect(sut.handler({ profile: 'Bad Profile' } as never)).rejects.toThrow(
+      /lowercase letters/i,
+    );
+  });
 });

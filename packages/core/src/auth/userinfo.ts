@@ -1,7 +1,10 @@
 import { AUTH_USERINFO_PATH } from '@spotify-confidence/shared-kernel';
+import { withTimeout } from '../system/timeout.js';
 import { authBaseUrl } from './authenticate/constants.js';
 import { bearerAuthorization } from './bearer.js';
 import { decodeJwtPayload } from './jwt.js';
+
+const USERINFO_TIMEOUT_MS = 10_000;
 
 export type UserInfo = {
   email?: string;
@@ -25,7 +28,7 @@ export async function fetchUserInfo(token: string, signal?: AbortSignal): Promis
   try {
     const res = await fetch(`${authBaseUrl()}${AUTH_USERINFO_PATH}`, {
       headers: { authorization: bearerAuthorization(token) },
-      signal,
+      signal: withTimeout(USERINFO_TIMEOUT_MS, signal),
     });
     if (!res.ok) return fromToken();
     const fromServer = pick((await res.json()) as Record<string, unknown>);

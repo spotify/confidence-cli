@@ -13,7 +13,7 @@ import { useQuit } from '../../hooks/useQuit.js';
 import { useWizardTasks } from '../../hooks/useWizardTasks.js';
 import { ScreenId } from '../../lib/session.js';
 import { EXISTING_OPTIONS, FAIL_OPTIONS, REGION_OPTIONS, VERIFY_OPTIONS } from './actions.js';
-import { workspaceCreated } from './log-messages.js';
+import { workspaceCreated, workspaceExistingSignedIn } from './log-messages.js';
 import * as te from './telemetry-events.js';
 import { useCreateWorkspace } from './useCreateWorkspace.js';
 
@@ -28,8 +28,13 @@ export function CreateWorkspaceScreen() {
     when: phase === 'ready',
     delay: 2000,
     onAdvance() {
-      log(workspaceCreated(created?.loginId ?? ''));
-      track(te.workspaceCompleted());
+      if (created) {
+        log(workspaceCreated(created.loginId));
+        track(te.workspaceCompleted());
+      } else if (flow.existing) {
+        log(workspaceExistingSignedIn(flow.existing));
+        track(te.existingWorkspaceSignedIn());
+      }
     },
   });
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   AuthCancelledError,
   type CreatedAccount,
@@ -55,6 +55,7 @@ export function useCreateWorkspace(): CreateWorkspaceState {
   const [website, setWebsite] = useState<string>();
   const [created, setCreated] = useState<CreatedAccount | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const creating = useRef(false);
 
   function ask(next: WorkspacePhase, message: string | null = null) {
     setProblem(message);
@@ -75,12 +76,18 @@ export function useCreateWorkspace(): CreateWorkspaceState {
 
   function signInToExisting() {
     if (!token) return;
-    store.setAuthState({
-      ...effects.signup.signInToExisting(token, $session.get().profile),
-      mode: 'signup',
-    });
-    store.setSignup(null);
-    ask('ready');
+    try {
+      store.setAuthState({
+        ...effects.signup.signInToExisting(token, $session.get().profile),
+        mode: 'signup',
+      });
+      store.setSignup(null);
+      ask('ready');
+    } catch (err: unknown) {
+      track(workspaceFailed());
+      const reason = err instanceof Error ? err.message : String(err);
+      ask('failed', `Couldn't save your session: ${reason}`);
+    }
   }
 
   function submitDisplayName(value: string) {
@@ -101,7 +108,8 @@ export function useCreateWorkspace(): CreateWorkspaceState {
   }
 
   function create(name: string, where: Region) {
-    if (!token) return;
+    if (!token || creating.current) return;
+    creating.current = true;
     ask('creating');
     effects.signup
       .create(
@@ -110,11 +118,13 @@ export function useCreateWorkspace(): CreateWorkspaceState {
         unmounted,
       )
       .then((account) => {
+        creating.current = false;
         if (unmounted.aborted) return;
         setCreated(account);
         connect(account);
       })
       .catch((err: unknown) => {
+        creating.current = false;
         if (unmounted.aborted) return;
         track(workspaceFailed());
         const reason = err instanceof Error ? err.message : String(err);
