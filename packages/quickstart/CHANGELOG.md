@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.0](https://github.com/spotify/confidence-cli/compare/quickstart-v1.11.0...quickstart-v1.12.0) (2026-12-23)
+
+
+### Features
+
+* **telemetry:** respect DO_NOT_TRACK, save the choice, and report command results ([#197](https://github.com/spotify/confidence-cli/issues/197)) ([a66d556](https://github.com/spotify/confidence-cli/commit/a66d556763d5b63ff45c1fd33e2157d5e9a76573))
+
 ## [1.11.0](https://github.com/spotify/confidence-cli/compare/quickstart-v1.10.1...quickstart-v1.11.0) (2026-12-23)
 
 
