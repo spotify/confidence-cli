@@ -16,8 +16,7 @@
     "typecheck": "bun check"
   },
   "devDependencies": {
-    "@spotify-confidence/testing": "workspace:*",
-    "bun-types": "^1.5.0"
+    "@spotify-confidence/testing": "workspace:*"
   },
   "imports": {
     "#accounts/*": "./src/accounts/*",

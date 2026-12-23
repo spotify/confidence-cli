@@ -92,18 +92,8 @@ jobs:
         working-directory: packages/cli
         run: bun scripts/pack-npm.ts
       - name: Archive release downloads
-        working-directory: packages/cli/dist/native
-        run: |
-          mkdir ../release
-          for dir in */; do
-            platform="${dir%/}"
-            if [ -f "$platform/confidence.exe" ]; then
-              (cd "$platform" && zip -q "../../release/confidence-$platform.zip" confidence.exe)
-            else
-              tar -czf "../release/confidence-$platform.tar.gz" -C "$platform" confidence
-            fi
-          done
-          cd ../release && shasum -a 256 -- * > SHA256SUMS
+        working-directory: packages/cli
+        run: bun scripts/pack-downloads.ts
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: |
@@ -121,7 +111,7 @@ jobs:
 
   publish-cli:
     name: Publish CLI to npm
-    needs: [release-please, package]
+    needs: package
     runs-on: ubuntu-latest
     permissions:
       id-token: write # OIDC token for npm trusted publishing

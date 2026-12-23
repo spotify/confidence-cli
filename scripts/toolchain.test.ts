@@ -93,15 +93,31 @@ describe('toolchain', () => {
     );
   });
 
-  it('type checks every package from the root', async () => {
+  it('type checks every project from the root', async () => {
     const { references } = JSON.parse(await read('tsconfig.json')) as {
       references: { path: string }[];
     };
-    const packages = tracked
-      .filter((path) => /^packages\/[^/]+\/tsconfig\.json$/.test(path))
+    const projects = tracked
+      .filter((path) => path.endsWith('/tsconfig.json'))
       .map((path) => path.replace('/tsconfig.json', ''));
 
-    expect(references.map(({ path }) => path).sort()).toEqual(packages.sort());
+    expect(references.map(({ path }) => path).sort()).toEqual(projects.sort());
+  });
+
+  // Without its own [test], `bun test` in a package's folder would use your real config and login.
+  it('sets up and type checks the tests of every package', async () => {
+    const tested = new Set(
+      tracked.flatMap((path) => /^(packages\/[^/]+)\/__tests__\//.exec(path)?.[1] ?? []),
+    );
+    const root = Bun.TOML.parse(await read('bunfig.toml')) as { test: { globals: string } };
+
+    expect(tested.size).toBeGreaterThan(0);
+    for (const dir of tested) {
+      const { test } = Bun.TOML.parse(await read(`${dir}/bunfig.toml`)) as { test: object };
+      const { include } = JSON.parse(await read(`${dir}/tsconfig.json`)) as { include: string[] };
+      expect(test).toEqual({ ...root.test, preload: ['@spotify-confidence/testing/msw'] });
+      expect(include).toContain('__tests__');
+    }
   });
 
   // The nearest bunfig.toml with [lint] or [fmt] wins, so one in a package would replace the root's.

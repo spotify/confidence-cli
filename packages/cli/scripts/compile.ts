@@ -1,35 +1,20 @@
 // Compiles the CLI, quickstart wizard included, into a standalone executable with the Bun runtime inside.
 // Builds from source: core, shared-kernel and quickstart are bundled in.
 //
-//   bun scripts/compile.ts                                  # this machine
-//   bun scripts/compile.ts --target=bun-linux-x64 --outfile=dist/native/linux-x64/confidence
-//   bun scripts/compile.ts --all                           # every release platform, into dist/native/<platform>/
+//   bun scripts/compile.ts         # this machine, into dist/native/
+//   bun scripts/compile.ts --all   # every release platform, into dist/native/<platform>/
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { binaryName } from '../npm/platform.cjs';
-import { TARGETS } from './targets.js';
+import { HOST_BINARY, releaseBinary, TARGETS } from './targets.js';
 
-const CLI_DIR = join(import.meta.dir, '..');
-const DEFAULT_OUTFILE = join(
-  CLI_DIR,
-  'dist/native',
-  binaryName(`${process.platform}-${process.arch}`),
-);
+const { values } = parseArgs({ options: { all: { type: 'boolean' } } });
 
-const { values } = parseArgs({
-  options: {
-    target: { type: 'string' },
-    outfile: { type: 'string', default: DEFAULT_OUTFILE },
-    all: { type: 'boolean', default: false },
-  },
-});
-
-async function compile(target: string | undefined, outfile: string): Promise<void> {
+async function compile(outfile: string, target?: Bun.Build.CompileTarget): Promise<void> {
   const result = await Bun.build({
     entrypoints: [join(import.meta.dir, '../bin/cli.ts')],
     compile: {
-      ...(target ? { target: target as Bun.Build.CompileTarget } : {}),
+      ...(target ? { target } : {}),
       outfile,
       // A .env or bunfig.toml in the user's project must not change how the CLI itself runs.
       autoloadDotenv: false,
@@ -102,10 +87,7 @@ const isDarwinTarget = (target: string | undefined) =>
   target ? target.startsWith('bun-darwin') : process.platform === 'darwin';
 
 if (values.all) {
-  for (const [key, target] of Object.entries(TARGETS)) {
-    const outfile = join(CLI_DIR, 'dist/native', key, binaryName(key));
-    await compile(target, outfile);
-  }
+  for (const [key, target] of Object.entries(TARGETS)) await compile(releaseBinary(key), target);
 } else {
-  await compile(values.target, values.outfile);
+  await compile(HOST_BINARY);
 }

@@ -2,7 +2,8 @@
 
 Merging a release-please PR runs `.github/workflows/release.yml`:
 
-1. **Build** (macOS runner): compiles all 8 platforms with Bun. `compile.ts` signs the macOS
+1. **Build** (macOS runner): compiles every platform in
+   `packages/cli/scripts/targets.ts` with Bun. `compile.ts` signs the macOS
    binaries ad hoc, with Bun's JIT entitlements (`packages/cli/scripts/entitlements.plist`), so
    they run on Apple Silicon.
 2. **Package and attest** (Ubuntu): smoke-tests the cross-compiled Linux binary, packs the npm
@@ -26,7 +27,7 @@ directly through a browser warns on macOS (Gatekeeper) and Windows (SmartScreen)
 
 ## One-time npm setup
 
-Register the 8 `@spotify-confidence/cli-<platform>` packages and configure trusted publishing for
+Register a `@spotify-confidence/cli-<platform>` package for every platform in `targets.ts` and configure trusted publishing for
 this repository and workflow on each, as for `@spotify-confidence/cli`. If registration requires
 an initial publication, use a separate prerelease version and tag, not the upcoming CLI version.
 

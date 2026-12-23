@@ -17,9 +17,7 @@
     "msw": "^2.15.0"
   },
   "scripts": {
+    "test": "bun test --parallel=4",
     "typecheck": "bun check"
-  },
-  "devDependencies": {
-    "bun-types": "^1.5.0"
   }
 }

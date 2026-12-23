@@ -6,12 +6,13 @@
       "devDependencies": {
         "@commitlint/cli": "^21.2.4",
         "@commitlint/config-conventional": "^21.2.4",
+        "bun-types": "^1.5.0",
         "husky": "^9.1.7",
       },
     },
     "packages/cli": {
       "name": "@spotify-confidence/cli",
-      "version": "2.2.0",
+      "version": "2.3.0",
       "bin": {
         "confidence": "bin/cli.ts",
       },
@@ -29,7 +30,6 @@
         "@spotify-confidence/shared-kernel": "workspace:*",
         "@spotify-confidence/testing": "workspace:*",
         "@types/yargs": "^17.0.35",
-        "bun-types": "^1.5.0",
       },
     },
     "packages/core": {
@@ -41,12 +41,11 @@
       },
       "devDependencies": {
         "@spotify-confidence/testing": "workspace:*",
-        "bun-types": "^1.5.0",
       },
     },
     "packages/quickstart": {
       "name": "@spotify-confidence/quickstart",
-      "version": "1.10.1",
+      "version": "1.11.0",
       "bin": {
         "confidence-quickstart": "bin/cli.ts",
       },
@@ -64,16 +63,12 @@
         "@spotify-confidence/testing": "workspace:*",
         "@types/react": "^19.3.0",
         "@types/yargs": "^17.0.35",
-        "bun-types": "^1.5.0",
         "ink-testing-library": "^4.0.0",
       },
     },
     "packages/shared-kernel": {
       "name": "@spotify-confidence/shared-kernel",
       "version": "0.0.0",
-      "devDependencies": {
-        "bun-types": "^1.5.0",
-      },
     },
     "packages/testing": {
       "name": "@spotify-confidence/testing",
@@ -81,9 +76,6 @@
       "dependencies": {
         "@spotify-confidence/shared-kernel": "workspace:*",
         "msw": "^2.15.0",
-      },
-      "devDependencies": {
-        "bun-types": "^1.5.0",
       },
     },
   },

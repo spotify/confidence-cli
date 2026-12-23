@@ -8,8 +8,5 @@
   },
   "scripts": {
     "typecheck": "bun check"
-  },
-  "devDependencies": {
-    "bun-types": "^1.5.0"
   }
 }
