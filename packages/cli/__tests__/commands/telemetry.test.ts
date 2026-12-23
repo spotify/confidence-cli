@@ -17,7 +17,6 @@ beforeEach(() => {
 
 afterEach(() => {
   resetTelemetry();
-  vi.unstubAllEnvs();
 });
 
 function sentPayloads(): Record<string, string>[] {

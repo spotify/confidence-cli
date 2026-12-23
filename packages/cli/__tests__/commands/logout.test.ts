@@ -4,8 +4,6 @@ import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { captureOutput } from '../helpers/capture.js';
 import { runCli as run } from '../helpers/run-command.js';
 
-afterEach(() => vi.unstubAllEnvs());
-
 describe('logout', () => {
   it('removes stored credentials and confirms', async () => {
     using _auth = prepareAuthTokens('valid');

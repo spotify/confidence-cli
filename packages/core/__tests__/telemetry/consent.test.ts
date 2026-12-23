@@ -18,7 +18,6 @@ beforeEach(() => {
 
 afterEach(() => {
   resetTelemetryConsent();
-  vi.unstubAllEnvs();
   config[Symbol.dispose]();
 });
 

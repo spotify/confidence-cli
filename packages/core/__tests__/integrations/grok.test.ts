@@ -20,11 +20,6 @@ vi.mock('#exec/exec.js', () => ({
   spawn: (cmd: string, args: string[]) => spawn(cmd, args),
 }));
 
-afterEach(() => {
-  execFile.mockClear();
-  spawn.mockClear();
-});
-
 describe('grok prepare', () => {
   it('finds the login in a GROK_HOME that moved the config directory', async () => {
     using _path = stubPathCommands('grok');

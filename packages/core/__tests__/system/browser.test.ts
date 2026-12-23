@@ -46,7 +46,6 @@ describe('canOpenBrowser', () => {
     ['over SSH', { SSH_CONNECTION: '1.2.3.4 22 5.6.7.8 22' }],
     ['in GitHub Codespaces', { CODESPACES: 'true' }],
     ['in a VS Code dev container', { REMOTE_CONTAINERS: 'true' }],
-    ['when BROWSER=none', { BROWSER: 'none' }],
   ])('is false %s', (_, env) => {
     arrange('darwin', env);
     expect(canOpenBrowser()).toBe(false);
@@ -64,6 +63,15 @@ describe('canOpenBrowser', () => {
 });
 
 describe('openBrowser', () => {
+  it('opens nothing when BROWSER=none', () => {
+    vi.stubEnv('BROWSER', 'none');
+    const spawn = vi.spyOn(exec, 'spawn').mockImplementation(() => ({ unref() {} }) as never);
+
+    openBrowser('https://example.test/device');
+
+    expect(spawn).not.toHaveBeenCalled();
+  });
+
   it('ignores a missing browser launcher', () => {
     vi.stubEnv('BROWSER', undefined);
     vi.spyOn(exec, 'spawn').mockImplementation(() => {

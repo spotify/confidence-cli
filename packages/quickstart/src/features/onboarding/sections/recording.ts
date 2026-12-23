@@ -1,12 +1,14 @@
-import { loadStep } from '../steps/load.js';
 import { referenceInstruction } from '@spotify-confidence/core';
+
+import integrateRecordingStep from '../steps/integrate-recording.md' with { type: 'text' };
+import { loadStep } from '../steps/load.js';
 
 export function integrateRecording(
   framework: string,
   step: number,
   isEmptyProject: boolean,
 ): string {
-  return loadStep('integrate-recording.md', {
+  return loadStep(integrateRecordingStep, {
     STEP: step,
     FRAMEWORK: framework,
     SKILL_READ_INSTRUCTION: referenceInstruction('setup-session-recording'),

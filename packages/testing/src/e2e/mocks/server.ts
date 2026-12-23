@@ -20,14 +20,8 @@ import { buildMockEnv, TELEMETRY_KEY_PATH } from '../env.js';
 /**
  * A running mock HTTP server that stubs every Confidence backend
  * endpoint the wizard calls during e2e tests.
- *
- * Supports `Symbol.dispose` for use with `using` in global setup.
  */
 export type MockServer = {
-  port: number;
-  /** Full base URL including port (e.g. `http://127.0.0.1:12345`). */
-  url: string;
-  server: Bun.Server<undefined>;
   /** Environment variables pointing `CONFIDENCE_*` URLs at this server. */
   envVars: Record<string, string>;
   [Symbol.dispose](): void;
@@ -56,18 +50,13 @@ const json = (body: unknown, status = 200) => Response.json(body, { status });
  * - `GET /userinfo` — returns a verified test email
  * - `GET /v1/country:validate`, `POST /v1/accounts` — sign-up is allowed and creates workspace `e2e`
  *
- * @returns A promise that resolves with a disposable {@link MockServer}.
- *
  * @example
  * ```ts
- * // In global-setup.ts
- * const server = await startMockServer();
+ * using server = startMockServer();
  * Object.assign(process.env, server.envVars);
- * // teardown:
- * server[Symbol.dispose]();
  * ```
  */
-export function startMockServer(): Promise<MockServer> {
+export function startMockServer(): MockServer {
   const mcpPaths: string[] = Object.values(MCP_SERVER_PATHS);
   // What the next sign-in picks: nothing when signing up, then the workspace it created.
   let workspace: string | undefined = 'accounts/test';
@@ -131,14 +120,10 @@ export function startMockServer(): Promise<MockServer> {
     },
   });
 
-  const url = server.url.origin;
-  return Promise.resolve({
-    port: server.port ?? 0,
-    url,
-    server,
-    envVars: buildMockEnv(url),
+  return {
+    envVars: buildMockEnv(server.url.origin),
     [Symbol.dispose]() {
       void server.stop(true);
     },
-  });
+  };
 }

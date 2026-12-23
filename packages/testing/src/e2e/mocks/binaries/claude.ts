@@ -17,7 +17,6 @@ if (args[0] === 'mcp') {
 }
 
 if (args[0] === 'plugin') {
-  if (process.env.E2E_PLUGIN_INSTALL_FAIL) process.exit(1);
   process.exit(0);
 }
 

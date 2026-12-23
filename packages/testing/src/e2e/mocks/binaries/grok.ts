@@ -8,9 +8,6 @@ const args = process.argv.slice(2);
 ${RESOLVE_PROMPT_SNIPPET}
 
 if (args[0] === 'plugin' || args[0] === 'mcp') {
-  if (args[0] === 'plugin' && args[1] === 'install' && process.env.E2E_PLUGIN_INSTALL_FAIL) {
-    process.exit(1);
-  }
   if (args.includes('--json')) process.stdout.write('[]\\n');
   process.exit(0);
 } else if (args.includes('--prompt-file')) {

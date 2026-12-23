@@ -11,9 +11,7 @@ vi.mock('ink', async (importOriginal) => {
 });
 
 afterEach(() => {
-  vi.unstubAllEnvs();
   vi.restoreAllMocks();
-  process.exitCode = undefined;
   resetTelemetry();
 });
 

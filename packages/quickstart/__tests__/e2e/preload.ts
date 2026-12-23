@@ -15,6 +15,6 @@ if (!existsSync(process.env.E2E_CLI_PATH)) {
   );
 }
 
-const mockServer = await startMockServer();
+const mockServer = startMockServer();
 afterAll(() => mockServer[Symbol.dispose]());
 Object.assign(process.env, mockServer.envVars);

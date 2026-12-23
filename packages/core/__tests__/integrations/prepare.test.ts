@@ -1,5 +1,3 @@
-import { vi } from 'vitest';
-
 const execFile = vi.fn();
 
 vi.mock('#exec/exec.js', () => ({

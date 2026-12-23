@@ -20,9 +20,6 @@ export function openBrowser(url: string): void {
 
 export function canOpenBrowser(): boolean {
   const env = process.env;
-  // BROWSER=none is the common convention for "never open a browser" (CI, scripts, tests).
-  if (env.BROWSER === 'none') return false;
-
   const remote = Boolean(
     env.SSH_CONNECTION || env.SSH_TTY || env.CODESPACES || env.REMOTE_CONTAINERS,
   );

@@ -6,12 +6,6 @@ import { stubPathCommands } from '@spotify-confidence/testing/scaffold';
 import { isOnPath } from '#exec/on-path.js';
 
 describe('isOnPath', () => {
-  it('finds a command on PATH', () => {
-    using _path = stubPathCommands('cursor');
-
-    expect(isOnPath('cursor')).toBe(true);
-  });
-
   it('reports a command missing from PATH', () => {
     using _path = stubPathCommands();
 

@@ -9,7 +9,6 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
-    "allowArbitraryExtensions": true,
     "isolatedModules": true,
     "noEmit": true,
     "types": ["bun-types", "bun-types/vitest-globals"]

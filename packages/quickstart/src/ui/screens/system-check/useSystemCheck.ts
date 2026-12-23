@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { CheckResult } from '@spotify-confidence/core';
+import { needsNode, type CheckResult } from '@spotify-confidence/core';
 import { useLogger } from '../../hooks/useLog.js';
 import { useUnmountSignal } from '../../hooks/useUnmountSignal.js';
 import { useWizardEffects } from '../../hooks/useWizardEffects.js';
@@ -33,7 +33,7 @@ export function useSystemCheck(): SystemCheckState {
   const runChecks = useCallback(
     function runChecks() {
       effects
-        .checkSystem(framework)
+        .checkSystem({ node: needsNode(framework) })
         .catch((err): CheckResult[] => {
           log(failed('Run system checks', err));
           return [{ name: 'System check', found: false }];

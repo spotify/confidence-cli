@@ -8,7 +8,6 @@ beforeEach(() => {
 
 afterEach(() => {
   setDebug(false);
-  vi.unstubAllEnvs();
 });
 
 describe('debug', () => {

@@ -5,7 +5,6 @@ import { captureOutput } from '../helpers/capture.js';
 import { runCli as run } from '../helpers/run-command.js';
 
 afterEach(() => {
-  vi.unstubAllEnvs();
   resetTelemetry();
 });
 

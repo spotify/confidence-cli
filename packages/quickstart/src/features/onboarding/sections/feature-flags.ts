@@ -1,5 +1,7 @@
-import { loadStep } from '../steps/load.js';
 import { referenceInstruction } from '@spotify-confidence/core';
+
+import integrateFeatureFlagsStep from '../steps/integrate-feature-flags.md' with { type: 'text' };
+import { loadStep } from '../steps/load.js';
 
 export function integrateFeatureFlags(
   framework: string,
@@ -8,7 +10,7 @@ export function integrateFeatureFlags(
 ): string {
   const needsReactGotchas = /react|nextjs|next/i.test(framework);
 
-  return loadStep('integrate-feature-flags.md', {
+  return loadStep(integrateFeatureFlagsStep, {
     STEP: step,
     FRAMEWORK: framework,
     SKILL_READ_INSTRUCTION: referenceInstruction('analyze-project'),

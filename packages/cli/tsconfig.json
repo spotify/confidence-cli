@@ -3,5 +3,5 @@
   "compilerOptions": {
     "rootDir": "."
   },
-  "include": ["src", "bin", "__tests__", "scripts", "types"]
+  "include": ["src", "bin", "__tests__", "scripts"]
 }

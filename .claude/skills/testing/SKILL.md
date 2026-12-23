@@ -59,7 +59,7 @@ import { createSession } from '@spotify-confidence/testing/e2e';
 
 ## UI Testing Framework
 
-`packages/quickstart/__tests__/ui/testing-framework/` provides `renderScreen()`, `renderApp()`, `act()`, `delay()`, `waitFor()`, key constants, and mock child process helpers.
+`packages/quickstart/__tests__/ui/testing-framework/` provides `renderScreen()`, `renderApp()`, `act()`, `waitFor()`, key constants, and mock child process helpers.
 
 ## Test Structure
 

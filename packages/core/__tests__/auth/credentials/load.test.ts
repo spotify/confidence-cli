@@ -3,10 +3,6 @@ import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/aut
 import { loadValidToken } from '#auth/credentials/load.js';
 import { credentialsPath } from '#auth/credentials/paths.js';
 
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
-
 describe('loadValidToken', () => {
   it('returns a still-valid token', () => {
     using _auth = prepareAuthTokens('valid');

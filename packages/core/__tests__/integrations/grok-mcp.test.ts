@@ -26,7 +26,6 @@ function fakeGrok(servers: unknown[] = []) {
     configPath: join(home.path, 'config.toml'),
     [Symbol.dispose]() {
       execFile.mockReset();
-      vi.unstubAllEnvs();
       home[Symbol.dispose]();
     },
   };

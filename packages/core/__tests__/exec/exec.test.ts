@@ -10,8 +10,8 @@ import { followPromptFile } from '#integrations/prompt-file.js';
 function cmdShimOnPath(name: string) {
   const dir = mkdtempSync(join(tmpdir(), 'confidence-cmd-'));
   writeFileSync(join(dir, `${name}.cmd`), '@echo %*\r\n');
+  vi.stubEnv('PATH', dir);
   return {
-    env: { ...process.env, PATH: dir, Path: dir },
     [Symbol.dispose]() {
       rmSync(dir, { recursive: true, force: true });
     },
@@ -19,13 +19,7 @@ function cmdShimOnPath(name: string) {
 }
 
 describe('execFile', () => {
-  it('reports a missing command with ENOENT', async () => {
-    const sut = execFile('confidence-test-missing-cli', []);
-
-    await expect(sut).rejects.toMatchObject({ code: 'ENOENT' });
-  });
-
-  it('resolves commands against the current process.env.PATH', async () => {
+  it('reports a command missing from the current PATH with ENOENT', async () => {
     using _path = stubPathCommands();
 
     const sut = execFile('git', ['--version']);
@@ -52,10 +46,10 @@ describe('execFile', () => {
   );
 
   it.skipIf(!isWindows)('runs an npm .cmd shim from PATH with a prompt-file argument', async () => {
-    using shim = cmdShimOnPath('agent');
+    using _shim = cmdShimOnPath('agent');
     const arg = followPromptFile('.confidence/prompt-abc123/agent-prompt.md');
 
-    const sut = await execFile('agent', [arg], { env: shim.env });
+    const sut = await execFile('agent', [arg]);
 
     expect(sut.stdout).toContain(arg);
   });

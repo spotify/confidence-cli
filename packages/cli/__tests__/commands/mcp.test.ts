@@ -6,8 +6,6 @@ import { captureOutput } from '../helpers/capture.js';
 import { createMockIntegration } from '../helpers/mock-integration.js';
 import { runCli as run } from '../helpers/run-command.js';
 
-afterEach(() => vi.unstubAllEnvs());
-
 const mockIntegration = createMockIntegration({
   detectMcpStatuses: vi.fn().mockResolvedValue({
     'confidence-flags': 'connected',

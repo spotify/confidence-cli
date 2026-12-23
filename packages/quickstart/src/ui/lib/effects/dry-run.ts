@@ -4,7 +4,6 @@ import {
   type CheckResult,
   type CreatedAccount,
   MCP_SERVER_NAMES,
-  needsNode,
   type NewAccount,
   type McpStatusMap,
 } from '@spotify-confidence/core';
@@ -19,10 +18,8 @@ const DEMO_AUTH: AuthState = {
   workspace: 'demo@example.com',
 };
 
-const CHECKS: CheckResult[] = [
-  { name: 'Node.js', found: true, version: 'v20.0.0' },
-  { name: 'Git', found: true, version: '2.40.0', optional: true },
-];
+const NODE_CHECK: CheckResult = { name: 'Node.js', found: true, version: 'v20.0.0' };
+const GIT_CHECK: CheckResult = { name: 'Git', found: true, version: '2.40.0', optional: true };
 
 const LOGIN_DELAY_MS = 2000;
 const CREATE_ACCOUNT_DELAY_MS = 1500;
@@ -100,8 +97,7 @@ async function fakeCreate(
 }
 
 export const dryRunEffects: WizardEffects = {
-  checkSystem: (framework) =>
-    Promise.resolve(CHECKS.filter((c) => c.name !== 'Node.js' || needsNode(framework))),
+  checkSystem: ({ node }) => Promise.resolve([...(node ? [NODE_CHECK] : []), GIT_CHECK]),
   isProjectEmpty: () => false,
   detectProviders: () => [],
 

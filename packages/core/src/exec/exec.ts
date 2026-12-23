@@ -1,15 +1,12 @@
-type Env = Record<string, string | undefined>;
-
-export type ExecOptions = {
+type ExecOptions = {
   cwd?: string;
-  env?: Env;
   /** Kill the process (SIGTERM) after this many milliseconds. */
   timeout?: number;
 };
 
 type Stdio = 'pipe' | 'inherit' | 'ignore';
 
-export type SpawnOptions = ExecOptions & {
+type SpawnOptions = ExecOptions & {
   stdin?: Stdio;
   stdout?: Stdio;
   stderr?: Stdio;
@@ -39,10 +36,10 @@ export class ExecError extends Error {
  * goes through stdin or a prompt file instead (see `writePromptFile`).
  */
 export function spawn(command: string, args: readonly string[], options: SpawnOptions = {}) {
-  const env = options.env ?? process.env;
   return Bun.spawn([command, ...args], {
     cwd: options.cwd,
-    env,
+    // Bun.spawn looks commands up in the PATH it started with unless it gets the current one.
+    env: process.env,
     timeout: options.timeout,
     stdin: options.stdin ?? 'ignore',
     stdout: options.stdout ?? 'pipe',

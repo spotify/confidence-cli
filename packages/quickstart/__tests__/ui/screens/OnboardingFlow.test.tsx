@@ -313,7 +313,7 @@ describe('Onboarding flow', () => {
       });
       await act(() => sut.stdin.write(ENTER));
       await waitFor(() => {
-        expect(sut.lastFrame()).toContain('Setting up your project');
+        expect(sut.lastFrame()).toContain('Setting up Confidence...');
       });
 
       // Act

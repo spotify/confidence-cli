@@ -1,36 +1,34 @@
 import { stubPathCommands } from '@spotify-confidence/testing/scaffold';
 import { runAllChecks } from '#system/system-check.js';
 
-const checkedTools = async (framework: string | null) =>
-  (await runAllChecks({ framework })).map((check) => check.name);
-
 describe('runAllChecks', () => {
-  it.each(['react', 'nextjs', 'node', 'typescript', 'javascript'])(
-    'checks for Node.js in a %s project, whose SDK installs with npm',
-    async (framework) => {
-      using _path = stubPathCommands('node', 'git');
+  it('checks for Node.js when it is needed', async () => {
+    using _path = stubPathCommands('node', 'git');
 
-      expect(await checkedTools(framework)).toEqual(['Node.js', 'Git']);
-    },
-  );
+    const sut = await runAllChecks({ node: true });
 
-  it.each(['go', 'python', 'java', 'kotlin', 'swift'])(
-    "doesn't require Node.js in a %s project",
-    async (framework) => {
-      using _path = stubPathCommands('git');
+    expect(sut.map((check) => [check.name, check.found])).toEqual([
+      ['Node.js', true],
+      ['Git', true],
+    ]);
+  });
 
-      expect(await checkedTools(framework)).toEqual(['Git']);
-    },
-  );
+  it('reports missing tools', async () => {
+    using _path = stubPathCommands();
 
-  it.each([null, 'unrecognized'])(
-    'reports missing Node.js for unknown framework %s',
-    async (framework) => {
-      using _path = stubPathCommands();
+    const sut = await runAllChecks({ node: true });
 
-      const sut = await runAllChecks({ framework });
+    expect(sut).toMatchObject([
+      { name: 'Node.js', found: false },
+      { name: 'Git', found: false, optional: true },
+    ]);
+  });
 
-      expect(sut).toContainEqual({ name: 'Node.js', found: false });
-    },
-  );
+  it("doesn't ask for Node.js when it isn't needed", async () => {
+    using _path = stubPathCommands('git');
+
+    const sut = await runAllChecks({ node: false });
+
+    expect(sut.map((check) => check.name)).toEqual(['Git']);
+  });
 });
