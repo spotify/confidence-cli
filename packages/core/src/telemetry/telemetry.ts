@@ -7,8 +7,9 @@ import {
   ENV_VARS,
 } from '@spotify-confidence/shared-kernel';
 import { confidenceHeaders } from '../api/headers.js';
+import { clientContext } from '../system/client-info.js';
 import { env } from '../system/env.js';
-import { isTelemetryEnabled, optOutOfTelemetry, resetTelemetryConsent } from './consent.js';
+import { isTelemetryEnabled, resetTelemetryConsent } from './consent.js';
 
 const TELEMETRY_EVENT_DEFINITION = 'eventDefinitions/agent-telemetry';
 const TELEMETRY_TIMEOUT_MS = 3000;
@@ -26,14 +27,31 @@ export type TelemetryEvent = {
   action: string;
   sentiment?: TelemetrySentiment;
   completion?: TelemetryCompletion;
+  durationS?: number;
+  /** A category such as an error class name, never an error message. */
+  error?: string;
 };
+
+/**
+ * Where the event comes from: program, version, OS, Node, CI, terminal and coding agent.
+ * All strings, to match the event definition. Nothing here identifies a person or machine.
+ */
+function environmentFields(): Record<string, string> {
+  const context = { agent: 'none', ...clientContext() };
+  return Object.fromEntries(Object.entries(context).map(([key, value]) => [key, String(value)]));
+}
+
+function resultFields(event: TelemetryEvent): Record<string, string> {
+  return {
+    ...(event.durationS === undefined ? {} : { step_duration_s: event.durationS.toFixed(3) }),
+    ...(event.error === undefined ? {} : { errors: event.error }),
+  };
+}
 
 export type TelemetryOptions = {
   source: string;
   sessionId?: string;
   region?: Region;
-  /** `false` opts out regardless of the environment (e.g. `--no-telemetry`). */
-  enabled?: boolean;
 };
 
 export type TelemetryClient = {
@@ -109,6 +127,8 @@ function createTelemetryClient(opts: TelemetryOptions): TelemetryClient {
                 action: event.action,
                 sentiment: event.sentiment ?? 'neutral',
                 completion: event.completion ?? 'in_progress',
+                ...resultFields(event),
+                ...environmentFields(),
               },
               event_time: now,
             },
@@ -118,7 +138,7 @@ function createTelemetryClient(opts: TelemetryOptions): TelemetryClient {
         signal: AbortSignal.timeout(TELEMETRY_TIMEOUT_MS),
       });
     } catch {
-      // fire-and-forget
+      // Telemetry must never fail or slow down the command it describes.
     }
   }
 
@@ -158,7 +178,6 @@ let client: TelemetryClient = createNoopClient();
 let replaced: TelemetryClient[] = [];
 
 export function initTelemetry(opts: TelemetryOptions): void {
-  if (opts.enabled === false) optOutOfTelemetry();
   if (!isTelemetryEnabled()) return;
   replaced.push(client);
   client = createTelemetryClient(opts);

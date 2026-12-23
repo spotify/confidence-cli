@@ -217,12 +217,15 @@ Things the CLI deliberately never does:
 
 ### Configuration
 
-| Command                             | Description                     |
-| ----------------------------------- | ------------------------------- |
-| `confidence config set <key> <val>` | Set a configuration value       |
-| `confidence config get <key>`       | Get a configuration value       |
-| `confidence config list`            | List all configuration values   |
-| `confidence config reset`           | Reset configuration to defaults |
+| Command                             | Description                                                    |
+| ----------------------------------- | -------------------------------------------------------------- |
+| `confidence config set <key> <val>` | Set a configuration value                                      |
+| `confidence config get <key>`       | Get a configuration value                                      |
+| `confidence config list`            | List all configuration values                                  |
+| `confidence config reset`           | Reset configuration to defaults, keeping your telemetry choice |
+| `confidence telemetry status`       | Show whether telemetry is on, and why                          |
+| `confidence telemetry enable`       | Turn telemetry on for every run                                |
+| `confidence telemetry disable`      | Turn telemetry off for every run                               |
 
 ### Other
 
@@ -235,17 +238,17 @@ Things the CLI deliberately never does:
 
 ## Global Options
 
-| Option           | Description                                |
-| ---------------- | ------------------------------------------ |
-| `--json`         | Force JSON output                          |
-| `--output`       | Output format: `json`, `table`, or `plain` |
-| `--profile`      | Use a named auth profile                   |
-| `--dry-run`      | Print the request without sending it       |
-| `--debug`        | Print diagnostic output                    |
-| `--no-telemetry` | Turn off anonymous usage telemetry         |
-| `--no-color`     | Turn off colors                            |
-| `--help`         | Show help                                  |
-| `--version`      | Show version number                        |
+| Option           | Description                                                                 |
+| ---------------- | --------------------------------------------------------------------------- |
+| `--json`         | Force JSON output                                                           |
+| `--output`       | Output format: `json`, `table`, or `plain`                                  |
+| `--profile`      | Use a named auth profile                                                    |
+| `--dry-run`      | Print the request without sending it                                        |
+| `--debug`        | Print diagnostic output                                                     |
+| `--no-telemetry` | Turn off anonymous usage telemetry for one run, see [Telemetry](#telemetry) |
+| `--no-color`     | Turn off colors                                                             |
+| `--help`         | Show help                                                                   |
+| `--version`      | Show version number                                                         |
 
 ## Shared Command Options
 
@@ -265,6 +268,29 @@ confidence events list --json              # Force JSON
 confidence whoami --output plain           # Force plain text
 confidence events list | jq '.data.eventDefinitions[].name' # Pipe-friendly JSON
 ```
+
+## Telemetry
+
+The CLI sends anonymous usage data so we can see which commands people use and where they fail. It stores nothing on your machine to recognize you, and nothing it sends identifies you, your account or your project.
+
+Each command sends two events: one when it starts and one when it ends. They contain:
+
+- the command name, such as `flags.list`, but never its arguments or flag values
+- whether it completed or failed, how long it took, and for a failure the error's class name (never its message)
+- a random ID for that one run, which is not saved
+- the CLI version, OS, CPU architecture and Node version
+- whether it runs in CI or a terminal, and which AI coding agent runs it, if one says so in its environment (Claude Code, Cursor, Codex, Gemini CLI)
+
+To turn telemetry off:
+
+```bash
+confidence telemetry disable   # saved, applies to every run
+DO_NOT_TRACK=1 confidence ...  # this shell only (https://donottrack.sh)
+CONFIDENCE_TELEMETRY=false confidence ...
+confidence <command> --no-telemetry
+```
+
+`confidence telemetry status` shows whether telemetry is on and which setting decided it. The first setting that applies wins: `DO_NOT_TRACK`, then `--no-telemetry`, then `CONFIDENCE_TELEMETRY`, then the saved setting. Without any of these, telemetry is off in CI and on everywhere else.
 
 ## License
 

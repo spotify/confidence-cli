@@ -83,6 +83,8 @@ Or set the environment variable:
 CONFIDENCE_TELEMETRY=false npx @spotify-confidence/quickstart
 ```
 
+`DO_NOT_TRACK=1` also turns it off, and `confidence telemetry disable` turns it off for every run.
+
 Telemetry is automatically disabled in CI environments and during development.
 
 ## License

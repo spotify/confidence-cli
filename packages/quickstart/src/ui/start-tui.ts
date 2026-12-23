@@ -2,7 +2,7 @@ import React from 'react';
 import { render } from 'ink';
 import { store, $session, type StoreOptions } from './store.js';
 import { App } from './App.js';
-import { initTelemetry, profileDir } from '@spotify-confidence/core';
+import { initTelemetry, optOutOfTelemetry, profileDir } from '@spotify-confidence/core';
 
 export type TuiOptions = StoreOptions & {
   telemetry?: boolean;
@@ -11,11 +11,8 @@ export type TuiOptions = StoreOptions & {
 export async function startTui(opts?: TuiOptions) {
   profileDir(opts?.profile); // Throws on an invalid name, before the TUI takes over the screen.
   store.init(opts);
-  initTelemetry({
-    source: 'wizard',
-    sessionId: $session.get().sessionId,
-    enabled: opts?.telemetry,
-  });
+  if (opts?.telemetry === false) optOutOfTelemetry();
+  initTelemetry({ source: 'wizard', sessionId: $session.get().sessionId });
 
   const debug = $session.get().debug;
 

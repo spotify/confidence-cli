@@ -25,7 +25,6 @@ import {
   ONBOARDING_BASE_URL,
 } from '@spotify-confidence/shared-kernel';
 import { getConfigDir, readCredentials, resetTelemetry } from '@spotify-confidence/core';
-import { flushTelemetry } from '@utils/telemetry.js';
 import { captureOutput } from '../helpers/capture.js';
 import { runCli as run } from '../helpers/run-command.js';
 import { simulateTTY } from '../helpers/simulate-tty.js';
@@ -75,8 +74,7 @@ function onboardingApi(...responses: Parameters<typeof captureAccountCreation>) 
 type PublishedBatch = { events: { payload: { step: string; action: string } }[] };
 
 /** The `signup.result` actions sent to the telemetry service, in order. */
-async function trackedActions() {
-  await flushTelemetry();
+function trackedActions() {
   return [...published.EU.bodies, ...published.US.bodies]
     .flatMap((body) => (body as PublishedBatch).events)
     .filter((event) => event.payload.step === 'signup.result')
@@ -95,7 +93,6 @@ function answerPrompts(answers: Record<string, string | boolean>) {
 }
 
 afterEach(async () => {
-  await flushTelemetry();
   mockConfirm.mockReset();
   mockInput.mockReset();
   mockSelect.mockReset();
@@ -132,7 +129,7 @@ describe('signup without a terminal', () => {
     expect(output.stdout).toContain('Created workspace Acme (acme-x1).');
     expect(output.stdout).toContain('(US)');
     expect(output.stdout).not.toContain('jane@acme.com');
-    expect(await trackedActions()).toEqual(['completed']);
+    expect(trackedActions()).toEqual(['completed']);
   });
 
   it.each([
@@ -238,7 +235,7 @@ describe('signup without a terminal', () => {
 
     expect(output.stderr).toContain(text);
     expect(readCredentials()).toBeNull();
-    expect(await trackedActions()).toEqual(['failed']);
+    expect(trackedActions()).toEqual(['failed']);
     expect(process.exitCode).toBe(1);
   });
 
@@ -251,7 +248,7 @@ describe('signup without a terminal', () => {
     await run(['signup', ...workspaceFlags()]);
 
     expect(output.stderr).toContain('Sign-up failed: Sign-in was denied');
-    expect(await trackedActions()).toEqual(['failed']);
+    expect(trackedActions()).toEqual(['failed']);
   });
 
   it('says the workspace exists when signing in to it fails', async () => {
@@ -270,7 +267,7 @@ describe('signup without a terminal', () => {
     );
     expect(output.stderr).toContain('Signing in failed: Sign-in was denied');
     expect(readCredentials('work')).toBeNull();
-    expect(await trackedActions()).toEqual(['completed']);
+    expect(trackedActions()).toEqual(['completed']);
     expect(process.exitCode).toBe(1);
   });
 
@@ -364,7 +361,7 @@ describe('signup without a terminal', () => {
     expect(output.stdout).toContain('"action": "signup"');
     expect(output.stdout).toContain('"displayName": "Acme"');
     expect(output.stderr).not.toContain('Open this link');
-    expect(await trackedActions()).toEqual([]);
+    expect(trackedActions()).toEqual([]);
   });
 
   it('reports an invalid profile name instead of throwing', async () => {
@@ -422,7 +419,7 @@ describe('signup in a terminal', () => {
     expect(capture.requests[0]).toEqual({
       account: expect.objectContaining({ displayName: 'Acme', region: 'REGION_US' }),
     });
-    expect(await trackedActions()).toEqual(['completed']);
+    expect(trackedActions()).toEqual(['completed']);
   });
 
   it('waits for email verification before creating the workspace', async () => {
@@ -443,7 +440,7 @@ describe('signup in a terminal', () => {
     // Assert
     expect(output.stderr).toContain('Your email address is not verified yet');
     expect(capture.requests).toHaveLength(1);
-    expect(await trackedActions()).toEqual(['completed']);
+    expect(trackedActions()).toEqual(['completed']);
   });
 
   it('cancels when the user has not verified their email', async () => {
@@ -458,7 +455,7 @@ describe('signup in a terminal', () => {
 
     expect(output.stderr).toContain('Sign-up cancelled.');
     expect(capture.requests).toHaveLength(0);
-    expect(await trackedActions()).toEqual(['aborted']);
+    expect(trackedActions()).toEqual(['aborted']);
   });
 
   it('asks before replacing saved credentials and stops when declined', async () => {
@@ -471,7 +468,7 @@ describe('signup in a terminal', () => {
 
     expect(output.stderr).toContain('Sign-up cancelled.');
     expect(output.stderr).not.toContain('Open this link');
-    expect(await trackedActions()).toEqual(['aborted']);
+    expect(trackedActions()).toEqual(['aborted']);
   });
 
   it('still asks when the saved token is malformed', async () => {
@@ -499,7 +496,7 @@ describe('signup in a terminal', () => {
     await run(['signup']);
 
     expect(output.stderr).toContain('Sign-up cancelled.');
-    expect(await trackedActions()).toEqual(['aborted']);
+    expect(trackedActions()).toEqual(['aborted']);
     expect(process.exitCode).toBe(130);
   });
 
@@ -520,7 +517,7 @@ describe('signup in a terminal', () => {
     await run(['signup', ...workspaceFlags()]);
 
     // Assert
-    expect(await trackedActions()).toEqual(['aborted']);
+    expect(trackedActions()).toEqual(['aborted']);
     expect(output.stderr).toContain('Sign-up cancelled.');
     expect(process.exitCode).toBe(130);
     expect(process.listenerCount('SIGINT')).toBe(sigintListeners);

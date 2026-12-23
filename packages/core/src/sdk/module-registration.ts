@@ -2,8 +2,7 @@ import { createHash } from 'node:crypto';
 import { MODULE_CDN_URL, PROFILE_REGISTER_URL } from '@spotify-confidence/shared-kernel';
 import { apiFailure } from '../api/client.js';
 import type { ApiResponse } from '../api/types.js';
-import { userAgent } from '../system/client-info.js';
-import { isTelemetryEnabled } from '../telemetry/consent.js';
+import { confidenceUserAgent } from '../api/headers.js';
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -24,7 +23,7 @@ export async function registerModuleProfile(
       headers: {
         Authorization: `ClientSecret ${clientSecret}`,
         'Content-Type': 'application/json',
-        'User-Agent': userAgent({ usage: isTelemetryEnabled() }),
+        'User-Agent': confidenceUserAgent(),
       },
       body: JSON.stringify({ profile }),
       // The secret is in a header, so never follow a redirect elsewhere.

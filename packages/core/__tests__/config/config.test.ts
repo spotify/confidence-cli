@@ -48,6 +48,15 @@ describe('setConfigValue / getConfigValue', () => {
 });
 
 describe('resetConfig', () => {
+  it('keeps the telemetry choice, so a reset never turns telemetry back on', () => {
+    setConfigValue('project', 'my-project');
+    setConfigValue('telemetry', 'false');
+
+    resetConfig();
+
+    expect(readConfig()).toEqual({ telemetry: 'false' });
+  });
+
   it('clears all stored values', () => {
     setConfigValue('project', 'my-project');
     setConfigValue('environment', 'staging');

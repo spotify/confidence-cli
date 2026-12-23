@@ -52,7 +52,7 @@ shared-kernel (shared leaf)
 ### packages/cli/ structure
 
 - **`bin/cli.ts`** — Entry point (yargs, `confidence` binary)
-- **`src/commands/`** — Command definitions (login, signup, logout, whoami, config, flags, events, recordings, docs, mcp, plugin, sdk, migrate, update, quickstart, warehouse, data, clients) + shared yargs `options.ts`
+- **`src/commands/`** — Command definitions (login, signup, logout, whoami, config, flags, events, recordings, docs, mcp, plugin, sdk, migrate, update, quickstart, warehouse, data, clients, telemetry) + shared yargs `options.ts`
 - **`src/features/`** — Feature implementations (docs, events, flags, iam, ide, mcp, migrate, plugin, quickstart, recordings, sdk, signup, update, warehouse, data). Each API-backed feature owns its client in `features/<x>/api.ts`
 - **`src/input/`** — Input parsing (file reading, aliases, resolve)
 - **`src/output/`** — Output formatters (json, table, format detection)

@@ -1,7 +1,6 @@
+import { isSet } from './env.js';
+
 const isOne = (value: string | undefined) => value === '1';
-const UNSET = new Set(['', '0', 'false', 'no', 'off']);
-const isSet = (value: string | undefined) =>
-  value !== undefined && !UNSET.has(value.trim().toLowerCase());
 
 const AGENTS = [
   { name: 'claude-code', key: 'CLAUDECODE', matches: isOne },

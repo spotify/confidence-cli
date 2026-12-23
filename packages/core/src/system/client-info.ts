@@ -1,6 +1,6 @@
 import { arch, platform, versions } from 'node:process';
 import { detectAgent } from './agent.js';
-import { isCI } from './env.js';
+import { isCI, isInteractive } from './env.js';
 
 export type ClientInfo = { name: string; version: string };
 
@@ -11,6 +11,7 @@ export type ClientContext = {
   arch: string;
   node_version: string;
   ci: boolean;
+  interactive: boolean;
   agent?: string;
 };
 
@@ -31,6 +32,7 @@ export function clientContext(): ClientContext {
     arch,
     node_version: versions.node,
     ci: isCI(),
+    interactive: isInteractive(),
     ...(agent ? { agent } : {}),
   };
 }

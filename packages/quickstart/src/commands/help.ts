@@ -47,7 +47,7 @@ export const helpCommand: Command = {
       '',
       'Telemetry:',
       '  Anonymous usage data is collected to improve the experience.',
-      '  To opt out: --no-telemetry or CONFIDENCE_TELEMETRY=false',
+      '  To opt out: --no-telemetry, DO_NOT_TRACK=1 or CONFIDENCE_TELEMETRY=false',
       '',
       `Learn more: ${CONFIDENCE_DOCS_URL}`,
     ];
