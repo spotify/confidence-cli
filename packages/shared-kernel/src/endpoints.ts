@@ -69,6 +69,7 @@ export const ENV_VARS = {
   token: 'CONFIDENCE_TOKEN',
   configDir: 'CONFIDENCE_CONFIG_DIR',
   telemetry: 'CONFIDENCE_TELEMETRY',
+  doNotTrack: 'DO_NOT_TRACK',
   authDomain: 'CONFIDENCE_AUTH_DOMAIN',
   authUrl: 'CONFIDENCE_AUTH_URL',
   skillsUrl: 'CONFIDENCE_SKILLS_URL',

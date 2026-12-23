@@ -7,4 +7,10 @@ export {
   type TelemetryEvent,
   type TelemetryCompletion,
 } from './telemetry.js';
-export { isTelemetryEnabled } from './consent.js';
+export {
+  isTelemetryEnabled,
+  telemetryStatus,
+  saveTelemetryPreference,
+  type TelemetryStatus,
+  type TelemetryReason,
+} from './consent.js';

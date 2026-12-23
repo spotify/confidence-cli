@@ -88,6 +88,43 @@ describe('when telemetry is initialized', () => {
   });
 });
 
+describe('when an event is published', () => {
+  it('describes the environment without identifying the person or machine', async () => {
+    const eu = capturePublished('EU');
+    server.use(eu.handler);
+    initTelemetry({ source: 'test', sessionId: 'environment-test' });
+
+    getTelemetry().track({ step: 'flags.list', action: 'invoked' });
+
+    await vi.waitFor(() => expect(eu.bodies).toHaveLength(1));
+    const { payload } = (eu.bodies[0] as PublishedBody).events[0];
+    expect(payload).toMatchObject({
+      platform: process.platform,
+      arch: process.arch,
+      node_version: process.versions.node,
+      interactive: expect.stringMatching(/^(true|false)$/),
+      agent: expect.any(String),
+    });
+  });
+
+  it('sends a result with its duration and error category', async () => {
+    const eu = capturePublished('EU');
+    server.use(eu.handler);
+    initTelemetry({ source: 'test', sessionId: 'result-test' });
+
+    getTelemetry().track({
+      step: 'flags.create',
+      action: 'failed',
+      durationS: 1.23456,
+      error: 'ApiError',
+    });
+
+    await vi.waitFor(() => expect(eu.bodies).toHaveLength(1));
+    const { payload } = (eu.bodies[0] as PublishedBody).events[0];
+    expect(payload).toMatchObject({ step_duration_s: '1.235', errors: 'ApiError' });
+  });
+});
+
 describe('when telemetry is initialized again (cli launching quickstart)', () => {
   it('flushes events tracked by the earlier client too', async () => {
     // Arrange

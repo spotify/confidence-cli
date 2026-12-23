@@ -7,7 +7,8 @@ import {
   ENV_VARS,
 } from '@spotify-confidence/shared-kernel';
 import { confidenceHeaders } from '../api/headers.js';
-import { env } from '../system/env.js';
+import { clientContext } from '../system/client-info.js';
+import { env, isInteractive } from '../system/env.js';
 import { isTelemetryEnabled, optOutOfTelemetry, resetTelemetryConsent } from './consent.js';
 
 const TELEMETRY_EVENT_DEFINITION = 'eventDefinitions/agent-telemetry';
@@ -26,7 +27,36 @@ export type TelemetryEvent = {
   action: string;
   sentiment?: TelemetrySentiment;
   completion?: TelemetryCompletion;
+  /** How long the step took, for results such as a finished command. */
+  durationS?: number;
+  /** A category such as an error class name, never an error message. */
+  error?: string;
 };
+
+/**
+ * Where the event comes from: program, version, OS, Node, CI, terminal and coding agent.
+ * All strings, to match the event definition. Nothing here identifies a person or machine.
+ */
+function environmentFields(): Record<string, string> {
+  const c = clientContext();
+  return {
+    client: c.client,
+    client_version: c.client_version,
+    platform: c.platform,
+    arch: c.arch,
+    node_version: c.node_version,
+    ci: String(c.ci),
+    interactive: String(isInteractive()),
+    agent: c.agent ?? 'none',
+  };
+}
+
+function resultFields(event: TelemetryEvent): Record<string, string> {
+  return {
+    ...(event.durationS === undefined ? {} : { step_duration_s: event.durationS.toFixed(3) }),
+    ...(event.error === undefined ? {} : { errors: event.error }),
+  };
+}
 
 export type TelemetryOptions = {
   source: string;
@@ -109,6 +139,8 @@ function createTelemetryClient(opts: TelemetryOptions): TelemetryClient {
                 action: event.action,
                 sentiment: event.sentiment ?? 'neutral',
                 completion: event.completion ?? 'in_progress',
+                ...resultFields(event),
+                ...environmentFields(),
               },
               event_time: now,
             },

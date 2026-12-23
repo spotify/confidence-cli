@@ -21,6 +21,7 @@ import { migrateCommand } from './migrate.js';
 import { warehouseCommand } from './warehouse.js';
 import { clientsCommand } from './clients.js';
 import { dataCommand } from './data.js';
+import { telemetryCommand } from './telemetry.js';
 
 export function buildCli(args: string[]): Argv {
   setClientInfo({ name: 'confidence-cli', version: CLI_VERSION });
@@ -60,7 +61,7 @@ export function buildCli(args: string[]): Argv {
     .option('telemetry', {
       type: 'boolean',
       default: true,
-      describe: 'Collect anonymous usage telemetry (disable with --no-telemetry)',
+      describe: 'Collect anonymous usage telemetry (disable with --no-telemetry or DO_NOT_TRACK=1)',
     })
     .middleware(explicitFlagsMiddleware(cli))
     .middleware(debugMiddleware)
@@ -83,6 +84,7 @@ export function buildCli(args: string[]): Argv {
     .command(warehouseCommand)
     .command(dataCommand)
     .command(clientsCommand)
+    .command(telemetryCommand)
     .example('$0 login', 'Sign in to Confidence')
     .example('$0 signup', 'Create a new Confidence account')
     .example('$0 login --no-wait --json', 'Get an approval link for an agent or remote shell')
