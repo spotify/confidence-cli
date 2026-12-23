@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.3.0](https://github.com/spotify/confidence-cli/compare/cli-v2.2.0...cli-v2.3.0) (2026-12-23)
+
+
+### Features
+
+* **cli:** sign in to the CLI with the device flow ([#185](https://github.com/spotify/confidence-cli/issues/185)) ([2b321dc](https://github.com/spotify/confidence-cli/commit/2b321dc65fefbfe070ef45604ec905f254b47668))
+* **quickstart:** sign in and sign up with the device flow ([#195](https://github.com/spotify/confidence-cli/issues/195)) ([c7becb8](https://github.com/spotify/confidence-cli/commit/c7becb81198939a26f0c23da82b4ae2c9c5d347e))
+* **signup:** create a workspace from the terminal with two device sign-ins ([#186](https://github.com/spotify/confidence-cli/issues/186)) ([14068ad](https://github.com/spotify/confidence-cli/commit/14068ad0b52b36e95d15c9f8ca35486ba1b8fcd5))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @spotify-confidence/quickstart bumped to 1.11.0
+
 ## [2.2.0](https://github.com/spotify/confidence-cli/compare/cli-v2.1.0...cli-v2.2.0) (2026-12-18)
 
 

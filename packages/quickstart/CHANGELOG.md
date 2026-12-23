@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.0](https://github.com/spotify/confidence-cli/compare/quickstart-v1.10.1...quickstart-v1.11.0) (2026-12-23)
+
+
+### Features
+
+* **quickstart:** sign in and sign up with the device flow ([#195](https://github.com/spotify/confidence-cli/issues/195)) ([c7becb8](https://github.com/spotify/confidence-cli/commit/c7becb81198939a26f0c23da82b4ae2c9c5d347e))
+
 ## [1.10.1](https://github.com/spotify/confidence-cli/compare/quickstart-v1.10.0...quickstart-v1.10.1) (2026-12-18)
 
 
