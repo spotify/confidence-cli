@@ -30,7 +30,7 @@ Import everything from one sub-path:
 import {
   createSession,
   navigateToPlugins,
-  simulateAuthCallback,
+  navigatePastAuth,
 } from '@spotify-confidence/testing/e2e';
 ```
 
