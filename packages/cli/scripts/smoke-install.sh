@@ -4,7 +4,7 @@ set -euo pipefail
 
 platform=$(node -p 'require("./npm/platform.cjs").platformKey()')
 version=$(node -p 'require("./package.json").version')
-bun scripts/pack-downloads.ts --platform="$platform"
+bun scripts/pack-downloads.ts --host
 installer=$PWD/../../install.sh
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

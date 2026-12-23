@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { binaryName } from '../npm/platform.cjs';
+import { binaryName, platformKey } from '../npm/platform.cjs';
 
 /** npm platform key (`process.platform-arch[-musl]`) → Bun compile target. */
 export const TARGETS = {
@@ -23,14 +23,10 @@ export const HOST_BINARY = join(NATIVE, binaryName(`${process.platform}-${proces
 /** Where `compile.ts --all` puts a release platform's binary. */
 export const releaseBinary = (key: string) => join(NATIVE, key, binaryName(key));
 
-/**
- * The compiled binaries to package: every release platform, or only this machine's build when
- * `host` names its platform (the smoke tests).
- */
-export function compiledBinaries(host?: string): { key: string; binary: string }[] {
-  if (host && !(host in TARGETS)) throw new Error(`Unsupported platform: ${host}`);
+/** The compiled binaries to package: every release platform, or only this machine's build. */
+export function compiledBinaries(host = false): { key: string; binary: string }[] {
   const binaries = host
-    ? [{ key: host, binary: HOST_BINARY }]
+    ? [{ key: platformKey(), binary: HOST_BINARY }]
     : Object.keys(TARGETS).map((key) => ({ key, binary: releaseBinary(key) }));
   for (const { binary } of binaries) {
     if (!existsSync(binary)) {

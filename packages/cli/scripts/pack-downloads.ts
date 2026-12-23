@@ -2,7 +2,7 @@
 //
 //   confidence-<platform>.tar.gz (.zip for Windows) and SHA256SUMS
 //
-// `--platform` archives only this machine's binary, into dist/release-smoke/.
+// `--host` archives only this machine's binary, into dist/release-smoke/.
 import { mkdirSync, rmSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -11,14 +11,14 @@ import { $ } from 'bun';
 
 import { compiledBinaries } from './targets.js';
 
-const { values } = parseArgs({ options: { platform: { type: 'string' } } });
-const OUT = join(import.meta.dir, '../dist', values.platform ? 'release-smoke' : 'release');
+const { values } = parseArgs({ options: { host: { type: 'boolean' } } });
+const OUT = join(import.meta.dir, '../dist', values.host ? 'release-smoke' : 'release');
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 
 const sums: string[] = [];
-for (const { key, binary } of compiledBinaries(values.platform)) {
+for (const { key, binary } of compiledBinaries(values.host)) {
   const windows = key.startsWith('win32-');
   const archive = `confidence-${key}.${windows ? 'zip' : 'tar.gz'}`;
   const file = join(OUT, archive);

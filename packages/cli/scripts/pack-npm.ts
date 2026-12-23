@@ -6,6 +6,7 @@
 //
 // Publish the platform packages first, then cli, then quickstart (see .github/workflows/release.yml).
 // `--quickstart` writes only dist/npm/quickstart/, which needs no binaries.
+// `--host` packs only this machine's binary, into dist/npm-smoke/.
 import { chmodSync, copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -24,10 +25,10 @@ type Manifest = {
 const CLI_DIR = join(import.meta.dir, '..');
 const QUICKSTART_DIR = join(CLI_DIR, '../quickstart');
 const { values } = parseArgs({
-  options: { quickstart: { type: 'boolean' }, platform: { type: 'string' } },
+  options: { quickstart: { type: 'boolean' }, host: { type: 'boolean' } },
 });
 // Smoke packages must never be mistaken for a complete release.
-const OUT = join(CLI_DIR, values.platform ? 'dist/npm-smoke' : 'dist/npm');
+const OUT = join(CLI_DIR, values.host ? 'dist/npm-smoke' : 'dist/npm');
 
 const readManifest = (dir: string) =>
   JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as Manifest;
@@ -67,7 +68,7 @@ function platformManifest(key: string) {
 }
 
 function packCli(): void {
-  for (const { key, binary } of compiledBinaries(values.platform)) {
+  for (const { key, binary } of compiledBinaries(values.host)) {
     const dir = join(OUT, `cli-${key}`);
     write(dir, platformManifest(key), { [binaryName(key)]: binary });
     chmodSync(join(dir, binaryName(key)), 0o755);

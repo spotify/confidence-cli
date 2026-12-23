@@ -6,7 +6,6 @@ import { canOpenBrowser, openBrowser } from '#system/browser.js';
 const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform')!;
 
 const ENV_KEYS = [
-  'BROWSER',
   'SSH_CONNECTION',
   'SSH_TTY',
   'CODESPACES',

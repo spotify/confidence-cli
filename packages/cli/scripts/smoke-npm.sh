@@ -3,7 +3,7 @@ set -euo pipefail
 
 platform=$(node -p 'require("./npm/platform.cjs").platformKey()')
 version=$(node -p 'require("./package.json").version')
-bun scripts/pack-npm.ts --platform="$platform"
+bun scripts/pack-npm.ts --host
 packages=$PWD/dist/npm-smoke
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
