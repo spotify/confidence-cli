@@ -103,10 +103,7 @@ function isUnreachable(err: unknown, signal?: AbortSignal): boolean {
   return isNetworkFailure(err) || (timedOut && !signal?.aborted);
 }
 
-/** A refused redirect is also a `fetch failed` TypeError, so its cause tells them apart. */
+/** Bun rejects with a TypeError for every failed connection, but also for a refused redirect. */
 function isNetworkFailure(err: unknown): boolean {
-  if (!(err instanceof TypeError) || !/^(fetch failed|failed to fetch)$/i.test(err.message))
-    return false;
-  const cause = (err as { cause?: { message?: string } }).cause;
-  return !/redirect/i.test(cause?.message ?? '');
+  return err instanceof TypeError && (err as { code?: string }).code !== 'UnexpectedRedirect';
 }
