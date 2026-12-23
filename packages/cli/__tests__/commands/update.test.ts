@@ -35,7 +35,7 @@ beforeEach(() => {
   vi.stubEnv('npm_config_user_agent', '');
   vi.stubEnv('npm_command', '');
   vi.stubEnv('npm_execpath', '');
-  installedWith('npm');
+  installedAt(INSTALL_PATHS.npm);
 });
 
 afterEach(() => {
@@ -43,10 +43,6 @@ afterEach(() => {
   process.exitCode = undefined;
   vi.unstubAllEnvs();
 });
-
-function installedWith(pm: keyof typeof INSTALL_PATHS) {
-  installedAt(INSTALL_PATHS[pm]);
-}
 
 function installedAt(path: string) {
   process.argv = [process.argv[0], path];
@@ -66,7 +62,7 @@ describe('which install is updated', () => {
     ['pnpm on Windows', 'C:\\Users\\user\\AppData\\Local\\pnpm\\confidence', 'pnpm add -g'],
     ['yarn', INSTALL_PATHS.yarn, 'yarn global add'],
     ['bun', '/home/user/.bun/bin/confidence', 'bun install -g'],
-    ['an unknown location', '/usr/local/bin/confidence', 'npm install -g'],
+    ['an unknown location', '/home/user/bin/confidence', 'npm install -g'],
   ])('uses the package manager that installed it: %s', async (_name, path, command) => {
     using output = captureOutput();
     registryReturns('2.0.0');
@@ -194,7 +190,7 @@ describe('update', () => {
   it('advises Yarn Berry users to reinstall with npm', async () => {
     using output = captureOutput();
     registryReturns('2.0.0');
-    installedWith('yarn');
+    installedAt(INSTALL_PATHS.yarn);
     mockExecFile.mockResolvedValueOnce({ stdout: '4.1.0\n', stderr: '' });
 
     await run(['update']);
