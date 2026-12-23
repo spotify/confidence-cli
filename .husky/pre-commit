@@ -1,1 +1,1 @@
-bun lint --no-script --staged --fix && bun fmt --no-script --staged
+bun lint --no-script --threads=4 --max-warnings 0 --staged --fix && bun fmt --no-script --staged
