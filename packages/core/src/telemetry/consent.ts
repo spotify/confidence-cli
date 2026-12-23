@@ -1,6 +1,6 @@
 import { ENV_VARS } from '@spotify-confidence/shared-kernel';
 import { getConfigValue, setConfigValue } from '../config/config.js';
-import { env, isCI } from '../system/env.js';
+import { env, isCI, isSet } from '../system/env.js';
 
 /** The setting that turned telemetry on or off. */
 export type TelemetryReason =
@@ -8,15 +8,7 @@ export type TelemetryReason =
 
 export type TelemetryStatus = { enabled: boolean; reason: TelemetryReason };
 
-const UNSET = new Set(['', '0', 'false', 'no', 'off']);
-
 let optedOut = false;
-
-/** `DO_NOT_TRACK=1` (https://donottrack.sh), the terminal's Global Privacy Control. */
-function doNotTrack(): boolean {
-  const value = env(ENV_VARS.doNotTrack);
-  return value !== undefined && !UNSET.has(value.trim().toLowerCase());
-}
 
 function savedPreference(): boolean | undefined {
   const value = getConfigValue('telemetry');
@@ -29,7 +21,8 @@ function savedPreference(): boolean | undefined {
  * off in CI, then on.
  */
 export function telemetryStatus(): TelemetryStatus {
-  if (doNotTrack()) return { enabled: false, reason: 'do-not-track' };
+  // DO_NOT_TRACK (https://donottrack.sh) is the terminal's Global Privacy Control.
+  if (isSet(env(ENV_VARS.doNotTrack))) return { enabled: false, reason: 'do-not-track' };
   if (optedOut) return { enabled: false, reason: 'flag' };
 
   const explicit = env(ENV_VARS.telemetry);

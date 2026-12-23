@@ -4,20 +4,23 @@ import { CONFIG_FILE } from '@spotify-confidence/shared-kernel';
 import { ensureDir, getConfigDir } from '../system/config-dir.js';
 import { readJsonFile, tryReadJsonFile } from '../system/json-file.js';
 
-type ConfigKey = 'project' | 'environment' | 'output' | 'profile' | 'ide' | 'telemetry';
+const anyValue = () => true;
+const trueOrFalse = (value: string) => value === 'true' || value === 'false';
+
+const KEYS = {
+  project: anyValue,
+  environment: anyValue,
+  output: anyValue,
+  profile: anyValue,
+  ide: anyValue,
+  telemetry: trueOrFalse,
+} satisfies Record<string, (value: string) => boolean>;
+
+type ConfigKey = keyof typeof KEYS;
 
 type Config = Partial<Record<ConfigKey, string>>;
 
-const VALID_KEYS: readonly ConfigKey[] = [
-  'project',
-  'environment',
-  'output',
-  'profile',
-  'ide',
-  'telemetry',
-];
-
-const BOOLEAN_KEYS: readonly ConfigKey[] = ['telemetry'];
+const VALID_KEYS = Object.keys(KEYS) as ConfigKey[];
 
 function configPath(): string {
   return join(getConfigDir(), CONFIG_FILE);
@@ -40,8 +43,8 @@ export function getConfigValue(key: string): string | undefined {
 
 export function setConfigValue(key: string, value: string): void {
   validateKey(key);
-  if (BOOLEAN_KEYS.includes(key) && value !== 'true' && value !== 'false') {
-    throw new Error(`Config key "${key}" must be true or false.`);
+  if (!KEYS[key](value)) {
+    throw new Error(`Invalid value "${value}" for config key "${key}".`);
   }
   const config = readConfig();
   config[key as ConfigKey] = value;

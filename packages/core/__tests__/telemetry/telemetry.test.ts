@@ -98,12 +98,25 @@ describe('when an event is published', () => {
 
     await vi.waitFor(() => expect(eu.bodies).toHaveLength(1));
     const { payload } = (eu.bodies[0] as PublishedBody).events[0];
+    expect(Object.keys(payload).sort()).toEqual([
+      'action',
+      'agent',
+      'arch',
+      'ci',
+      'client',
+      'client_version',
+      'completion',
+      'interactive',
+      'node_version',
+      'platform',
+      'sentiment',
+      'session_id',
+      'skill',
+      'step',
+    ]);
     expect(payload).toMatchObject({
       platform: process.platform,
-      arch: process.arch,
       node_version: process.versions.node,
-      interactive: expect.stringMatching(/^(true|false)$/),
-      agent: expect.any(String),
     });
   });
 

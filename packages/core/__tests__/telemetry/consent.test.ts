@@ -60,9 +60,16 @@ describe('telemetryStatus', () => {
     expect(telemetryStatus()).toEqual({ enabled: true, reason: 'environment' });
   });
 
-  it('is off in CI unless the user saved a choice', () => {
+  it('is off in CI', () => {
     vi.stubEnv('CI', 'true');
 
     expect(telemetryStatus()).toEqual({ enabled: false, reason: 'ci' });
+  });
+
+  it('follows a saved choice in CI', () => {
+    vi.stubEnv('CI', 'true');
+    saveTelemetryPreference(true);
+
+    expect(telemetryStatus()).toEqual({ enabled: true, reason: 'saved-setting' });
   });
 });

@@ -4,15 +4,9 @@ import '@spotify-confidence/core/prelude';
 
 import { hideBin } from 'yargs/helpers';
 import { buildCli } from '@commands/root.js';
-import { flushTelemetry, trackCommandResult } from '@utils/index.js';
+import { runTracked } from '@utils/index.js';
 
-let failure: { error: unknown } | undefined;
-try {
-  await buildCli(hideBin(process.argv)).parseAsync();
-} catch (error) {
-  failure = { error };
-  throw error;
-} finally {
-  trackCommandResult(failure);
-  await flushTelemetry();
-}
+await runTracked(() => buildCli(hideBin(process.argv)).parseAsync()).catch(() => {
+  // yargs has already printed the error.
+  process.exitCode = 1;
+});

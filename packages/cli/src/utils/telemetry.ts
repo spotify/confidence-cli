@@ -1,10 +1,16 @@
-import { initTelemetry, isTelemetryEnabled, getTelemetry, flush } from '@spotify-confidence/core';
+import {
+  initTelemetry,
+  isTelemetryEnabled,
+  getTelemetry,
+  flush,
+  optOutOfTelemetry,
+} from '@spotify-confidence/core';
 
 import { isDryRun } from './dry-run.js';
 
-export { flush as flushTelemetry };
+/** The shell convention for a command the user stopped (128 + SIGINT). */
+const CANCELLED_EXIT_CODE = 130;
 
-/** The command being tracked, so its result can be sent when it ends. */
 let running: { step: string; startedAt: number } | undefined;
 
 export function telemetryMiddleware(argv: {
@@ -12,11 +18,11 @@ export function telemetryMiddleware(argv: {
   _: (string | number)[];
   'dry-run'?: boolean;
 }): void {
-  running = undefined;
+  if (argv.telemetry === false) optOutOfTelemetry();
   if (isDryRun(argv)) return;
-  // `telemetry disable` must not send an event on its way to turning telemetry off.
+  // Turning telemetry off must not itself be tracked.
   if (argv._[0] === 'telemetry') return;
-  if (!isTelemetryEnabled() || argv.telemetry === false) return;
+  if (!isTelemetryEnabled()) return;
   initTelemetry({ source: 'cli' });
 
   const step = argv._.join('.') || 'unknown';
@@ -24,28 +30,47 @@ export function telemetryMiddleware(argv: {
   running = { step, startedAt: performance.now() };
 }
 
-/** A failure's category: the error's class name, never its message. */
+/** The error's class name, never its message, which can hold tokens or customer data. */
 function errorCategory(error: unknown): string {
   if (error instanceof Error) return error.constructor.name;
   return error === undefined ? `exit-code-${String(process.exitCode)}` : 'unknown';
 }
 
-/**
- * Sends whether the tracked command succeeded and how long it took. A command fails when it
- * throws or sets a non-zero exit code. Call once, after the command has finished.
- */
-export function trackCommandResult(failure?: { error: unknown }): void {
+function trackResult(failure: { error: unknown } | undefined): void {
   if (!running) return;
   const { step, startedAt } = running;
-  running = undefined;
-
-  const failed = failure !== undefined || Number(process.exitCode ?? 0) !== 0;
+  const durationS = (performance.now() - startedAt) / 1000;
+  const exitCode = Number(process.exitCode ?? 0);
+  if (failure === undefined && exitCode === CANCELLED_EXIT_CODE) {
+    getTelemetry().track({ step, action: 'aborted', completion: 'done', durationS });
+    return;
+  }
+  const failed = failure !== undefined || exitCode !== 0;
   getTelemetry().track({
     step,
     action: failed ? 'failed' : 'completed',
     sentiment: failed ? 'frustrated' : 'positive',
     completion: 'done',
-    durationS: (performance.now() - startedAt) / 1000,
+    durationS,
     ...(failed ? { error: errorCategory(failure?.error) } : {}),
   });
+}
+
+/**
+ * Runs a CLI command, then sends whether it completed (it failed if it threw or set a non-zero
+ * exit code) and how long it took, and waits for telemetry to be sent.
+ */
+export async function runTracked<T>(run: () => Promise<T>): Promise<T> {
+  running = undefined;
+  let failure: { error: unknown } | undefined;
+  try {
+    return await run();
+  } catch (error) {
+    failure = { error };
+    throw error;
+  } finally {
+    trackResult(failure);
+    running = undefined;
+    await flush();
+  }
 }

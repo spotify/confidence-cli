@@ -11,6 +11,7 @@ export {
   isTelemetryEnabled,
   telemetryStatus,
   saveTelemetryPreference,
+  optOutOfTelemetry,
   type TelemetryStatus,
   type TelemetryReason,
 } from './consent.js';

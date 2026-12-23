@@ -8,6 +8,13 @@ export function env(key: EnvKey, defaultValue?: string): string | undefined {
   return process.env[key] ?? defaultValue;
 }
 
+const UNSET = new Set(['', '0', 'false', 'no', 'off']);
+
+/** True when a flag-style variable is set to anything but empty, `0`, `false`, `no` or `off`. */
+export function isSet(value: string | undefined): boolean {
+  return value !== undefined && !UNSET.has(value.trim().toLowerCase());
+}
+
 export function isCI(): boolean {
   return env('CI') === 'true';
 }
