@@ -217,15 +217,15 @@ Things the CLI deliberately never does:
 
 ### Configuration
 
-| Command                             | Description                           |
-| ----------------------------------- | ------------------------------------- |
-| `confidence config set <key> <val>` | Set a configuration value             |
-| `confidence config get <key>`       | Get a configuration value             |
-| `confidence config list`            | List all configuration values         |
-| `confidence config reset`           | Reset configuration to defaults       |
-| `confidence telemetry status`       | Show whether telemetry is on, and why |
-| `confidence telemetry enable`       | Turn telemetry on for every run       |
-| `confidence telemetry disable`      | Turn telemetry off for every run      |
+| Command                             | Description                                                    |
+| ----------------------------------- | -------------------------------------------------------------- |
+| `confidence config set <key> <val>` | Set a configuration value                                      |
+| `confidence config get <key>`       | Get a configuration value                                      |
+| `confidence config list`            | List all configuration values                                  |
+| `confidence config reset`           | Reset configuration to defaults, keeping your telemetry choice |
+| `confidence telemetry status`       | Show whether telemetry is on, and why                          |
+| `confidence telemetry enable`       | Turn telemetry on for every run                                |
+| `confidence telemetry disable`      | Turn telemetry off for every run                               |
 
 ### Other
 

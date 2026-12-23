@@ -6,6 +6,7 @@ export {
   resetTelemetry,
   type TelemetryEvent,
   type TelemetryCompletion,
+  type TelemetryClient,
 } from './telemetry.js';
 export {
   isTelemetryEnabled,

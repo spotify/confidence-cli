@@ -1,6 +1,6 @@
 import { capturePublished, server } from '@spotify-confidence/testing';
 import { createConfigDir } from '@spotify-confidence/testing/scaffold';
-import { resetTelemetry } from '@spotify-confidence/core';
+import { initTelemetry, resetTelemetry } from '@spotify-confidence/core';
 import { buildCli } from '@commands/root.js';
 import { runTracked } from '@utils/telemetry.js';
 import { captureOutput } from '../helpers/capture.js';
@@ -140,6 +140,24 @@ describe('when a command finishes', () => {
 
     // Assert
     expect(sentPayloads().map((p) => p.action)).toEqual(['invoked', 'aborted']);
+  });
+
+  it('sends its result in the CLI session even after the wizard starts its own', async () => {
+    // Arrange
+    using _config = createConfigDir();
+    using _output = captureOutput();
+    vi.stubEnv('CONFIDENCE_TELEMETRY', 'true');
+    const launchesWizard = () =>
+      buildCli(['config', 'list'])
+        .parseAsync()
+        .then(() => initTelemetry({ source: 'wizard', sessionId: 'wizard-session' }));
+
+    // Act
+    await runTracked(launchesWizard);
+
+    // Assert
+    const [invoked, completed] = sentPayloads();
+    expect(completed).toMatchObject({ skill: 'cli', session_id: invoked.session_id });
   });
 
   it('sends nothing with --no-telemetry', async () => {

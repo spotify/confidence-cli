@@ -51,8 +51,10 @@ export function setConfigValue(key: string, value: string): void {
   writeConfig(config);
 }
 
+/** Keeps the telemetry choice: it is consent, not a preference, so a reset must not undo it. */
 export function resetConfig(): void {
-  writeConfig({});
+  const { telemetry } = readConfig();
+  writeConfig(telemetry === undefined ? {} : { telemetry });
 }
 
 export function isValidKey(key: string): key is ConfigKey {

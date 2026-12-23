@@ -4,6 +4,7 @@ import {
   getTelemetry,
   flush,
   optOutOfTelemetry,
+  type TelemetryClient,
 } from '@spotify-confidence/core';
 
 import { isDryRun } from './dry-run.js';
@@ -11,7 +12,7 @@ import { isDryRun } from './dry-run.js';
 /** The shell convention for a command the user stopped (128 + SIGINT). */
 const CANCELLED_EXIT_CODE = 130;
 
-let running: { step: string; startedAt: number } | undefined;
+let running: { step: string; startedAt: number; client: TelemetryClient } | undefined;
 
 export function telemetryMiddleware(argv: {
   telemetry: boolean;
@@ -26,8 +27,10 @@ export function telemetryMiddleware(argv: {
   initTelemetry({ source: 'cli' });
 
   const step = argv._.join('.') || 'unknown';
-  getTelemetry().track({ step, action: 'invoked' });
-  running = { step, startedAt: performance.now() };
+  // The wizard replaces the global client, so the result must go through this one.
+  const client = getTelemetry();
+  client.track({ step, action: 'invoked' });
+  running = { step, startedAt: performance.now(), client };
 }
 
 /** The error's class name, never its message, which can hold tokens or customer data. */
@@ -38,15 +41,15 @@ function errorCategory(error: unknown): string {
 
 function trackResult(failure: { error: unknown } | undefined): void {
   if (!running) return;
-  const { step, startedAt } = running;
+  const { step, startedAt, client } = running;
   const durationS = (performance.now() - startedAt) / 1000;
   const exitCode = Number(process.exitCode ?? 0);
   if (failure === undefined && exitCode === CANCELLED_EXIT_CODE) {
-    getTelemetry().track({ step, action: 'aborted', completion: 'done', durationS });
+    client.track({ step, action: 'aborted', completion: 'done', durationS });
     return;
   }
   const failed = failure !== undefined || exitCode !== 0;
-  getTelemetry().track({
+  client.track({
     step,
     action: failed ? 'failed' : 'completed',
     sentiment: failed ? 'frustrated' : 'positive',
