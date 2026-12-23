@@ -9,7 +9,9 @@ export function profileDir(profile?: string): string {
   const base = getConfigDir();
   if (!profile) return base;
   if (!VALID_PROFILE.test(profile)) {
-    throw new Error(`Only lowercase letters, digits, hyphens, and underscores are allowed.`);
+    throw new Error(
+      `Invalid profile name "${profile}". Only lowercase letters, digits, hyphens, and underscores are allowed.`,
+    );
   }
   return join(base, 'profiles', profile);
 }

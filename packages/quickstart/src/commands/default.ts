@@ -6,5 +6,13 @@ export const defaultCommand: Command = {
   name: '$0',
   description: 'Launch the Confidence setup wizard',
   aliases: ['start'],
-  handler: (argv) => startTui(toTuiOptions(argv as Record<string, unknown>)),
+  async handler(argv) {
+    try {
+      await startTui(toTuiOptions(argv as Record<string, unknown>));
+    } catch (err) {
+      // Yargs would print the help text and a stack trace.
+      console.error((err as Error).message);
+      process.exitCode = 1;
+    }
+  },
 };
