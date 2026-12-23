@@ -36,6 +36,7 @@ beforeEach(() => {
 
 afterEach(() => {
   process.argv = savedArgv;
+  process.exitCode = undefined;
   vi.unstubAllEnvs();
 });
 
@@ -80,18 +81,35 @@ describe('update', () => {
     expect(output.stderr + output.stdout).toContain('Already up to date (v1.0.0)');
   });
 
-  it('runs the install command for the detected package manager', async () => {
-    using _output = captureOutput();
+  it('updates the npm install it runs from, whichever npm is on PATH', async () => {
+    using output = captureOutput();
     registryReturns('2.0.0');
     mockExecFile.mockResolvedValueOnce({ stdout: '', stderr: '' });
+    mockExecFile.mockResolvedValueOnce({ stdout: '2.0.0\n', stderr: '' });
 
     await run(['update']);
 
     expect(mockExecFile).toHaveBeenCalledWith('npm', [
       'install',
       '-g',
-      '@spotify-confidence/cli@latest',
+      '@spotify-confidence/cli@2.0.0',
+      '--prefix',
+      '/usr/local',
     ]);
+    expect(output.stderr).toContain('Updated @spotify-confidence/cli v1.0.0 → v2.0.0');
+  });
+
+  it('fails when the package manager updated another install', async () => {
+    using output = captureOutput();
+    registryReturns('2.0.0');
+    mockExecFile.mockResolvedValueOnce({ stdout: '', stderr: '' });
+    mockExecFile.mockResolvedValueOnce({ stdout: '1.0.0\n', stderr: '' });
+
+    await run(['update']);
+
+    expect(output.stderr).toContain(`this copy is v1.0.0, not v2.0.0: ${INSTALL_PATHS.npm}`);
+    expect(output.stderr).not.toContain('Updated @spotify-confidence/cli');
+    expect(process.exitCode).toBe(1);
   });
 
   it('advises npx users to run the latest version manually', async () => {
@@ -140,7 +158,7 @@ describe('update', () => {
     expect(mockExecFile).toHaveBeenCalledWith('yarn', [
       'global',
       'add',
-      '@spotify-confidence/cli@latest',
+      '@spotify-confidence/cli@2.0.0',
     ]);
   });
 

@@ -6,13 +6,22 @@ import { fetchLatestVersion } from './registry.js';
 import { message, markFailed } from '@output/index.js';
 import { dryRunGuard } from '@utils/index.js';
 import { detectPackageManager, type PackageManager } from './detect-pm.js';
+import { ownInstalledVersion, ownNpmPrefix, ownPath } from './own-install.js';
 
-const UPDATE_COMMANDS: Record<Exclude<PackageManager, 'npx'>, [string, string[]]> = {
-  npm: ['npm', ['install', '-g', `${CLI_PACKAGE_NAME}@latest`]],
-  pnpm: ['pnpm', ['add', '-g', `${CLI_PACKAGE_NAME}@latest`]],
-  yarn: ['yarn', ['global', 'add', `${CLI_PACKAGE_NAME}@latest`]],
-  bun: ['bun', ['install', '-g', `${CLI_PACKAGE_NAME}@latest`]],
+const INSTALL_ARGS: Record<Exclude<PackageManager, 'npx'>, string[]> = {
+  npm: ['install', '-g'],
+  pnpm: ['add', '-g'],
+  yarn: ['global', 'add'],
+  bun: ['install', '-g'],
 };
+
+function installArgs(pm: Exclude<PackageManager, 'npx'>, version: string): string[] {
+  // Not `@latest`: pnpm holds back new releases by default, so that can install an older version.
+  const args = [...INSTALL_ARGS[pm], `${CLI_PACKAGE_NAME}@${version}`];
+  // The npm on PATH may belong to another Node install, so name the prefix to update.
+  const prefix = pm === 'npm' ? ownNpmPrefix() : undefined;
+  return prefix ? [...args, '--prefix', prefix] : args;
+}
 
 async function isYarnBerry(): Promise<boolean> {
   try {
@@ -62,7 +71,7 @@ export async function runUpdate(argv: Record<string, unknown> = {}): Promise<voi
     return;
   }
 
-  const [cmd, args] = UPDATE_COMMANDS[pm];
+  const args = installArgs(pm, latest);
 
   if (
     dryRunGuard(argv, {
@@ -70,7 +79,7 @@ export async function runUpdate(argv: Record<string, unknown> = {}): Promise<voi
       package: CLI_PACKAGE_NAME,
       from: CLI_VERSION,
       to: latest,
-      command: `${cmd} ${args.join(' ')}`,
+      command: `${pm} ${args.join(' ')}`,
     })
   ) {
     return;
@@ -79,7 +88,16 @@ export async function runUpdate(argv: Record<string, unknown> = {}): Promise<voi
   const updateSpinner = ora(`Updating ${CLI_PACKAGE_NAME} v${CLI_VERSION} → v${latest}...`).start();
 
   try {
-    await execFile(cmd, args);
+    await execFile(pm, args);
+    const installed = await ownInstalledVersion();
+    if (installed !== undefined && installed !== latest) {
+      updateSpinner.fail('Update failed.');
+      markFailed(
+        `${pm} finished, but this copy is v${installed}, not v${latest}: ${ownPath()}\n` +
+          `It probably updated another install. Update this copy with the package manager that installed it, or remove it.`,
+      );
+      return;
+    }
     updateSpinner.succeed(`Updated ${CLI_PACKAGE_NAME} v${CLI_VERSION} → v${latest}.`);
   } catch (err) {
     updateSpinner.fail('Update failed.');
@@ -88,7 +106,7 @@ export async function runUpdate(argv: Record<string, unknown> = {}): Promise<voi
       msg.includes('EACCES')
         ? `Permission denied. Fix your npm global prefix to avoid this:\n` +
             `  https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally`
-        : `${cmd} ${args.join(' ')} failed: ${msg}`,
+        : `${pm} ${args.join(' ')} failed: ${msg}`,
     );
   }
 }
