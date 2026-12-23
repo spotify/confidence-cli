@@ -44,10 +44,7 @@ describe('when starting the wizard', () => {
   });
 
   it('rejects an invalid --profile before starting the TUI', async () => {
-    const sut = defaultCommand;
-
-    await expect(sut.handler({ profile: 'Bad Profile' } as never)).rejects.toThrow(
-      /lowercase letters/i,
-    );
+    const sut = defaultCommand.handler({ profile: 'Bad Profile' } as never);
+    await expect(sut).rejects.toThrow(/lowercase letters/i);
   });
 });

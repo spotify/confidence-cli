@@ -2,14 +2,14 @@ import React from 'react';
 import { render } from 'ink';
 import { store, $session, type StoreOptions } from './store.js';
 import { App } from './App.js';
-import { initTelemetry, validateProfile } from '@spotify-confidence/core';
+import { initTelemetry, profileDir } from '@spotify-confidence/core';
 
 export type TuiOptions = StoreOptions & {
   telemetry?: boolean;
 };
 
 export async function startTui(opts?: TuiOptions) {
-  validateProfile(opts?.profile);
+  profileDir(opts?.profile); // Throws on an invalid name, before the TUI takes over the screen.
   store.init(opts);
   initTelemetry({
     source: 'wizard',

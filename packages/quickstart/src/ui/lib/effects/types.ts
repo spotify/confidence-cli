@@ -20,7 +20,11 @@ import type {
 
 export type DevicePrompt = Pick<DeviceAuthorization, 'verificationUriComplete' | 'userCode'>;
 
-export type DeviceSignInOptions = { signal: AbortSignal; onPrompt: (auth: DevicePrompt) => void };
+export type DeviceSignInOptions = {
+  profile?: string;
+  signal: AbortSignal;
+  onPrompt: (auth: DevicePrompt) => void;
+};
 
 export type McpDetection = {
   statuses: McpStatusMap;
@@ -56,7 +60,7 @@ export type WizardEffects = {
   detectProviders: (projectDir: string) => DetectedProvider[];
   auth: {
     loadExisting: (profile?: string) => AuthState | null;
-    login: (opts: DeviceSignInOptions & { profile?: string }) => Promise<AuthState>;
+    login: (opts: DeviceSignInOptions) => Promise<AuthState>;
   };
   signup: {
     /** Checks the country, then signs in without a workspace. Nothing is saved. */
@@ -66,10 +70,7 @@ export type WizardEffects = {
     signInToExisting: (token: string, profile?: string) => AuthState;
     create: (token: string, account: NewAccount, signal: AbortSignal) => Promise<CreatedAccount>;
     /** Throws `SignInAfterCreateFailed`, also when another workspace is picked. */
-    signIn: (
-      account: CreatedAccount,
-      opts: DeviceSignInOptions & { profile?: string },
-    ) => Promise<AuthState>;
+    signIn: (account: CreatedAccount, opts: DeviceSignInOptions) => Promise<AuthState>;
   };
 
   plugins: {

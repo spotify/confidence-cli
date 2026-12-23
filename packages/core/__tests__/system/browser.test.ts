@@ -8,9 +8,7 @@ vi.mock('node:fs', async (importOriginal) => ({
   existsSync: vi.fn(),
 }));
 
-vi.mock('@exec/exec.js', () => ({
-  spawn: vi.fn(),
-}));
+vi.mock('@exec/exec.js', () => ({ spawn: vi.fn() }));
 
 const ENV_KEYS = [
   'BROWSER',
@@ -76,9 +74,6 @@ describe('openBrowser', () => {
     const child = Object.assign(new EventEmitter(), { unref: vi.fn() });
     vi.mocked(spawn).mockReturnValue(child as never);
     openBrowser('https://example.test/device');
-
-    const sut = () => child.emit('error', new Error('ENOENT'));
-
-    expect(sut).not.toThrow();
+    expect(() => child.emit('error', new Error('ENOENT'))).not.toThrow();
   });
 });

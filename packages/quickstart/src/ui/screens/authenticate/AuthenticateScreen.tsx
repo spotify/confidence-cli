@@ -8,6 +8,7 @@ import { useAutoAdvance } from '../../hooks/useAutoAdvance.js';
 import { useLogger } from '../../hooks/useLog.js';
 import { useQuit } from '../../hooks/useQuit.js';
 import { useWizardTasks } from '../../hooks/useWizardTasks.js';
+import { $session } from '../../store.js';
 import { useAuthFlow } from './useAuthFlow.js';
 import { authCompleted } from './log-messages.js';
 import * as te from './telemetry-events.js';
@@ -21,10 +22,9 @@ export function AuthenticateScreen() {
   const {
     phase,
     prompt,
-    notice,
     error,
+    notice,
     workspace,
-    region,
     mode: authMode,
     startAuth,
     cancelAuth,
@@ -40,7 +40,8 @@ export function AuthenticateScreen() {
     delay: 2000,
     event: mode === 'signup' ? 'createWorkspace' : 'next',
     onAdvance() {
-      log(authCompleted(workspace, region, authMode));
+      const auth = $session.get().authState;
+      log(authCompleted(workspace, auth.region, authMode));
       track(mode === 'signup' ? te.authIdentified() : te.authCompleted(mode));
     },
   });
@@ -115,9 +116,7 @@ export function AuthenticateScreen() {
             track(te.authQuit());
             quit(1);
           }}
-          onCancelBrowser={() => {
-            if (cancelAuth()) track(te.authCancelled(mode));
-          }}
+          onCancelBrowser={cancelAuth}
         />
       }
     />

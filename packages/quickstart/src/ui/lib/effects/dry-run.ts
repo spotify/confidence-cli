@@ -1,7 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import {
-  AuthCancelledError,
   type CheckResult,
   type CreatedAccount,
   MCP_SERVER_NAMES,
@@ -16,7 +15,7 @@ import type { DeviceSignInOptions, OnboardingRunInput, WizardEffects } from './t
 const DEMO_AUTH: AuthState = {
   status: 'authenticated',
   region: 'EU',
-  workspace: 'accounts/demo',
+  workspace: 'demo@example.com',
 };
 
 const CHECKS: CheckResult[] = [
@@ -83,16 +82,10 @@ function notInstalled(): McpStatusMap {
   ) as McpStatusMap;
 }
 
-async function fakeDeviceSignIn({ signal, onPrompt }: DeviceSignInOptions): Promise<void> {
-  onPrompt({
-    verificationUriComplete: 'https://example.invalid/device?code=DRY-RUN',
-    userCode: 'DRY-RUN',
-  });
-  try {
-    await sleep(LOGIN_DELAY_MS, undefined, { signal });
-  } catch {
-    throw new AuthCancelledError();
-  }
+function fakeDeviceSignIn({ signal, onPrompt }: DeviceSignInOptions): Promise<AuthState> {
+  const verificationUriComplete = 'https://example.invalid/device?code=DRY-RUN';
+  onPrompt({ verificationUriComplete, userCode: 'DRY-RUN' });
+  return sleep(LOGIN_DELAY_MS, DEMO_AUTH, { signal });
 }
 
 /** Simulates every side effect with canned data and delays; touches nothing on disk or network. */
@@ -112,24 +105,15 @@ export const dryRunEffects: WizardEffects = {
 
   auth: {
     loadExisting: () => null,
-    async login(opts) {
-      await fakeDeviceSignIn(opts);
-      return DEMO_AUTH;
-    },
+    login: fakeDeviceSignIn,
   },
 
   signup: {
-    async start(opts) {
-      await fakeDeviceSignIn(opts);
-      return { token: 'dry-run-signup-token' };
-    },
+    start: (opts) => fakeDeviceSignIn(opts).then(() => ({ token: 'dry-run-signup-token' })),
     userInfo: () => Promise.resolve({ email: 'demo@example.com', emailVerified: true }),
     signInToExisting: () => DEMO_AUTH,
     create: fakeCreate,
-    async signIn(_account, opts) {
-      await fakeDeviceSignIn(opts);
-      return DEMO_AUTH;
-    },
+    signIn: (_account, opts) => fakeDeviceSignIn(opts),
   },
 
   plugins: {

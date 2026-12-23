@@ -1,11 +1,12 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AuthCancelledError,
   type CreatedAccount,
-  describeAccountFailure,
   DISPLAY_NAME_RULES,
+  describeAccountFailure,
   EMAIL_NOT_VERIFIED,
   isValidDisplayName,
+  type SignupIdentity,
   suggestCompanyWebsite,
   track,
 } from '@spotify-confidence/core';
@@ -29,22 +30,22 @@ export type WorkspacePhase =
   | 'ready'
   | 'failed';
 
-type SignupCheck = {
+type Step = {
   phase: WorkspacePhase;
-  problem: string | null;
+  problem?: string;
   /** Suggested from the sign-up email, as the web app does. */
-  suggestedWebsite: string | undefined;
+  suggestedWebsite?: string;
 };
 
 /** Checks the sign-up token: an unverified email has to be verified before creating a workspace. */
 async function checkSignup(
   effects: WizardEffects,
-  token: string | null,
+  token: string | undefined,
   signal: AbortSignal,
-): Promise<SignupCheck> {
+): Promise<Step> {
   if (!token) {
     const problem = describeAccountFailure({ reason: 'unauthorized', message: '' });
-    return { phase: 'failed', problem, suggestedWebsite: undefined };
+    return { phase: 'failed', problem };
   }
   const { emailVerified, email } = await effects.signup
     .userInfo(token, signal)
@@ -52,7 +53,7 @@ async function checkSignup(
   const suggestedWebsite = suggestCompanyWebsite(email);
   return emailVerified === false
     ? { phase: 'verify-email', problem: EMAIL_NOT_VERIFIED, suggestedWebsite }
-    : { phase: 'display-name', problem: null, suggestedWebsite };
+    : { phase: 'display-name', suggestedWebsite };
 }
 
 export function useCreateWorkspace() {
@@ -60,50 +61,36 @@ export function useCreateWorkspace() {
   const device = useDeviceSignIn();
   const { unmounted } = device;
   /** The sign-up, read once; `existing` is a workspace the user is already in. */
-  const [{ token, existing }] = useState(() => {
-    const signup = $session.get().signup;
-    return { token: signup?.token ?? null, existing: signup?.existingWorkspace };
-  });
-  const [phase, setPhase] = useState<WorkspacePhase>(existing ? 'existing' : 'loading');
+  const [{ token, existingWorkspace: existing }] = useState<Partial<SignupIdentity>>(
+    () => $session.get().signup ?? {},
+  );
+  const [step, setStep] = useState<Step>({ phase: existing ? 'existing' : 'loading' });
   const [displayName, setDisplayName] = useState<string>();
   const [region, setRegion] = useState<Region>();
-  const [suggestedWebsite, setSuggestedWebsite] = useState<string>();
   const [website, setWebsite] = useState<string>();
   const [created, setCreated] = useState<CreatedAccount | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
 
-  function ask(next: WorkspacePhase, message: string | null = null) {
-    setProblem(message);
-    setPhase(next);
+  function ask(phase: WorkspacePhase, problem?: string) {
+    setStep((last) => ({ ...last, phase, problem }));
   }
+
+  useEffect(
+    function checkOnMount() {
+      if (!existing) void checkSignup(effects, token, unmounted).then(setStep);
+    },
+    [effects, existing, token, unmounted],
+  );
 
   function checkVerified() {
     ask('loading');
-    showCheck();
+    void checkSignup(effects, token, unmounted).then(setStep);
   }
-
-  function showCheck() {
-    void whileMounted(unmounted, checkSignup(effects, token, unmounted)).then((check) => {
-      setSuggestedWebsite(check.suggestedWebsite);
-      ask(check.phase, check.problem);
-    });
-  }
-
-  const checkOnMount = useEffectEvent(showCheck);
-  useEffect(
-    function checkSignupOnMount() {
-      if (!existing) checkOnMount();
-    },
-    [existing],
-  );
 
   function signInToExisting() {
     if (!token) return;
     try {
-      store.setAuthState({
-        ...effects.signup.signInToExisting(token, $session.get().profile),
-        mode: 'signup',
-      });
+      const state = effects.signup.signInToExisting(token, $session.get().profile);
+      store.setAuthState({ ...state, mode: 'signup' });
       store.setSignup(null);
       ask('ready');
     } catch (err: unknown) {
@@ -133,11 +120,7 @@ export function useCreateWorkspace() {
   function create(name: string, where: Region) {
     if (!token) return;
     ask('creating');
-    const details = {
-      displayName: name,
-      region: where,
-      ...(website && { companyWebsite: website }),
-    };
+    const details = { displayName: name, region: where, companyWebsite: website };
     whileMounted(unmounted, effects.signup.create(token, details, unmounted))
       .then((account) => {
         setCreated(account);
@@ -153,7 +136,7 @@ export function useCreateWorkspace() {
   function connect(account: CreatedAccount) {
     ask('connecting');
     device
-      .run((opts) => effects.signup.signIn(account, { profile: $session.get().profile, ...opts }))
+      .run((opts) => effects.signup.signIn(account, { ...opts, profile: $session.get().profile }))
       .then((state) => {
         store.setAuthState({ ...state, mode: 'signup' });
         store.setSignup(null);
@@ -164,8 +147,7 @@ export function useCreateWorkspace() {
           return ask('failed', 'Your workspace was created. Log in to it to continue.');
         }
         track(workspaceFailed());
-        const reason = err.cause instanceof AuthCancelledError ? 'it was cancelled' : err.message;
-        ask('failed', `Your workspace was created, but logging in to it failed: ${reason}`);
+        ask('failed', `Your workspace was created, but logging in to it failed: ${err.message}`);
       });
   }
 
@@ -177,13 +159,11 @@ export function useCreateWorkspace() {
   }
 
   return {
-    phase,
+    ...step,
     created,
     prompt: device.prompt,
-    problem,
     existing,
     signInToExisting,
-    suggestedWebsite,
     checkVerified,
     submitDisplayName,
     submitWebsite,

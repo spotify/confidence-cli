@@ -3,7 +3,6 @@ import { Spinner } from '@inkjs/ui';
 import { alreadyInWorkspace, track } from '@spotify-confidence/core';
 import { Colors, Icons } from '../../styles.js';
 import { DevicePromptPanel } from '../../components/DevicePromptPanel.js';
-import { connectWaiting } from '../../lib/auth-copy.js';
 import { MainLayout } from '../../components/MainLayout.js';
 import { PromptPanel } from '../../components/PromptPanel.js';
 import { TaskList } from '../../components/TaskList.js';
@@ -72,7 +71,7 @@ export function CreateWorkspaceScreen() {
       {phase === 'connecting' && (
         <DevicePromptPanel
           spinner="Logging in to your new workspace..."
-          instructions={connectWaiting(created?.displayName)}
+          instructions={`Open this link, pick ${created?.displayName} and check the code before approving:`}
           prompt={prompt}
         />
       )}

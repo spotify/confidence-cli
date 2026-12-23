@@ -11,17 +11,13 @@ export type AuthCopy = {
   telemetryPrefix: string;
 };
 
-export function authenticatedAs(workspace: string | null): string {
-  return `Authenticated${workspace ? ` as ${workspace}` : ''}`;
-}
-
 export const AUTH_COPY: Record<AuthMode, AuthCopy> = {
   login: {
     title: 'Log in to Confidence',
     intro: 'Log in so the wizard can create flags and set up your project.',
     spinner: 'Waiting for browser login...',
     waiting: 'Open this link on any device and verify the code before approving:',
-    done: authenticatedAs,
+    done: (workspace) => `Authenticated${workspace ? ` as ${workspace}` : ''}`,
     stepLabel: 'Log in to Confidence',
     telemetryPrefix: 'authenticate',
   },
@@ -35,8 +31,3 @@ export const AUTH_COPY: Record<AuthMode, AuthCopy> = {
     telemetryPrefix: 'authenticate.signup',
   },
 };
-
-/** The device prompt for signing in to a newly created workspace. */
-export function connectWaiting(displayName: string | undefined): string {
-  return `Open this link, pick ${displayName ?? 'your new workspace'} and check the code before approving:`;
-}

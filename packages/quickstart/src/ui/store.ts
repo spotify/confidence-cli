@@ -9,7 +9,6 @@ import type {
 import { readSavedIde, type SignupIdentity } from '@spotify-confidence/core';
 import {
   type WizardSession,
-  type StoreOptions,
   type DebugEntry,
   type FrameworkSource,
   type OnboardingOutcome,
@@ -17,7 +16,13 @@ import {
   createSession,
 } from './lib/session.js';
 
-export type { StoreOptions };
+export type StoreOptions = {
+  dryRun?: boolean;
+  debug?: boolean;
+  profile?: string;
+  dir?: string;
+  goals?: OnboardingGoal[];
+};
 
 export const $session = atom<WizardSession>(createSession());
 

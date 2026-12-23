@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import { buildTestJwt, deviceAuthorization } from '../../auth/index.js';
 import {
@@ -35,14 +34,6 @@ export type MockServer = {
   [Symbol.dispose](): void;
 };
 
-function parseJson(buffer: Buffer): unknown {
-  try {
-    return JSON.parse(buffer.toString('utf-8'));
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Starts a mock HTTP server on a random available port that stubs
  * the Confidence backend endpoints used during e2e tests.
@@ -67,12 +58,19 @@ function parseJson(buffer: Buffer): unknown {
  * server[Symbol.dispose]();
  * ```
  */
+function parseJson(buffer: Buffer): unknown {
+  try {
+    return JSON.parse(buffer.toString('utf-8'));
+  } catch {
+    return null;
+  }
+}
+
 export function startMockServer(): Promise<MockServer> {
   return new Promise((resolve, reject) => {
-    // After sign-up creates `e2e`, the next approved sign-in picks it, as a user would.
-    let justCreated = false;
-    let signingUp = false;
-    const devices = new Map<string, { approved: boolean; workspace: string | undefined }>();
+    // What the next sign-in picks: nothing when signing up, then the workspace it created.
+    let workspace: string | undefined = 'accounts/test';
+    let approved = false;
 
     const server = createServer((req, res) => {
       const url = new URL(req.url ?? '/', `http://localhost`);
@@ -118,7 +116,7 @@ export function startMockServer(): Promise<MockServer> {
         }
 
         if (req.method === 'GET' && url.pathname === COUNTRY_VALIDATE_PATH) {
-          signingUp = true;
+          workspace = undefined;
           res.end(JSON.stringify({ allowed: true }));
           return;
         }
@@ -128,37 +126,26 @@ export function startMockServer(): Promise<MockServer> {
             account?: { displayName?: string };
           } | null;
           const displayName = body?.account?.displayName ?? '';
-          justCreated = true;
+          workspace = 'accounts/e2e';
           res.end(JSON.stringify({ name: 'accounts/e2e', loginId: 'e2e', displayName }));
           return;
         }
 
         if (req.method === 'POST' && url.pathname === AUTH_DEVICE_CODE_PATH) {
-          const deviceCode = randomUUID();
-          // Signup's first sign-in is a personal account with no workspace yet.
-          const workspace = signingUp ? undefined : justCreated ? 'accounts/e2e' : 'accounts/test';
-          signingUp = false;
-          justCreated = false;
-          devices.set(deviceCode, { approved: false, workspace });
-          res.end(JSON.stringify(deviceAuthorization({ device_code: deviceCode })));
+          approved = false;
+          res.end(JSON.stringify(deviceAuthorization()));
           return;
         }
 
         if (req.method === 'POST' && url.pathname === AUTH_TOKEN_PATH) {
-          const code = new URLSearchParams(Buffer.concat(chunks).toString()).get('device_code');
-          const entry = code ? devices.get(code) : undefined;
-          if (!code || !entry) {
-            res.statusCode = 400;
-            res.end(JSON.stringify({ error: 'expired_token' }));
-          } else if (!entry.approved) {
-            entry.approved = true;
+          if (!approved) {
+            approved = true;
             res.statusCode = 400;
             res.end(JSON.stringify({ error: 'authorization_pending' }));
-          } else {
-            devices.delete(code);
-            const claims = entry.workspace ? { [JWT_CLAIMS.accountName]: entry.workspace } : {};
-            res.end(JSON.stringify(tokenBody(buildTestJwt(claims))));
+            return;
           }
+          res.end(JSON.stringify(tokenBody(buildTestJwt({ [JWT_CLAIMS.accountName]: workspace }))));
+          workspace = 'accounts/test';
           return;
         }
 

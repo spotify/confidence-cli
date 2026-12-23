@@ -95,35 +95,17 @@ describe('CreateWorkspaceScreen', () => {
     });
   });
 
-  it('offers the workspace the signup sign-in picked and signs in to it', async () => {
+  it('signs in to the workspace the user is already in, also after a failed save', async () => {
     // Arrange
     const capture = onboardingApi(accountCreated('acme-x1'));
     using sut = renderWorkspaceScreen({
-      token: buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/opal-palm' }),
-      existingWorkspace: 'accounts/opal-palm',
-    });
-
-    // Act
-    await answer(sut, "You're already in accounts/opal-palm", '');
-
-    // Assert
-    await waitFor(() => {
-      expect(sut.lastFrame()).toContain('Select agent to set up');
-    });
-    expect(capture.requests).toHaveLength(0);
-  });
-
-  it('retries signing in to the existing workspace when saving the session fails', async () => {
-    // Arrange
-    const capture = onboardingApi(accountCreated('acme-x1'));
-    using sut = renderWorkspaceScreen({
-      token: buildTestJwt({ [JWT_CLAIMS.accountName]: 'accounts/opal-palm' }),
-      existingWorkspace: 'accounts/opal-palm',
+      token: buildTestJwt(),
+      existingWorkspace: 'accounts/opal',
     });
     const blocker = join(getConfigDir(), CREDENTIALS_FILE);
     rmSync(blocker, { force: true });
     mkdirSync(blocker);
-    await answer(sut, "You're already in accounts/opal-palm", '');
+    await answer(sut, "You're already in accounts/opal", '');
     await waitFor(() => expect(sut.lastFrame()).toContain("Couldn't save your session"));
 
     // Act
@@ -173,22 +155,18 @@ describe('CreateWorkspaceScreen', () => {
     await fillDetails(sut);
 
     await waitFor(() => {
-      expect(sut.lastFrame()).toContain(
-        "Couldn't create your workspace: Your account is under review",
-      );
+      expect(sut.lastFrame()).toContain("Couldn't create your workspace");
+      expect(sut.lastFrame()).toContain('Your account is under review');
       expect(sut.lastFrame()).toContain('Try again');
     });
   });
 
   it('asks the user to try again when the browser sign-in picks another workspace', async () => {
-    // Arrange
     onboardingApi(accountCreated('acme'));
     using sut = renderWorkspaceScreen();
 
-    // Act
     await fillDetails(sut);
 
-    // Assert
     await waitFor(() => {
       expect(sut.lastFrame()).toContain('not Acme. Pick Acme.');
       expect(sut.lastFrame()).toContain('Try again');

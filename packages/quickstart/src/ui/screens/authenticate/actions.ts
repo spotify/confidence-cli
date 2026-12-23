@@ -3,17 +3,15 @@ import type { PromptOption } from '../../components/PromptPanel.js';
 
 export type ExistingAction = 'use-existing' | AuthMode;
 
-const signup = { label: 'Create a new workspace', value: 'signup' } as const;
-
 export const EXISTING_OPTIONS: PromptOption<ExistingAction>[] = [
   { label: 'Use existing account', value: 'use-existing' },
   { label: 'Log in to a different account', value: 'login' },
-  signup,
+  { label: 'Create a new workspace', value: 'signup' },
 ];
 
 export const CHOOSE_OPTIONS: PromptOption<AuthMode>[] = [
   { label: 'Log in to a Confidence account', value: 'login' },
-  signup,
+  { label: 'Create a new workspace', value: 'signup' },
 ];
 
 export type FailAction = 'retry' | 'quit';

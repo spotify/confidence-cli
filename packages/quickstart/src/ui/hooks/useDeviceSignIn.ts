@@ -4,51 +4,27 @@ import type { DevicePrompt, DeviceSignInOptions } from '../lib/effects/types.js'
 import { useUnmountSignal, whileMounted } from './useUnmountSignal.js';
 
 /**
- * Runs a device sign-in step and shows its link and code while it waits. `cancel()` makes a
- * running step reject with `AuthCancelledError`. Leaving the screen or starting another run aborts
- * it, and its promise then never settles, so only the latest run's caller hears back.
+ * Runs a device sign-in step and shows its link and code while it waits. `cancel()` makes it reject
+ * with `AuthCancelledError`, even if it finished meanwhile; leaving the screen drops it.
  */
 export function useDeviceSignIn() {
   const unmounted = useUnmountSignal();
   const [prompt, setPrompt] = useState<DevicePrompt | null>(null);
   const running = useRef<AbortController | null>(null);
-  const latest = useRef<AbortController | null>(null);
 
-  function run<T>(signIn: (opts: DeviceSignInOptions) => Promise<T>): Promise<T> {
-    latest.current?.abort();
-    const current = new AbortController();
-    latest.current = current;
-    return whileMounted(AbortSignal.any([current.signal, unmounted]), attempt(signIn));
-  }
-
-  async function attempt<T>(signIn: (opts: DeviceSignInOptions) => Promise<T>): Promise<T> {
-    running.current?.abort();
-    const cancel = new AbortController();
-    running.current = cancel;
-    const signal = AbortSignal.any([cancel.signal, unmounted]);
+  async function run<T>(signIn: (opts: DeviceSignInOptions) => Promise<T>): Promise<T> {
+    const { signal: cancelled } = (running.current = new AbortController());
+    const signal = AbortSignal.any([cancelled, unmounted]);
     try {
-      return await signIn({
-        signal,
-        onPrompt: (auth) => {
-          if (!signal.aborted && running.current === cancel) setPrompt(auth);
-        },
-      });
+      const result = await whileMounted(unmounted, signIn({ signal, onPrompt: setPrompt }));
+      cancelled.throwIfAborted();
+      return result;
     } catch (err) {
-      throw cancel.signal.aborted ? new AuthCancelledError() : err;
+      throw cancelled.aborted ? new AuthCancelledError() : err;
     } finally {
-      if (running.current === cancel) {
-        running.current = null;
-        if (!unmounted.aborted) setPrompt(null);
-      }
+      setPrompt(null);
     }
   }
 
-  function cancel(): boolean {
-    const current = running.current;
-    if (!current || current.signal.aborted) return false;
-    current.abort();
-    return true;
-  }
-
-  return { prompt, run, cancel, unmounted };
+  return { prompt, run, cancel: () => running.current?.abort(), unmounted };
 }

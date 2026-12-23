@@ -4,8 +4,6 @@ import { authBaseUrl } from './authenticate/constants.js';
 import { bearerAuthorization } from './bearer.js';
 import { decodeJwtPayload } from './jwt.js';
 
-const USERINFO_TIMEOUT_MS = 10_000;
-
 export type UserInfo = {
   email?: string;
   emailVerified?: boolean;
@@ -28,7 +26,7 @@ export async function fetchUserInfo(token: string, signal?: AbortSignal): Promis
   try {
     const res = await fetch(`${authBaseUrl()}${AUTH_USERINFO_PATH}`, {
       headers: { authorization: bearerAuthorization(token) },
-      signal: withTimeout(USERINFO_TIMEOUT_MS, signal),
+      signal: withTimeout(10_000, signal),
     });
     if (!res.ok) return fromToken();
     const fromServer = pick((await res.json()) as Record<string, unknown>);

@@ -68,15 +68,14 @@ export enum ScreenId {
   Done = 'done',
 }
 
-export type StoreOptions = {
+export function createSession(opts?: {
   dryRun?: boolean;
   debug?: boolean;
   profile?: string;
   dir?: string;
   goals?: OnboardingGoal[];
-};
-
-export function createSession(opts?: StoreOptions & { ide?: IdeId | null }): WizardSession {
+  ide?: IdeId | null;
+}): WizardSession {
   return {
     sessionId: randomUUID(),
     currentScreen: ScreenId.Welcome,
