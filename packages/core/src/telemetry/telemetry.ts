@@ -32,7 +32,7 @@ export type TelemetryEvent = {
 };
 
 /**
- * Where the event comes from: program, version, OS, Node, CI, terminal and coding agent.
+ * Where the event comes from: program, version, OS, Bun, CI, terminal and coding agent.
  * All strings, to match the event definition. Nothing here identifies a person or machine.
  */
 function environmentFields(): Record<string, string> {

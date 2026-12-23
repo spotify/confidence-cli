@@ -101,12 +101,12 @@ describe('when an event is published', () => {
       'action',
       'agent',
       'arch',
+      'bun_version',
       'ci',
       'client',
       'client_version',
       'completion',
       'interactive',
-      'node_version',
       'platform',
       'sentiment',
       'session_id',
@@ -115,7 +115,7 @@ describe('when an event is published', () => {
     ]);
     expect(payload).toMatchObject({
       platform: process.platform,
-      node_version: process.versions.node,
+      bun_version: Bun.version,
     });
   });
 });

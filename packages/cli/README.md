@@ -284,7 +284,7 @@ Each command sends two events: one when it starts and one when it ends. They con
 - the command name, such as `flags.list`, but never its arguments or flag values
 - whether it completed or failed, how long it took, and for a failure the error's class name (never its message)
 - a random ID for that one run, which is not saved
-- the CLI version, OS, CPU architecture and Node version
+- the CLI version, OS, CPU architecture and Bun version
 - whether it runs in CI or a terminal, and which AI coding agent runs it, if one says so in its environment (Claude Code, Cursor, Codex, Gemini CLI)
 
 To turn telemetry off:

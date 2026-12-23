@@ -38,7 +38,8 @@ async function compile(target: string | undefined, outfile: string): Promise<voi
       // about 80 MB instead of 148 MB. It also means the binary can't act as `bun` (BUN_BE_BUN).
       trim: true,
     },
-    minify: true,
+    // Telemetry reports an error's class name, which minifying would shorten to a random letter.
+    minify: { whitespace: true, syntax: true, identifiers: true, keepNames: true },
     // Embedded zstd-compressed sourcemap so stack traces resolve to original .ts lines.
     sourcemap: 'linked',
     // Precompiled bytecode roughly halves start-up. ESM keeps top-level await working (bytecode defaults to CJS).
