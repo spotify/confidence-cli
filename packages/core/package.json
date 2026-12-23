@@ -12,7 +12,7 @@
     "@spotify-confidence/shared-kernel": "workspace:*"
   },
   "scripts": {
-    "test": "bun test --parallel",
+    "test": "bun test --parallel=4",
     "typecheck": "bun check"
   },
   "devDependencies": {

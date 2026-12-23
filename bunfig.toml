@@ -1,5 +1,10 @@
-# bun lint and bun fmt for the whole repo. Packages' own bunfig.toml files only configure bun test.
+# bun test, bun lint and bun fmt for the whole repo. bun test only reads the bunfig.toml of the folder
+# it runs in, so packages repeat [test]: without it, tests there would use your real config and login.
 # Defaults: ESLint and typescript-eslint recommended, and the React hooks rules where react is a dependency.
+
+[test]
+globals = "vitest"
+preload = ["./packages/testing/src/msw/setup.ts"]
 
 [lint]
 ignorePatterns = ["**/dist/", ".claude/", "*.bun-build"]

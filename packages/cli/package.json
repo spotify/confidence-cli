@@ -9,7 +9,7 @@
   },
   "scripts": {
     "try": "NODE_ENV=development bun bin/cli.ts",
-    "test": "bun test --parallel",
+    "test": "bun test --parallel=4",
     "typecheck": "bun check",
     "prepublishOnly": "node -e \"console.error('Publish the packages in dist/npm/ (scripts/pack-npm.ts), not the workspace package.'); process.exit(1)\"",
     "build": "bun scripts/compile.ts"

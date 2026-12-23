@@ -35,7 +35,7 @@ jobs:
       - run: bun run lint
       - run: bun run test
 
-  # Compiles the release binary for Linux once; the smoke test and every e2e shard use it,
+  # Compiles the release binary for Linux once; the smoke test and the e2e job use it,
   # so a change that breaks the Bun build fails here, not at release.
   binary:
     name: Native binary

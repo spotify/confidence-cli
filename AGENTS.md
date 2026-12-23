@@ -74,11 +74,13 @@ If your `~/.npmrc` points at a private npm mirror, add or update dependencies wi
 
 Run package scripts with `bun run <script>`. Note that `bun test` is Bun's own test runner, not the `test` script: use `bun run test`.
 
+`scripts/toolchain.test.ts` keeps the repo on Bun's tools: it rejects ESLint, Prettier, Vitest, pnpm and similar packages, configs and commands, `bun lint` without `--threads=`, `[lint]` or `[fmt]` outside the root `bunfig.toml`, unpinned `setup-bun` steps, and packages missing from the root `tsconfig.json` references (`bun run typecheck` checks those). Bun's version is pinned once, in `packageManager`.
+
 ```bash
 bun install                                           # Install all workspace deps
 bun run --filter @spotify-confidence/quickstart try  # Run the wizard from source with Bun
 bun run --filter @spotify-confidence/cli try         # Run the CLI from source with Bun
-bun run test                                         # Run all unit tests (bun test, one process per file)
+bun run test                                         # Run all unit tests (one bun test run, each file isolated)
 bun run test:e2e                                     # Compile the binary + run the e2e tests against it
 bun run lint                                         # bun lint + bun fmt --check across the repo (bun run lint:fix fixes)
 bun run typecheck                                    # TypeScript type checking across all packages

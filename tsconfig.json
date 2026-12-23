@@ -1,4 +1,10 @@
 {
-  "extends": "./tsconfig.base.json",
-  "files": []
+  "files": [],
+  "references": [
+    { "path": "packages/shared-kernel" },
+    { "path": "packages/core" },
+    { "path": "packages/testing" },
+    { "path": "packages/quickstart" },
+    { "path": "packages/cli" }
+  ]
 }

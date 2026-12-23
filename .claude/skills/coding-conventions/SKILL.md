@@ -38,4 +38,4 @@ TypeScript style and linting rules that apply across all packages.
 
 ## Linting
 
-Strict — `bun lint` with `--max-warnings 0`, configured in the root `bunfig.toml` (`[lint]`): ESLint and typescript-eslint recommended, React hooks, and the repo's own bans. `bun fmt` formats (`[fmt]`: 100 columns, single quotes). Never suppress warnings or diagnostics; fix the root cause.
+Strict — `bun lint` with `--max-warnings 0`, configured in the root `bunfig.toml` (`[lint]`): ESLint and typescript-eslint recommended with their own options (Bun's defaults are looser), React hooks, and the repo's own bans. `bun fmt` formats (`[fmt]`: 100 columns, single quotes). Never suppress warnings or diagnostics; fix the root cause.

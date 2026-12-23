@@ -13,7 +13,7 @@
   },
   "scripts": {
     "try": "NODE_ENV=development bun bin/cli.ts",
-    "test": "bun test --parallel",
+    "test": "bun test --parallel=4",
     "test:e2e": "bun run --filter @spotify-confidence/cli build && bun run test:e2e:run",
     "test:e2e:update": "bun run --filter @spotify-confidence/cli build && bun run test:e2e:run --update-snapshots",
     "typecheck": "bun check",
