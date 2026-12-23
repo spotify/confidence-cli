@@ -1,8 +1,11 @@
+import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import {
   server,
   registryReturns as registryReturnsHandler,
   registryFails as registryFailsHandler,
 } from '@spotify-confidence/testing';
+import { createProjectDir } from '@spotify-confidence/testing/scaffold';
 
 import { captureOutput } from '../helpers/capture.js';
 import { runCli as run } from '../helpers/run-command.js';
@@ -28,6 +31,7 @@ let savedArgv: string[];
 
 beforeEach(() => {
   savedArgv = process.argv;
+  mockExecFile.mockReset();
   vi.stubEnv('npm_config_user_agent', '');
   vi.stubEnv('npm_command', '');
   vi.stubEnv('npm_execpath', '');
@@ -41,11 +45,11 @@ afterEach(() => {
 });
 
 function installedWith(pm: keyof typeof INSTALL_PATHS) {
-  process.argv = [process.argv[0], INSTALL_PATHS[pm]];
+  installedAt(INSTALL_PATHS[pm]);
 }
 
-function runViaNpx() {
-  vi.stubEnv('npm_command', 'exec');
+function installedAt(path: string) {
+  process.argv = [process.argv[0], path];
 }
 
 function registryReturns(version: string) {
@@ -55,6 +59,60 @@ function registryReturns(version: string) {
 function registryFails() {
   server.use(registryFailsHandler());
 }
+
+describe('which install is updated', () => {
+  it.each([
+    ['pnpm', '/home/user/.local/share/pnpm/global/5/confidence', 'pnpm add -g'],
+    ['pnpm on Windows', 'C:\\Users\\user\\AppData\\Local\\pnpm\\confidence', 'pnpm add -g'],
+    ['yarn', INSTALL_PATHS.yarn, 'yarn global add'],
+    ['bun', '/home/user/.bun/bin/confidence', 'bun install -g'],
+    ['an unknown location', '/usr/local/bin/confidence', 'npm install -g'],
+  ])('uses the package manager that installed it: %s', async (_name, path, command) => {
+    using output = captureOutput();
+    registryReturns('2.0.0');
+    installedAt(path);
+    mockExecFile.mockResolvedValue({ stdout: '1.22.19\n', stderr: '' });
+
+    await run(['update', '--dry-run']);
+
+    expect(JSON.parse(output.stdout).command).toBe(`${command} @spotify-confidence/cli@2.0.0`);
+  });
+
+  it('follows a link in a shared bin folder to the package manager that owns it', async () => {
+    // Arrange
+    using output = captureOutput();
+    using project = createProjectDir('empty');
+    registryReturns('2.0.0');
+    const target = join(project.path, 'pnpm', 'cli.js');
+    mkdirSync(dirname(target));
+    writeFileSync(target, '');
+    const link = join(project.path, 'confidence');
+    symlinkSync(target, link);
+    installedAt(link);
+
+    // Act
+    await run(['update', '--dry-run']);
+
+    // Assert
+    expect(JSON.parse(output.stdout).command).toMatch(/^pnpm add -g/);
+  });
+
+  it.each([
+    ['npx', { npm_command: 'exec' }],
+    ['older npx', { npm_config_user_agent: 'npx/10.8.2 npm/10.8.2 node/v22.7.0' }],
+    ['pnpm dlx', { npm_execpath: '/home/user/.local/share/pnpm/dlx/confidence' }],
+  ])('leaves a temporary install alone: %s', async (_name, env) => {
+    using output = captureOutput();
+    registryReturns('2.0.0');
+    installedAt('/home/user/.local/share/pnpm/store/confidence');
+    for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+
+    await run(['update']);
+
+    expect(output.stdout).toContain('npx @spotify-confidence/cli@latest');
+    expect(mockExecFile).not.toHaveBeenCalled();
+  });
+});
 
 describe('--dry-run', () => {
   it('prints payload and skips the update when a newer version is available', async () => {
@@ -124,18 +182,6 @@ describe('update', () => {
     expect(output.stderr).not.toContain('Updated @spotify-confidence/cli');
   });
 
-  it('advises npx users to run the latest version manually', async () => {
-    using output = captureOutput();
-    registryReturns('2.0.0');
-    runViaNpx();
-
-    await run(['update']);
-
-    expect(output.stdout).toContain('npx');
-    expect(output.stdout).toContain('@latest');
-    expect(mockExecFile).not.toHaveBeenCalled();
-  });
-
   it('reports a friendly error when the registry is unreachable', async () => {
     using output = captureOutput();
     registryFails();
@@ -156,22 +202,6 @@ describe('update', () => {
     expect(output.stdout).toContain('Yarn Berry');
     expect(output.stdout).toContain('npm install -g');
     expect(mockExecFile).toHaveBeenCalledTimes(1);
-  });
-
-  it('runs yarn global add for Yarn Classic', async () => {
-    using _output = captureOutput();
-    registryReturns('2.0.0');
-    installedWith('yarn');
-    mockExecFile.mockResolvedValueOnce({ stdout: '1.22.19\n', stderr: '' });
-    mockExecFile.mockResolvedValueOnce({ stdout: '', stderr: '' });
-
-    await run(['update']);
-
-    expect(mockExecFile).toHaveBeenCalledWith('yarn', [
-      'global',
-      'add',
-      '@spotify-confidence/cli@2.0.0',
-    ]);
   });
 
   it('reports permission errors with a link to npm docs', async () => {
