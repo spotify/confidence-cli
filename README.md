@@ -39,7 +39,7 @@ confidence signup   # or `confidence login` if you have an account
 confidence flags setup
 ```
 
-The standalone binary runs without Node.js on macOS, Linux and Windows (x64 and arm64). On Windows, download the zip from [Releases](https://github.com/spotify/confidence-cli/releases) or use npm. The npm launcher uses Node.js on Windows and when install scripts are disabled, as does `confidence-quickstart`.
+The standalone binary runs without Node.js on macOS, Linux and Windows (x64 and arm64). On Windows, download the zip from [Releases](https://github.com/spotify/confidence-cli/releases) or use npm. The npm launcher uses Node.js on Windows and when install scripts are blocked, which is the default in npm 12 ([how to allow them](packages/cli/README.md#install)). `confidence-quickstart` always uses Node.js.
 
 The wizard checks for Node.js when setting up JavaScript or TypeScript projects and when it can't identify the framework.
 

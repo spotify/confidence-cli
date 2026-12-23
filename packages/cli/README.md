@@ -26,7 +26,15 @@ Or with npm, which installs the same native binary:
 npm install -g @spotify-confidence/cli
 ```
 
-The standalone binary runs without Node.js. On Windows, download the zip from [Releases](https://github.com/spotify/confidence-cli/releases) or use npm. The npm launcher uses Node.js on Windows and when install scripts are disabled. The setup wizard checks for Node.js for JavaScript, TypeScript and unrecognized projects.
+The standalone binary runs without Node.js. On Windows, download the zip from [Releases](https://github.com/spotify/confidence-cli/releases) or use npm. The npm launcher uses Node.js on Windows and when install scripts are blocked. The setup wizard checks for Node.js for JavaScript, TypeScript and unrecognized projects.
+
+npm 12 blocks install scripts by default. The CLI still works, but starts through Node.js, which is slower. To run the native binary directly, allow its install script:
+
+```bash
+npm install -g --allow-scripts=@spotify-confidence/cli @spotify-confidence/cli
+```
+
+To keep that for later updates, run `npm config set allow-scripts=@spotify-confidence/cli --location=user`. If you already allow other packages there, include them in the comma-separated list. Without Node.js, use `install.sh` above.
 
 ## Quick Start
 
