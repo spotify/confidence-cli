@@ -12,7 +12,7 @@
     },
     "packages/cli": {
       "name": "@spotify-confidence/cli",
-      "version": "2.3.0",
+      "version": "2.4.0",
       "bin": {
         "confidence": "bin/cli.ts",
       },
@@ -45,7 +45,7 @@
     },
     "packages/quickstart": {
       "name": "@spotify-confidence/quickstart",
-      "version": "1.11.0",
+      "version": "1.12.0",
       "bin": {
         "confidence-quickstart": "bin/cli.ts",
       },
