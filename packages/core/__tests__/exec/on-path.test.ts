@@ -1,7 +1,6 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
-import { isWindows } from '@spotify-confidence/shared-kernel';
 import { stubPathCommands } from '@spotify-confidence/testing/scaffold';
 import { isOnPath } from '#exec/on-path.js';
 
@@ -19,12 +18,5 @@ describe('isOnPath', () => {
 
     expect(isOnPath('cursor')).toBe(true);
     rmSync(empty, { recursive: true });
-  });
-
-  it.skipIf(!isWindows)('finds Windows executables by extension', () => {
-    using _path = stubPathCommands();
-    writeFileSync(join(process.env.PATH!, 'codex.cmd'), '@echo off\r\n');
-
-    expect(isOnPath('codex')).toBe(true);
   });
 });

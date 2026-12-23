@@ -1,6 +1,7 @@
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { isWindows } from '@spotify-confidence/shared-kernel';
 import { stubEnv } from '../mocks/index.js';
 
 /**
@@ -10,9 +11,12 @@ import { stubEnv } from '../mocks/index.js';
 export function stubPathCommands(...commands: string[]) {
   const dir = mkdtempSync(join(tmpdir(), 'confidence-path-'));
   for (const command of commands) {
-    const file = join(dir, command);
-    writeFileSync(file, '#!/bin/sh\n');
-    chmodSync(file, 0o755);
+    if (isWindows) {
+      // How npm installs a CLI on Windows.
+      writeFileSync(join(dir, `${command}.cmd`), '@echo off\r\n');
+    } else {
+      writeFileSync(join(dir, command), '#!/bin/sh\n', { mode: 0o755 });
+    }
   }
   const pathStub = stubEnv('PATH', dir);
 
