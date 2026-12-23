@@ -112,6 +112,18 @@ describe('update', () => {
     expect(process.exitCode).toBe(1);
   });
 
+  it('does not claim success when the updated copy cannot be run', async () => {
+    using output = captureOutput();
+    registryReturns('2.0.0');
+    mockExecFile.mockResolvedValueOnce({ stdout: '', stderr: '' });
+    mockExecFile.mockRejectedValueOnce(new Error('ENOENT'));
+
+    await run(['update']);
+
+    expect(output.stderr).toContain('Run `confidence --version` to check it');
+    expect(output.stderr).not.toContain('Updated @spotify-confidence/cli');
+  });
+
   it('advises npx users to run the latest version manually', async () => {
     using output = captureOutput();
     registryReturns('2.0.0');

@@ -1,7 +1,7 @@
 import ora from 'ora';
 import { execFile, isNewerVersion } from '@spotify-confidence/core';
 import { CLI_PACKAGE_NAME } from '@spotify-confidence/shared-kernel';
-import { CLI_VERSION } from '@meta';
+import { APP_NAME, CLI_VERSION } from '@meta';
 import { fetchLatestVersion } from './registry.js';
 import { message, markFailed } from '@output/index.js';
 import { dryRunGuard } from '@utils/index.js';
@@ -90,7 +90,13 @@ export async function runUpdate(argv: Record<string, unknown> = {}): Promise<voi
   try {
     await execFile(pm, args);
     const installed = await ownInstalledVersion();
-    if (installed !== undefined && installed !== latest) {
+    if (installed === undefined) {
+      updateSpinner.warn(
+        `${pm} finished, but the new version couldn't be confirmed. Run \`${APP_NAME} --version\` to check it.`,
+      );
+      return;
+    }
+    if (installed !== latest) {
       updateSpinner.fail('Update failed.');
       markFailed(
         `${pm} finished, but this copy is v${installed}, not v${latest}: ${ownPath()}\n` +
