@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.4.0](https://github.com/spotify/confidence-cli/compare/cli-v2.3.0...cli-v2.4.0) (2026-12-23)
+
+
+### Features
+
+* **telemetry:** respect DO_NOT_TRACK, save the choice, and report command results ([#197](https://github.com/spotify/confidence-cli/issues/197)) ([a66d556](https://github.com/spotify/confidence-cli/commit/a66d556763d5b63ff45c1fd33e2157d5e9a76573))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @spotify-confidence/quickstart bumped to 1.12.0
+
 ## [2.3.0](https://github.com/spotify/confidence-cli/compare/cli-v2.2.0...cli-v2.3.0) (2026-12-23)
 
 
