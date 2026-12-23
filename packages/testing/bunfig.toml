@@ -1,0 +1,4 @@
+# bun test: the MSW server, isolated config dir, BROWSER=none and per-test resets.
+[test]
+globals = "vitest"
+preload = ["@spotify-confidence/testing/msw"]

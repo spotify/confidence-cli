@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { CheckResult } from '@spotify-confidence/core';
+import { needsNode, type CheckResult } from '@spotify-confidence/core';
 import { useLogger } from '../../hooks/useLog.js';
 import { useUnmountSignal } from '../../hooks/useUnmountSignal.js';
 import { useWizardEffects } from '../../hooks/useWizardEffects.js';
 import { failed } from '../../lib/log-messages.js';
 import { ScreenId } from '../../lib/session.js';
+import { useSession } from '../../store.js';
 
 export type SystemCheckOutcome = 'running' | 'passed' | 'optional-missing' | 'required-missing';
 
@@ -23,6 +24,7 @@ function outcomeOf(checks: CheckResult[], running: boolean): SystemCheckOutcome 
 
 export function useSystemCheck(): SystemCheckState {
   const effects = useWizardEffects();
+  const { framework } = useSession();
   const unmounted = useUnmountSignal();
   const log = useLogger(ScreenId.SystemCheck);
   const [checks, setChecks] = useState<CheckResult[]>([]);
@@ -31,7 +33,7 @@ export function useSystemCheck(): SystemCheckState {
   const runChecks = useCallback(
     function runChecks() {
       effects
-        .checkSystem()
+        .checkSystem({ node: needsNode(framework) })
         .catch((err): CheckResult[] => {
           log(failed('Run system checks', err));
           return [{ name: 'System check', found: false }];
@@ -42,7 +44,7 @@ export function useSystemCheck(): SystemCheckState {
           setRunning(false);
         });
     },
-    [effects, unmounted, log],
+    [effects, framework, unmounted, log],
   );
 
   useEffect(

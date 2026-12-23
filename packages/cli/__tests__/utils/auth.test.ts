@@ -13,12 +13,9 @@ import {
   tokenError,
   tokenResponse,
 } from '@spotify-confidence/testing';
-import { tryResolveAuth } from '@utils/auth.js';
+import { tryResolveAuth } from '#utils/auth.js';
 import { captureOutput } from '../helpers/capture.js';
 import { simulateTTY } from '../helpers/simulate-tty.js';
-
-beforeEach(() => vi.stubEnv('BROWSER', 'none'));
-afterEach(() => vi.unstubAllEnvs());
 
 describe('resolveToken', () => {
   it('returns a valid persisted token without triggering login', async () => {

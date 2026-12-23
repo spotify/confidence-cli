@@ -9,23 +9,26 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "@spotify-confidence/shared-kernel": "workspace:*",
-    "cross-spawn": "^7.1.1"
+    "@spotify-confidence/shared-kernel": "workspace:*"
   },
   "scripts": {
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit",
-    "lint": "eslint . && prettier --check ."
+    "test": "bun test --parallel=4",
+    "typecheck": "bun check"
   },
   "devDependencies": {
-    "@spotify-confidence/eslint-config": "workspace:*",
-    "@spotify-confidence/testing": "workspace:*",
-    "@types/cross-spawn": "^6.0.6",
-    "@types/node": "^26.6.6",
-    "eslint": "^10.15.0",
-    "msw": "^2.15.0",
-    "prettier": "^3.10.1",
-    "typescript": "^6.0.3",
-    "vitest": "^4.1.12"
+    "@spotify-confidence/testing": "workspace:*"
+  },
+  "imports": {
+    "#accounts/*": "./src/accounts/*",
+    "#auth/*": "./src/auth/*",
+    "#telemetry/*": "./src/telemetry/*",
+    "#exec/*": "./src/exec/*",
+    "#system/*": "./src/system/*",
+    "#sdk/*": "./src/sdk/*",
+    "#frameworks/*": "./src/frameworks/*",
+    "#integrations/*": "./src/integrations/*",
+    "#providers/*": "./src/providers/*",
+    "#api/*": "./src/api/*",
+    "#config/*": "./src/config/*"
   }
 }

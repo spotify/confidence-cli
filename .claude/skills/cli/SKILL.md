@@ -10,7 +10,7 @@ The `packages/cli/` package — the `confidence` binary for managing Confidence 
 
 ## Build
 
-tsdown bundles `core` and `shared-kernel` into the binary. `quickstart` stays external (dynamically imported at runtime). Target: Node 24+ ESM.
+No JS build: `bun run try` runs `bin/cli.ts` with Bun, and `bun run build` (`scripts/compile.ts`) compiles the native binary from source, with `core`, `shared-kernel` and `quickstart` bundled in. Unit tests run the source with `bun test`; e2e tests drive the compiled binary through `Bun.Terminal`. Releases ship that binary, distributed through per-platform npm packages (`scripts/pack-npm.ts`, `npm/`) and GitHub release downloads (`install.sh`). Don't read package files at runtime (no `readFileSync` next to `import.meta.url`): import them so the binary embeds them.
 
 ## Command Architecture
 
@@ -30,7 +30,7 @@ For parent commands with subcommands, use `noop` from `@spotify-confidence/share
 ### Command Types
 
 - **Standalone** — `login`, `signup`, `logout`, `whoami`, `config`, `telemetry`, `update` — directly perform their action
-- **API commands** — `flags`, `events`, `recordings`, `docs`, `warehouse`, `data`, `clients` — CRUD operations against Confidence APIs via each feature's `features/<x>/api.ts` client (`@network/*` holds only the shared HTTP client and config)
+- **API commands** — `flags`, `events`, `recordings`, `docs`, `warehouse`, `data`, `clients` — CRUD operations against Confidence APIs via each feature's `features/<x>/api.ts` client (`#network/*` holds only the shared HTTP client and config)
 - **REST commands** — `data fact-tables|dimension-tables|entities|sql` (Metrics API), `warehouse` (Metrics, Connectors and IAM APIs), `events` (Events API), `flags` (Flags and IAM APIs), `recordings` (Recording, Flags and IAM APIs) and `clients` (IAM API) — call the Confidence REST APIs through the shared client (see below).
 - **Integration** — `mcp`, `plugin`, `sdk`, `migrate` — manage IDE tooling and SDK setup
 - **Setup** — `flags setup`, `events setup`, `recordings setup` — delegate to quickstart TUI with pre-selected features
@@ -38,11 +38,11 @@ For parent commands with subcommands, use `noop` from `@spotify-confidence/share
 
 Shared yargs option definitions live in `src/commands/options.ts`.
 
-API commands build a `RestOperation` in their feature's `api.ts` and run it with `runRestOperation(argv, build)` (`@network/rest`), which handles auth, `--dry-run` and errors. Other commands handle `--dry-run` with `dryRunGuard(argv, payload)` (`@utils/dry-run.ts`); no telemetry is sent on dry runs. No command calls the Confidence MCP servers; `mcp` and `plugin` only install them for IDEs. The one MCP call left is `docs search`, which uses the docs site's public Mintlify MCP.
+API commands build a `RestOperation` in their feature's `api.ts` and run it with `runRestOperation(argv, build)` (`#network/rest`), which handles auth, `--dry-run` and errors. Other commands handle `--dry-run` with `dryRunGuard(argv, payload)` (`#utils/dry-run.ts`); no telemetry is sent on dry runs. No command calls the Confidence MCP servers; `mcp` and `plugin` only install them for IDEs. The one MCP call left is `docs search`, which uses the docs site's public Mintlify MCP.
 
-### Path Aliases
+### Subpath Imports
 
-`@commands/*`, `@features/*`, `@input/*`, `@output/*`, `@network/*`, `@utils/*`, `@meta` — use these for cross-domain imports within the CLI package.
+`#commands/*`, `#features/*`, `#input/*`, `#output/*`, `#network/*`, `#utils/*`, `#meta` — subpath imports from `package.json`; use these for cross-domain imports within the CLI package.
 
 ## Output Formatting
 
@@ -56,7 +56,7 @@ Commands never call `JSON.stringify` directly.
 
 ## REST Commands
 
-`network/rest/` (`@network/rest/index.js`) holds the REST resource client every API command shares. Each resource type names its service from `REST_SERVICES` in shared-kernel, which picks the regional host:
+`network/rest/` (`#network/rest/index.js`) holds the REST resource client every API command shares. Each resource type names its service from `REST_SERVICES` in shared-kernel, which picks the regional host:
 
 - **`api.ts`** — `send()`, one authenticated request to the token's regional API. Redirects are refused, so a write is never replayed or sent elsewhere.
 - **`resources.ts`** — `ResourceType` (service, collection, and optionally the create ID parameter and the CLI commands that list and show it), name validation, list paging (`--all` follows page tokens up to 1000 pages and fails on a repeated token), gets that check the response names the requested resource, and `checkHint` for unknown outcomes.

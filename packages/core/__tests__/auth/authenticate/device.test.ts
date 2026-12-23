@@ -1,6 +1,12 @@
-import { http, HttpResponse } from 'msw';
-import { JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
-import { AUTH_URL, DEVICE_CODE_URL, server } from '@spotify-confidence/testing';
+import { ENV_VARS, JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
+import {
+  AUTH_URL,
+  DEVICE_CODE_URL,
+  http,
+  HttpResponse,
+  passthrough,
+  server,
+} from '@spotify-confidence/testing';
 import {
   buildTestJwt,
   deviceAuthorization,
@@ -13,9 +19,8 @@ import {
   identifyWithDevice,
   readCredentials,
   type DeviceAuthorization,
-} from '@auth/index.js';
-
-import { CLI_CLIENT_ID } from '@auth/authenticate/constants.js';
+} from '#auth/index.js';
+import { CLI_CLIENT_ID } from '#auth/authenticate/constants.js';
 
 const workspaceToken = buildTestJwt({
   [JWT_CLAIMS.region]: 'US',
@@ -34,11 +39,17 @@ const pending = (opts?: { once: boolean }) =>
     opts,
   );
 
+/** Uses a real connection: a mocked failure isn't the error Bun throws. */
+function connectToAuthHost(url: string) {
+  vi.stubEnv(ENV_VARS.authUrl, url);
+  server.use(http.post(`${url}/*`, () => passthrough()));
+}
+const goOffline = () => connectToAuthHost('http://127.0.0.1:9');
+
 describe('device authorization flow', () => {
   beforeEach(() => {
     server.use(http.post(DEVICE_CODE_URL, () => HttpResponse.json(deviceAuthorization())));
   });
-  afterEach(() => vi.unstubAllEnvs());
 
   it('prompts once and saves the workspace after approval', async () => {
     // Arrange
@@ -93,7 +104,7 @@ describe('device authorization flow', () => {
 
   it('says to check the network when the sign-in cannot start', async () => {
     using _auth = prepareAuthTokens('none');
-    server.use(http.post(DEVICE_CODE_URL, () => HttpResponse.error()));
+    goOffline();
     const sut = authenticateWithDevice({ onPrompt: vi.fn() });
     await expect(sut).rejects.toThrow(/Check your network connection/);
   });
@@ -127,30 +138,33 @@ describe('device authorization flow', () => {
     await expect(finishDeviceLogin()).rejects.toMatchObject({ nextStep: 'restart' });
   });
 
-  it.each([503, 'offline'])(
-    'keeps the pending sign-in after a temporary failure (%s)',
-    async (failure) => {
-      using _auth = prepareAuthTokens('none');
-      server.use(
-        http.post(
-          AUTH_URL,
-          () =>
-            typeof failure === 'number'
-              ? new HttpResponse(null, { status: failure })
-              : HttpResponse.error(),
-          { once: true },
-        ),
-        approve(),
-      );
+  it.each([
+    ['503', () => server.use(http.post(AUTH_URL, () => new HttpResponse(null, { status: 503 })))],
+    ['offline', goOffline],
+  ] as const)('keeps the pending sign-in after a temporary failure (%s)', async (_name, fail) => {
+    using _auth = prepareAuthTokens('none');
+    await beginDeviceLogin();
 
-      await beginDeviceLogin();
+    fail();
+    await expect(finishDeviceLogin({ wait: false })).rejects.toMatchObject({ nextStep: 'finish' });
 
-      await expect(finishDeviceLogin({ wait: false })).rejects.toMatchObject({
-        nextStep: 'finish',
-      });
-      await expect(finishDeviceLogin()).resolves.toMatchObject({ accessToken: workspaceToken });
-    },
-  );
+    vi.stubEnv(ENV_VARS.authUrl, undefined);
+    server.use(approve());
+    await expect(finishDeviceLogin()).resolves.toMatchObject({ accessToken: workspaceToken });
+  });
+
+  it('fails instead of waiting when the sign-in server redirects', async () => {
+    using _auth = prepareAuthTokens('none');
+    await using host = Bun.serve({
+      port: 0,
+      fetch: () => new Response(null, { status: 302, headers: { Location: '/elsewhere' } }),
+    });
+    await beginDeviceLogin();
+
+    connectToAuthHost(host.url.origin);
+
+    await expect(finishDeviceLogin()).rejects.toThrow(/redirect/i);
+  });
 
   it('keeps waiting through a temporary outage during a signup identity', async () => {
     using _auth = prepareAuthTokens('none');

@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { isOnPath } from '../../exec/resolve-bin.js';
+import { isOnPath } from '../../exec/on-path.js';
 import { GROK_CLI, GROK_INSTALL_HINT, grokHome } from './cli.js';
 
 // Grok has no command that reports login state, and headless runs fail when logged out.

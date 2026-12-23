@@ -24,15 +24,20 @@ Test **observable behavior**, never implementation details.
 
 ## Mocking
 
+Tests run on `bun test` with Vitest's API as globals (`globals = "vitest"` in each `bunfig.toml`): `describe`, `it`, `expect`, `vi`, … need no import.
+
 - **MSW for HTTP** — intercepts at the network level. Never mock `fetch` with `vi.fn()` or `vi.mock()`.
 - **Only mock non-emulatable boundaries** — prefer `createProjectDir()` over mocking filesystem.
-- **Partial mocking** with `importOriginal`:
+- **Mock modules with `vi.mock`**, which Bun hoists above the imports, so the code under test sees the mock. Use `importOriginal` for a partial mock, and `vi.hoisted()` for values the factory needs:
   ```ts
-  vi.mock('@spotify-confidence/core', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('@spotify-confidence/core')>();
-    return { ...actual, detectInstalledPlugins: vi.fn().mockReturnValue([]) };
-  });
+  vi.mock('@spotify-confidence/core', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@spotify-confidence/core')>()),
+    detectInstalledPlugins: vi.fn().mockReturnValue([]),
+  }));
   ```
+  Don't use `mock.module` from `bun:test`: it isn't hoisted and misses modules that already imported the target (lint rule).
+- **Never touch the real home directory.** Use `isolateHome()`; code reads the home directory through `homeDir()` from core, never `os.homedir()` (Bun caches it at startup).
+- Use `vi.mocked(fn)` and `vi.stubEnv(key, value)`. The preload clears mock calls, unstubs env variables and resets `process.exitCode` after each test.
 - Never mock the module under test.
 - MSW setup (`listen`, `resetHandlers`, `close`) belongs in `packages/testing/src/msw/setup.ts`.
 - **MCP tool calls** go through the MSW MCP server, never a mocked `mcpCallTool`: queue results with `mcpToolReturns(mcpText(...) | mcpJson(...))` or `mcpToolFails(message)`, and read `mcpToolCalls()` only when the call itself is the command's only effect.
@@ -54,7 +59,7 @@ import { createSession } from '@spotify-confidence/testing/e2e';
 
 ## UI Testing Framework
 
-`packages/quickstart/__tests__/ui/testing-framework/` provides `renderScreen()`, `renderApp()`, `act()`, `delay()`, `waitFor()`, key constants, and mock child process helpers.
+`packages/quickstart/__tests__/ui/testing-framework/` provides `renderScreen()`, `renderApp()`, `act()`, `waitFor()`, key constants, and mock child process helpers.
 
 ## Test Structure
 

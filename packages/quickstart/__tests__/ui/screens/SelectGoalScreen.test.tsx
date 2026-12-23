@@ -7,7 +7,7 @@ import {
   SPACE,
   waitFor,
 } from '../testing-framework/index.js';
-import { ScreenId } from '@ui/lib/session.js';
+import { ScreenId } from '#ui/lib/session.js';
 
 describe('SelectGoalScreen', () => {
   describe('goal selection', () => {

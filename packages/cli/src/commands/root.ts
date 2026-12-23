@@ -1,8 +1,8 @@
 import yargs, { type Argv } from 'yargs';
 import { CONFIDENCE_DOCS_URL, setClientInfo } from '@spotify-confidence/core';
-import { APP_NAME, CLI_VERSION } from '@meta';
-import { debugMiddleware, telemetryMiddleware } from '@utils/index.js';
-import { explicitFlagsMiddleware } from '@input/index.js';
+import { APP_NAME, CLI_VERSION } from '#meta';
+import { debugMiddleware, telemetryMiddleware } from '#utils/index.js';
+import { explicitFlagsMiddleware } from '#input/index.js';
 import { loginCommand } from './login.js';
 import { signupCommand } from './signup.js';
 import { logoutCommand } from './logout.js';

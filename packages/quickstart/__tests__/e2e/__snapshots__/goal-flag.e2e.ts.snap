@@ -1,6 +1,6 @@
-// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
-exports[`--features flag > omits "Select features" from the task list when --features is provided > task-list-without-select-features 1`] = `
+exports[`--features flag omits "Select features" from the task list when --features is provided: task-list-without-select-features 1`] = `
 " Confidence by Spotify                                              https://confidence.spotify.com/
 
  Select agent to set up                                                      Todo (2/5)

@@ -1,4 +1,4 @@
-import { defaultCommand } from '@commands/default.js';
+import { defaultCommand } from '#commands/default.js';
 import { isTelemetryEnabled, resetTelemetry } from '@spotify-confidence/core';
 
 // Keep the real command and telemetry initialization, without opening a terminal UI.
@@ -11,9 +11,7 @@ vi.mock('ink', async (importOriginal) => {
 });
 
 afterEach(() => {
-  vi.unstubAllEnvs();
   vi.restoreAllMocks();
-  process.exitCode = undefined;
   resetTelemetry();
 });
 

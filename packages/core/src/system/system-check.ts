@@ -30,6 +30,6 @@ async function checkGit(): Promise<CheckResult> {
   }
 }
 
-export async function runAllChecks(): Promise<CheckResult[]> {
-  return Promise.all([checkNode(), checkGit()]);
+export async function runAllChecks({ node }: { node: boolean }): Promise<CheckResult[]> {
+  return Promise.all([...(node ? [checkNode()] : []), checkGit()]);
 }

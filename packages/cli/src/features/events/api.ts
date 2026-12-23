@@ -10,7 +10,7 @@ import {
   type ResourceType,
   type RestCall,
   type RestOperation,
-} from '@network/rest/index.js';
+} from '#network/rest/index.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // The service rejects a start more than 7 days before its own clock, which runs ahead of ours

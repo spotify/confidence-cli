@@ -1,4 +1,4 @@
-import { dryRunGuard } from '@utils/index.js';
+import { dryRunGuard } from '#utils/index.js';
 import { captureOutput } from '../helpers/capture.js';
 
 describe('dryRunGuard', () => {

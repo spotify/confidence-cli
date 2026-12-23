@@ -1,4 +1,3 @@
-import { createServer, type Server } from 'node:http';
 import { buildTestJwt, deviceAuthorization } from '../../auth/index.js';
 import {
   AUTH_DEVICE_CODE_PATH,
@@ -21,18 +20,22 @@ import { buildMockEnv, TELEMETRY_KEY_PATH } from '../env.js';
 /**
  * A running mock HTTP server that stubs every Confidence backend
  * endpoint the wizard calls during e2e tests.
- *
- * Supports `Symbol.dispose` for use with `using` in global setup.
  */
 export type MockServer = {
-  port: number;
-  /** Full base URL including port (e.g. `http://127.0.0.1:12345`). */
-  url: string;
-  server: Server;
   /** Environment variables pointing `CONFIDENCE_*` URLs at this server. */
   envVars: Record<string, string>;
   [Symbol.dispose](): void;
 };
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+const json = (body: unknown, status = 200) => Response.json(body, { status });
 
 /**
  * Starts a mock HTTP server on a random available port that stubs
@@ -47,134 +50,80 @@ export type MockServer = {
  * - `GET /userinfo` — returns a verified test email
  * - `GET /v1/country:validate`, `POST /v1/accounts` — sign-up is allowed and creates workspace `e2e`
  *
- * @returns A promise that resolves with a disposable {@link MockServer}.
- *
  * @example
  * ```ts
- * // In global-setup.ts
- * const server = await startMockServer();
+ * using server = startMockServer();
  * Object.assign(process.env, server.envVars);
- * // teardown:
- * server[Symbol.dispose]();
  * ```
  */
-function parseJson(buffer: Buffer): unknown {
-  try {
-    return JSON.parse(buffer.toString('utf-8'));
-  } catch {
-    return null;
-  }
-}
+export function startMockServer(): MockServer {
+  const mcpPaths: string[] = Object.values(MCP_SERVER_PATHS);
+  // What the next sign-in picks: nothing when signing up, then the workspace it created.
+  let workspace: string | undefined = 'accounts/test';
+  let approved = false;
 
-export function startMockServer(): Promise<MockServer> {
-  return new Promise((resolve, reject) => {
-    // What the next sign-in picks: nothing when signing up, then the workspace it created.
-    let workspace: string | undefined = 'accounts/test';
-    let approved = false;
+  const server = Bun.serve({
+    port: 0,
+    hostname: '127.0.0.1',
+    async fetch(req) {
+      const { pathname } = new URL(req.url);
+      const route = `${req.method} ${pathname}`;
 
-    const server = createServer((req, res) => {
-      const url = new URL(req.url ?? '/', `http://localhost`);
-      const chunks: Buffer[] = [];
-
-      req.on('data', (chunk: Buffer) => {
-        chunks.push(chunk);
-      });
-
-      req.on('end', () => {
-        res.setHeader('Content-Type', 'application/json');
-
-        const mcpPaths: string[] = Object.values(MCP_SERVER_PATHS);
-        if (req.method === 'POST' && mcpPaths.includes(url.pathname)) {
-          const reply = mcpResponse(parseJson(Buffer.concat(chunks)), () => ({
-            result: { content: [] },
-          }));
-          if (reply === null) res.statusCode = 202;
-          res.end(reply === null ? '' : JSON.stringify(reply));
-          return;
-        }
-
-        if (req.method === 'GET' && url.pathname.startsWith('/skills/')) {
-          const skill = url.pathname.replace('/skills/', '').replace('/SKILL.md', '');
-          res.setHeader('Content-Type', 'text/plain');
-          res.end(skillMarkdown(skill));
-          return;
-        }
-
-        if (req.method === 'POST' && url.pathname === TELEMETRY_KEY_PATH) {
-          res.end(JSON.stringify(TELEMETRY_KEY_BODY));
-          return;
-        }
-
-        if (req.method === 'POST' && url.pathname === TELEMETRY_PUBLISH_PATH) {
-          res.end(JSON.stringify({}));
-          return;
-        }
-
-        if (req.method === 'GET' && url.pathname === AUTH_USERINFO_PATH) {
-          res.end(JSON.stringify({ email: 'e2e@example.com', email_verified: true }));
-          return;
-        }
-
-        if (req.method === 'GET' && url.pathname === COUNTRY_VALIDATE_PATH) {
-          workspace = undefined;
-          res.end(JSON.stringify({ allowed: true }));
-          return;
-        }
-
-        if (req.method === 'POST' && url.pathname === ONBOARDING_ACCOUNTS_PATH) {
-          const body = parseJson(Buffer.concat(chunks)) as {
-            account?: { displayName?: string };
-          } | null;
-          const displayName = body?.account?.displayName ?? '';
-          workspace = 'accounts/e2e';
-          res.end(JSON.stringify({ name: 'accounts/e2e', loginId: 'e2e', displayName }));
-          return;
-        }
-
-        if (req.method === 'POST' && url.pathname === AUTH_DEVICE_CODE_PATH) {
-          approved = false;
-          res.end(JSON.stringify(deviceAuthorization()));
-          return;
-        }
-
-        if (req.method === 'POST' && url.pathname === AUTH_TOKEN_PATH) {
-          if (!approved) {
-            approved = true;
-            res.statusCode = 400;
-            res.end(JSON.stringify({ error: 'authorization_pending' }));
-            return;
-          }
-          res.end(JSON.stringify(tokenBody(buildTestJwt({ [JWT_CLAIMS.accountName]: workspace }))));
-          workspace = 'accounts/test';
-          return;
-        }
-
-        res.statusCode = 404;
-        res.end(JSON.stringify({ error: 'not found' }));
-      });
-    });
-
-    server.listen(0, '127.0.0.1', () => {
-      const addr = server.address();
-      if (!addr || typeof addr === 'string') {
-        reject(new Error('Failed to get server address'));
-        return;
+      if (req.method === 'POST' && mcpPaths.includes(pathname)) {
+        const reply = mcpResponse(parseJson(await req.text()), () => ({
+          result: { content: [] },
+        }));
+        return reply === null ? new Response('', { status: 202 }) : json(reply);
       }
 
-      const port = addr.port;
-      const url = `http://127.0.0.1:${port}`;
+      if (req.method === 'GET' && pathname.startsWith('/skills/')) {
+        const skill = pathname.replace('/skills/', '').replace('/SKILL.md', '');
+        return new Response(skillMarkdown(skill), { headers: { 'Content-Type': 'text/plain' } });
+      }
 
-      resolve({
-        port,
-        url,
-        server,
-        envVars: buildMockEnv(url),
-        [Symbol.dispose]() {
-          server.close();
-        },
-      });
-    });
+      if (route === `POST ${TELEMETRY_KEY_PATH}`) return json(TELEMETRY_KEY_BODY);
+      if (route === `POST ${TELEMETRY_PUBLISH_PATH}`) return json({});
+      if (route === `GET ${AUTH_USERINFO_PATH}`) {
+        return json({ email: 'e2e@example.com', email_verified: true });
+      }
 
-    server.on('error', reject);
+      if (route === `GET ${COUNTRY_VALIDATE_PATH}`) {
+        workspace = undefined;
+        return json({ allowed: true });
+      }
+
+      if (route === `POST ${ONBOARDING_ACCOUNTS_PATH}`) {
+        const body = parseJson(await req.text()) as {
+          account?: { displayName?: string };
+        } | null;
+        const displayName = body?.account?.displayName ?? '';
+        workspace = 'accounts/e2e';
+        return json({ name: 'accounts/e2e', loginId: 'e2e', displayName });
+      }
+
+      if (route === `POST ${AUTH_DEVICE_CODE_PATH}`) {
+        approved = false;
+        return json(deviceAuthorization());
+      }
+
+      if (route === `POST ${AUTH_TOKEN_PATH}`) {
+        if (!approved) {
+          approved = true;
+          return json({ error: 'authorization_pending' }, 400);
+        }
+        const token = buildTestJwt({ [JWT_CLAIMS.accountName]: workspace });
+        workspace = 'accounts/test';
+        return json(tokenBody(token));
+      }
+
+      return json({ error: 'not found' }, 404);
+    },
   });
+
+  return {
+    envVars: buildMockEnv(server.url.origin),
+    [Symbol.dispose]() {
+      void server.stop(true);
+    },
+  };
 }

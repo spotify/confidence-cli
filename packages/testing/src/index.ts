@@ -43,4 +43,4 @@ export {
   accountRefused,
   countryCheck,
 } from './msw/handlers/onboarding.js';
-export { http, HttpResponse } from 'msw';
+export { http, HttpResponse, passthrough } from 'msw';

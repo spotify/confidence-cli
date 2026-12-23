@@ -28,7 +28,7 @@
 npx @spotify-confidence/quickstart
 ```
 
-Requires Node.js 24+.
+`npx` and `confidence-quickstart` use Node.js. To run without Node.js, use `confidence quickstart` from the standalone binary. The wizard checks for Node.js for JavaScript, TypeScript and unrecognized projects.
 
 Use an existing session, log in to a Confidence workspace, or create a new one. Creating one works like `confidence signup`: approve a code to create your login, name the workspace and pick its region in the wizard, then approve a second code and pick the new workspace. If your browser doesn't open, open the link in the terminal yourself. Check that the code matches the one in the terminal before approving, or press Esc to cancel.
 

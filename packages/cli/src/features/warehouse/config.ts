@@ -1,5 +1,5 @@
 import type { WarehouseType } from '@spotify-confidence/core';
-import { allowOnly } from '@network/rest/index.js';
+import { allowOnly } from '#network/rest/index.js';
 
 // A leaf names the --config-json field copied to that position; 'required' fields must be set.
 type Shape = { readonly [key: string]: true | 'required' | Shape };

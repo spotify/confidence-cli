@@ -1,11 +1,10 @@
-import { readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { interpolate } from '@spotify-confidence/core';
 
-const STEPS_DIR = dirname(fileURLToPath(import.meta.url));
-
-export function loadStep(filename: string, vars: Record<string, string | number> = {}): string {
-  const raw = readFileSync(join(STEPS_DIR, filename), 'utf-8').trimEnd();
+/**
+ * Fills in a step's markdown. Import the step `with { type: 'text' }`, so the compiled binary
+ * embeds it.
+ */
+export function loadStep(markdown: string, vars: Record<string, string | number> = {}): string {
+  const raw = markdown.trimEnd();
   return Object.keys(vars).length > 0 ? interpolate(raw, vars) : raw;
 }

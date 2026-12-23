@@ -1,4 +1,4 @@
-import { launchSkillChat } from '@features/ide/index.js';
+import { launchSkillChat } from '#features/ide/index.js';
 
 const SDK_SETUP_PROMPT = `Set up the Confidence SDK in this project.
 Detect the project's framework, then use the getCodeSnippetAndSdkIntegrationTips tool from the confidence-docs MCP server to get the integration guide for that SDK.

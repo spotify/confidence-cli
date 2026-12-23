@@ -8,7 +8,7 @@ import {
   type McpStatusMap,
 } from '@spotify-confidence/core';
 import { type AuthState, type OnboardingGoal, noop } from '@spotify-confidence/shared-kernel';
-import { REPORT_FILENAME } from '@features/onboarding/index.js';
+import { REPORT_FILENAME } from '#features/onboarding/index.js';
 
 import type { DeviceSignInOptions, OnboardingRunInput, WizardEffects } from './types.js';
 
@@ -18,10 +18,8 @@ const DEMO_AUTH: AuthState = {
   workspace: 'demo@example.com',
 };
 
-const CHECKS: CheckResult[] = [
-  { name: 'Node.js', found: true, version: 'v20.0.0' },
-  { name: 'Git', found: true, version: '2.40.0', optional: true },
-];
+const NODE_CHECK: CheckResult = { name: 'Node.js', found: true, version: 'v20.0.0' };
+const GIT_CHECK: CheckResult = { name: 'Git', found: true, version: '2.40.0', optional: true };
 
 const LOGIN_DELAY_MS = 2000;
 const CREATE_ACCOUNT_DELAY_MS = 1500;
@@ -99,7 +97,7 @@ async function fakeCreate(
 }
 
 export const dryRunEffects: WizardEffects = {
-  checkSystem: () => Promise.resolve(CHECKS),
+  checkSystem: ({ node }) => Promise.resolve([...(node ? [NODE_CHECK] : []), GIT_CHECK]),
   isProjectEmpty: () => false,
   detectProviders: () => [],
 

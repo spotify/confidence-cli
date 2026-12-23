@@ -8,9 +8,9 @@ import {
   listOptions,
   qualify,
   runRestOperation,
-} from '@network/rest/index.js';
-import { resolveInput } from '@input/index.js';
-import { validateRange } from '@utils/index.js';
+} from '#network/rest/index.js';
+import { resolveInput } from '#input/index.js';
+import { validateRange } from '#utils/index.js';
 import {
   deleteEventOperation,
   EVENT_DEFINITIONS,

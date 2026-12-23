@@ -20,43 +20,154 @@ jobs:
     outputs:
       quickstart_released: ${{ steps.release.outputs['packages/quickstart--release_created'] }}
       cli_released: ${{ steps.release.outputs['packages/cli--release_created'] }}
+      cli_tag: ${{ steps.release.outputs['packages/cli--tag_name'] }}
     steps:
       - uses: googleapis/release-please-action@d1a8f221d7723166f48a584aebba00ef3f6febec # v4.1.4
         id: release
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
-  publish-quickstart:
-    name: Publish quickstart to npm
+  # One macOS runner cross-compiles every platform; compile.ts signs the macOS binaries ad hoc
+  # (with Bun's JIT entitlements) so they run. Developer ID / Authenticode signing happens
+  # outside this repo (no signing credentials here): see docs/releasing.md.
+  build-binaries:
+    name: Build native binaries
     needs: release-please
-    if: ${{ needs.release-please.outputs.quickstart_released }}
-    runs-on: ubuntu-latest
+    if: ${{ needs.release-please.outputs.cli_released }}
+    runs-on: macos-latest
     permissions:
       contents: read # checkout code
-      id-token: write # OIDC token for npm trusted publishing
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@a15d269cd4658e1107c09f1fabf4cbd7bd1f308a # v4.4.0
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: '24'
-          registry-url: https://registry.npmjs.org
+          bun-version-file: package.json
 
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test
-      - run: pnpm --filter @spotify-confidence/quickstart build
-      - run: pnpm --filter @spotify-confidence/quickstart publish --no-git-checks --provenance
+      - run: bun install --frozen-lockfile
+      - run: bun run test
+      - name: Compile binaries
+        working-directory: packages/cli
+        run: bun scripts/compile.ts --all
+      - name: Smoke test
+        working-directory: packages/cli/dist/native
+        run: |
+          bash ../../scripts/smoke-binary.sh ./darwin-arm64/confidence
+          codesign --verify --strict darwin-arm64/confidence darwin-x64/confidence
+      # A tar keeps the binaries executable; artifacts drop file modes.
+      - run: tar -cf native.tar -C packages/cli/dist native
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native
+          path: native.tar
+          if-no-files-found: error
+          retention-days: 7
+
+  # Packs the npm packages and the downloads from the binaries, and attests every file
+  # (GitHub artifact attestations, Sigstore): `gh attestation verify <file> -R spotify/confidence-cli`.
+  package:
+    name: Package and attest
+    needs: build-binaries
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # checkout code
+      id-token: write # OIDC token for Sigstore
+      attestations: write # store the attestations
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: native
+      - run: mkdir -p packages/cli/dist && tar -xf native.tar -C packages/cli/dist
+      - name: Smoke test Linux binary
+        working-directory: packages/cli
+        run: bash scripts/smoke-binary.sh ./dist/native/linux-x64/confidence
+      - name: Pack npm packages
+        working-directory: packages/cli
+        run: bun scripts/pack-npm.ts
+      - name: Archive release downloads
+        working-directory: packages/cli
+        run: bun scripts/pack-downloads.ts
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            packages/cli/dist/release/*
+            packages/cli/dist/native/*/confidence*
+      # A tar keeps the binaries executable; artifacts drop file modes.
+      - name: Bundle for the publish jobs
+        run: tar -cf release.tar .github/scripts/publish-npm.mjs -C packages/cli/dist npm release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release.tar
+          if-no-files-found: error
+          retention-days: 7
 
   publish-cli:
     name: Publish CLI to npm
-    needs: [release-please, publish-quickstart]
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # OIDC token for npm trusted publishing
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+      - run: tar -xf release.tar
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+      # npm, not bun publish: bun publish can't attach provenance (bun.com/docs/pm/cli/publish).
+      # The platform packages go first, so the CLI's optionalDependencies resolve as soon as it is published.
+      - name: Publish platform packages, then @spotify-confidence/cli
+        run: node ./.github/scripts/publish-npm.mjs ./npm/cli-*/ ./npm/cli
+
+  upload-binaries:
+    name: Attach binaries to the GitHub release
+    needs: [release-please, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # upload release assets
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+      - run: tar -xf release.tar
+      - name: Upload
+        run: |
+          assets=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${CLI_TAG}" --jq '.assets')
+          for file in ./release/*; do
+            digest=$(jq -r --arg name "${file##*/}" '.[] | select(.name == $name) | (.digest // "unknown")' <<< "$assets")
+            if [[ -z "$digest" ]]; then
+              gh release upload "$CLI_TAG" "$file" --repo "$GITHUB_REPOSITORY"
+            elif [[ "$digest" == "sha256:$(sha256sum "$file" | cut -d ' ' -f1)" ]]; then
+              echo "Skipping $file: identical asset already uploaded"
+            else
+              echo "Cannot verify existing asset $file: missing or mismatched digest" >&2
+              exit 1
+            fi
+          done
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CLI_TAG: ${{ needs.release-please.outputs.cli_tag }}
+
+  # @spotify-confidence/quickstart is a thin alias that depends on the CLI, so it goes after it.
+  publish-quickstart:
+    name: Publish quickstart to npm
+    needs: [release-please, publish-cli]
     if: >-
       always()
+      && !cancelled()
       && needs.release-please.result == 'success'
-      && needs.release-please.outputs.cli_released
-      && needs.publish-quickstart.result != 'failure'
+      && needs.release-please.outputs.quickstart_released
+      && (!needs.release-please.outputs.cli_released || needs.publish-cli.result == 'success')
     runs-on: ubuntu-latest
     permissions:
       contents: read # checkout code
@@ -65,13 +176,16 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@a15d269cd4658e1107c09f1fabf4cbd7bd1f308a # v4.4.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      # npm, not bun publish: bun publish can't attach provenance (bun.com/docs/pm/cli/publish).
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: '24'
           registry-url: https://registry.npmjs.org
-
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test
-      - run: pnpm --filter @spotify-confidence/cli build
-      - run: pnpm --filter @spotify-confidence/cli publish --no-git-checks --provenance
+      - name: Pack
+        working-directory: packages/cli
+        run: bun scripts/pack-npm.ts --quickstart
+      - name: Publish
+        run: node ./.github/scripts/publish-npm.mjs ./packages/cli/dist/npm/quickstart

@@ -1,36 +1,90 @@
-import { execFile as cpExecFile, type ExecFileOptions } from 'node:child_process';
-import type { ChildProcess, SpawnOptions } from 'node:child_process';
-import { promisify } from 'node:util';
+type ExecOptions = {
+  cwd?: string;
+  /** Kill the process (SIGTERM) after this many milliseconds. */
+  timeout?: number;
+};
 
-import crossSpawn from 'cross-spawn';
+type Stdio = 'pipe' | 'inherit' | 'ignore';
 
-import { pathFromEnv, resolveBin } from './resolve-bin.js';
+type SpawnOptions = ExecOptions & {
+  stdin?: Stdio;
+  stdout?: Stdio;
+  stderr?: Stdio;
+};
 
-const promisifiedExecFile = promisify(cpExecFile);
+/** A command that exited non-zero, with its output. `code` is the exit code, as in Node. */
+export class ExecError extends Error {
+  readonly code: number | null;
+  readonly stdout: string;
+  readonly stderr: string;
 
-/**
- * `spawn` and `execFile` that resolve Windows `.js` PATH shims.
- *
- * @see {@link resolveBin}
- */
-export function spawn(
-  command: string,
-  args: readonly string[],
-  options?: SpawnOptions,
-): ChildProcess {
-  const resolved = resolveBin(command, args, { pathEnv: pathFromEnv(options?.env) });
-  return crossSpawn(resolved.command, resolved.args, options ?? {});
+  constructor(command: string, code: number | null, stdout: string, stderr: string) {
+    super(`${command} exited with code ${code}${stderr.trim() ? `: ${stderr.trim()}` : ''}`);
+    this.name = 'ExecError';
+    this.code = code;
+    this.stdout = stdout;
+    this.stderr = stderr;
+  }
 }
 
+/**
+ * Starts `command` with `Bun.spawn`, which finds `.exe`/`.cmd`/`.bat` on Windows by itself.
+ * Throws synchronously with code `ENOENT` when the command isn't installed.
+ *
+ * Arguments must not contain `" % & | < > ^` or newlines: on Windows, Bun refuses to pass them to
+ * a `.cmd` shim, which is how npm installs `claude`, `cursor` and `codex`. Long or free-form text
+ * goes through stdin or a prompt file instead (see `writePromptFile`).
+ */
+export function spawn(command: string, args: readonly string[], options: SpawnOptions = {}) {
+  return Bun.spawn([command, ...args], {
+    cwd: options.cwd,
+    // Bun.spawn looks commands up in the PATH it started with unless it gets the current one.
+    env: process.env,
+    timeout: options.timeout,
+    stdin: options.stdin ?? 'ignore',
+    stdout: options.stdout ?? 'pipe',
+    stderr: options.stderr ?? 'pipe',
+  });
+}
+
+const MAX_OUTPUT_BYTES = 1024 * 1024;
+
+async function collect(
+  stream: ReadableStream<Uint8Array>,
+  name: string,
+  signal: AbortSignal,
+): Promise<string> {
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = '';
+  const sink = new WritableStream<Uint8Array>({
+    write(chunk) {
+      size += chunk.byteLength;
+      if (size > MAX_OUTPUT_BYTES) throw new Error(`${name} exceeded ${MAX_OUTPUT_BYTES} bytes`);
+      text += decoder.decode(chunk, { stream: true });
+    },
+  });
+  await stream.pipeTo(sink, { signal });
+  return text + decoder.decode();
+}
+
+/** Runs `command` to completion; rejects with {@link ExecError} on a non-zero exit. */
 export async function execFile(
   command: string,
   args: readonly string[],
-  options?: ExecFileOptions,
+  options: ExecOptions = {},
 ): Promise<{ stdout: string; stderr: string }> {
-  const resolved = resolveBin(command, args, { pathEnv: pathFromEnv(options?.env) });
-  const { stdout, stderr } = await promisifiedExecFile(resolved.command, resolved.args, {
-    ...options,
-    encoding: 'utf8',
+  const proc = spawn(command, args, options);
+  const controller = new AbortController();
+  const [stdout, stderr, code] = await Promise.all([
+    collect(proc.stdout as ReadableStream<Uint8Array>, `${command} stdout`, controller.signal),
+    collect(proc.stderr as ReadableStream<Uint8Array>, `${command} stderr`, controller.signal),
+    proc.exited,
+  ]).catch((error: unknown) => {
+    proc.kill();
+    controller.abort();
+    throw error;
   });
+  if (code !== 0) throw new ExecError(command, code, stdout, stderr);
   return { stdout, stderr };
 }

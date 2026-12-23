@@ -3,7 +3,7 @@ import {
   warehouseSkillName,
   type WarehouseType,
 } from '@spotify-confidence/core';
-import { launchSkillChat } from '@features/ide/index.js';
+import { launchSkillChat } from '#features/ide/index.js';
 import { validateWarehouseType } from './utils.js';
 
 function buildSetupPrompt(warehouseType: WarehouseType): string {

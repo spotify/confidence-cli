@@ -9,9 +9,9 @@ import {
   printAuthResult,
   printDevicePrompt,
   printPendingLogin,
-} from '@output/auth.js';
-import { error, isJsonOutput, markFailed, message, type FormatFlags } from '@output/index.js';
-import { withInterrupt } from '@utils/interrupt.js';
+} from '#output/auth.js';
+import { error, isJsonOutput, markFailed, message, type FormatFlags } from '#output/index.js';
+import { withInterrupt } from '#utils/interrupt.js';
 
 /** `begin` prints a code and exits (`--no-wait`), `finish` completes it, `wait` does both. */
 export type LoginStep = 'begin' | 'finish' | 'wait';

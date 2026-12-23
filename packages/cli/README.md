@@ -17,10 +17,24 @@
 ## Install
 
 ```bash
+curl -fsSL https://raw.githubusercontent.com/spotify/confidence-cli/main/install.sh | sh
+```
+
+Or with npm, which installs the same native binary:
+
+```bash
 npm install -g @spotify-confidence/cli
 ```
 
-Requires Node.js 24+.
+The standalone binary runs without Node.js. On Windows, download the zip from [Releases](https://github.com/spotify/confidence-cli/releases) or use npm. The npm launcher uses Node.js on Windows and when install scripts are blocked. The setup wizard checks for Node.js for JavaScript, TypeScript and unrecognized projects.
+
+npm 12 blocks install scripts by default. The CLI still works, but starts through Node.js, which is slower. To run the native binary directly, allow its install script:
+
+```bash
+npm install -g --allow-scripts=@spotify-confidence/cli @spotify-confidence/cli
+```
+
+To keep that for later updates, run `npm config set allow-scripts=@spotify-confidence/cli --location=user`. If you already allow other packages there, include them in the comma-separated list. Without Node.js, use `install.sh` above.
 
 ## Quick Start
 
@@ -278,7 +292,7 @@ Each command sends two events: one when it starts and one when it ends. They con
 - the command name, such as `flags.list`, but never its arguments or flag values
 - whether it completed or failed, how long it took, and for a failure the error's class name (never its message)
 - a random ID for that one run, which is not saved
-- the CLI version, OS, CPU architecture and Node version
+- the CLI version, OS, CPU architecture and Bun version
 - whether it runs in CI or a terminal, and which AI coding agent runs it, if one says so in its environment (Claude Code, Cursor, Codex, Gemini CLI)
 
 To turn telemetry off:

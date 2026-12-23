@@ -20,8 +20,8 @@ import {
   waitFor,
 } from '../testing-framework/index.js';
 import { CREDENTIALS_FILE, JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
-import { ScreenId } from '@ui/lib/session.js';
 import { getConfigDir, type SignupIdentity } from '@spotify-confidence/core';
+import { ScreenId } from '#ui/lib/session.js';
 
 const SIGNED_UP = { status: 'pending', mode: 'signup' } as const;
 

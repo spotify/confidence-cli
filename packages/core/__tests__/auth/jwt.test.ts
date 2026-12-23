@@ -1,6 +1,6 @@
 import { JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
 import { buildTestJwt, buildExpiredJwt } from '@spotify-confidence/testing/auth';
-import { decodeJwtPayload, isValidToken, readClaims } from '@auth/jwt.js';
+import { decodeJwtPayload, isValidToken, readClaims } from '#auth/jwt.js';
 
 describe('decodeJwtPayload', () => {
   it('decodes a valid JWT payload', () => {

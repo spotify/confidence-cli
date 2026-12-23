@@ -1,7 +1,7 @@
-import { http, HttpResponse } from 'msw';
 import { TELEMETRY_KEY_URL } from '@spotify-confidence/shared-kernel';
-import { capturePublished, server } from '@spotify-confidence/testing';
-import { flush, initTelemetry, getTelemetry, resetTelemetry } from '@telemetry/telemetry.js';
+import { capturePublished, http, HttpResponse, server } from '@spotify-confidence/testing';
+import { flush, initTelemetry, getTelemetry, resetTelemetry } from '#telemetry/telemetry.js';
+import { waitFor } from '@spotify-confidence/testing/async';
 
 type PublishedBody = { events: [{ payload: Record<string, string> }] };
 
@@ -11,7 +11,6 @@ beforeEach(() => {
 
 afterEach(() => {
   resetTelemetry();
-  vi.unstubAllEnvs();
 });
 
 describe('when telemetry is initialized', () => {
@@ -32,7 +31,7 @@ describe('when telemetry is initialized', () => {
     sut.track({ step: 'welcome.menu', action: 'start' });
 
     // Assert
-    await vi.waitFor(() => expect(eu.bodies).toHaveLength(1));
+    await waitFor(() => expect(eu.bodies).toHaveLength(1));
     expect(eu.bodies[0]).toMatchObject({
       client_secret: 'acquired-key',
       events: [
@@ -59,14 +58,14 @@ describe('when telemetry is initialized', () => {
     initTelemetry({ source: 'test', sessionId: 'region-test' });
     const sut = getTelemetry();
     sut.track({ step: 'warmup', action: 'init' });
-    await vi.waitFor(() => expect(eu.bodies).toHaveLength(1));
+    await waitFor(() => expect(eu.bodies).toHaveLength(1));
 
     // Act
     sut.updateRegion('US');
     sut.track({ step: 'authenticate.result', action: 'completed' });
 
     // Assert
-    await vi.waitFor(() => expect(us.bodies).toHaveLength(1));
+    await waitFor(() => expect(us.bodies).toHaveLength(1));
   });
 
   it('uses explicit sentiment and completion when provided', async () => {
@@ -81,7 +80,7 @@ describe('when telemetry is initialized', () => {
       completion: 'done',
     });
 
-    await vi.waitFor(() => expect(eu.bodies).toHaveLength(1));
+    await waitFor(() => expect(eu.bodies).toHaveLength(1));
     const { payload } = (eu.bodies[0] as PublishedBody).events[0];
     expect(payload.sentiment).toBe('positive');
     expect(payload.completion).toBe('done');
@@ -102,12 +101,12 @@ describe('when an event is published', () => {
       'action',
       'agent',
       'arch',
+      'bun_version',
       'ci',
       'client',
       'client_version',
       'completion',
       'interactive',
-      'node_version',
       'platform',
       'sentiment',
       'session_id',
@@ -116,7 +115,7 @@ describe('when an event is published', () => {
     ]);
     expect(payload).toMatchObject({
       platform: process.platform,
-      node_version: process.versions.node,
+      bun_version: Bun.version,
     });
   });
 });

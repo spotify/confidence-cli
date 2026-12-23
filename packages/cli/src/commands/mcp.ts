@@ -1,10 +1,10 @@
 import type { Argv } from 'yargs';
 import { noop } from '@spotify-confidence/shared-kernel';
 import { getIntegration, getMcpServers, type McpServerStatus } from '@spotify-confidence/core';
-import { print, extractFlags } from '@output/index.js';
-import { resolveIde } from '@features/ide/index.js';
-import { installMcpServers, uninstallMcpServers, refreshMcpAuth } from '@features/mcp/index.js';
-import { dryRunGuard, resolveProjectDir, safely } from '@utils/index.js';
+import { print, extractFlags } from '#output/index.js';
+import { resolveIde } from '#features/ide/index.js';
+import { installMcpServers, uninstallMcpServers, refreshMcpAuth } from '#features/mcp/index.js';
+import { dryRunGuard, resolveProjectDir, safely } from '#utils/index.js';
 import { dirOption, ideOption } from './options.js';
 
 const STATUS_LABELS: Record<McpServerStatus, string> = {

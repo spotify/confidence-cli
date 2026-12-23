@@ -1,1 +1,1 @@
-export { createFakeChild, mockNextSpawn } from './spawn.js';
+export { createFakeChild, mockNextSpawn, interceptAgentRuns } from './spawn.js';

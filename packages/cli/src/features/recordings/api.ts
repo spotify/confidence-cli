@@ -1,5 +1,5 @@
 import { apiFailure, isRecord } from '@spotify-confidence/core';
-import { isJsonOutput, message, print } from '@output/index.js';
+import { isJsonOutput, message, print } from '#output/index.js';
 import {
   checkHint,
   checkResourceName,
@@ -16,9 +16,9 @@ import {
   type ResourceType,
   type RestCall,
   type RestOperation,
-} from '@network/rest/index.js';
-import { resolveClient, resolveClients } from '@features/iam/index.js';
-import { ENTITIES } from '@features/data/index.js';
+} from '#network/rest/index.js';
+import { resolveClient, resolveClients } from '#features/iam/index.js';
+import { ENTITIES } from '#features/data/index.js';
 
 export const RECORDING_POLICIES: ResourceType = {
   service: 'recording',

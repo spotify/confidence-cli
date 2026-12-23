@@ -1,9 +1,9 @@
 import type { Argv } from 'yargs';
 import { noop } from '@spotify-confidence/shared-kernel';
-import { CLIENTS, getClientCmd, listClientsCmd, listCredentialsCmd } from '@features/iam/index.js';
-import { prewarmCmd } from '@features/prewarm/index.js';
-import { listFlags, nameFlag } from '@network/rest/index.js';
-import { safely } from '@utils/index.js';
+import { CLIENTS, getClientCmd, listClientsCmd, listCredentialsCmd } from '#features/iam/index.js';
+import { prewarmCmd } from '#features/prewarm/index.js';
+import { listFlags, nameFlag } from '#network/rest/index.js';
+import { safely } from '#utils/index.js';
 
 export const clientsCommand = {
   command: 'clients <action>',

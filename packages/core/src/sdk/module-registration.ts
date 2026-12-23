@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { MODULE_CDN_URL, PROFILE_REGISTER_URL } from '@spotify-confidence/shared-kernel';
 import { apiFailure } from '../api/client.js';
 import type { ApiResponse } from '../api/types.js';
@@ -8,7 +7,7 @@ const REQUEST_TIMEOUT_MS = 10_000;
 
 /** The CDN path the SDKs fetch a credential's module from, as in confidence-resolver. */
 export function moduleUrl(clientSecret: string, profile: string): string {
-  const hash = createHash('sha256').update(clientSecret).digest('hex');
+  const hash = new Bun.CryptoHasher('sha256').update(clientSecret).digest('hex');
   return `${MODULE_CDN_URL}/modules/${hash}/${profile.toLowerCase()}.wasm.enc`;
 }
 

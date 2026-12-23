@@ -17,8 +17,6 @@ import { captureOutput } from '../helpers/capture.js';
 import { runCli as run } from '../helpers/run-command.js';
 import { simulateTTY } from '../helpers/simulate-tty.js';
 
-afterEach(() => vi.unstubAllEnvs());
-
 async function runLogin(...args: string[]) {
   using output = captureOutput();
   await run(['login', ...args]);

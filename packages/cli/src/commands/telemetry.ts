@@ -5,8 +5,8 @@ import {
   telemetryStatus,
   type TelemetryReason,
 } from '@spotify-confidence/core';
-import { print, message, extractFlags } from '@output/index.js';
-import { dryRunGuard } from '@utils/index.js';
+import { print, message, extractFlags } from '#output/index.js';
+import { dryRunGuard } from '#utils/index.js';
 
 const REASONS: Record<TelemetryReason, string> = {
   'do-not-track': 'DO_NOT_TRACK is set',

@@ -1,13 +1,4 @@
-import { createRequire } from 'node:module';
+import pkg from '../package.json' with { type: 'json' };
 
 export const APP_NAME = 'confidence';
-
-declare const __CLI_VERSION__: string;
-
-function resolveVersion(): string {
-  if (typeof __CLI_VERSION__ !== 'undefined') return __CLI_VERSION__;
-  const require = createRequire(import.meta.url);
-  return (require('../package.json') as { version: string }).version;
-}
-
-export const CLI_VERSION = resolveVersion();
+export const CLI_VERSION = pkg.version;

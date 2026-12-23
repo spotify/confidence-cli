@@ -1,5 +1,5 @@
-import { formatOnboardingError, spawnErrorMessage } from '@integrations/errors.js';
-import { extractCodeChanges } from '@integrations/utils.js';
+import { formatOnboardingError, spawnErrorMessage } from '#integrations/errors.js';
+import { extractCodeChanges } from '#integrations/utils.js';
 
 describe('extractCodeChanges', () => {
   it('keeps only lines describing a change', () => {

@@ -1,4 +1,4 @@
-import { helpCommand } from '@commands/help.js';
+import { helpCommand } from '#commands/help.js';
 
 describe('helpCommand', () => {
   it('prints help text to console', () => {

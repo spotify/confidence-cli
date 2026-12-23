@@ -4,8 +4,6 @@ import { captureOutput } from '../helpers/capture.js';
 import { createMockIntegration } from '../helpers/mock-integration.js';
 import { runCli as run } from '../helpers/run-command.js';
 
-afterEach(() => vi.unstubAllEnvs());
-
 const mockIntegration = createMockIntegration({
   detectPlugin: vi.fn().mockResolvedValue(true),
   detectMcpStatuses: vi.fn().mockResolvedValue({

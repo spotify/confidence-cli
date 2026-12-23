@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import {
   existsSync,
   linkSync,
@@ -95,7 +94,7 @@ function unlock(lock: string, id: string): void {
  */
 function withPendingLock<T>(profile: string | undefined, fn: () => T): T {
   const lock = `${pendingPath(profile)}.lock`;
-  const id = randomUUID();
+  const id = crypto.randomUUID();
   const deadline = Date.now() + LOCK_TIMEOUT_MS;
   ensureDir(profileDir(profile));
   while (!tryLock(lock, id)) {

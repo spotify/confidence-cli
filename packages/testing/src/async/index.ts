@@ -1,1 +1,1 @@
-export { delay, waitFor } from '../internal/timing.js';
+export { waitFor } from '../internal/timing.js';

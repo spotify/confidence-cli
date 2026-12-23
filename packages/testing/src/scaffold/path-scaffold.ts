@@ -1,7 +1,8 @@
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { vi } from 'vitest';
+import { isWindows } from '@spotify-confidence/shared-kernel';
+import { stubEnv } from '../mocks/index.js';
 
 /**
  * Sets `PATH` to a temp dir holding no-op executables named `commands`, so code that
@@ -10,15 +11,18 @@ import { vi } from 'vitest';
 export function stubPathCommands(...commands: string[]) {
   const dir = mkdtempSync(join(tmpdir(), 'confidence-path-'));
   for (const command of commands) {
-    const file = join(dir, command);
-    writeFileSync(file, '#!/bin/sh\n');
-    chmodSync(file, 0o755);
+    if (isWindows) {
+      // How npm installs a CLI on Windows.
+      writeFileSync(join(dir, `${command}.cmd`), '@echo off\r\n');
+    } else {
+      writeFileSync(join(dir, command), '#!/bin/sh\n', { mode: 0o755 });
+    }
   }
-  vi.stubEnv('PATH', dir);
+  const pathStub = stubEnv('PATH', dir);
 
   return {
     [Symbol.dispose]() {
-      vi.unstubAllEnvs();
+      pathStub[Symbol.dispose]();
       rmSync(dir, { recursive: true, force: true });
     },
   };

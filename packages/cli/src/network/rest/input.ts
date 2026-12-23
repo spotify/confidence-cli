@@ -1,5 +1,5 @@
 import { requireRecord, requireString } from '@spotify-confidence/core';
-import { readJsonFile } from '@input/index.js';
+import { readJsonFile } from '#input/index.js';
 
 export function readJsonObject(file: unknown, label: string): Record<string, unknown> {
   return requireRecord(readJsonFile(requireString(file, '--from-file')), label);

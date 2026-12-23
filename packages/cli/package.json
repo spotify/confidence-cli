@@ -1,25 +1,18 @@
 {
   "name": "@spotify-confidence/cli",
+  "private": true,
   "version": "2.4.0",
   "description": "CLI for managing Confidence feature flags, experiments, and more.",
   "license": "Apache-2.0",
   "type": "module",
   "bin": {
-    "confidence": "dist/bin/cli.js"
+    "confidence": "bin/cli.ts"
   },
-  "files": [
-    "dist"
-  ],
   "scripts": {
-    "build": "tsdown",
-    "dev": "tsdown --watch",
-    "try": "NODE_ENV=development node --import tsx bin/cli.ts",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "lint": "eslint . && prettier --check .",
-    "lint:fix": "eslint --fix . && prettier --write .",
-    "typecheck": "tsc --noEmit",
-    "qa": "pnpm typecheck && pnpm lint && pnpm test"
+    "try": "NODE_ENV=development bun bin/cli.ts",
+    "test": "bun test --parallel=4",
+    "typecheck": "bun check",
+    "build": "bun scripts/compile.ts"
   },
   "dependencies": {
     "@inquirer/checkbox": "^5.3.2",
@@ -32,28 +25,22 @@
   },
   "devDependencies": {
     "@spotify-confidence/core": "workspace:*",
-    "@spotify-confidence/eslint-config": "workspace:*",
     "@spotify-confidence/shared-kernel": "workspace:*",
     "@spotify-confidence/testing": "workspace:*",
-    "@types/node": "^26.6.6",
-    "@types/yargs": "^17.0.35",
-    "eslint": "^10.15.0",
-    "prettier": "^3.10.1",
-    "tsdown": "^0.22.14",
-    "tsx": "^4.23.15",
-    "typescript": "^6.0.3",
-    "typescript-eslint": "^8.73.0",
-    "vitest": "^4.1.12"
-  },
-  "engines": {
-    "node": ">=24.0.0"
-  },
-  "publishConfig": {
-    "access": "public"
+    "@types/yargs": "^17.0.35"
   },
   "repository": {
     "type": "git",
     "url": "https://github.com/spotify/confidence-cli.git",
     "directory": "packages/cli"
+  },
+  "imports": {
+    "#commands/*": "./src/commands/*",
+    "#features/*": "./src/features/*",
+    "#input/*": "./src/input/*",
+    "#output/*": "./src/output/*",
+    "#network/*": "./src/network/*",
+    "#utils/*": "./src/utils/*",
+    "#meta": "./src/meta.ts"
   }
 }

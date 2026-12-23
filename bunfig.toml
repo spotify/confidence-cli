@@ -1,0 +1,105 @@
+# bun test, bun lint and bun fmt for the whole repo. bun test only reads the bunfig.toml of the folder
+# it runs in, so packages repeat [test]: without it, tests there would use your real config and login.
+# Defaults: ESLint and typescript-eslint recommended, and the React hooks rules where react is a dependency.
+
+[test]
+globals = "vitest"
+preload = ["./packages/testing/src/msw/setup.ts"]
+
+[lint]
+ignorePatterns = ["**/dist/", ".claude/", "*.bun-build"]
+
+[lint.rules]
+"@typescript-eslint/no-unused-vars" = [
+  "error",
+  { argsIgnorePattern = "^_", varsIgnorePattern = "^_", caughtErrorsIgnorePattern = "^$", destructuredArrayIgnorePattern = "^$", ignoreRestSiblings = false },
+]
+# Bun's defaults are looser than ESLint's and typescript-eslint's here; these are their options.
+"@typescript-eslint/no-require-imports" = "error"
+"@typescript-eslint/no-namespace" = ["error", { allowDeclarations = false }]
+"@typescript-eslint/no-unused-expressions" = [
+  "error",
+  { allowShortCircuit = false, allowTernary = false },
+]
+"no-constant-binary-expression" = ["error", { allowLiteralToggle = false }]
+"no-empty-pattern" = ["error", { allowObjectPatternsAsParameters = false }]
+"no-irregular-whitespace" = [
+  "error",
+  { skipComments = false, skipTemplates = false, skipJSXText = false, skipRegExps = false },
+]
+"no-loss-of-precision" = ["error", { ignoreDecimals = false }]
+# Bun implements node:fs, node:path and node:os natively and has no API of its own for them.
+# For the rest, use Bun's or the web's version.
+"no-restricted-imports" = [
+  "error",
+  { paths = [
+    { name = "node:child_process", message = "Use Bun.spawn / Bun.spawnSync, or spawn / execFile from the core exec module." },
+    { name = "node:http", message = "Use Bun.serve." },
+    { name = "node:https", message = "Use fetch or Bun.serve." },
+    { name = "node:crypto", message = "Use the global crypto (randomUUID, getRandomValues) or Bun.CryptoHasher." },
+    { name = "node:url", message = "Use import.meta.dir / import.meta.path." },
+    { name = "node:module", message = "Use import or require directly." },
+    { name = "node:process", message = "Use the process global." },
+    { name = "node:util", importNames = ["inspect", "isDeepStrictEqual", "promisify"], message = "Use Bun.inspect, Bun.deepEquals, or a promise-based API." },
+  ] },
+]
+# React hooks: eslint-plugin-react-hooks' recommended-latest, with every rule an error.
+"react-hooks/rules-of-hooks" = "error"
+"react-hooks/exhaustive-deps" = "error"
+"react-hooks/static-components" = "error"
+"react-hooks/use-memo" = "error"
+"react-hooks/void-use-memo" = "error"
+"react-hooks/preserve-manual-memoization" = "error"
+"react-hooks/incompatible-library" = "error"
+"react-hooks/immutability" = "error"
+"react-hooks/globals" = "error"
+"react-hooks/refs" = "error"
+"react-hooks/set-state-in-effect" = "error"
+"react-hooks/error-boundaries" = "error"
+"react-hooks/purity" = "error"
+"react-hooks/set-state-in-render" = "error"
+"react-hooks/unsupported-syntax" = "error"
+"react-hooks/config" = "error"
+"react-hooks/gating" = "error"
+
+[[lint.overrides]]
+files = ["**/__tests__/**/*.ts", "**/__tests__/**/*.tsx", "**/*.test.ts", "**/*.test.tsx"]
+# mock.module isn't hoisted, so modules that imported the target first keep the real one:
+# a mocked child_process once opened a real browser sign-in. vi.mock is hoisted.
+rules = { "no-restricted-syntax" = [
+  "error",
+  { selector = "CallExpression[callee.object.name='mock'][callee.property.name='module']", message = "Use vi.mock, which Bun hoists above the imports, instead of mock.module." },
+] }
+
+[[lint.overrides]]
+# Shared test helpers live under __tests__/ but aren't test files.
+files = [
+  "**/__tests__/helpers/**",
+  "**/__tests__/**/testing-framework/**",
+  "**/__tests__/**/mock-*.ts",
+]
+rules = { "bun:test/no-export" = "off" }
+
+[[lint.overrides]]
+# Scripts that run on Node (release jobs, dev tooling) may use Node's modules.
+files = [".github/scripts/**", "scripts/**"]
+rules = { "no-restricted-imports" = "off" }
+
+[[lint.overrides]]
+# CommonJS: the npm launchers, which run on whatever Node npm uses, and the dev scripts.
+files = ["packages/cli/npm/**/*.cjs", "scripts/**/*.cjs"]
+globals = { require = "readonly", module = "writable", __dirname = "readonly", process = "readonly", console = "readonly" }
+rules = { "@typescript-eslint/no-require-imports" = "off" }
+
+[fmt]
+printWidth = 100
+singleQuote = true
+ignorePatterns = [
+  "bun.lock",
+  "**/dist/",
+  "CHANGELOG.md",
+  "**/CHANGELOG.md",
+  "CLAUDE.md",
+  ".claude/",
+  "*.bun-build",
+]

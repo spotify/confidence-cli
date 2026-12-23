@@ -1,17 +1,11 @@
-import { EventEmitter } from 'node:events';
-import { existsSync } from 'node:fs';
-import { canOpenBrowser, openBrowser } from '@system/browser.js';
-import { spawn } from '@exec/exec.js';
+import * as fs from 'node:fs';
+import * as exec from '#exec/exec.js';
+import { canOpenBrowser, openBrowser } from '#system/browser.js';
 
-vi.mock('node:fs', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('node:fs')>()),
-  existsSync: vi.fn(),
-}));
-
-vi.mock('@exec/exec.js', () => ({ spawn: vi.fn() }));
+// process.platform is a plain data property in Bun, so it is swapped and put back.
+const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform')!;
 
 const ENV_KEYS = [
-  'BROWSER',
   'SSH_CONNECTION',
   'SSH_TTY',
   'CODESPACES',
@@ -23,14 +17,13 @@ const ENV_KEYS = [
 
 function arrange(platform: NodeJS.Platform, env: Record<string, string> = {}, docker = false) {
   for (const key of ENV_KEYS) vi.stubEnv(key, env[key]);
-  vi.spyOn(process, 'platform', 'get').mockReturnValue(platform);
-  vi.mocked(existsSync).mockImplementation((path) => docker && path === '/.dockerenv');
+  Object.defineProperty(process, 'platform', { ...realPlatform, value: platform });
+  vi.spyOn(fs, 'existsSync').mockImplementation((path) => docker && path === '/.dockerenv');
 }
 
 describe('canOpenBrowser', () => {
   afterEach(() => {
-    vi.unstubAllEnvs();
-    vi.restoreAllMocks();
+    Object.defineProperty(process, 'platform', realPlatform);
   });
 
   it('is true on a local macOS session', () => {
@@ -52,7 +45,6 @@ describe('canOpenBrowser', () => {
     ['over SSH', { SSH_CONNECTION: '1.2.3.4 22 5.6.7.8 22' }],
     ['in GitHub Codespaces', { CODESPACES: 'true' }],
     ['in a VS Code dev container', { REMOTE_CONTAINERS: 'true' }],
-    ['when BROWSER=none', { BROWSER: 'none' }],
   ])('is false %s', (_, env) => {
     arrange('darwin', env);
     expect(canOpenBrowser()).toBe(false);
@@ -70,10 +62,23 @@ describe('canOpenBrowser', () => {
 });
 
 describe('openBrowser', () => {
-  it('ignores a browser command that fails to start', () => {
-    const child = Object.assign(new EventEmitter(), { unref: vi.fn() });
-    vi.mocked(spawn).mockReturnValue(child as never);
+  it('opens nothing when BROWSER=none', () => {
+    vi.stubEnv('BROWSER', 'none');
+    const spawn = vi.spyOn(exec, 'spawn').mockImplementation(() => ({ unref() {} }) as never);
+
     openBrowser('https://example.test/device');
-    expect(() => child.emit('error', new Error('ENOENT'))).not.toThrow();
+
+    expect(spawn).not.toHaveBeenCalled();
+  });
+
+  it('ignores a missing browser launcher', () => {
+    vi.stubEnv('BROWSER', undefined);
+    vi.spyOn(exec, 'spawn').mockImplementation(() => {
+      throw Object.assign(new Error('not found'), { code: 'ENOENT' });
+    });
+
+    const sut = () => openBrowser('https://example.test/device');
+
+    expect(sut).not.toThrow();
   });
 });

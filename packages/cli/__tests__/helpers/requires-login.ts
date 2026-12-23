@@ -1,3 +1,4 @@
+import { it, expect } from 'bun:test';
 import { prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { captureOutput } from './capture.js';
 

@@ -1,14 +1,14 @@
 import type { Argv } from 'yargs';
 import { noop } from '@spotify-confidence/shared-kernel';
-import { resolveIde } from '@features/ide/index.js';
+import { resolveIde } from '#features/ide/index.js';
 import {
   runPluginAction,
   resolveScope,
   type PluginAction,
   requireClaudeForScope,
   scopeDescription,
-} from '@features/plugin/index.js';
-import { safely, dryRunGuard, resolveProjectDir } from '@utils/index.js';
+} from '#features/plugin/index.js';
+import { safely, dryRunGuard, resolveProjectDir } from '#utils/index.js';
 import { dirOption, ideOption } from './options.js';
 
 export const pluginCommand = {

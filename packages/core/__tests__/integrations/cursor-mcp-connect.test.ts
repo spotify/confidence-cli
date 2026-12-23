@@ -1,11 +1,11 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createProjectDir, isolateHome } from '@spotify-confidence/testing/scaffold';
-import { connectMcpServer } from '@integrations/cursor/mcp/index.js';
+import { connectMcpServer } from '#integrations/cursor/mcp/index.js';
 
 const execFile = vi.fn();
 
-vi.mock('@exec/exec.js', () => ({
+vi.mock('#exec/exec.js', () => ({
   execFile: (cmd: string, args: string[]) => execFile(cmd, args) as Promise<{ stdout: string }>,
 }));
 

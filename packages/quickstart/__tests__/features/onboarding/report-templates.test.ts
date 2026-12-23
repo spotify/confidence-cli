@@ -1,4 +1,4 @@
-import { buildReportTemplate } from '@features/onboarding/report-templates.js';
+import { buildReportTemplate } from '#features/onboarding/report-templates.js';
 import type { OnboardingGoal } from '@spotify-confidence/shared-kernel';
 
 function fileEntries(goals: OnboardingGoal[]): string[] {

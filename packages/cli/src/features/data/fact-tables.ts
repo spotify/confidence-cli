@@ -6,7 +6,7 @@ import {
   resourceId,
   resourceName,
   runRestOperation,
-} from '@network/rest/index.js';
+} from '#network/rest/index.js';
 import { FACT_TABLES, createTableOperation } from './api.js';
 
 export async function listFactTablesCmd(argv: Record<string, unknown>): Promise<void> {

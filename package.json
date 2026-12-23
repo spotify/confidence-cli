@@ -2,27 +2,25 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "pnpm -r run build",
-    "test": "pnpm -r run test",
-    "test:e2e": "pnpm --filter @spotify-confidence/quickstart run test:e2e",
-    "lint": "pnpm -r run lint",
-    "typecheck": "pnpm -r run typecheck",
-    "qa": "pnpm typecheck && pnpm lint && pnpm test",
+    "build": "bun run --filter '*' build",
+    "test": "bun test --parallel=4",
+    "test:e2e": "bun run --filter @spotify-confidence/quickstart test:e2e",
+    "lint": "bun lint --no-script --threads=4 --max-warnings 0 && bun fmt --check --no-script",
+    "lint:fix": "bun lint --no-script --threads=4 --fix && bun fmt --no-script",
+    "typecheck": "bun check",
+    "qa": "bun run typecheck && bun run lint && bun run test",
     "prepare": "husky",
     "clear": "./scripts/clean-dev-env.sh",
-    "sync:module-profiles": "node scripts/sync-module-profiles.mjs"
+    "sync:module-profiles": "bun scripts/sync-module-profiles.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
-    "@spotify-confidence/eslint-config": "workspace:*",
-    "eslint": "^10.15.0",
-    "husky": "^9.1.7",
-    "lint-staged": "^17.6.1",
-    "prettier": "^3.10.1"
+    "bun-types": "^1.5.0",
+    "husky": "^9.1.7"
   },
-  "engines": {
-    "node": ">=24.0.0"
-  },
-  "packageManager": "pnpm@10.12.1"
+  "packageManager": "bun@1.5.0",
+  "workspaces": [
+    "packages/*"
+  ]
 }

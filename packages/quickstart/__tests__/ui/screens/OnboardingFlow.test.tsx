@@ -1,4 +1,4 @@
-import crossSpawn from 'cross-spawn';
+import { createConfigDir } from '@spotify-confidence/testing/scaffold';
 import {
   act,
   renderApp,
@@ -6,24 +6,21 @@ import {
   createProjectDir,
   mockNextSpawn,
   createFakeChild,
+  interceptAgentRuns,
   ENTER,
   ARROW_DOWN,
   ESCAPE,
   waitFor,
 } from '../testing-framework/index.js';
-import { createConfigDir } from '@spotify-confidence/testing/scaffold';
-import { OnboardProjectScreen } from '@ui/screens/onboard-project/index.js';
-import { ScreenId } from '@ui/lib/session.js';
-
-vi.mock('cross-spawn', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('cross-spawn')>();
-  return { ...actual, default: vi.fn() };
-});
+import { OnboardProjectScreen } from '#ui/screens/onboard-project/index.js';
+import { ScreenId } from '#ui/lib/session.js';
 
 describe('Onboarding flow', () => {
-  afterEach(() => {
-    vi.mocked(crossSpawn).mockReset();
+  let restoreSpawn: () => void;
+  beforeEach(() => {
+    restoreSpawn = interceptAgentRuns();
   });
+  afterEach(() => restoreSpawn());
 
   describe('confirmation prompt', () => {
     it('shows confirmation prompt on mount', async () => {
@@ -265,7 +262,6 @@ describe('Onboarding flow', () => {
 
     it('shows choose-sdk prompt for empty project', async () => {
       using project = createProjectDir('empty');
-      mockNextSpawn({ hang: true });
 
       using sut = renderApp({
         screen: ScreenId.OnboardProject,
@@ -289,16 +285,15 @@ describe('Onboarding flow', () => {
       // Arrange
       using _config = createConfigDir();
       using project = createProjectDir();
-      const child = createFakeChild({ hang: true });
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      vi.mocked(crossSpawn).mockImplementationOnce((() => child) as any);
+      const child = createFakeChild({ lines: ['STATUS: Installing SDK...'], hang: true });
+      mockNextSpawn(child);
       const sut = renderApp({ screen: ScreenId.OnboardProject, dir: project.path });
       await waitFor(() => {
         expect(sut.lastFrame()).toContain('Start onboarding?');
       });
       await act(() => sut.stdin.write(ENTER));
       await waitFor(() => {
-        expect(sut.lastFrame()).toContain('Setting up your project');
+        expect(sut.lastFrame()).toContain('Installing SDK...');
       });
 
       // Act
@@ -310,7 +305,7 @@ describe('Onboarding flow', () => {
 
     it('stops the simulated run in dry-run mode', async () => {
       // Arrange
-      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+      using intervals = trackIntervals();
       using project = createProjectDir();
       const sut = renderApp({ screen: ScreenId.OnboardProject, dir: project.path, dryRun: true });
       await waitFor(() => {
@@ -318,15 +313,14 @@ describe('Onboarding flow', () => {
       });
       await act(() => sut.stdin.write(ENTER));
       await waitFor(() => {
-        expect(sut.lastFrame()).toContain('Setting up your project');
+        expect(sut.lastFrame()).toContain('Setting up Confidence...');
       });
 
       // Act
       sut.unmount();
 
       // Assert
-      expect(vi.getTimerCount()).toBe(0);
-      vi.useRealTimers();
+      expect(intervals.running()).toBe(0);
     });
   });
 
@@ -439,3 +433,30 @@ describe('Onboarding flow', () => {
     });
   });
 });
+
+/** Counts the intervals started and not yet cleared while it is in scope. */
+function trackIntervals() {
+  const running = new Set<unknown>();
+  const realSet = globalThis.setInterval;
+  const realClear = globalThis.clearInterval;
+  const setSpy = vi.spyOn(globalThis, 'setInterval').mockImplementation(((
+    ...args: Parameters<typeof setInterval>
+  ) => {
+    const id = realSet(...args);
+    running.add(id);
+    return id;
+  }) as typeof setInterval);
+  const clearSpy = vi.spyOn(globalThis, 'clearInterval').mockImplementation(((
+    id?: Parameters<typeof clearInterval>[0],
+  ) => {
+    running.delete(id);
+    realClear(id);
+  }) as typeof clearInterval);
+  return {
+    running: () => running.size,
+    [Symbol.dispose]() {
+      setSpy.mockRestore();
+      clearSpy.mockRestore();
+    },
+  };
+}

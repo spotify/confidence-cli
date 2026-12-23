@@ -97,8 +97,6 @@ afterEach(async () => {
   mockInput.mockReset();
   mockSelect.mockReset();
   resetTelemetry();
-  process.exitCode = undefined;
-  vi.unstubAllEnvs();
 });
 
 describe('signup without a terminal', () => {

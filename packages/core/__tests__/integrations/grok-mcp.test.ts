@@ -6,11 +6,11 @@ import {
   connectMcpServer,
   detectMcpStatuses,
   disconnectMcpServer,
-} from '@integrations/grok/mcp/index.js';
+} from '#integrations/grok/mcp/index.js';
 
 const execFile = vi.fn();
 
-vi.mock('@exec/exec.js', () => ({
+vi.mock('#exec/exec.js', () => ({
   execFile: (cmd: string, args: string[]) => execFile(cmd, args) as Promise<{ stdout: string }>,
 }));
 
@@ -26,7 +26,6 @@ function fakeGrok(servers: unknown[] = []) {
     configPath: join(home.path, 'config.toml'),
     [Symbol.dispose]() {
       execFile.mockReset();
-      vi.unstubAllEnvs();
       home[Symbol.dispose]();
     },
   };

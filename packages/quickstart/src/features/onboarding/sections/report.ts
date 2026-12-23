@@ -1,6 +1,8 @@
 import type { OnboardingGoal } from '@spotify-confidence/shared-kernel';
 import { CONFIDENCE_DOCS_URL } from '@spotify-confidence/core';
+
 import { buildReportTemplate, REPORT_FILENAME } from '../report-templates.js';
+import generateReportStep from '../steps/generate-report.md' with { type: 'text' };
 import { loadStep } from '../steps/load.js';
 
 const HOW_TO_RUN = `
@@ -31,7 +33,7 @@ export function generateReport({
 }): string {
   const template = buildReportTemplate(goals);
 
-  return loadStep('generate-report.md', {
+  return loadStep(generateReportStep, {
     STEP: step,
     REPORT_FILENAME,
     REPORT_START: template.start,

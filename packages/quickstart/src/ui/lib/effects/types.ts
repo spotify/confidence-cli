@@ -55,7 +55,8 @@ export type OnboardingRunCallbacks = {
  * stops (timers cleared, child processes killed) when the signal aborts.
  */
 export type WizardEffects = {
-  checkSystem: () => Promise<CheckResult[]>;
+  /** Checks the tools setup needs, Node.js only when `node` is set. */
+  checkSystem: (needs: { node: boolean }) => Promise<CheckResult[]>;
   isProjectEmpty: (projectDir: string) => boolean;
   detectProviders: (projectDir: string) => DetectedProvider[];
   auth: {

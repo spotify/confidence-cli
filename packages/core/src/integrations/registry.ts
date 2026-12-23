@@ -1,6 +1,6 @@
 import type { IdeId } from '@spotify-confidence/shared-kernel';
 import { getConfigValue } from '../config/config.js';
-import { isOnPath } from '../exec/resolve-bin.js';
+import { isOnPath } from '../exec/on-path.js';
 import type { IdeDefinition, IdeIntegration } from './types.js';
 import { claudeIntegration } from './claude/index.js';
 import { cursorIntegration } from './cursor/index.js';

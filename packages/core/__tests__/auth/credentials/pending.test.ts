@@ -7,8 +7,8 @@ import {
   updatePendingDevice,
   writePendingDevice,
   type PendingDevice,
-} from '@auth/credentials/pending.js';
-import { profileDir } from '@auth/credentials/paths.js';
+} from '#auth/credentials/pending.js';
+import { profileDir } from '#auth/credentials/paths.js';
 
 const signIn = (deviceCode: string): PendingDevice => ({
   deviceCode,

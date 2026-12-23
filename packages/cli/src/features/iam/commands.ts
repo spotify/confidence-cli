@@ -1,5 +1,5 @@
 import { requireString } from '@spotify-confidence/core';
-import { listOptions, resourceName, runRestOperation } from '@network/rest/index.js';
+import { listOptions, resourceName, runRestOperation } from '#network/rest/index.js';
 import { getClientOperation, listClientsOperation, listCredentialsOperation } from './api.js';
 import { CLIENTS } from './clients.js';
 
