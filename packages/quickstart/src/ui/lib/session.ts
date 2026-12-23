@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
+import type { SignupIdentity } from '@spotify-confidence/core';
+
 import type {
   AuthState,
   DetectedProvider,
@@ -18,10 +20,11 @@ export type WizardSession = {
   /** When true, all side effects (auth, installs, onboarding) are simulated. */
   dryRun: boolean;
   debug: boolean;
+  profile?: string;
   projectDir: string;
   authState: AuthState;
-  /** Sign-up token from the browser step; it has no workspace, so it never goes in `authState`. */
-  signupToken: string | null;
+  /** The first device sign-in of a signup; it isn't a session, so it never goes in `authState`. */
+  signup: SignupIdentity | null;
   ide: IdeId | null;
   /** IDEs that received plugin installations during this session. */
   pluginTargets: IdeId[];
@@ -68,6 +71,7 @@ export enum ScreenId {
 export function createSession(opts?: {
   dryRun?: boolean;
   debug?: boolean;
+  profile?: string;
   dir?: string;
   goals?: OnboardingGoal[];
   ide?: IdeId | null;
@@ -81,9 +85,10 @@ export function createSession(opts?: {
     debugLog: [],
     dryRun: opts?.dryRun ?? false,
     debug: opts?.debug ?? false,
+    profile: opts?.profile,
     projectDir: opts?.dir ?? process.cwd(),
     authState: { status: 'idle' },
-    signupToken: null,
+    signup: null,
     ide: opts?.ide ?? null,
     pluginTargets: [],
     connectedMcps: [],

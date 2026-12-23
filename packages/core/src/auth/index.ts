@@ -16,6 +16,7 @@ export {
   loadValidToken,
   readCredentials,
   clearTokens,
+  profileDir,
   type StoredToken,
 } from './credentials/index.js';
 export { decodeJwtPayload, isValidToken, readClaims } from './jwt.js';

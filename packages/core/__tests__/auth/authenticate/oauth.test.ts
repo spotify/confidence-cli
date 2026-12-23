@@ -1,14 +1,14 @@
-import { execFile } from 'node:child_process';
 import { http, passthrough } from 'msw';
 import { server, tokenResponse } from '@spotify-confidence/testing';
 import { buildTestJwt, prepareAuthTokens } from '@spotify-confidence/testing/auth';
 import { AUTH_CALLBACK_PORT, type AuthMode, JWT_CLAIMS } from '@spotify-confidence/shared-kernel';
 import { authenticate } from '@auth/authenticate/index.js';
 import { readCredentials } from '@auth/credentials/index.js';
+import { openBrowser } from '@system/browser.js';
 
-vi.mock('node:child_process', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('node:child_process')>();
-  return { ...actual, execFile: vi.fn() };
+vi.mock('@system/browser.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@system/browser.js')>();
+  return { ...actual, openBrowser: vi.fn() };
 });
 
 const CALLBACK_URL = `http://localhost:${AUTH_CALLBACK_PORT}/callback`;
@@ -26,12 +26,12 @@ function useTokenHandler(claims: Record<string, unknown>) {
 }
 
 async function waitForOpenedUrl(): Promise<string> {
-  const openedBrowsers = vi.mocked(execFile).mock.calls.length;
+  const openedBrowsers = vi.mocked(openBrowser).mock.calls.length;
   await vi.waitFor(() =>
-    expect(vi.mocked(execFile).mock.calls.length).toBeGreaterThan(openedBrowsers),
+    expect(vi.mocked(openBrowser).mock.calls.length).toBeGreaterThan(openedBrowsers),
   );
-  const [, args] = vi.mocked(execFile).mock.calls.at(-1) as unknown as [string, string[]];
-  return args.find((arg) => arg.startsWith('http'))!;
+  const [url] = vi.mocked(openBrowser).mock.calls.at(-1)!;
+  return url;
 }
 
 async function hitCallback(query: string, init?: RequestInit): Promise<Response> {

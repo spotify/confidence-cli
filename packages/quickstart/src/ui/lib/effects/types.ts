@@ -1,21 +1,30 @@
 import type {
   CheckResult,
   CreatedAccount,
+  DeviceAuthorization,
   McpConnectOpts,
   McpPreference,
   McpServerName,
   McpServerStatus,
   McpStatusMap,
   NewAccount,
+  SignupIdentity,
   UserInfo,
 } from '@spotify-confidence/core';
 import type {
-  AuthMode,
   AuthState,
   DetectedProvider,
   IdeId,
   OnboardingGoal,
 } from '@spotify-confidence/shared-kernel';
+
+export type DevicePrompt = Pick<DeviceAuthorization, 'verificationUriComplete' | 'userCode'>;
+
+export type DeviceSignInOptions = {
+  profile?: string;
+  signal: AbortSignal;
+  onPrompt: (auth: DevicePrompt) => void;
+};
 
 export type McpDetection = {
   statuses: McpStatusMap;
@@ -50,18 +59,18 @@ export type WizardEffects = {
   isProjectEmpty: (projectDir: string) => boolean;
   detectProviders: (projectDir: string) => DetectedProvider[];
   auth: {
-    loadExisting: () => AuthState | null;
-    login: (opts: {
-      mode: AuthMode;
-      organization?: string;
-      signal: AbortSignal;
-    }) => Promise<AuthState>;
-    refresh: () => Promise<AuthState>;
-    userInfo: (token: string, signal: AbortSignal) => Promise<UserInfo>;
+    loadExisting: (profile?: string) => AuthState | null;
+    login: (opts: DeviceSignInOptions) => Promise<AuthState>;
   };
-  accounts: {
-    isCountrySupported: (signal: AbortSignal) => Promise<boolean>;
+  signup: {
+    /** Checks the country, then signs in without a workspace. Nothing is saved. */
+    start: (opts: DeviceSignInOptions) => Promise<SignupIdentity>;
+    userInfo: (token: string, signal: AbortSignal) => Promise<UserInfo>;
+    /** Signs in to that workspace with the signup token instead of creating one. */
+    signInToExisting: (token: string, profile?: string) => AuthState;
     create: (token: string, account: NewAccount, signal: AbortSignal) => Promise<CreatedAccount>;
+    /** Throws `SignInAfterCreateFailed`, also when another workspace is picked. */
+    signIn: (account: CreatedAccount, opts: DeviceSignInOptions) => Promise<AuthState>;
   };
 
   plugins: {

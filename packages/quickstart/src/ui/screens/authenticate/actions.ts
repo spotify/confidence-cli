@@ -6,12 +6,12 @@ export type ExistingAction = 'use-existing' | AuthMode;
 export const EXISTING_OPTIONS: PromptOption<ExistingAction>[] = [
   { label: 'Use existing account', value: 'use-existing' },
   { label: 'Log in to a different account', value: 'login' },
-  { label: 'Create a new account', value: 'signup' },
+  { label: 'Create a new workspace', value: 'signup' },
 ];
 
 export const CHOOSE_OPTIONS: PromptOption<AuthMode>[] = [
   { label: 'Log in to a Confidence account', value: 'login' },
-  { label: 'Create a new Confidence account', value: 'signup' },
+  { label: 'Create a new workspace', value: 'signup' },
 ];
 
 export type FailAction = 'retry' | 'quit';

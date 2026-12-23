@@ -18,10 +18,10 @@ describe('quickstart', () => {
   });
 
   it('pre-selects the feature of the command it was launched from', async () => {
-    await run(['flags', 'setup']);
+    await run(['flags', 'setup', '--profile', 'staging']);
 
     expect(startTui).toHaveBeenCalledWith(
-      expect.objectContaining({ dryRun: false, goals: ['feature-flags'] }),
+      expect.objectContaining({ dryRun: false, goals: ['feature-flags'], profile: 'staging' }),
     );
   });
 });

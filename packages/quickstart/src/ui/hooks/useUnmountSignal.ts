@@ -11,3 +11,12 @@ export function useUnmountSignal(): AbortSignal {
   );
   return controller.signal;
 }
+
+/** Settles like `step`, but never once the screen has unmounted, so nobody acts on a late result. */
+export async function whileMounted<T>(unmounted: AbortSignal, step: Promise<T>): Promise<T> {
+  try {
+    return await step;
+  } finally {
+    if (unmounted.aborted) await new Promise(() => {});
+  }
+}

@@ -1,7 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import {
-  AuthCancelledError,
   type CheckResult,
   type CreatedAccount,
   MCP_SERVER_NAMES,
@@ -11,7 +10,7 @@ import {
 import { type AuthState, type OnboardingGoal, noop } from '@spotify-confidence/shared-kernel';
 import { REPORT_FILENAME } from '@features/onboarding/index.js';
 
-import type { OnboardingRunInput, WizardEffects } from './types.js';
+import type { DeviceSignInOptions, OnboardingRunInput, WizardEffects } from './types.js';
 
 const DEMO_AUTH: AuthState = {
   status: 'authenticated',
@@ -83,6 +82,12 @@ function notInstalled(): McpStatusMap {
   ) as McpStatusMap;
 }
 
+function fakeDeviceSignIn({ signal, onPrompt }: DeviceSignInOptions): Promise<AuthState> {
+  const verificationUriComplete = 'https://example.invalid/device?code=DRY-RUN';
+  onPrompt({ verificationUriComplete, userCode: 'DRY-RUN' });
+  return sleep(LOGIN_DELAY_MS, DEMO_AUTH, { signal });
+}
+
 /** Simulates every side effect with canned data and delays; touches nothing on disk or network. */
 async function fakeCreate(
   _token: string,
@@ -100,21 +105,15 @@ export const dryRunEffects: WizardEffects = {
 
   auth: {
     loadExisting: () => null,
-    async login({ organization, signal }) {
-      try {
-        await sleep(LOGIN_DELAY_MS, undefined, { signal });
-      } catch {
-        throw new AuthCancelledError();
-      }
-      return organization ? { ...DEMO_AUTH, workspace: organization } : DEMO_AUTH;
-    },
-    refresh: () => Promise.resolve(DEMO_AUTH),
-    userInfo: () => Promise.resolve({ email: 'demo@example.com', emailVerified: true }),
+    login: fakeDeviceSignIn,
   },
 
-  accounts: {
-    isCountrySupported: () => Promise.resolve(true),
+  signup: {
+    start: (opts) => fakeDeviceSignIn(opts).then(() => ({ token: 'dry-run-signup-token' })),
+    userInfo: () => Promise.resolve({ email: 'demo@example.com', emailVerified: true }),
+    signInToExisting: () => DEMO_AUTH,
     create: fakeCreate,
+    signIn: (_account, opts) => fakeDeviceSignIn(opts),
   },
 
   plugins: {

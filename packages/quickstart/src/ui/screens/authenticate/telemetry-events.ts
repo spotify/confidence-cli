@@ -10,6 +10,11 @@ export function authCompleted(mode: AuthMode): TelemetryEvent {
   return { step: resultStep(mode), action: 'completed', sentiment: 'positive' };
 }
 
+/** Signup's first sign-in: the user has a login but no workspace yet. */
+export function authIdentified(): TelemetryEvent {
+  return { step: resultStep('signup'), action: 'identified', sentiment: 'positive' };
+}
+
 export function authFailed(mode: AuthMode): TelemetryEvent {
   return { step: resultStep(mode), action: 'failed', sentiment: 'frustrated' };
 }
@@ -28,10 +33,6 @@ export function authBrowserStarted(mode: AuthMode): TelemetryEvent {
 
 export function authRetried(): TelemetryEvent {
   return { step: 'authenticate.retry', action: 'retried' };
-}
-
-export function authRefreshFailed(): TelemetryEvent {
-  return { step: 'authenticate.refresh', action: 'failed', sentiment: 'frustrated' };
 }
 
 export function authQuit(): TelemetryEvent {

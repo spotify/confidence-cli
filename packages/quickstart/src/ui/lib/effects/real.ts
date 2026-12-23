@@ -1,6 +1,6 @@
 import {
   type AuthResult,
-  authenticate,
+  authenticateWithDevice,
   authResultFromToken,
   createWorkspace,
   detectInstalledPlugins,
@@ -10,13 +10,14 @@ import {
   getIntegration,
   installPlugin,
   isDirectoryEmpty,
-  isCountrySupported,
+  keepDeviceSession,
   loadMcpPreference,
   loadValidToken,
   persistMcpPreference,
-  refreshAccessToken,
   runAllChecks,
   setConfigValue,
+  signInToWorkspace,
+  startSignup,
   updatePlugin,
   verifyMcpServer,
 } from '@spotify-confidence/core';
@@ -33,8 +34,8 @@ function toAuthState(result: AuthResult): AuthState {
   };
 }
 
-function loadExistingAuth(): AuthState | null {
-  const { token } = loadValidToken();
+function loadExistingAuth(profile?: string): AuthState | null {
+  const { token } = loadValidToken(profile);
   if (!token) return null;
   return toAuthState(authResultFromToken(token));
 }
@@ -46,14 +47,15 @@ export const realEffects: WizardEffects = {
 
   auth: {
     loadExisting: loadExistingAuth,
-    login: (opts) => authenticate(opts).then(toAuthState),
-    refresh: () => refreshAccessToken().then(toAuthState),
-    userInfo: fetchUserInfo,
+    login: async (opts) => toAuthState(await authenticateWithDevice(opts)),
   },
 
-  accounts: {
-    isCountrySupported,
+  signup: {
+    start: startSignup,
+    userInfo: fetchUserInfo,
+    signInToExisting: (token, profile) => toAuthState(keepDeviceSession(token, profile)),
     create: createWorkspace,
+    signIn: async (account, opts) => toAuthState(await signInToWorkspace(account, opts)),
   },
 
   plugins: {

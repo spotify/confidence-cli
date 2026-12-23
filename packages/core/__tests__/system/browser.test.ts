@@ -1,10 +1,14 @@
+import { EventEmitter } from 'node:events';
 import { existsSync } from 'node:fs';
-import { canOpenBrowser } from '@system/browser.js';
+import { canOpenBrowser, openBrowser } from '@system/browser.js';
+import { spawn } from '@exec/exec.js';
 
 vi.mock('node:fs', async (importOriginal) => ({
   ...(await importOriginal<typeof import('node:fs')>()),
   existsSync: vi.fn(),
 }));
+
+vi.mock('@exec/exec.js', () => ({ spawn: vi.fn() }));
 
 const ENV_KEYS = [
   'BROWSER',
@@ -62,5 +66,14 @@ describe('canOpenBrowser', () => {
   it('is false in a Docker container', () => {
     arrange('darwin', {}, true);
     expect(canOpenBrowser()).toBe(false);
+  });
+});
+
+describe('openBrowser', () => {
+  it('ignores a browser command that fails to start', () => {
+    const child = Object.assign(new EventEmitter(), { unref: vi.fn() });
+    vi.mocked(spawn).mockReturnValue(child as never);
+    openBrowser('https://example.test/device');
+    expect(() => child.emit('error', new Error('ENOENT'))).not.toThrow();
   });
 });

@@ -1,128 +1,75 @@
-import { useRef, useState } from 'react';
-import { AuthCancelledError, COUNTRY_NOT_SUPPORTED, track } from '@spotify-confidence/core';
-import type { AuthMode, AuthState } from '@spotify-confidence/shared-kernel';
-import { useUnmountSignal } from '../../hooks/useUnmountSignal.js';
+import { useState } from 'react';
+import { AuthCancelledError, track } from '@spotify-confidence/core';
+import type { AuthMode } from '@spotify-confidence/shared-kernel';
+import { useDeviceSignIn } from '../../hooks/useDeviceSignIn.js';
 import { useWizardEffects } from '../../hooks/useWizardEffects.js';
 import { store, useSession } from '../../store.js';
 import { useInitialAuth } from './useInitialAuth.js';
-import { authFailed, authRefreshFailed } from './telemetry-events.js';
+import { authCancelled, authFailed } from './telemetry-events.js';
 
 export type AuthPhase =
-  'checking' | 'has-existing' | 'choose-action' | 'waiting-browser' | 'authenticated' | 'failed';
+  'has-existing' | 'choose-action' | 'waiting-browser' | 'authenticated' | 'failed';
 
-export type AuthFlowState = {
-  phase: AuthPhase;
-  error: string | null;
-  notice: string | null;
-  workspace: string | null;
-  mode: AuthMode;
-  startAuth: (mode: AuthMode) => void;
-  cancelAuth: () => void;
-  confirmExisting: () => void;
-  resetToChoose: () => void;
-};
-
-export function useAuthFlow(): AuthFlowState {
+export function useAuthFlow() {
   const effects = useWizardEffects();
-  const unmounted = useUnmountSignal();
-  const initial = useInitialAuth();
-  const [phase, setPhase] = useState<AuthPhase>(initial.phase);
-  const [error, setError] = useState<string | null>(null);
+  const device = useDeviceSignIn();
+  const { authState, profile } = useSession();
+  const { existing, dismissExisting } = useInitialAuth(profile);
   const [notice, setNotice] = useState<string | null>(null);
-  const [workspace, setWorkspace] = useState<string | null>(initial.workspace);
-  const mode: AuthMode = useSession().authState.mode ?? 'login';
-  const loginRef = useRef<AbortController | null>(null);
 
-  function authenticated(state: AuthState) {
-    store.setAuthState(state);
-    setWorkspace(state.workspace ?? null);
-    setPhase('authenticated');
-  }
-
-  function signedUp(state: AuthState) {
-    store.setSignupToken(state.token ?? null);
-    store.setAuthState({ status: 'pending', mode: 'signup' });
-    setPhase('authenticated');
-  }
-
-  async function countryCheck(mode: AuthMode, signal: AbortSignal) {
-    if (mode !== 'signup') return;
-    if (!(await effects.accounts.isCountrySupported(signal)))
-      throw new Error(COUNTRY_NOT_SUPPORTED);
-  }
-
-  function startAuth(mode: AuthMode) {
+  async function startAuth(mode: AuthMode) {
+    resetToChoose();
     store.setAuthState({ status: 'pending', mode });
-    setPhase('waiting-browser');
-    setError(null);
-    setNotice(null);
 
-    const login = new AbortController();
-    loginRef.current = login;
-
-    const signal = AbortSignal.any([login.signal, unmounted]);
-    countryCheck(mode, signal)
-      .then(() => effects.auth.login({ mode, signal }))
-      .then((state) => {
-        if (unmounted.aborted) return;
-        if (mode === 'signup') return signedUp(state);
-        authenticated({ ...state, mode });
-      })
-      .catch((err) => {
-        if (unmounted.aborted) return;
-        if (err instanceof AuthCancelledError || login.signal.aborted) {
-          store.setAuthState({ status: 'idle' });
-          setPhase('choose-action');
-          return;
-        }
-        const msg = err instanceof Error ? err.message : 'Authentication failed';
-        setError(msg);
-        store.setAuthState({ status: 'failed', error: msg, mode });
-        track(authFailed(mode));
-        setPhase('failed');
-      })
-      .finally(() => {
-        if (loginRef.current === login) loginRef.current = null;
-      });
-  }
-
-  function cancelAuth() {
-    loginRef.current?.abort();
+    try {
+      if (mode === 'signup') {
+        store.setSignup(await device.run(effects.signup.start));
+        store.setAuthState({ status: 'authenticated', mode });
+      } else {
+        const state = await device.run((opts) => effects.auth.login({ ...opts, profile }));
+        store.setAuthState({ ...state, mode });
+      }
+    } catch (err) {
+      if (err instanceof AuthCancelledError) {
+        track(authCancelled(mode));
+        return resetToChoose();
+      }
+      const error = err instanceof Error ? err.message : 'Authentication failed';
+      store.setAuthState({ status: 'failed', error, mode });
+      track(authFailed(mode));
+    }
   }
 
   function confirmExisting() {
-    setPhase('checking');
-    setError(null);
-
-    effects.auth
-      .refresh()
-      .then((state) => {
-        if (unmounted.aborted) return;
-        authenticated(state);
-      })
-      .catch(() => {
-        if (unmounted.aborted) return;
-        store.setAuthState({ status: 'idle' });
-        setNotice('Your session expired. Log in again.');
-        track(authRefreshFailed());
-        setPhase('choose-action');
-      });
+    if (existing?.token && effects.auth.loadExisting(profile)?.token === existing.token) {
+      dismissExisting();
+      store.setAuthState(existing);
+      return;
+    }
+    resetToChoose();
+    setNotice('Your session expired or changed. Log in again.');
   }
 
   function resetToChoose() {
-    setPhase('choose-action');
+    dismissExisting();
+    store.setSignup(null);
     setNotice(null);
     store.setAuthState({ status: 'idle' });
   }
 
+  const { status } = authState;
+  const choosing = existing ? 'has-existing' : 'choose-action';
+  const phase: AuthPhase =
+    status === 'idle' ? choosing : status === 'pending' ? 'waiting-browser' : status;
   return {
     phase,
-    error,
+    prompt: device.prompt,
     notice,
-    workspace,
-    mode,
+    error: authState.error ?? null,
+    workspace: (existing ?? authState).workspace ?? null,
+    mode: authState.mode,
     startAuth,
-    cancelAuth,
+    cancelAuth: device.cancel,
     confirmExisting,
     resetToChoose,
   };

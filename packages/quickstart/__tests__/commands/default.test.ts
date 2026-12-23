@@ -12,6 +12,8 @@ vi.mock('ink', async (importOriginal) => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+  process.exitCode = undefined;
   resetTelemetry();
 });
 
@@ -41,5 +43,15 @@ describe('when starting the wizard', () => {
     await sut.handler({ telemetry: true } as never);
 
     expect(isTelemetryEnabled()).toBe(true);
+  });
+
+  it('rejects an invalid --profile before starting the TUI', async () => {
+    const stderr = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const sut = defaultCommand;
+
+    await sut.handler({ profile: 'Bad Profile' } as never);
+
+    expect(stderr.mock.calls).toEqual([[expect.stringContaining('Invalid profile name')]]);
+    expect(process.exitCode).toBe(1);
   });
 });

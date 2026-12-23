@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { CONFIG_DIR_ENV, ENV_VARS, isWindows } from '@spotify-confidence/shared-kernel';
-import { TEST_REFRESH_TOKEN, writeConfig, writeCredentials } from '../internal/config-files.js';
+import { writeConfig, writeCredentials } from '../internal/config-files.js';
 import { TerminalSession } from './terminal/index.js';
 import { createProjectDir, type ProjectType } from '../scaffold/index.js';
 import { createMockBinDir, type MockIdeCommand } from './mocks/binaries/index.js';
@@ -24,9 +24,6 @@ import { createMockBinDir, type MockIdeCommand } from './mocks/binaries/index.js
  * @param options.token - Pre-seed a Confidence auth token (JWT string).
  *   When set, the session writes the token to the temp directory so the
  *   wizard finds it on startup.
- * @param options.refreshToken - Refresh token written alongside the auth
- *   token. Pass `null` to simulate a missing refresh token.
- *   @defaultValue `'test-refresh-token'`
  * @param options.config - Pre-seed Confidence config values (e.g. `{ ide: 'cursor' }`).
  *   Written to `config.json` in the session's config directory.
  * @param options.systemPath - Override `PATH` to control which system
@@ -50,7 +47,6 @@ export function createSession({
   extraArgs = [],
   env = {},
   token,
-  refreshToken = TEST_REFRESH_TOKEN,
   config,
   systemPath = defaultSystemPath(),
   ideCommands,
@@ -59,7 +55,6 @@ export function createSession({
   extraArgs?: string[];
   env?: Record<string, string>;
   token?: string;
-  refreshToken?: string | null;
   config?: Record<string, string>;
   systemPath?: string;
   ideCommands?: readonly MockIdeCommand[];
@@ -72,7 +67,7 @@ export function createSession({
 
   // Always isolated: a device sign-in in the session saves credentials here, never in ~/.config.
   const configDir = mkdtempSync(join(tmpdir(), 'e2e-config-'));
-  seedConfigDir(configDir, { token, refreshToken, config });
+  seedConfigDir(configDir, { token, config });
   const sessionEnv: Record<string, string> = {
     PATH: `${mockBinDir}${delimiter}${systemPath}`,
     [CONFIG_DIR_ENV]: configDir,
@@ -98,15 +93,11 @@ function seedConfigDir(
   dir: string,
   opts: {
     token?: string;
-    refreshToken?: string | null;
     config?: Record<string, string>;
   },
 ): void {
   if (opts.token) {
-    writeCredentials(dir, {
-      accessToken: opts.token,
-      ...(opts.refreshToken ? { refreshToken: opts.refreshToken } : {}),
-    });
+    writeCredentials(dir, { accessToken: opts.token });
   }
 
   if (opts.config) writeConfig(dir, opts.config);
