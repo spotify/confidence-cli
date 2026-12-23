@@ -1,68 +1,48 @@
 import ora from 'ora';
 import { execFile, isNewerVersion } from '@spotify-confidence/core';
 import { CLI_PACKAGE_NAME } from '@spotify-confidence/shared-kernel';
-import { CLI_VERSION } from '@meta';
+import { APP_NAME, CLI_VERSION } from '@meta';
 import { fetchLatestVersion } from './registry.js';
 import { message, markFailed } from '@output/index.js';
 import { dryRunGuard } from '@utils/index.js';
-import { detectPackageManager, type PackageManager } from './detect-pm.js';
+import { installedVersion, planUpdate, startedFrom } from './install.js';
 
-const UPDATE_COMMANDS: Record<Exclude<PackageManager, 'npx'>, [string, string[]]> = {
-  npm: ['npm', ['install', '-g', `${CLI_PACKAGE_NAME}@latest`]],
-  pnpm: ['pnpm', ['add', '-g', `${CLI_PACKAGE_NAME}@latest`]],
-  yarn: ['yarn', ['global', 'add', `${CLI_PACKAGE_NAME}@latest`]],
-  bun: ['bun', ['install', '-g', `${CLI_PACKAGE_NAME}@latest`]],
-};
-
-async function isYarnBerry(): Promise<boolean> {
-  try {
-    const { stdout } = await execFile('yarn', ['--version']);
-    const major = Number(stdout.trim().split('.')[0]);
-    return major >= 2;
-  } catch {
-    return false;
-  }
+function installFailure(commandLine: string, err: unknown): string {
+  const reason = err instanceof Error ? err.message : String(err);
+  return reason.includes('EACCES')
+    ? `Permission denied. Fix your npm global prefix to avoid this:\n` +
+        `  https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally`
+    : `${commandLine} failed: ${reason}`;
 }
 
 export async function runUpdate(argv: Record<string, unknown> = {}): Promise<void> {
-  const spinner = ora('Checking for updates...').start();
+  const check = ora('Checking for updates...').start();
 
   let latest: string;
   try {
     latest = await fetchLatestVersion();
   } catch {
-    spinner.stop();
+    check.stop();
     markFailed('Could not reach the npm registry. Check your network connection and try again.');
     return;
   }
 
   if (!isNewerVersion(latest, CLI_VERSION)) {
-    spinner.succeed(`Already up to date (v${CLI_VERSION}).`);
+    check.succeed(`Already up to date (v${CLI_VERSION}).`);
     return;
   }
 
-  spinner.stop();
+  check.stop();
 
-  const pm = detectPackageManager();
+  const plan = await planUpdate(latest);
 
-  if (pm === 'npx') {
-    message(
-      `A newer version is available: v${CLI_VERSION} → v${latest}\n` +
-        `You're running via npx. Run \`npx ${CLI_PACKAGE_NAME}@latest\` to use the latest version.`,
-    );
+  if ('instructions' in plan) {
+    message(`A newer version is available: v${CLI_VERSION} → v${latest}\n${plan.instructions}`);
     return;
   }
 
-  if (pm === 'yarn' && (await isYarnBerry())) {
-    message(
-      `A newer version is available: v${CLI_VERSION} → v${latest}\n` +
-        `Yarn Berry (v2+) does not support global installs. Reinstall with:\n` +
-        `  npm install -g ${CLI_PACKAGE_NAME}@latest`,
-    );
-    return;
-  }
-
-  const [cmd, args] = UPDATE_COMMANDS[pm];
+  const { command, args } = plan;
+  const commandLine = [command, ...args].join(' ');
 
   if (
     dryRunGuard(argv, {
@@ -70,25 +50,36 @@ export async function runUpdate(argv: Record<string, unknown> = {}): Promise<voi
       package: CLI_PACKAGE_NAME,
       from: CLI_VERSION,
       to: latest,
-      command: `${cmd} ${args.join(' ')}`,
+      command: commandLine,
     })
   ) {
     return;
   }
 
-  const updateSpinner = ora(`Updating ${CLI_PACKAGE_NAME} v${CLI_VERSION} → v${latest}...`).start();
+  const progress = ora(`Updating ${CLI_PACKAGE_NAME} v${CLI_VERSION} → v${latest}...`).start();
+  const fail = (reason: string) => {
+    progress.fail('Update failed.');
+    markFailed(reason);
+  };
 
   try {
-    await execFile(cmd, args);
-    updateSpinner.succeed(`Updated ${CLI_PACKAGE_NAME} v${CLI_VERSION} → v${latest}.`);
+    await execFile(command, args);
   } catch (err) {
-    updateSpinner.fail('Update failed.');
-    const msg = err instanceof Error ? err.message : String(err);
-    markFailed(
-      msg.includes('EACCES')
-        ? `Permission denied. Fix your npm global prefix to avoid this:\n` +
-            `  https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally`
-        : `${cmd} ${args.join(' ')} failed: ${msg}`,
+    fail(installFailure(commandLine, err));
+    return;
+  }
+
+  const installed = await installedVersion();
+  if (installed === latest) {
+    progress.succeed(`Updated ${CLI_PACKAGE_NAME} v${CLI_VERSION} → v${latest}.`);
+  } else if (installed === undefined) {
+    progress.warn(
+      `${command} finished, but the new version couldn't be confirmed. Run \`${APP_NAME} --version\` to check it.`,
+    );
+  } else {
+    fail(
+      `${command} finished, but this copy is v${installed}, not v${latest}: ${startedFrom()}\n` +
+        `It probably updated another install. Update this copy with the package manager that installed it, or remove it.`,
     );
   }
 }
