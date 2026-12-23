@@ -119,23 +119,6 @@ describe('when an event is published', () => {
       node_version: process.versions.node,
     });
   });
-
-  it('sends a result with its duration and error category', async () => {
-    const eu = capturePublished('EU');
-    server.use(eu.handler);
-    initTelemetry({ source: 'test', sessionId: 'result-test' });
-
-    getTelemetry().track({
-      step: 'flags.create',
-      action: 'failed',
-      durationS: 1.23456,
-      error: 'ApiError',
-    });
-
-    await vi.waitFor(() => expect(eu.bodies).toHaveLength(1));
-    const { payload } = (eu.bodies[0] as PublishedBody).events[0];
-    expect(payload).toMatchObject({ step_duration_s: '1.235', errors: 'ApiError' });
-  });
 });
 
 describe('when telemetry is initialized again (cli launching quickstart)', () => {

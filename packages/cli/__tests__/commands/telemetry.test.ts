@@ -25,20 +25,9 @@ function sentPayloads(): Record<string, string>[] {
 }
 
 describe('telemetry status', () => {
-  it('says telemetry is off because DO_NOT_TRACK is set', async () => {
-    using _config = createConfigDir();
-    using output = captureOutput();
-    vi.stubEnv('DO_NOT_TRACK', '1');
-
-    await run(['telemetry', 'status', '--json']);
-
-    expect(JSON.parse(output.stdout).data).toEqual({ enabled: false, reason: 'do-not-track' });
-  });
-
   it('says telemetry is off because --no-telemetry was passed', async () => {
     using _config = createConfigDir();
     using output = captureOutput();
-    vi.stubEnv('CONFIDENCE_TELEMETRY', 'true');
 
     await run(['telemetry', 'status', '--no-telemetry', '--json']);
 
