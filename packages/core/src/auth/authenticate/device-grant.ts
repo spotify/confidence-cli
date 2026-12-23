@@ -37,7 +37,10 @@ export async function requestDeviceGrant(signal?: AbortSignal): Promise<{
     AUTH_DEVICE_CODE_PATH,
     { client_id: CLI_CLIENT_ID, scope: LOGIN_SCOPE, audience: AUTH_AUDIENCE },
     signal,
-  );
+  ).catch((err: unknown) => {
+    if (!isUnreachable(err, signal)) throw err;
+    throw new Error('Could not reach Confidence. Check your network connection.', { cause: err });
+  });
   if (!res.ok) {
     throw oauthFailure('Could not start device sign-in', res, await readOAuthBody(res));
   }
@@ -74,7 +77,7 @@ export async function pollDeviceGrant(
     },
     signal,
   ).catch((err: unknown) => {
-    if (isNetworkFailure(err) || (isTimeout(err) && !signal?.aborted)) return null;
+    if (isUnreachable(err, signal)) return null;
     throw err;
   });
   if (!res) return 'unavailable';
@@ -95,11 +98,12 @@ export async function pollDeviceGrant(
   return { access_token: body.access_token, refresh_token: body.refresh_token };
 }
 
-function isTimeout(err: unknown): boolean {
-  return err instanceof DOMException && err.name === 'TimeoutError';
+function isUnreachable(err: unknown, signal?: AbortSignal): boolean {
+  const timedOut = err instanceof DOMException && err.name === 'TimeoutError';
+  return isNetworkFailure(err) || (timedOut && !signal?.aborted);
 }
 
-/** Auth0 couldn't be reached. A refused redirect is also a `fetch failed` TypeError, so its cause tells them apart. */
+/** A refused redirect is also a `fetch failed` TypeError, so its cause tells them apart. */
 function isNetworkFailure(err: unknown): boolean {
   if (!(err instanceof TypeError) || !/^(fetch failed|failed to fetch)$/i.test(err.message))
     return false;

@@ -91,6 +91,13 @@ describe('device authorization flow', () => {
     expect(sut).toMatchObject({ verificationUriComplete: link, expiresIn: 600 });
   });
 
+  it('says to check the network when the sign-in cannot start', async () => {
+    using _auth = prepareAuthTokens('none');
+    server.use(http.post(DEVICE_CODE_URL, () => HttpResponse.error()));
+    const sut = authenticateWithDevice({ onPrompt: vi.fn() });
+    await expect(sut).rejects.toThrow(/Check your network connection/);
+  });
+
   it('does not let a cancelled wizard sign-in complete later', async () => {
     using _auth = prepareAuthTokens('none');
     const controller = new AbortController();
