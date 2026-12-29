@@ -777,6 +777,18 @@ describe('flags target', () => {
     // Assert
     expect(JSON.parse(output.stdout).local.then.body.targetingKeySelector).toBe('visitor_id');
   });
+
+  it('does not overflow bucketCount when fractional allocations round up', async () => {
+    using _auth = prepareAuthTokens('none');
+    using output = captureOutput();
+
+    await run(['flags', 'target', 'dark-mode', '--add', 'on:0.005,off:99.995', '--dry-run']);
+
+    const spec = JSON.parse(output.stdout).local.then.body.assignmentSpec;
+    expect(spec.bucketCount).toBe(10_000);
+    const lastUpper = spec.assignments.at(-1).bucketRanges[0].upper;
+    expect(lastUpper).toBe(spec.bucketCount);
+  });
 });
 
 describe('flags archive', () => {
