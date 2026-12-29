@@ -214,8 +214,11 @@ const BUCKET_COUNT = 10_000;
 
 function assignmentSpec(variants: string[], allocations: Record<string, number>) {
   let lower = 0;
+  let cumulativePct = 0;
+  const values = Object.values(allocations);
   const assignments: Record<string, unknown>[] = variants.map((variant, index) => {
-    const upper = lower + Math.round((Object.values(allocations)[index] * BUCKET_COUNT) / 100);
+    cumulativePct += values[index];
+    const upper = Math.min(BUCKET_COUNT, Math.round((cumulativePct * BUCKET_COUNT) / 100));
     const assignment = {
       assignmentId: variant,
       variant: { variant },
